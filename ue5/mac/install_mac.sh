@@ -211,8 +211,8 @@ PYEOF
   fi
 fi
 
-# Skontroluj Metal Toolchain (Xcode 26 ho vyžaduje na kompiláciu UE5 shaderov)
-if ! xcrun -find metal >/dev/null 2>&1; then
+# Skontroluj Metal Toolchain (Xcode 26/27 má len stub binary, preto testujeme reálne spustenie `xcrun metal --version`)
+if ! xcrun metal --version >/dev/null 2>&1; then
   echo "  -> Sťahujem chýbajúci Apple Metal Toolchain pre Xcode..."
   xcodebuild -downloadComponent MetalToolchain || true
 fi
