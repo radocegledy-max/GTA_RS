@@ -33,30 +33,26 @@ git clone https://github.com/radocegledy-max/GTA_RS.git
 ```
 
 1. Otvor súbor **`GTA_RS/ue5/GTA_RimavskaSobota/GTA_RimavskaSobota.uproject`** dvojklikom.
-2. Ak sa UE5 opýta na povolenie pluginov (Chaos Vehicles, Python, glTF), klikni **Yes**.
+2. Keď sa Unreal Engine opýta *„Would you like to rebuild missing modules (`GTA_RimavskaSobota`)?“*, klikni **Yes** (automaticky skompiluje náš hotový C++ kód pre chodca, 4 autá, prepínanie `E`, kruhovú minimapu a analógový tachometer — na Windows potrebuješ bezplatné Visual Studio 2022 s *Game development with C++*, na Macu Xcode).
 
 ---
 
-## Krok 3: 1-klik import celej Rimavskej Soboty (3 minúty)
+## Krok 3: 1-klik import celej Rimavskej Soboty a okamžité hranie
 
-V hornom menu Unreal Editora klikni **`Tools → Execute Python Script...`** a spusti postupne tieto 3 skripty z priečinka `ue5/GTA_RimavskaSobota/Content/Python/`:
-
-### A) `01_import_rimavska_sobota.py`
-Automaticky vytvorí level `RimavskaSobota_Main`, naimportuje všetkých 8 `.glb` vrstiev mesta, zapne na nich **Nanite + kolízie**, nastaví **Lumen oblohu, slnko, volumetrické mraky a hmlu** a umiestni `PlayerStart` priamo na **Hlavné námestie**.
-
-### B) Import reálneho 16-bitového terénu (15 sekúnd)
-1. Vľavo hore prepni režim z *Selection Mode* na **`Landscape`**.
-2. Zvoľ **`Import from File`** a vyber súbor:
-   `ue5/GIS_Data/RS_Terrain_Heightmap_1009x1009_16bit.png`
-3. Zadaj presné 1:1 hodnoty (už vypočítané z reálneho DEM Rimavskej Soboty):
+1. V hornom menu Unreal Editora klikni **`Tools → Execute Python Script...`** a spusti **jeden jediný súbor**:
+   **`ue5/GTA_RimavskaSobota/Content/Python/00_RUN_ALL_SETUP.py`**
+   - Automaticky naimportuje všetkých 8 `.glb` vrstiev mesta + Nanite + kolízie + 4K ortofoto + 2K minimapu + Lumen oblohu + nastaví `RSGameMode`.
+2. *(Odporúčané — 15 sekúnd pre reálne kopce)* Prepni režim vľavo hore na **`Landscape` → `Import from File`**:
+   - Súbor: `ue5/GIS_Data/RS_Terrain_Heightmap_1009x1009_16bit.png`
    - **Location:** `X = 0.0`, `Y = 0.0`, `Z = 4456.7`
    - **Scale:** `X = 400.0`, `Y = 400.0`, `Z = 23.1486`
-   - **Section Size:** `63x63 Quads`, **Sections Per Component:** `2x2`, **Number of Components:** `8x8`
-4. Klikni **`Import`** → objavia sa reálne kopce okolo Sobôtky, Kurinca a údolie Rimavy presne pod mestom.
-
-### C) `02_create_pbr_materials.py` a `03_spawn_landmarks_and_vehicles.py`
-- `02_create_pbr_materials.py` automaticky natiahne **4K satelitné ortofoto Rimavskej Soboty** 1:1 na celý terén a vytvorí realistický vodný shader pre rieku Rimava.
-- `03_spawn_landmarks_and_vehicles.py` rozmiestni **spawn pady pre Škoda 120 GLS, Tatra 603, TAZ 1203 a Lada 1200** na Hlavnom námestí a označí všetky kľúčové body mesta.
+   - Klikni **`Import`** a spusti ešte raz `02_create_pbr_materials.py` (natiahne 4K satelitné ortofoto priamo na terén).
+3. Stlač zelené **`PLAY` (`Alt + P`)** — okamžite stojíš na Hlavnom námestí pri všetkých 4 autách:
+   - **`WASD`** — chôdza / jazda autom, **`Shift`** — šprint, **`Space`** — skok / ručná brzda (drift)
+   - **`E`** — nastúpiť do najbližšieho auta / vystúpiť na chodník
+   - **`Tab`** — okamžité prepnutie medzi **Škoda 120 GLS**, **Tatra 603 V8**, **Škoda TAZ 1203** a **Lada 1200**
+   - **`C`** — kamera (3. osoba / kapota / filmová), **`L`** — svetlá, **`M`** — veľká mapa Rimavskej Soboty
+   - Vľavo dole máš živú **kruhovú OSM minimapu** s názvom štvrte, vpravo dole **analógový 0–240 km/h tachometer** s otáčkomerom a prevodovkou.
 
 ---
 

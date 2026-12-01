@@ -2,7 +2,17 @@
   "FileVersion": 3,
   "EngineAssociation": "5.5",
   "Category": "",
-  "Description": "GTA: Rimavská Sobota — Unreal Engine 5 Edition (Nanite, Lumen, Chaos Vehicles, Real OSM + DEM + Orthophoto)",
+  "Description": "GTA: Rimavská Sobota — Unreal Engine 5.5 Edition (Nanite, Lumen, Full C++ Driving & Walking, Humenné-style HUD, Real OSM + DEM + Orthophoto)",
+  "Modules": [
+    {
+      "Name": "GTA_RimavskaSobota",
+      "Type": "Runtime",
+      "LoadingPhase": "Default",
+      "AdditionalDependencies": [
+        "Engine"
+      ]
+    }
+  ],
   "Plugins": [
     {
       "Name": "ChaosVehiclesPlugin",
