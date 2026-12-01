@@ -105,6 +105,7 @@ def make_pbr_material(mat_name, tex_asset_path, tile_u=1.0, tile_v=1.0, roughnes
         s_node.set_editor_property("r", float(specular))
         MEL.connect_material_property(s_node, "", unreal.MaterialProperty.MP_SPECULAR)
 
+        mat.set_editor_property("two_sided", True)
         MEL.recompile_material(mat)
         EAL.save_loaded_asset(mat)
         unreal.log(f"[GTA-RS] [OK] Material {mat_name}")
@@ -228,6 +229,14 @@ def main():
                     smc.set_material(0, mats["terrain_ortho"])
                 unreal.log("[GTA-RS] [OK] Spawned Fallback 4K Orthophoto Ground Plane")
 
+    # 4b. Re-import fixed outward-normal buildings & roads if present
+    city_dir = os.path.join(UE5_ROOT, "Assets", "City")
+    for fn in ("RS_Buildings_Historic.glb", "RS_Buildings_Panelaky.glb", "RS_Buildings_Commercial.glb", "RS_Roads_Asphalt.glb"):
+        fpath = os.path.join(city_dir, fn)
+        lname = os.path.splitext(fn)[0]
+        if os.path.exists(fpath):
+            import_file(fpath, f"/Game/City/Meshes/{lname}")
+
     # 5. Apply photorealistic PBR materials + BlockAll collision to EVERY city actor!
     mat_swaps = 0
     for actor in actor_subsys.get_all_level_actors():
@@ -272,11 +281,11 @@ def main():
                 mat_swaps += 1
     unreal.log(f"[GTA-RS] [OK] Applied photorealistic PBR materials to {mat_swaps} city mesh slots!")
 
-    # 6. Place PlayerStart + all 4 playable cars RIGHT AT HLAVNE NAMESTIE (grounded cleanly!)
+    # 6. Place PlayerStart + all 4 playable cars on open Hlavné námestie plaza (Z=+180cm cleanly above ground)
     center = historic_origin if historic_origin else unreal.Vector(-32500.0, -10000.0, 200.0)
     spawn_x = center.x
     spawn_y = center.y
-    spawn_z = max(180.0, center.z + 250.0)
+    spawn_z = 220.0
 
     if player_start:
         player_start.set_actor_location(unreal.Vector(spawn_x, spawn_y, spawn_z), False, False)
@@ -285,6 +294,15 @@ def main():
         player_start = actor_subsys.spawn_actor_from_class(unreal.PlayerStart, unreal.Vector(spawn_x, spawn_y, spawn_z), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if player_start:
             player_start.set_actor_label("RS_PlayerStart_HlavneNamestie")
+
+    # Glossy painted car materials so built-in cars look crisp immediately
+    car_mats = [
+        make_pbr_material("M_RS_Car_Red", None, 1, 1, 0.22, 0.75, unreal.LinearColor(0.82, 0.14, 0.10, 1.0)),
+        make_pbr_material("M_RS_Car_Black", None, 1, 1, 0.18, 0.80, unreal.LinearColor(0.05, 0.06, 0.08, 1.0)),
+        make_pbr_material("M_RS_Car_Blue", None, 1, 1, 0.25, 0.70, unreal.LinearColor(0.18, 0.42, 0.68, 1.0)),
+        make_pbr_material("M_RS_Car_Cream", None, 1, 1, 0.24, 0.70, unreal.LinearColor(0.88, 0.80, 0.58, 1.0)),
+    ]
+    car_glass = make_pbr_material("M_RS_Car_Glass", None, 1, 1, 0.08, 0.90, unreal.LinearColor(0.06, 0.10, 0.15, 1.0))
 
     car_cls = unreal.load_class(None, "/Script/GTA_RimavskaSobota.RSVehiclePawn")
     if car_cls:
@@ -295,29 +313,34 @@ def main():
             unreal.RSVehicleModel.LADA1200,
         ]
         models = [
-            ("RS_Car_Skoda_120_GLS", 0, 550.0, -450.0),
-            ("RS_Car_Tatra_603", 1, 550.0, -100.0),
-            ("RS_Car_Skoda_TAZ_1203", 2, 550.0, 250.0),
-            ("RS_Car_Lada_1200", 3, 550.0, 600.0),
+            ("RS_Car_Skoda_120_GLS", 0, 750.0, -700.0),
+            ("RS_Car_Tatra_603", 1, 750.0, -200.0),
+            ("RS_Car_Skoda_TAZ_1203", 2, 750.0, 300.0),
+            ("RS_Car_Lada_1200", 3, 750.0, 800.0),
         ]
         for label, m_idx, dx, dy in models:
             car = actor_subsys.spawn_actor_from_class(
                 car_cls,
-                unreal.Vector(spawn_x + dx, spawn_y + dy, spawn_z + 60.0),
+                unreal.Vector(spawn_x + dx, spawn_y + dy, 120.0),
                 unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0),
             )
             if car:
                 car.set_actor_label(label)
                 try:
                     car.set_editor_property("vehicle_model", enum_vals[m_idx])
+                    body = car.get_editor_property("placeholder_body_mesh")
+                    cabin = car.get_editor_property("placeholder_cabin_mesh")
+                    if body and car_mats[m_idx]:
+                        body.set_material(0, car_mats[m_idx])
+                    if cabin and car_glass:
+                        cabin.set_material(0, car_glass)
                 except Exception:
                     pass
-        unreal.log("[GTA-RS] [OK] Spawned all 4 Rimavská Sobota vehicles right next to PlayerStart!")
+        unreal.log("[GTA-RS] [OK] Spawned all 4 painted Rimavská Sobota vehicles cleanly spaced on Hlavné námestie!")
 
     # 7. Move Editor Viewport Camera right down to street-level view of Hlavné námestie
-    # (so even if Play uses 'Current Camera Location', player lands safely on the square!)
-    cam_pos = unreal.Vector(spawn_x - 1200.0, spawn_y - 1200.0, spawn_z + 400.0)
-    cam_rot = unreal.Rotator(roll=0.0, pitch=-15.0, yaw=40.0)
+    cam_pos = unreal.Vector(spawn_x - 1600.0, spawn_y - 1600.0, 850.0)
+    cam_rot = unreal.Rotator(roll=0.0, pitch=-18.0, yaw=40.0)
     try:
         ue_subsys = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
         if ue_subsys:

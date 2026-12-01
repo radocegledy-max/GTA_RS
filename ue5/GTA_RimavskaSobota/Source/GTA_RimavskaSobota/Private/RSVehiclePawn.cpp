@@ -179,9 +179,10 @@ void ARSVehiclePawn::ConfigureModel(ERSVehicleModel InModel)
 	}
 
 	ChassisCollider->SetMassOverrideInKg(NAME_None, VehicleMassKg, true);
-	SpringStiffness = VehicleMassKg * 44.0f;
-	SpringDamper = VehicleMassKg * 4.9f;
-	BrakeForce = VehicleMassKg * 1100.0f;
+	// UE5 gravity is 980 cm/s^2 -> each wheel bears ~245 * MassKg at rest (~50% compression)
+	SpringStiffness = VehicleMassKg * 620.0f;
+	SpringDamper = VehicleMassKg * 85.0f;
+	BrakeForce = VehicleMassKg * 750.0f;
 
 	const bool bHasCustom = (CustomBodyMesh && CustomBodyMesh->GetStaticMesh() != nullptr);
 	PlaceholderBodyMesh->SetVisibility(!bHasCustom);
@@ -406,9 +407,9 @@ void ARSVehiclePawn::UpdateSuspensionAndDrive(float DeltaTime)
 			const float CompVel = (Compression - PrevWheelCompression[i]) / FMath::Max(DeltaTime, 0.004f);
 			PrevWheelCompression[i] = Compression;
 
-			// Spring + Damper upward suspension force
-			const float SuspForce = FMath::Max(0.0f, Compression * SpringStiffness + CompVel * SpringDamper);
-			ChassisCollider->AddForceAtLocation(Up * SuspForce * 100.0f, AnchorWorld);
+			// Spring + Damper upward suspension force (already in UE5 kg*cm/s^2 units)
+			const float SuspForce = FMath::Clamp(Compression * SpringStiffness + CompVel * SpringDamper, 0.0f, VehicleMassKg * 1800.0f);
+			ChassisCollider->AddForceAtLocation(Up * SuspForce, AnchorWorld);
 
 			// Lateral tire grip (lower grip on rear wheels during handbrake for GTA drift!)
 			const FVector WheelVel = ChassisCollider->GetPhysicsLinearVelocityAtPoint(AnchorWorld);

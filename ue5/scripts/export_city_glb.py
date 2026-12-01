@@ -332,9 +332,9 @@ def add_building(mb, pts, h_m, dem, wall_mat, roof_mat, plinth_mat, pitched=Fals
     if len(pts) < 3:
         return
 
-    # Orient polygon so outward normal faces outside in glTF (X right, Y up, Z south)
-    # In XZ plane, signed area > 0 means CW when viewed from +Y; flip so p[i]->p[i+1] has outward right normal
-    if poly_signed_area_xz(pts) < 0:
+    # Orient polygon CCW when viewed from +Y (negative signed area in XZ plane)
+    # so quad (p0_bot, p1_bot, p1_top, p0_top) has true OUTWARD cross-product normal (-dz/seg, 0, dx/seg)
+    if poly_signed_area_xz(pts) > 0:
         pts = list(reversed(pts))
 
     cx = sum(p[0] for p in pts) / len(pts)
@@ -356,8 +356,8 @@ def add_building(mb, pts, h_m, dem, wall_mat, roof_mat, plinth_mat, pitched=Fals
         seg = math.hypot(dx, dz)
         if seg < 0.2:
             continue
-        # With positive signed area in XZ, outward normal is (dz/seg, 0, -dx/seg)
-        nx, nz = dz / seg, -dx / seg
+        # Outward normal for CCW-from-+Y polygon in right-handed glTF XZ
+        nx, nz = -dz / seg, dx / seg
         nrm = (nx, 0.0, nz)
         u0 = u_accum / 4.0
         u1 = (u_accum + seg) / 4.0
@@ -453,7 +453,7 @@ def add_ribbon(mb, pts, width_m, y_offset, dem, mat_name, uv_len=6.0):
         p2 = right_pts[i + 1]
         p3 = left_pts[i + 1]
         v0, v1 = vs[i], vs[i + 1]
-        mb.add_quad(mat_name, p0, p1, p2, p3, (0.0, v0), (1.0, v0), (1.0, v1), (0.0, v1), normal=(0.0, 1.0, 0.0))
+        mb.add_quad(mat_name, p0, p3, p2, p1, (0.0, v0), (0.0, v1), (1.0, v1), (1.0, v0), normal=(0.0, 1.0, 0.0))
 
 
 def build_hero_landmarks(dem):
