@@ -654,7 +654,42 @@ def main():
                 normal=(0.0, 1.0, 0.0),
             )
     mb_water.save_glb(os.path.join(OUT_DIR, "RS_River_Rimava.glb"))
-    print("[DONE] All 8 UE5 .glb city layers exported to", OUT_DIR)
+
+    # 9. Real 3D DEM Terrain Ground Mesh (127k tris, exact 0..1 UVs matching RS_Orthophoto_4096.jpg)
+    mb_ter = MeshBuilder("RS_Terrain_Ground")
+    mb_ter.define_material("M_RS_Terrain_Orthophoto", (0.38, 0.46, 0.30, 1.0), 0.90, 0.0)
+    res = dem.res
+    half = dem.half
+    step = dem.span / (res - 1)
+    # Build indexed grid directly into bucket for maximum speed
+    b = mb_ter._bucket("M_RS_Terrain_Orthophoto")
+    for r in range(res):
+        z_m = -half + r * step
+        v_uv = r / (res - 1)
+        for c in range(res):
+            x_m = -half + c * step
+            u_uv = c / (res - 1)
+            y_m = dem.grid[r][c] - 0.15  # Slight -15cm offset so asphalt roads sit cleanly on top
+            b["pos"].extend((x_m, y_m, z_m))
+            # Finite-difference normal
+            c0, c1 = max(0, c - 1), min(res - 1, c + 1)
+            r0, r1 = max(0, r - 1), min(res - 1, r + 1)
+            dhdx = (dem.grid[r][c1] - dem.grid[r][c0]) / max(1e-3, (c1 - c0) * step)
+            dhdz = (dem.grid[r1][c] - dem.grid[r0][c]) / max(1e-3, (r1 - r0) * step)
+            nx, ny, nz = -dhdx, 1.0, -dhdz
+            ln = math.sqrt(nx * nx + ny * ny + nz * nz)
+            b["nrm"].extend((nx / ln, ny / ln, nz / ln))
+            b["uv"].extend((u_uv, v_uv))
+    for r in range(res - 1):
+        for c in range(res - 1):
+            i00 = r * res + c
+            i10 = i00 + 1
+            i01 = i00 + res
+            i11 = i01 + 1
+            # CCW facing +Y in glTF (X right, Z south)
+            b["idx"].extend((i00, i01, i11, i00, i11, i10))
+    mb_ter.save_glb(os.path.join(OUT_DIR, "RS_Terrain_Ground.glb"))
+    print("[DONE] All 9 UE5 .glb city & terrain layers exported to", OUT_DIR)
 
 
 if __name__ == "__main__":

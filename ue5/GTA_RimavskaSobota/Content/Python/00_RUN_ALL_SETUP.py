@@ -56,6 +56,7 @@ def main():
     run_module("01_import_rimavska_sobota.py")
     run_module("02_create_pbr_materials.py")
     run_module("03_spawn_landmarks_and_vehicles.py")
+    run_module("04_fix_daylight_and_ground.py")
     bind_game_mode()
     unreal.get_editor_subsystem(unreal.LevelEditorSubsystem).save_current_level()
     unreal.log("================================================================")

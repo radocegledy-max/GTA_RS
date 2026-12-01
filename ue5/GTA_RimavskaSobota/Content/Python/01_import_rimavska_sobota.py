@@ -64,8 +64,12 @@ def enable_nanite_and_collision(asset_path):
 
 
 def setup_lumen_lighting(actor_subsys):
-    # Directional Sun Light
-    sun = actor_subsys.spawn_actor_from_class(unreal.DirectionalLight, unreal.Vector(0, 0, 5000), unreal.Rotator(-36.0, 142.0, 0.0))
+    # Directional Sun Light (NOTE: UE Python Rotator positional order is (roll, pitch, yaw)!)
+    sun = actor_subsys.spawn_actor_from_class(
+        unreal.DirectionalLight,
+        unreal.Vector(0, 0, 5000),
+        unreal.Rotator(roll=0.0, pitch=-42.0, yaw=135.0),
+    )
     sun.set_actor_label("RS_Sun_DirectionalLight")
     sc = sun.get_component_by_class(unreal.DirectionalLightComponent)
     sc.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -89,12 +93,12 @@ def setup_lumen_lighting(actor_subsys):
     clouds = actor_subsys.spawn_actor_from_class(unreal.VolumetricCloud, unreal.Vector(0, 0, 0))
     clouds.set_actor_label("RS_VolumetricClouds")
 
-    # Exponential Height Fog
+    # Exponential Height Fog (subtle clear daylight atmosphere)
     fog = actor_subsys.spawn_actor_from_class(unreal.ExponentialHeightFog, unreal.Vector(0, 0, 0))
     fog.set_actor_label("RS_AtmosphericFog")
     fc = fog.get_component_by_class(unreal.ExponentialHeightFogComponent)
-    fc.set_editor_property("fog_density", 0.008)
-    fc.set_editor_property("volumetric_fog", True)
+    fc.set_editor_property("fog_density", 0.0003)
+    fc.set_editor_property("volumetric_fog", False)
 
     # Unbound PostProcessVolume tuned for crisp photorealistic daylight
     ppv = actor_subsys.spawn_actor_from_class(unreal.PostProcessVolume, unreal.Vector(0, 0, 0))
