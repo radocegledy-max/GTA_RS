@@ -48,8 +48,12 @@ echo "   GTA: RIMAVSKÁ SOBOTA — Unreal Engine 5 Samoinštalátor pre macOS"
 echo "======================================================================"
 echo ""
 
-# 1. Over Xcode (potrebné pre kompiláciu UE5 C++ na macOS)
-echo "[1/6] Kontrolujem Xcode pre macOS..."
+# 1. Over Xcode a Rosetta 2 na Apple Silicon (UE 5.5 helper nástroje vyžadujú Rosetta 2, inak padnú s Bad CPU type)
+echo "[1/6] Kontrolujem Xcode a Apple Silicon podporu..."
+if [ "$(uname -m)" = "arm64" ] && ! /usr/bin/pgrep -q oahd && [ ! -f "/Library/Apple/usr/share/rosetta/rosetta" ]; then
+  echo "  -> Inštalujem Rosetta 2 pre Apple Silicon (vyžaduje ju Unreal Engine 5.5)..."
+  softwareupdate --install-rosetta --agree-to-license || true
+fi
 if ! xcode-select -p >/dev/null 2>&1 || [ ! -d "/Applications/Xcode.app" ]; then
   echo "  [!] Na Macu chýba plný Xcode (vyžaduje ho Unreal Engine 5 pre Metal/C++)."
   CHOICE=$(ask_choice \
