@@ -116,6 +116,8 @@ if [ -n "$PAYLOAD_DIR" ]; then
   echo "  -> Kopírujem offline balík (3D mesto, DEM terén, 4K ortofoto, C++ kód)..."
   rsync -a --exclude "Saved" --exclude "Intermediate" --exclude "DerivedDataCache" --exclude "Binaries" \
     "$PAYLOAD_DIR/" "$UE5_TARGET/"
+elif [ -d "$UE5_TARGET/GTA_RimavskaSobota/Source" ]; then
+  echo "  [OK] Používam už nainštalované dáta v $UE5_TARGET"
 else
   echo "  -> Sťahujem najnovšiu verziu z GitHubu (radocegledy-max/GTA_RS)..."
   TMP_CLONE="/tmp/gta_rs_clone_$$"
@@ -134,6 +136,71 @@ d["EngineAssociation"] = ver
 json.dump(d, open(p, "w", encoding="utf-8"), indent=2)
 print(f"  [OK] EngineAssociation nastavená na UE {ver}")
 PYEOF
+
+# 3b. Oprav známy UE 5.5 + Xcode 16.3+/26 bug v Apple_SDK.json (MaxVersion + LLVM mapovanie + Metal Toolchain)
+echo "[3b/6] Kontrolujem kompatibilitu Xcode SDK s Unreal Engine $UE_VER..."
+if ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
+  echo "  -> Dokončujem prvé spustenie Xcode (môže vypýtať heslo Macu)..."
+  sudo xcodebuild -license accept || true
+  sudo xcodebuild -runFirstLaunch || true
+fi
+
+XCODE_VER="$(xcodebuild -version 2>/dev/null | awk '/Xcode/{print $2; exit}')"
+echo "  -> Detekovaný Xcode: ${XCODE_VER:-neznámy}"
+
+APPLE_SDK_JSON="$UE_DIR/Engine/Config/Apple/Apple_SDK.json"
+if [ -f "$APPLE_SDK_JSON" ] && [ -n "$XCODE_VER" ]; then
+  NEEDS_PATCH=$(python3 - "$APPLE_SDK_JSON" "$XCODE_VER" <<'PYEOF'
+import re, sys
+path, xver = sys.argv[1], sys.argv[2]
+txt = open(path, "r", encoding="utf-8").read()
+m = re.search(r'"MaxVersion"\s*:\s*"([0-9.]+)"', txt)
+if not m:
+    print("NO")
+    sys.exit(0)
+def ver_tuple(v):
+    return tuple(int(x) for x in (v.split(".") + ["0","0","0"])[:3])
+print("YES" if ver_tuple(xver) > ver_tuple(m.group(1)) else "NO")
+PYEOF
+)
+  if [ "$NEEDS_PATCH" = "YES" ]; then
+    echo "  -> UE $UE_VER má v Apple_SDK.json starý limit MaxVersion pre Xcode $XCODE_VER."
+    echo "  -> Automaticky rozširujem MaxVersion na 30.9.0 (záloha: Apple_SDK.json.bak)..."
+    PATCH_PY="/tmp/gta_rs_patch_sdk_$$.py"
+    cat <<'PYEOF' > "$PATCH_PY"
+import re, shutil, sys
+path, xver = sys.argv[1], sys.argv[2]
+shutil.copy2(path, path + ".bak")
+txt = open(path, "r", encoding="utf-8").read()
+txt = re.sub(r'("MaxVersion"\s*:\s*")[0-9.]+(")', r'\g<1>30.9.0\g<2>', txt)
+parts = (xver.split(".") + ["0", "0"])[:3]
+xver3 = ".".join(parts)
+if xver3 not in txt and "AppleVersionToLLVMVersions" in txt:
+    def _add_llvm(m):
+        body = m.group(1).rstrip()
+        if not body.endswith(","):
+            body += ","
+        return body + '\n\t\t"' + xver3 + '-19.1.5"' + m.group(2)
+    txt = re.sub(r'("AppleVersionToLLVMVersions"\s*:\s*\[[^\]]*?)(\n\s*\])', _add_llvm, txt, count=1, flags=re.S)
+open(path, "w", encoding="utf-8").write(txt)
+print("  [OK] Apple_SDK.json úspešne upravený pre Xcode " + xver)
+PYEOF
+    if [ -w "$APPLE_SDK_JSON" ]; then
+      python3 "$PATCH_PY" "$APPLE_SDK_JSON" "$XCODE_VER"
+    else
+      sudo python3 "$PATCH_PY" "$APPLE_SDK_JSON" "$XCODE_VER"
+    fi
+    rm -f "$PATCH_PY"
+  else
+    echo "  [OK] Apple_SDK.json už podporuje Xcode $XCODE_VER."
+  fi
+fi
+
+# Skontroluj Metal Toolchain (Xcode 26 ho vyžaduje na kompiláciu UE5 shaderov)
+if ! xcrun -find metal >/dev/null 2>&1; then
+  echo "  -> Sťahujem chýbajúci Apple Metal Toolchain pre Xcode..."
+  xcodebuild -downloadComponent MetalToolchain || true
+fi
 
 # 4. Skompiluj C++ herný modul GTA_RimavskaSobota (chodec, 4 autá, kruhová minimapa, tachometer)
 echo "[4/6] Kompilujem C++ modul hry (chodec, Škoda 120 / Tatra 603 / TAZ 1203 / Lada 1200, HUD)..."
