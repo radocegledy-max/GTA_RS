@@ -1368,4 +1368,53 @@ class GTARimavskaSobotaGame {
 
 window.addEventListener('DOMContentLoaded', () => {
   window.gtaRS = new GTARimavskaSobotaGame();
+
+  // Register offline-first PWA Service Worker (works over HTTPS / localhost)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  // PWA Install Prompt (Chrome / Android / Desktop + iOS Safari fallback)
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById('btn-install-pwa');
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if (installBtn && isStandalone) {
+    installBtn.style.display = 'none';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.style.display = 'inline-flex';
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          installBtn.style.display = 'none';
+        }
+        deferredInstallPrompt = null;
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const msg = isIOS
+          ? 'Na iPhone ťukni na Zdieľať (ikonka šípky dole) → Pridať na plochu'
+          : 'V menu prehliadača zvoľ „Inštalovať aplikáciu“ alebo „Pridať na plochu“';
+        if (window.gtaRS) {
+          window.gtaRS.showToast(msg);
+          const toast = document.getElementById('toast-bar');
+          if (toast) {
+            toast.style.zIndex = '90';
+            toast.textContent = msg;
+            toast.classList.add('show');
+          }
+        }
+      }
+    });
+  }
 });
+

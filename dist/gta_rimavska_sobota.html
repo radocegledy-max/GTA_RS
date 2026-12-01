@@ -2,9 +2,17 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GTA: Rimavská Sobota Edition — 3D Open-Data Mesto</title>
-  <meta name="description" content="Hrateľná 3D WebGL hra GTA: Rimavská Sobota Edition na otvorených geodátach OSM, GKÚ ZBGIS, ÚGKK SR, projektových dokumentáciách cyklotrás a Google Street View s autami Škoda 120 GLS, Tatra 603, Škoda TAZ 1203 a Lada 1200." />
+  <meta name="description" content="Hrateľná 3D WebGL PWA hra GTA: Rimavská Sobota Edition na otvorených geodátach OSM, GKÚ ZBGIS, ÚGKK SR, projektových dokumentáciách cyklotrás a Google Street View s autami Škoda 120 GLS, Tatra 603, Škoda TAZ 1203 a Lada 1200." />
+  <meta name="theme-color" content="#0b0e16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GTA RS" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <style>
 :root {
   --hud-bg: rgba(12, 15, 22, 0.72);
@@ -261,9 +269,9 @@ html, body {
 
 .hud-top-bar {
   position: absolute;
-  top: 14px;
-  left: 14px;
-  right: 14px;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  left: calc(14px + env(safe-area-inset-left, 0px));
+  right: calc(14px + env(safe-area-inset-right, 0px));
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1086,6 +1094,9 @@ html, body {
       <div class="splash-actions">
         <button id="btn-play-gta" class="btn-play-gta">
           <span>▶ Vstúpiť do mesta</span>
+        </button>
+        <button id="btn-install-pwa" class="ui-btn" style="height:48px;padding:0 18px;border-radius:12px;">
+          <span>＋ Pridať na plochu (PWA)</span>
         </button>
       </div>
     </div>
@@ -5492,7 +5503,56 @@ class GTARimavskaSobotaGame {
 
 window.addEventListener('DOMContentLoaded', () => {
   window.gtaRS = new GTARimavskaSobotaGame();
+
+  // Register offline-first PWA Service Worker (works over HTTPS / localhost)
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }
+
+  // PWA Install Prompt (Chrome / Android / Desktop + iOS Safari fallback)
+  let deferredInstallPrompt = null;
+  const installBtn = document.getElementById('btn-install-pwa');
+  const isStandalone =
+    window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+  if (installBtn && isStandalone) {
+    installBtn.style.display = 'none';
+  }
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    if (installBtn) installBtn.style.display = 'inline-flex';
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        if (choice.outcome === 'accepted') {
+          installBtn.style.display = 'none';
+        }
+        deferredInstallPrompt = null;
+      } else {
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+        const msg = isIOS
+          ? 'Na iPhone ťukni na Zdieľať (ikonka šípky dole) → Pridať na plochu'
+          : 'V menu prehliadača zvoľ „Inštalovať aplikáciu“ alebo „Pridať na plochu“';
+        if (window.gtaRS) {
+          window.gtaRS.showToast(msg);
+          const toast = document.getElementById('toast-bar');
+          if (toast) {
+            toast.style.zIndex = '90';
+            toast.textContent = msg;
+            toast.classList.add('show');
+          }
+        }
+      }
+    });
+  }
 });
+
 
   </script>
 </body>

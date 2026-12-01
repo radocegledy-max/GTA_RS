@@ -2,9 +2,17 @@
 <html lang="sk">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GTA: Rimavská Sobota Edition — 3D Open-Data Mesto</title>
-  <meta name="description" content="Hrateľná 3D WebGL hra GTA: Rimavská Sobota Edition na otvorených geodátach OSM, GKÚ ZBGIS, ÚGKK SR, projektových dokumentáciách cyklotrás a Google Street View s autami Škoda 120 GLS, Tatra 603, Škoda TAZ 1203 a Lada 1200." />
+  <meta name="description" content="Hrateľná 3D WebGL PWA hra GTA: Rimavská Sobota Edition na otvorených geodátach OSM, GKÚ ZBGIS, ÚGKK SR, projektových dokumentáciách cyklotrás a Google Street View s autami Škoda 120 GLS, Tatra 603, Škoda TAZ 1203 a Lada 1200." />
+  <meta name="theme-color" content="#0b0e16" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="GTA RS" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
   <link rel="stylesheet" href="src/styles.css" />
 </head>
 <body>
@@ -37,6 +45,9 @@
       <div class="splash-actions">
         <button id="btn-play-gta" class="btn-play-gta">
           <span>▶ Vstúpiť do mesta</span>
+        </button>
+        <button id="btn-install-pwa" class="ui-btn" style="height:48px;padding:0 18px;border-radius:12px;">
+          <span>＋ Pridať na plochu (PWA)</span>
         </button>
       </div>
     </div>
