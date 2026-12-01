@@ -2,3 +2,20 @@
 node_modules/
 *.log
 dist/
+.env
+.env.local
+__pycache__/
+*.pyc
+*.blend1
+
+# Unreal Engine 5 generated caches & binaries
+ue5/GTA_RimavskaSobota/Binaries/
+ue5/GTA_RimavskaSobota/DerivedDataCache/
+ue5/GTA_RimavskaSobota/Intermediate/
+ue5/GTA_RimavskaSobota/Saved/
+ue5/GTA_RimavskaSobota/.vs/
+ue5/GTA_RimavskaSobota/*.sln
+
+# Downloaded Google Street View images stay local (Google Maps Platform ToS)
+ue5/StreetView_Cache/*.jpg
+ue5/StreetView_Cache/*.png

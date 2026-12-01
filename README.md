@@ -1,30 +1,20 @@
-# GTA: Rimavská Sobota Edition (3D Open-Data City)
+# GTA: Rimavská Sobota — Unreal Engine 5 Edition (& Web Preview)
 
-Plne hrateľné **3D WebGL2** mestské prostredie Rimavskej Soboty v štýle GTA, postavené na reálnej WGS-84 geografii mesta a slovenských otvorených geodátach.
+Realistický 3D simulátor mesta **Rimavská Sobota** postavený z reálnych geodát (**OpenStreetMap**, **AWS Terrarium DEM**, **ESRI 4K Ortofoto**, **Wikimedia Commons**, **Google Street View Static API** helper) s legendárnymi vozidlami **Škoda 120 GLS**, **Tatra 603**, **Škoda TAZ 1203** a **Lada 1200**.
 
-## Zdroje dát a vrstvy
-- **OpenStreetMap (OSM):** cestná sieť, križovatky, kruhové objazdy, železničná trať, parky a živý Overpass konektor na sťahovanie reálnych pôdorysov budov.
-- **GKÚ Bratislava / ZBGIS / ÚGKK SR:** 3D budovy, terénny výškopis inšpirovaný DMR 5.0 (Rimavská kotlina 208 m n. m. až svahy Chrenoviska 235+ m n. m.), katastrálna mriežka, hranice mestských častí a prepojenie na oficiálne WMS/Mapka služby (`zbgisws.skgeodesy.sk`).
-- **Projektové dokumentácie (nové cyklotrasy):** vyznačené nové cyklochodníky (Rimavská Sobota – Poltár s oceľovým cyklomostom cez Rimavu, Rimavská Sobota – Kurinec, mestský cyklochodník pri Rimave) + priamy **GeoJSON / GPX import** vlastných projektových dokumentácií priamo do 3D sveta.
-- **Google Street View:** živá synchronizácia reálnych GPS súradníc (WGS-84) a azimutu auta s 1-klikovým otvorením Google Street View presne z miesta a smeru jazdy (+ možnosť vložiť Google Maps Embed API kľúč pre živý náhľad priamo v hre).
+## 1. Hlavný projekt — Unreal Engine 5.5 pre PC (`ue5/`)
 
-## Vozový park (všetko v 3D)
-1. **Škoda 120 GLS** (`1`) — motor vzadu, svižná a hravá do driftu
-2. **Tatra 603** (`2`) — legendárna „trojoká“ ministerská limuzína so vzduchom chladeným V8
-3. **Škoda TAZ 1203** (`3`) — ikonická trnavská dodávka so strešným nosičom
-4. **Lada 1200 / VAZ 2101** (`4`) — klasický žigulík s chrómovými nárazníkmi
+Plná desktopová **Unreal Engine 5.5** edícia (**Nanite + Lumen GI + Virtual Shadow Maps + Chaos Vehicles** — rovnaký engine ako *Humenné Simulator*):
 
-## Ovládanie
-- `W A S D` / Šípky — jazda
-- `Medzerník` — ručná brzda / drift
-- `1–4` — okamžitá výmena auta
-- `F` — vystúpiť / nastúpiť do auta (chôdza po meste)
-- `C` — prepnutie 3D kamery (GTA Chase / Kapota / Orbit / Letecká)
-- `E` — klaksón
-- `N` — čas dňa a počasie (Zlatá hodinka / Poludnie / Neónová noc / Dážď)
-- `M` — interaktívna mapa mesta + rýchly presun (teleport)
-- `V` — Google Street View & GPS poloha
-- `L` — Dáta & Vrstvy (OSM, ZBGIS, ÚGKK, Cyklotrasy, GeoJSON/GPX import)
+- **`ue5/NAVOD_UE5.md`** — Kompletný krokový návod na otvorenie a 1-klik import mesta v Unreal Engine 5.5
+- **`ue5/GTA_RimavskaSobota/GTA_RimavskaSobota.uproject`** — Hotový UE 5.5 projekt s prednastaveným Lumenom, Nanite a GTA ovládaním
+- **`ue5/GIS_Data/`** — Reálny 16-bitový DEM terén Rimavskej Soboty (`1009×1009`, `194.4 m – 312.9 m n. m.`), zarovnané **4K satelitné ortofoto** (`4096×4096`) a **2K kruhová OSM minimapa**
+- **`ue5/Assets/City/`** — 8 terénne zarovnaných `.glb` vrstiev celej Rimavskej Soboty (**5 664 budov**, **1 041 ulíc**, cyklotrasy RS–Poltár/Kurinec, rieka Rimava, dominanty)
+- **`ue5/ReferencePhotos/`** — 16 otvorených 4K/HD referenčných fotiek budov Rimavskej Soboty (Wikimedia Commons CC-BY-SA)
+- **`ue5/Vehicles/vehicle_specs.json`** — Chaos Vehicle fyzikálne profily (Škoda 120 GLS, Tatra 603, TAZ 1203, Lada 1200)
+- **`ue5/scripts/fetch_streetview_facades.py`** — Nástroj na sťahovanie kolmých Google Street View referencií budov (predpočítaných 191 fasád centra RS)
+- **`ue5/blender/enhance_rimavska_sobota.py`** — Blender 4.x master scéna pre detailné domodelovanie dominánt
 
-## Pripravené na misie
-Engine obsahuje čistý modul `MissionSystem` (3D majáky cieľov, trasa na radare, časovač, odmeny), takže ďalšie misie môžeme pridávať priamo bez zásahu do jadra mesta.
+## 2. Webový 3D náhľad (`https://gta.cegledy.sk`)
+
+Ľahký prehliadačový Three.js + PWA náhľad mapy a geodát Rimavskej Soboty (`src/`, `public/`), nasadený automaticky cez Vercel na `https://gta.cegledy.sk`.
