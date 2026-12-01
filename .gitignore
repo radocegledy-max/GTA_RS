@@ -2,6 +2,7 @@
 node_modules/
 *.log
 dist/
+dist-mac/
 .env
 .env.local
 __pycache__/

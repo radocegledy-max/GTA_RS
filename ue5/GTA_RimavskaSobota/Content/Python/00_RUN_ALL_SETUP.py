@@ -28,7 +28,18 @@ def run_module(filename):
 
 
 def bind_game_mode():
-    world = unreal.EditorLevelLibrary.get_editor_world()
+    world = None
+    try:
+        ed_subsys = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
+        if ed_subsys:
+            world = ed_subsys.get_editor_world()
+    except Exception:
+        pass
+    if not world:
+        try:
+            world = unreal.EditorLevelLibrary.get_editor_world()
+        except Exception:
+            world = None
     if not world:
         return
     ws = world.get_world_settings()
