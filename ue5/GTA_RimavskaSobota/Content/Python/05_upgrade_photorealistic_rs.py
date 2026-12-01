@@ -229,13 +229,14 @@ def main():
                     smc.set_material(0, mats["terrain_ortho"])
                 unreal.log("[GTA-RS] [OK] Spawned Fallback 4K Orthophoto Ground Plane")
 
-    # 4b. Re-import fixed outward-normal buildings & roads if present
-    city_dir = os.path.join(UE5_ROOT, "Assets", "City")
-    for fn in ("RS_Buildings_Historic.glb", "RS_Buildings_Panelaky.glb", "RS_Buildings_Commercial.glb", "RS_Roads_Asphalt.glb"):
-        fpath = os.path.join(city_dir, fn)
-        lname = os.path.splitext(fn)[0]
-        if os.path.exists(fpath):
-            import_file(fpath, f"/Game/City/Meshes/{lname}")
+    # 4b. Re-import fixed outward-normal buildings & roads if running standalone
+    if os.environ.get("GTA_RS_SKIP_REIMPORT") != "1":
+        city_dir = os.path.join(UE5_ROOT, "Assets", "City")
+        for fn in ("RS_Buildings_Historic.glb", "RS_Buildings_Panelaky.glb", "RS_Buildings_Commercial.glb", "RS_Roads_Asphalt.glb"):
+            fpath = os.path.join(city_dir, fn)
+            lname = os.path.splitext(fn)[0]
+            if os.path.exists(fpath):
+                import_file(fpath, f"/Game/City/Meshes/{lname}")
 
     # 5. Apply photorealistic PBR materials + BlockAll collision to EVERY city actor!
     mat_swaps = 0
