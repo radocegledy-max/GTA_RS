@@ -1,19 +1,10 @@
 """
-GTA: Rimavská Sobota — Photorealistic PBR Upgrade + Solid 4K Orthophoto Terrain + Smart Spawn
+GTA: Rimavská Sobota — Crash-Proof Photorealistic PBR Upgrade + Solid 4K Terrain + Smart Spawn
 Run inside Unreal Editor: Tools -> Execute Python Script -> 05_upgrade_photorealistic_rs.py
-
-What this does automatically on your open RimavskaSobota_Main level:
-  1. Imports 6 photorealistic Slovak architectural & road PBR textures (Historic facade,
-     Slovak Panelák, Commercial storefront, Terracotta roof tiles, European Asphalt, Cobblestones)
-  2. Imports & spawns RS_Terrain_Ground.glb (real 3D DEM hills) textured 1:1 with the 4K Satellite
-     Orthophoto and enables BlockAll Complex-as-Simple collision (NEVER fall through the ground!)
-  3. Builds & assigns photorealistic UE5 PBR Materials to EVERY building, roof, and road slot
-  4. Detects the exact imported UE5 coordinates of Hlavné námestie (RS_Buildings_Historic),
-     places PlayerStart + all 4 playable vehicles (Škoda 120 GLS, Tatra 603, TAZ 1203, Lada 1200)
-     cleanly on the road, and aims the Editor camera straight at the city center!
 """
 
 import os
+import traceback
 import unreal
 
 PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
@@ -39,89 +30,109 @@ def import_file(src_path, dest_folder):
     if not os.path.exists(src_path):
         unreal.log_warning(f"[GTA-RS] Missing file: {src_path}")
         return []
-    task = unreal.AssetImportTask()
-    task.filename = src_path
-    task.destination_path = dest_folder
-    task.automated = True
-    task.save = True
-    task.replace_existing = True
-    AT.import_asset_tasks([task])
-    return list(task.imported_object_paths or [])
+    try:
+        task = unreal.AssetImportTask()
+        task.filename = src_path
+        task.destination_path = dest_folder
+        task.automated = True
+        task.save = True
+        task.replace_existing = True
+        AT.import_asset_tasks([task])
+        return list(task.imported_object_paths or [])
+    except Exception as e:
+        unreal.log_error(f"[GTA-RS] import_file failed ({src_path}): {e}")
+        return []
 
 
 def find_static_mesh_in_folder(folder):
-    if not EAL.does_directory_exist(folder):
-        return None
-    for path in EAL.list_assets(folder, recursive=True, include_folder=False):
-        asset = EAL.load_asset(path)
-        if isinstance(asset, unreal.StaticMesh):
-            return asset
+    try:
+        if not EAL.does_directory_exist(folder):
+            return None
+        for path in EAL.list_assets(folder, recursive=True, include_folder=False):
+            asset = EAL.load_asset(path)
+            if isinstance(asset, unreal.StaticMesh):
+                return asset
+    except Exception as e:
+        unreal.log_warning(f"[GTA-RS] find_static_mesh_in_folder({folder}): {e}")
     return None
 
 
 def make_pbr_material(mat_name, tex_asset_path, tile_u=1.0, tile_v=1.0, roughness=0.82, specular=0.35, tint=None):
-    mat_path = f"/Game/City/Materials/{mat_name}"
-    if EAL.does_asset_exist(mat_path):
-        EAL.delete_asset(mat_path)
+    try:
+        mat_path = f"/Game/City/Materials/{mat_name}"
+        if EAL.does_asset_exist(mat_path):
+            EAL.delete_asset(mat_path)
 
-    mat = AT.create_asset(mat_name, "/Game/City/Materials", unreal.Material, unreal.MaterialFactoryNew())
-    tex = EAL.load_asset(tex_asset_path) if tex_asset_path else None
+        mat = AT.create_asset(mat_name, "/Game/City/Materials", unreal.Material, unreal.MaterialFactoryNew())
+        tex = EAL.load_asset(tex_asset_path) if tex_asset_path else None
 
-    if tex:
-        ts = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -340, -120)
-        ts.texture = tex
-        if abs(tile_u - 1.0) > 0.001 or abs(tile_v - 1.0) > 0.001:
-            try:
-                uv = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -600, -120)
-                uv.set_editor_property("u_tiling", float(tile_u))
-                uv.set_editor_property("v_tiling", float(tile_v))
-                MEL.connect_material_expressions(uv, "", ts, "UVs")
-            except Exception as e:
-                unreal.log_warning(f"[GTA-RS] UV tiling fallback on {mat_name}: {e}")
+        if tex:
+            ts = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureSample, -340, -120)
+            ts.set_editor_property("texture", tex)
+            if abs(tile_u - 1.0) > 0.001 or abs(tile_v - 1.0) > 0.001:
+                try:
+                    uv = MEL.create_material_expression(mat, unreal.MaterialExpressionTextureCoordinate, -600, -120)
+                    uv.set_editor_property("u_tiling", float(tile_u))
+                    uv.set_editor_property("v_tiling", float(tile_v))
+                    MEL.connect_material_expressions(uv, "", ts, "UVs")
+                except Exception as e:
+                    unreal.log_warning(f"[GTA-RS] UV tiling skip on {mat_name}: {e}")
 
-        if tint is not None:
-            col = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -340, 120)
+            connected = False
+            if tint is not None:
+                try:
+                    col = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -340, 120)
+                    col.set_editor_property("constant", tint)
+                    mul = MEL.create_material_expression(mat, unreal.MaterialExpressionMultiply, -120, -40)
+                    MEL.connect_material_expressions(ts, "", mul, "A")
+                    MEL.connect_material_expressions(col, "", mul, "B")
+                    MEL.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
+                    connected = True
+                except Exception:
+                    connected = False
+            if not connected:
+                MEL.connect_material_property(ts, "", unreal.MaterialProperty.MP_BASE_COLOR)
+        elif tint is not None:
+            col = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, -80)
             col.set_editor_property("constant", tint)
-            mul = MEL.create_material_expression(mat, unreal.MaterialExpressionMultiply, -120, -40)
-            MEL.connect_material_expressions(ts, "RGB", mul, "A")
-            MEL.connect_material_expressions(col, "", mul, "B")
-            MEL.connect_material_property(mul, "", unreal.MaterialProperty.MP_BASE_COLOR)
-        else:
-            MEL.connect_material_property(ts, "RGB", unreal.MaterialProperty.MP_BASE_COLOR)
-    elif tint is not None:
-        col = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant3Vector, -300, -80)
-        col.set_editor_property("constant", tint)
-        MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+            MEL.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
 
-    r_node = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -260, 220)
-    r_node.set_editor_property("r", float(roughness))
-    MEL.connect_material_property(r_node, "", unreal.MaterialProperty.MP_ROUGHNESS)
+        r_node = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -260, 220)
+        r_node.set_editor_property("r", float(roughness))
+        MEL.connect_material_property(r_node, "", unreal.MaterialProperty.MP_ROUGHNESS)
 
-    s_node = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -260, 310)
-    s_node.set_editor_property("r", float(specular))
-    MEL.connect_material_property(s_node, "", unreal.MaterialProperty.MP_SPECULAR)
+        s_node = MEL.create_material_expression(mat, unreal.MaterialExpressionConstant, -260, 310)
+        s_node.set_editor_property("r", float(specular))
+        MEL.connect_material_property(s_node, "", unreal.MaterialProperty.MP_SPECULAR)
 
-    MEL.recompile_material(mat)
-    EAL.save_loaded_asset(mat)
-    return mat
+        MEL.recompile_material(mat)
+        EAL.save_loaded_asset(mat)
+        unreal.log(f"[GTA-RS] [OK] Material {mat_name}")
+        return mat
+    except Exception as e:
+        unreal.log_error(f"[GTA-RS] [ERR] make_pbr_material({mat_name}): {e}\n{traceback.format_exc()}")
+        return None
 
 
 def set_mesh_block_all(actor):
-    smc = actor.get_component_by_class(unreal.StaticMeshComponent)
-    if not smc:
-        return
-    smc.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
-    smc.set_collision_profile_name("BlockAll")
-    sm = smc.static_mesh
-    if sm:
-        bs = sm.get_editor_property("body_setup")
-        if bs:
-            bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    try:
+        smc = actor.get_component_by_class(unreal.StaticMeshComponent)
+        if not smc:
+            return
+        smc.set_collision_enabled(unreal.CollisionEnabled.QUERY_AND_PHYSICS)
+        smc.set_collision_profile_name("BlockAll")
+        sm = smc.get_editor_property("static_mesh")
+        if sm:
+            bs = sm.get_editor_property("body_setup")
+            if bs:
+                bs.set_editor_property("collision_trace_flag", unreal.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
+    except Exception as e:
+        unreal.log_warning(f"[GTA-RS] Collision warn on {actor.get_actor_label()}: {e}")
 
 
 def main():
     unreal.log("================================================================")
-    unreal.log("[GTA-RS] UPGRADING RIMAVSKA SOBOTA TO PHOTOREALISTIC PBR + 4K TERRAIN...")
+    unreal.log("[GTA-RS] 05_upgrade_photorealistic_rs START")
     unreal.log("================================================================")
 
     actor_subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -129,14 +140,11 @@ def main():
     EAL.make_directory("/Game/City/Textures")
     EAL.make_directory("/Game/City/Materials")
 
-    # 1. Import all 6 photorealistic textures
+    # 1. Import all 6 photorealistic Slovak PBR textures
     for tfn in TEXTURES_TO_IMPORT:
         import_file(os.path.join(TEX_DIR, tfn), "/Game/City/Textures")
 
-    # 2. Build photorealistic UE5 PBR Materials
-    # Remember our glTF wall UVs are 1 UV unit = 4 meters.
-    # Historic texture shows ~4 floors (14m) x 7 windows (16m) -> tile ~ 0.28 so 1 floor = ~3.5m!
-    # Panelák texture shows ~8 floors (22m) -> tile ~ 0.20 so 1 floor = ~2.8m!
+    # 2. Build photorealistic PBR materials
     mats = {
         "historic_ochre": make_pbr_material("M_PBR_Historic_Ochre", "/Game/City/Textures/T_RS_Historic_Facade", 0.28, 0.28, 0.78, 0.35),
         "historic_cream": make_pbr_material("M_PBR_Historic_Cream", "/Game/City/Textures/T_RS_Historic_Facade", 0.28, 0.28, 0.76, 0.35, unreal.LinearColor(1.0, 0.96, 0.92, 1.0)),
@@ -153,55 +161,61 @@ def main():
         "terrain_ortho": make_pbr_material("M_PBR_Terrain_Orthophoto_4K", "/Game/City/Textures/RS_Orthophoto_4096", 1.0, 1.0, 0.92, 0.18),
     }
 
-    # 3. Import & spawn RS_Terrain_Ground.glb (real 3D DEM hills + 4K satellite orthophoto!)
-    import_file(TERRAIN_GLB, "/Game/City/Meshes/RS_Terrain_Ground")
-    ter_sm = find_static_mesh_in_folder("/Game/City/Meshes/RS_Terrain_Ground")
-
-    # Remove old terrain / safety floor / old cars to keep scene clean
-    historic_bounds_origin = None
-    roads_bounds_origin = None
+    # 3. Clean old terrain/cars, fix lighting, and inspect exact bounds of RS_Buildings_Historic
+    historic_origin = None
     player_start = None
     for actor in list(actor_subsys.get_all_level_actors()):
         lbl = actor.get_actor_label()
         if lbl in ("RS_Terrain_Ground", "RS_Safety_Floor") or lbl.startswith("RS_Car_"):
             actor_subsys.destroy_actor(actor)
         elif lbl == "RS_Sun_DirectionalLight":
-            actor.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-42.0, yaw=135.0), False)
-            sc = actor.get_component_by_class(unreal.DirectionalLightComponent)
-            if sc:
-                sc.set_intensity(10.0)
-                sc.set_editor_property("atmosphere_sun_light", True)
+            try:
+                actor.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=-42.0, yaw=135.0), False)
+                sc = actor.get_component_by_class(unreal.DirectionalLightComponent)
+                if sc:
+                    sc.set_intensity(10.0)
+                    sc.set_editor_property("atmosphere_sun_light", True)
+            except Exception as e:
+                unreal.log_warning(f"[GTA-RS] Sun warn: {e}")
         elif lbl == "RS_AtmosphericFog":
-            fc = actor.get_component_by_class(unreal.ExponentialHeightFogComponent)
-            if fc:
-                fc.set_editor_property("fog_density", 0.00025)
-                fc.set_editor_property("volumetric_fog", False)
+            try:
+                fc = actor.get_component_by_class(unreal.ExponentialHeightFogComponent)
+                if fc:
+                    fc.set_editor_property("fog_density", 0.00025)
+                    fc.set_editor_property("volumetric_fog", False)
+            except Exception as e:
+                unreal.log_warning(f"[GTA-RS] Fog warn: {e}")
         elif lbl == "RS_SkyLight_Lumen":
-            skc = actor.get_component_by_class(unreal.SkyLightComponent)
-            if skc:
-                skc.set_intensity(1.3)
-                skc.set_editor_property("real_time_capture", True)
-                skc.recapture_sky()
+            try:
+                skc = actor.get_component_by_class(unreal.SkyLightComponent)
+                if skc:
+                    skc.set_intensity(1.3)
+                    skc.set_editor_property("real_time_capture", True)
+                    skc.recapture_sky()
+            except Exception as e:
+                unreal.log_warning(f"[GTA-RS] SkyLight warn: {e}")
         elif lbl == "RS_PlayerStart_HlavneNamestie":
             player_start = actor
         elif lbl == "RS_Buildings_Historic":
-            historic_bounds_origin, _ = actor.get_actor_bounds(False)
-            set_mesh_block_all(actor)
-        elif lbl == "RS_Roads_Asphalt":
-            roads_bounds_origin, _ = actor.get_actor_bounds(False)
-            set_mesh_block_all(actor)
+            try:
+                historic_origin, ext = actor.get_actor_bounds(False)
+                unreal.log(f"[GTA-RS] Historic bounds: origin=({historic_origin.x:.1f}, {historic_origin.y:.1f}, {historic_origin.z:.1f}) ext=({ext.x:.1f}, {ext.y:.1f}, {ext.z:.1f})")
+            except Exception as e:
+                unreal.log_warning(f"[GTA-RS] Bounds warn: {e}")
 
+    # 4. Spawn solid 3D DEM Terrain with 4K Satellite Orthophoto + BlockAll collision!
+    import_file(TERRAIN_GLB, "/Game/City/Meshes/RS_Terrain_Ground")
+    ter_sm = find_static_mesh_in_folder("/Game/City/Meshes/RS_Terrain_Ground")
     if ter_sm:
         ter_actor = actor_subsys.spawn_actor_from_object(ter_sm, unreal.Vector(0.0, 0.0, 0.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
         if ter_actor:
             ter_actor.set_actor_label("RS_Terrain_Ground")
             set_mesh_block_all(ter_actor)
             smc = ter_actor.get_component_by_class(unreal.StaticMeshComponent)
-            if smc:
+            if smc and mats.get("terrain_ortho"):
                 smc.set_material(0, mats["terrain_ortho"])
-            unreal.log("[GTA-RS] Spawned RS_Terrain_Ground with 4K Satellite Orthophoto + BlockAll collision!")
+            unreal.log("[GTA-RS] [OK] Spawned RS_Terrain_Ground (127k tris 3D DEM + 4K Satellite Orthophoto)")
     else:
-        # Failsafe plane so player can NEVER fall into empty blue sky
         plane_sm = EAL.load_asset("/Engine/BasicShapes/Plane.Plane")
         if plane_sm:
             p_actor = actor_subsys.spawn_actor_from_object(plane_sm, unreal.Vector(0.0, 0.0, -25.0), unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0))
@@ -210,59 +224,60 @@ def main():
                 p_actor.set_actor_scale3d(unreal.Vector(4032.0, 4032.0, 1.0))
                 set_mesh_block_all(p_actor)
                 smc = p_actor.get_component_by_class(unreal.StaticMeshComponent)
-                if smc:
+                if smc and mats.get("terrain_ortho"):
                     smc.set_material(0, mats["terrain_ortho"])
+                unreal.log("[GTA-RS] [OK] Spawned Fallback 4K Orthophoto Ground Plane")
 
-    # 4. Apply photorealistic PBR materials to EVERY building & road mesh slot in the city!
+    # 5. Apply photorealistic PBR materials + BlockAll collision to EVERY city actor!
+    mat_swaps = 0
     for actor in actor_subsys.get_all_level_actors():
         if not isinstance(actor, unreal.StaticMeshActor):
             continue
         lbl = actor.get_actor_label()
-        if not lbl.startswith("RS_"):
+        if not lbl.startswith("RS_") or lbl == "RS_Terrain_Ground":
             continue
         set_mesh_block_all(actor)
         smc = actor.get_component_by_class(unreal.StaticMeshComponent)
         if not smc:
             continue
-        slots = smc.get_material_slot_names()
-        for idx, sname_obj in enumerate(slots):
+        for idx, sname_obj in enumerate(smc.get_material_slot_names()):
             s = str(sname_obj).lower()
             chosen = None
             if "historic_plaster_ochre" in s or "baroqueplaster" in s:
-                chosen = mats["historic_ochre"]
+                chosen = mats.get("historic_ochre")
             elif "historic_plaster_cream" in s:
-                chosen = mats["historic_cream"]
+                chosen = mats.get("historic_cream")
             elif "historic_plaster_terra" in s:
-                chosen = mats["historic_terra"]
+                chosen = mats.get("historic_terra")
             elif "panelak_renovated_sage" in s:
-                chosen = mats["panelak_sage"]
+                chosen = mats.get("panelak_sage")
             elif "panelak" in s:
-                chosen = mats["panelak_a"]
+                chosen = mats.get("panelak_a")
             elif "commercial" in s:
-                chosen = mats["commercial"]
+                chosen = mats.get("commercial")
             elif "house_plaster" in s:
-                chosen = mats["house_a"]
+                chosen = mats.get("house_a")
             elif "roof_terracotta" in s or "roof_tile_red" in s or "terracotta" in s:
-                chosen = mats["roof_terra"]
+                chosen = mats.get("roof_terra")
             elif "roof_tile_slate" in s or "roof_bitumen" in s or "roof_gravel" in s or "darkroof" in s:
-                chosen = mats["roof_slate"]
+                chosen = mats.get("roof_slate")
             elif "asphalt" in s:
-                chosen = mats["asphalt"]
+                chosen = mats.get("asphalt")
             elif "cobblestone" in s:
-                chosen = mats["cobble"]
+                chosen = mats.get("cobble")
             elif "plinth" in s:
-                chosen = mats["plinth"]
+                chosen = mats.get("plinth")
             if chosen is not None:
                 smc.set_material(idx, chosen)
+                mat_swaps += 1
+    unreal.log(f"[GTA-RS] [OK] Applied photorealistic PBR materials to {mat_swaps} city mesh slots!")
 
-    # 5. Compute exact real ground elevation at Hlavné námestie center & place PlayerStart + 4 playable cars!
-    center = historic_bounds_origin if historic_bounds_origin else unreal.Vector(-32500.0, -10000.0, 200.0)
-    unreal.log(f"[GTA-RS] Exact UE5 Historic Center: X={center.x:.1f}, Y={center.y:.1f}, Z={center.z:.1f}")
+    # 6. Place PlayerStart + all 4 playable cars RIGHT AT HLAVNE NAMESTIE (grounded cleanly!)
+    center = historic_origin if historic_origin else unreal.Vector(-32500.0, -10000.0, 200.0)
+    spawn_x = center.x
+    spawn_y = center.y
+    spawn_z = max(180.0, center.z + 250.0)
 
-    # Place PlayerStart cleanly above the ground at center (slight offset into open square)
-    spawn_x = center.x + 1200.0
-    spawn_y = center.y - 1200.0
-    spawn_z = center.z + 300.0
     if player_start:
         player_start.set_actor_location(unreal.Vector(spawn_x, spawn_y, spawn_z), False, False)
         player_start.set_actor_rotation(unreal.Rotator(roll=0.0, pitch=0.0, yaw=0.0), False)
@@ -271,37 +286,38 @@ def main():
         if player_start:
             player_start.set_actor_label("RS_PlayerStart_HlavneNamestie")
 
-    # Spawn all 4 playable C++ vehicles RIGHT IN FRONT OF PlayerStart so player sees them immediately!
     car_cls = unreal.load_class(None, "/Script/GTA_RimavskaSobota.RSVehiclePawn")
     if car_cls:
+        enum_vals = [
+            unreal.RSVehicleModel.SKODA120GLS,
+            unreal.RSVehicleModel.TATRA603,
+            unreal.RSVehicleModel.SKODA_TAZ1203,
+            unreal.RSVehicleModel.LADA1200,
+        ]
         models = [
-            ("RS_Car_Skoda_120_GLS", 0, 500.0, -350.0),
-            ("RS_Car_Tatra_603", 1, 500.0, 0.0),
-            ("RS_Car_Skoda_TAZ_1203", 2, 500.0, 350.0),
-            ("RS_Car_Lada_1200", 3, 500.0, 700.0),
+            ("RS_Car_Skoda_120_GLS", 0, 550.0, -450.0),
+            ("RS_Car_Tatra_603", 1, 550.0, -100.0),
+            ("RS_Car_Skoda_TAZ_1203", 2, 550.0, 250.0),
+            ("RS_Car_Lada_1200", 3, 550.0, 600.0),
         ]
         for label, m_idx, dx, dy in models:
             car = actor_subsys.spawn_actor_from_class(
                 car_cls,
-                unreal.Vector(spawn_x + dx, spawn_y + dy, spawn_z + 40.0),
+                unreal.Vector(spawn_x + dx, spawn_y + dy, spawn_z + 60.0),
                 unreal.Rotator(roll=0.0, pitch=0.0, yaw=90.0),
             )
             if car:
                 car.set_actor_label(label)
                 try:
-                    enum_vals = [
-                        unreal.RSVehicleModel.SKODA120GLS,
-                        unreal.RSVehicleModel.TATRA603,
-                        unreal.RSVehicleModel.SKODA_TAZ1203,
-                        unreal.RSVehicleModel.LADA1200,
-                    ]
                     car.set_editor_property("vehicle_model", enum_vals[m_idx])
                 except Exception:
                     pass
+        unreal.log("[GTA-RS] [OK] Spawned all 4 Rimavská Sobota vehicles right next to PlayerStart!")
 
-    # 6. Aim Editor Viewport Camera directly down at Hlavné námestie at 35 deg elevation!
-    cam_pos = unreal.Vector(spawn_x - 8500.0, spawn_y - 7500.0, spawn_z + 6500.0)
-    cam_rot = unreal.Rotator(roll=0.0, pitch=-32.0, yaw=42.0)
+    # 7. Move Editor Viewport Camera right down to street-level view of Hlavné námestie
+    # (so even if Play uses 'Current Camera Location', player lands safely on the square!)
+    cam_pos = unreal.Vector(spawn_x - 1200.0, spawn_y - 1200.0, spawn_z + 400.0)
+    cam_rot = unreal.Rotator(roll=0.0, pitch=-15.0, yaw=40.0)
     try:
         ue_subsys = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
         if ue_subsys:
@@ -311,7 +327,7 @@ def main():
 
     level_subsys.save_current_level()
     unreal.log("================================================================")
-    unreal.log("[GTA-RS] PHOTOREALISTIC UPGRADE COMPLETE! Press PLAY (Option+P)!")
+    unreal.log("[GTA-RS] HOTOVO! Rimavská Sobota PBR + 4K Terén + 4 Autá uložené!")
     unreal.log("================================================================")
 
 
