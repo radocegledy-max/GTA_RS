@@ -160,7 +160,7 @@ if ! xcodebuild -checkFirstLaunchStatus >/dev/null 2>&1; then
   sudo xcodebuild -runFirstLaunch || true
 fi
 
-XCODE_VER="$(xcodebuild -version 2>/dev/null | awk '/Xcode/{print $2; exit}')"
+XCODE_VER="$(xcodebuild -version 2>/dev/null | awk '/^Xcode /{v=$2} END{print v}' || true)"
 echo "  -> Detekovaný Xcode: ${XCODE_VER:-neznámy}"
 
 APPLE_SDK_JSON="$UE_DIR/Engine/Config/Apple/Apple_SDK.json"
