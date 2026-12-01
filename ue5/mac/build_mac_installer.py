@@ -73,15 +73,13 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 
 APP_LAUNCHER = """#!/bin/bash
 RES_DIR="$(cd "$(dirname "$0")/../Resources" && pwd)"
-SCRIPT="$RES_DIR/install_mac.sh"
-chmod +x "$SCRIPT" 2>/dev/null || true
-osascript -e 'on run argv' \
-  -e 'tell application "Terminal"' \
-  -e 'activate' \
-  -e 'do script "bash " & quoted form of (item 1 of argv)' \
-  -e 'end tell' \
-  -e 'end run' \
-  "$SCRIPT"
+RUNNER="/tmp/gta_rs_1klik_$$.command"
+cat > "$RUNNER" <<EOF
+#!/bin/bash
+exec /bin/bash "$RES_DIR/install_mac.command"
+EOF
+chmod +x "$RUNNER"
+/usr/bin/open -a Terminal "$RUNNER"
 """
 
 EXCLUDE_DIRS = {"Saved", "Intermediate", "DerivedDataCache", "Binaries", "__pycache__", "mac"}
@@ -106,7 +104,7 @@ def main():
         write_zip_file(zf, f"{app_prefix}/Info.plist", INFO_PLIST.encode("utf-8"))
         write_zip_file(zf, f"{app_prefix}/MacOS/launch", APP_LAUNCHER.encode("utf-8"), executable=True)
         write_zip_file(zf, f"{app_prefix}/Resources/AppIcon.icns", icns_bytes)
-        write_zip_file(zf, f"{app_prefix}/Resources/install_mac.sh", install_sh_bytes, executable=True)
+        write_zip_file(zf, f"{app_prefix}/Resources/install_mac.command", install_sh_bytes, executable=True)
 
         file_count = 0
         for dirpath, dirnames, filenames in os.walk(UE5_DIR):

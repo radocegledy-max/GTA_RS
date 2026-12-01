@@ -215,10 +215,12 @@ cat > "$DESKTOP_APP/Contents/MacOS/run_game" <<RUNEOF
 open -a "$UE_DIR/Engine/Binaries/Mac/UnrealEditor.app" "$UPROJECT"
 RUNEOF
 chmod +x "$DESKTOP_APP/Contents/MacOS/run_game"
+xattr -dr com.apple.quarantine "$DESKTOP_APP" 2>/dev/null || true
+touch "$DESKTOP_APP" 2>/dev/null || true
 
 echo ""
 echo "======================================================================"
-echo "   HOTOVO! Otváram GTA: Rimavská Sobota..."
-echo "   Mesto, 4K terén, PBR fasády aj 4 autá sa teraz postavia SAMÉ!"
+echo "   HOTOVO! Aplikácia je na Ploche: $DESKTOP_APP"
+echo "   Otváram GTA: Rimavská Sobota — mesto sa teraz postaví SAMO!"
 echo "======================================================================"
 open -a "$UE_DIR/Engine/Binaries/Mac/UnrealEditor.app" "$UPROJECT"
