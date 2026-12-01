@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="sk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>GTA: Rimavská Sobota Edition — 3D Open-Data Mesto</title>
+  <meta name="description" content="Hrateľná 3D WebGL hra GTA: Rimavská Sobota Edition na otvorených geodátach OSM, GKÚ ZBGIS, ÚGKK SR, projektových dokumentáciách cyklotrás a Google Street View s autami Škoda 120 GLS, Tatra 603, Škoda TAZ 1203 a Lada 1200." />
+  <link rel="stylesheet" href="src/styles.css" />
+</head>
+<body>
+  <canvas id="gl-canvas"></canvas>
+
+  <!-- ==================== GTA TITLE SPLASH OVERLAY ==================== -->
+  <div id="splash-overlay">
+    <div class="splash-top">
+      <div class="splash-badge">
+        <span class="dot"></span>
+        <span>3D WEBGL MESTO • WGS-84 • 48.3827° N, 20.0222° E</span>
+      </div>
+      <div class="splash-badge">
+        <span>RS • 979 01 • 208 m n. m.</span>
+      </div>
+    </div>
+
+    <div class="splash-center">
+      <div class="gta-brand-kicker">GRAND THEFT AUTO • GEMER-MALOHONT OPEN-DATA ENGINE</div>
+      <h1 class="gta-title">
+        Rimavská Sobota
+        <span class="accent">Edition 3D</span>
+      </h1>
+      <p class="gta-subtitle">
+        Celé mesto vymodelované v 3D od Hlavného námestia a Kostola sv. Jána Krstiteľa cez Sídlisko Západ, rieku Rimavu a kruháč Sobôtka až po Kurinec – Zelenú vodu a nové cyklotrasy. Vyber si legendu a vyraz do ulíc.
+      </p>
+
+      <div id="splash-car-picker" class="splash-car-picker"></div>
+
+      <div class="splash-actions">
+        <button id="btn-play-gta" class="btn-play-gta">
+          <span>▶ Vstúpiť do mesta</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="splash-sources">
+      <span class="source-chip">OpenStreetMap (Cesty &amp; Križovatky)</span>
+      <span class="source-chip">GKÚ / ZBGIS (3D Budovy &amp; DMR 5.0)</span>
+      <span class="source-chip">ÚGKK SR (Kataster &amp; Časti mesta)</span>
+      <span class="source-chip">Projektové dokumentácie (Nové cyklotrasy)</span>
+      <span class="source-chip">Google Street View Sync</span>
+    </div>
+  </div>
+
+  <!-- ==================== GAMEPLAY HUD ==================== -->
+  <div id="hud-root" class="hidden">
+    <div class="hud-top-bar">
+      <div class="toolbar-group">
+        <button id="tb-map" class="tb-btn">Mapa <span class="tb-key">M</span></button>
+        <button id="tb-sv" class="tb-btn">Street View <span class="tb-key">V</span></button>
+        <button id="tb-layers" class="tb-btn">Dáta &amp; Vrstvy <span class="tb-key">L</span></button>
+        <button id="tb-cam" class="tb-btn">Kamera <span class="tb-key">C</span></button>
+        <button id="tb-mood" class="tb-btn">Počasie <span class="tb-key">N</span></button>
+        <button id="tb-audio" class="tb-btn"><span id="tb-audio-label">Zvuk: Zap</span></button>
+      </div>
+
+      <div class="hud-status-right">
+        <div class="gta-stats-pill">
+          <span id="stat-clock" class="stat-clock">19:42</span>
+          <span id="stat-elev" class="stat-elev">208 m n. m.</span>
+          <span id="stat-radio" class="stat-radio" title="Prepnúť rádio">♫ Rádio vypnuté</span>
+        </div>
+        <div id="wanted-stars" class="wanted-stars" aria-label="Stupeň pátrania VB">
+          <span class="wanted-star">★</span>
+          <span class="wanted-star">★</span>
+          <span class="wanted-star">★</span>
+          <span class="wanted-star">★</span>
+          <span class="wanted-star">★</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="district-banner">
+      <div id="district-banner-title" class="district-title">Hlavné námestie</div>
+      <div id="district-banner-sub" class="district-sub">Historické centrum • Rimavská Sobota</div>
+    </div>
+
+    <!-- Bottom-left GPS Minimap & Health/Car Bars -->
+    <div class="minimap-wrap">
+      <div id="minimap-frame" class="minimap-frame" title="Klikni pre celú mapu mesta (M)">
+        <canvas id="minimap-canvas" width="240" height="180"></canvas>
+        <div class="minimap-north">GPS</div>
+        <div id="minimap-gps" class="minimap-gps">48.3827°N 20.0222°E</div>
+      </div>
+      <div class="health-armor-bars">
+        <div class="hud-bar"><div id="bar-health" class="hud-bar-fill bar-health" style="width:100%"></div></div>
+        <div class="hud-bar"><div id="bar-car" class="hud-bar-fill bar-car" style="width:100%"></div></div>
+      </div>
+    </div>
+
+    <!-- Bottom-right Speedometer, Street Readout & Quick Car Switcher -->
+    <div class="speedo-wrap">
+      <div class="street-readout">
+        <div id="street-name" class="street-name">Hlavné námestie</div>
+        <div id="district-label" class="district-label">Historické centrum</div>
+      </div>
+      <div class="speedo-card">
+        <div>
+          <div id="speed-num" class="speed-num">0</div>
+          <div class="speed-unit">km/h</div>
+        </div>
+        <div class="car-badge-col">
+          <div id="car-badge-name" class="car-badge-name">Škoda 120 GLS</div>
+          <div id="car-badge-plate" class="car-badge-plate"><span class="plate-tag">RS-120GL</span> 1980</div>
+        </div>
+      </div>
+      <div id="car-quick-strip" class="car-quick-strip"></div>
+    </div>
+
+    <div id="toast-bar"></div>
+  </div>
+
+  <!-- ==================== DRAWER 1: DÁTA & VRSTVY (GIS / OPEN DATA SETUP) ==================== -->
+  <aside id="drawer-layers" class="drawer-panel">
+    <div class="drawer-header">
+      <div class="drawer-title">Otvorené dáta &amp; 3D vrstvy</div>
+      <button class="drawer-close" aria-label="Zavrieť">✕</button>
+    </div>
+
+    <div class="section-kicker">Geodáta mesta (OSM • GKÚ • ZBGIS • ÚGKK SR)</div>
+    <div class="settings-group">
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-name">OpenStreetMap — Cesty &amp; Križovatky</div>
+          <div class="setting-desc">Ulice, kruháče Sobôtka &amp; Rožňavská, železnica, mosty</div>
+        </div>
+        <button class="apple-switch" role="switch" aria-checked="true" data-layer="osm" data-label="OSM cesty"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-name">GKÚ / ZBGIS — 3D Budovy &amp; DMR 5.0</div>
+          <div class="setting-desc">3D zástavba, kostoly, paneláky, výškopis reliéfu</div>
+        </div>
+        <button class="apple-switch" role="switch" aria-checked="true" data-layer="zbgis" data-label="ZBGIS 3D budovy"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-name">Projektové dokumentácie — Cyklotrasy</div>
+          <div class="setting-desc">Nová cyklotrasa RS–Poltár (pororošt. most), RS–Kurinec</div>
+        </div>
+        <button class="apple-switch" role="switch" aria-checked="true" data-layer="cycleways" data-label="Nové cyklotrasy"></button>
+      </div>
+      <div class="setting-row">
+        <div class="setting-info">
+          <div class="setting-name">ÚGKK SR — Kataster &amp; Hranice častí</div>
+          <div class="setting-desc">3D katastrálna mriežka a zóny mestských častí</div>
+        </div>
+        <button class="apple-switch" role="switch" aria-checked="false" data-layer="kataster" data-label="ÚGKK kataster"></button>
+      </div>
+    </div>
+
+    <div class="section-kicker">Atmosféra &amp; Kamera</div>
+    <div class="segmented" style="margin-bottom:8px;">
+      <button class="seg-btn active" data-mood="sunset">Západ</button>
+      <button class="seg-btn" data-mood="noon">Deň</button>
+      <button class="seg-btn" data-mood="night">Noc</button>
+      <button class="seg-btn" data-mood="rain">Dážď</button>
+    </div>
+    <div class="segmented">
+      <button class="seg-btn active" data-cam="0">GTA Chase</button>
+      <button class="seg-btn" data-cam="1">Kapota</button>
+      <button class="seg-btn" data-cam="2">Orbit</button>
+      <button class="seg-btn" data-cam="3">Letecká</button>
+    </div>
+
+    <div class="section-kicker">Živý import podkladov (Overpass / GeoJSON / GPX)</div>
+    <div class="action-row">
+      <button id="btn-fetch-osm" class="ui-btn primary">Stiahnuť živý OSM Overpass</button>
+      <label class="ui-btn" style="cursor:pointer;">
+        Nahrať GeoJSON / GPX
+        <input id="geojson-file-input" type="file" accept=".geojson,.json,.gpx" style="display:none;" />
+      </label>
+    </div>
+    <div id="osm-status" class="inline-status">
+      Aktívny vstavaný 3D model Rimavskej Soboty (300+ 3D objektov + DMR 5.0 + nové cyklotrasy).
+    </div>
+    <div id="import-status" class="setting-desc" style="margin-top:6px;">
+      Tip: Sem môžeš nahrať novú projektovú dokumentáciu (GeoJSON/GPX) a hneď sa vykreslí v 3D meste.
+    </div>
+  </aside>
+
+  <!-- ==================== DRAWER 2: GOOGLE STREET VIEW LIVE SYNC ==================== -->
+  <aside id="drawer-streetview" class="drawer-panel">
+    <div class="drawer-header">
+      <div class="drawer-title">Google Street View &amp; Živá poloha</div>
+      <button class="drawer-close" aria-label="Zavrieť">✕</button>
+    </div>
+
+    <div class="sv-coords-box">
+      <div class="sv-metric">
+        <div class="sv-metric-label">Šírka (WGS-84)</div>
+        <div id="sv-lat" class="sv-metric-val">48.38270° N</div>
+      </div>
+      <div class="sv-metric">
+        <div class="sv-metric-label">Dĺžka (WGS-84)</div>
+        <div id="sv-lon" class="sv-metric-val">20.02220° E</div>
+      </div>
+      <div class="sv-metric">
+        <div class="sv-metric-label">Azimut / Výška</div>
+        <div id="sv-hdg" class="sv-metric-val">0° • 208 m</div>
+      </div>
+    </div>
+
+    <div class="setting-desc" style="margin-bottom:10px;">
+      Aktuálne miesto: <strong id="sv-place" style="color:#fff;">Hlavné námestie</strong>
+    </div>
+
+    <div class="action-row">
+      <a id="link-gsv" class="ui-btn primary" href="#" target="_blank" rel="noopener">Otvoriť Google Street View ↗</a>
+      <a id="link-zbgis" class="ui-btn" href="#" target="_blank" rel="noopener">ZBGIS Mapka (GKÚ) ↗</a>
+      <a id="link-osm" class="ui-btn" href="#" target="_blank" rel="noopener">OpenStreetMap ↗</a>
+    </div>
+
+    <div class="section-kicker">Živý Street View náhľad v okne (voliteľný Google API kľúč)</div>
+    <div style="display:flex;gap:8px;">
+      <input id="sv-api-key" class="sv-input" type="password" placeholder="Vlož Google Maps Embed API kľúč..." />
+      <button id="btn-sv-embed" class="ui-btn">Načítať</button>
+    </div>
+    <div id="sv-iframe-box" class="sv-iframe-box">
+      <iframe id="sv-iframe" width="100%" height="100%" style="border:0;" loading="lazy" allowfullscreen></iframe>
+    </div>
+  </aside>
+
+  <!-- ==================== DRAWER 3: CELÁ MAPA MESTA & TELEPORT ==================== -->
+  <aside id="drawer-map" class="drawer-panel wide">
+    <div class="drawer-header">
+      <div class="drawer-title">Mapa Rimavskej Soboty — klikni pre rýchly presun</div>
+      <button class="drawer-close" aria-label="Zavrieť">✕</button>
+    </div>
+    <div class="fullmap-layout">
+      <canvas id="fullmap-canvas" width="600" height="440"></canvas>
+      <div id="teleport-list" class="teleport-list"></div>
+    </div>
+  </aside>
+
+  <!-- ==================== MOBILE TOUCH CONTROLS ==================== -->
+  <div id="touch-controls">
+    <div class="touch-cluster">
+      <button id="tc-left" class="touch-btn" aria-label="Vľavo">◀</button>
+      <button id="tc-right" class="touch-btn" aria-label="Vpravo">▶</button>
+    </div>
+    <div class="touch-cluster">
+      <button id="tc-drift" class="touch-btn" aria-label="Ručná brzda">P</button>
+      <button id="tc-brake" class="touch-btn brake" aria-label="Brzda">▼</button>
+      <button id="tc-gas" class="touch-btn gas" aria-label="Plyn">▲</button>
+    </div>
+  </div>
+
+  <script src="src/textures.js"></script>
+  <script src="src/city-data.js"></script>
+  <script src="src/audio.js"></script>
+  <script src="src/webgl-engine.js"></script>
+  <script src="src/game.js"></script>
+</body>
+</html>

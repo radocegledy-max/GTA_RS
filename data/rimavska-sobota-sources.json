@@ -1,0 +1,83 @@
+{
+  "city": "Rimavská Sobota",
+  "country": "Slovensko",
+  "centerWgs84": {
+    "lat": 48.3827,
+    "lon": 20.0222,
+    "elevationMeters": 208,
+    "landmark": "Hlavné námestie"
+  },
+  "boundingBox": {
+    "south": 48.358,
+    "west": 19.998,
+    "north": 48.399,
+    "east": 20.046
+  },
+  "openDataSources": [
+    {
+      "id": "osm",
+      "name": "OpenStreetMap (Overpass API)",
+      "license": "ODbL",
+      "type": "vector",
+      "endpoint": "https://overpass-api.de/api/interpreter",
+      "layers": ["highway", "building", "waterway", "railway", "leisure", "cycleway"]
+    },
+    {
+      "id": "zbgis_wms",
+      "name": "GKÚ Bratislava — ZBGIS (všetky kategórie)",
+      "license": "CC BY 4.0",
+      "type": "wms",
+      "endpoint": "https://zbgisws.skgeodesy.sk/zbgis_wms_featureinfo/service.svc/get"
+    },
+    {
+      "id": "zbgis_ortofoto",
+      "name": "GKÚ Bratislava — Ortofotomozaika SR (3. cyklus 2024/2025)",
+      "license": "CC BY 4.0",
+      "type": "wms",
+      "endpoint": "https://zbgisws.skgeodesy.sk/zbgis_ortofoto_wms/service.svc/get"
+    },
+    {
+      "id": "zbgis_dmr5",
+      "name": "ÚGKK SR / GKÚ — Digitálny model reliéfu (DMR 5.0)",
+      "license": "CC BY 4.0",
+      "type": "wms",
+      "endpoint": "https://zbgisws.skgeodesy.sk/zbgis_dmr_wms/service.svc/get"
+    },
+    {
+      "id": "zbgis_buildings",
+      "name": "GKÚ Bratislava — Antropogénne prvky (Budovy)",
+      "license": "CC BY 4.0",
+      "type": "wms",
+      "endpoint": "https://zbgisws.skgeodesy.sk/zbgis_antropogenne_prvky_wms_featureinfo/service.svc/get"
+    },
+    {
+      "id": "ugkk_admin",
+      "name": "ÚGKK SR — Administratívne hranice & ESKN Kataster",
+      "license": "CC BY 4.0",
+      "type": "wms",
+      "endpoint": "https://zbgisws.skgeodesy.sk/zbgis_administrativne_hranice_wms_featureinfo/service.svc/get"
+    },
+    {
+      "id": "google_street_view",
+      "name": "Google Maps & Street View Panorama Sync",
+      "type": "external_pano",
+      "deepLinkTemplate": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint={lat},{lon}&heading={heading}&pitch=0"
+    },
+    {
+      "id": "project_docs_cycleways",
+      "name": "Projektové dokumentácie — Nové cyklotrasy RS (2024–2026)",
+      "type": "geojson_overlay",
+      "routes": [
+        "Cyklotrasa Rimavská Sobota – Poltár (bývalá železnica + pororoštový most cez Rimavu)",
+        "Cyklotrasa Rimavská Sobota – Kurinec (Zelená voda)",
+        "Mestský cyklochodník popri rieke Rimava"
+      ]
+    }
+  ],
+  "vehicles": [
+    { "id": "skoda120", "name": "Škoda 120 GLS", "year": 1980, "plate": "RS-120GL", "drivetrain": "RR" },
+    { "id": "tatra603", "name": "Tatra 603", "year": 1968, "plate": "RS-603V8", "drivetrain": "RR V8" },
+    { "id": "taz1203", "name": "Škoda TAZ 1203", "year": 1982, "plate": "RS-1203A", "drivetrain": "FR Van" },
+    { "id": "lada1200", "name": "Lada 1200 (VAZ 2101)", "year": 1976, "plate": "RS-2101L", "drivetrain": "FR" }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "name": "gta-rimavska-sobota",
+  "version": "1.0.0",
+  "private": true,
+  "description": "GTA: Rimavská Sobota Edition — 3D WebGL open-data city game (OSM, GKÚ ZBGIS, ÚGKK SR, Google Street View)",
+  "scripts": {
+    "build": "node scripts/build-standalone.mjs",
+    "dev": "npx serve -l 3000 ."
+  }
+}
