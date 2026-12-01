@@ -1045,3 +1045,99 @@ html, body {
   #fullmap-canvas { height: 280px; }
   #touch-controls { display: flex; }
 }
+
+/* ==================== V2 CIRCULAR OSM RADAR & ANALOG SPEEDOMETER ==================== */
+.radar-circle-frame {
+  width: 172px;
+  height: 172px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 3px solid rgba(255, 255, 255, 0.88);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  background: #4c5749;
+  cursor: pointer;
+}
+
+.radar-gps-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(14, 18, 26, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.88);
+  text-align: center;
+}
+
+.analog-speedo {
+  position: relative;
+  width: 156px;
+  height: 156px;
+  border-radius: 50%;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+}
+
+.speedo-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.speedo-needle {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 3.5px;
+  height: 54px;
+  margin-left: -1.75px;
+  border-radius: 99px;
+  background: linear-gradient(to top, #f97316, #fb923c);
+  transform-origin: bottom center;
+  transform: rotate(-130deg);
+  transition: transform 0.08s linear;
+  box-shadow: 0 0 8px rgba(249, 115, 22, 0.7);
+}
+
+.speedo-hub {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  margin: -7px 0 0 -7px;
+  border-radius: 50%;
+  background: #f97316;
+  border: 2px solid #fff;
+}
+
+.speedo-digital {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.speedo-digital-num {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #fff;
+}
+
+.speedo-digital-unit {
+  font-size: 10px;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.65);
+}
+
+@media (max-width: 820px) {
+  .radar-circle-frame { width: 112px; height: 112px; }
+  .analog-speedo { width: 114px; height: 114px; }
+  .speedo-needle { height: 38px; }
+  .speedo-digital { bottom: 14px; }
+  .speedo-digital-num { font-size: 16px; }
+}

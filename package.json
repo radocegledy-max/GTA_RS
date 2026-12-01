@@ -1,10 +1,18 @@
 {
   "name": "gta-rimavska-sobota",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "GTA: Rimavská Sobota Edition — 3D WebGL open-data city game (OSM, GKÚ ZBGIS, ÚGKK SR, Google Street View)",
+  "type": "module",
+  "description": "GTA: Rimavská Sobota Edition 3D — Real OpenStreetMap (5,664 buildings & 1,041 roads), Three.js PBR shadows, ESRI/ZBGIS Orthophoto, Google Street View & classic vehicles",
   "scripts": {
-    "build": "node scripts/build-standalone.mjs",
-    "dev": "npx serve -l 3000 ."
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
   }
 }
