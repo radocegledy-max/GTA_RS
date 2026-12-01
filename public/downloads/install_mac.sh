@@ -217,6 +217,30 @@ if ! xcrun -find metal >/dev/null 2>&1; then
   xcodebuild -downloadComponent MetalToolchain || true
 fi
 
+# Zabezpeč kompatibilitu UE 5.5 Engine hlavičiek s novým Apple Clang (Xcode 26/27) v Target.cs
+python3 - "$UE5_TARGET/GTA_RimavskaSobota/Source" <<'PYEOF'
+import os, sys
+src_dir = sys.argv[1]
+flags = "-Wno-unknown-warning-option -Wno-deprecated-literal-operator -Wno-deprecated-declarations -Wno-nan-infinity-disabled -Wno-nontrivial-memcall -Wno-enum-constexpr-conversion -Wno-unused-but-set-variable -Wno-single-bit-bitfield-constant-conversion -Wno-deprecated-builtins"
+for fn in ("GTA_RimavskaSobota.Target.cs", "GTA_RimavskaSobotaEditor.Target.cs"):
+    p = os.path.join(src_dir, fn)
+    if not os.path.exists(p):
+        continue
+    txt = open(p, "r", encoding="utf-8").read()
+    if "Wno-deprecated-literal-operator" not in txt:
+        snippet = (
+            '\t\tExtraModuleNames.Add("GTA_RimavskaSobota");\n\n'
+            '\t\tif (Target.Platform == UnrealTargetPlatform.Mac)\n'
+            '\t\t{\n'
+            '\t\t\tbOverrideBuildEnvironment = true;\n'
+            f'\t\t\tAdditionalCompilerArguments = "{flags}";\n'
+            '\t\t}'
+        )
+        txt = txt.replace('\t\tExtraModuleNames.Add("GTA_RimavskaSobota");', snippet)
+        open(p, "w", encoding="utf-8").write(txt)
+        print(f"  [OK] Pridané Xcode 26/27 Clang flagy do {fn}")
+PYEOF
+
 # 4. Skompiluj C++ herný modul GTA_RimavskaSobota (chodec, 4 autá, kruhová minimapa, tachometer)
 echo "[4/6] Kompilujem C++ modul hry (chodec, Škoda 120 / Tatra 603 / TAZ 1203 / Lada 1200, HUD)..."
 BUILD_SH="$UE_DIR/Engine/Build/BatchFiles/Mac/Build.sh"
