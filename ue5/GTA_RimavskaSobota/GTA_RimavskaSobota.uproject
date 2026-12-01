@@ -46,10 +46,6 @@
     {
       "Name": "PCG",
       "Enabled": true
-    },
-    {
-      "Name": "GLTFImporter",
-      "Enabled": true
     }
   ]
 }

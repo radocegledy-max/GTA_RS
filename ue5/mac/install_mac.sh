@@ -127,14 +127,29 @@ else
   rm -rf "$TMP_CLONE"
 fi
 
-# Zosúlaď EngineAssociation v .uproject s nájdenou verziou UE na tomto Macu
-python3 - "$UPROJECT" "$UE_VER" <<'PYEOF'
-import json, sys
-p, ver = sys.argv[1], sys.argv[2]
+# Zosúlaď EngineAssociation a pluginy v .uproject s reálnou inštaláciou UE na tomto Macu
+python3 - "$UPROJECT" "$UE_VER" "$UE_DIR" <<'PYEOF'
+import json, os, sys
+p, ver, ue_dir = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(p, "r", encoding="utf-8"))
 d["EngineAssociation"] = ver
+# Zisti dostupné .uplugin súbory v Engine/Plugins a vyhoď neexistujúce (napr. starý GLTFImporter v UE 5.5)
+avail = set()
+plugins_root = os.path.join(ue_dir, "Engine", "Plugins")
+for root, _, files in os.walk(plugins_root):
+    for fn in files:
+        if fn.endswith(".uplugin"):
+            avail.add(os.path.splitext(fn)[0])
+if avail and "Plugins" in d:
+    kept = []
+    for pl in d["Plugins"]:
+        if pl.get("Name") in avail:
+            kept.append(pl)
+        else:
+            print(f"  -> Preskakujem plugin '{pl.get('Name')}' (v UE {ver} nahradený vstavaným systémom)")
+    d["Plugins"] = kept
 json.dump(d, open(p, "w", encoding="utf-8"), indent=2)
-print(f"  [OK] EngineAssociation nastavená na UE {ver}")
+print(f"  [OK] EngineAssociation nastavená na UE {ver} ({len(d.get('Plugins', []))} overených pluginov)")
 PYEOF
 
 # 3b. Oprav známy UE 5.5 + Xcode 16.3+/26 bug v Apple_SDK.json (MaxVersion + LLVM mapovanie + Metal Toolchain)
