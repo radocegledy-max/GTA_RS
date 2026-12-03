@@ -13,7 +13,7 @@
 
 ARSPedestrianCharacter::ARSPedestrianCharacter()
 {
-	PrimaryActorTick.bCanEverTick = false;
+	PrimaryActorTick.bCanEverTick = true;
 
 	GetCapsuleComponent()->InitCapsuleSize(38.0f, 88.0f);
 
@@ -40,6 +40,11 @@ ARSPedestrianCharacter::ARSPedestrianCharacter()
 	FollowCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("FollowCamera"));
 	FollowCamera->SetupAttachment(CameraBoom, USpringArmComponent::SocketName);
 	FollowCamera->bUsePawnControlRotation = false;
+
+	CustomCharacterMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("CustomCharacterMesh"));
+	CustomCharacterMesh->SetupAttachment(RootComponent);
+	CustomCharacterMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	CustomCharacterMesh->SetRelativeLocation(FVector::ZeroVector);
 
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> CylMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SphereMesh(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -69,10 +74,45 @@ void ARSPedestrianCharacter::BeginPlay()
 {
 	Super::BeginPlay();
 
-	// If user assigned a real SkeletalMesh (e.g. UE5 Manny/Quinn), hide placeholder geometry
 	const bool bHasSkel = (GetMesh() && GetMesh()->GetSkeletalMeshAsset() != nullptr);
-	if (PlaceholderBody) PlaceholderBody->SetVisibility(!bHasSkel);
-	if (PlaceholderHead) PlaceholderHead->SetVisibility(!bHasSkel);
+	bool bHasCustomMesh = false;
+	if (!bHasSkel && CustomCharacterMesh)
+	{
+		if (UStaticMesh* PedMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vehicles/Char_Pedestrian.Char_Pedestrian")))
+		{
+			CustomCharacterMesh->SetStaticMesh(PedMesh);
+			bHasCustomMesh = true;
+		}
+	}
+
+	const bool bShowPlaceholder = (!bHasSkel && !bHasCustomMesh);
+	if (CustomCharacterMesh) CustomCharacterMesh->SetVisibility(bHasCustomMesh);
+	if (PlaceholderBody) PlaceholderBody->SetVisibility(bShowPlaceholder);
+	if (PlaceholderHead) PlaceholderHead->SetVisibility(bShowPlaceholder);
+}
+
+void ARSPedestrianCharacter::Tick(float DeltaTime)
+{
+	Super::Tick(DeltaTime);
+
+	if (CustomCharacterMesh && CustomCharacterMesh->IsVisible())
+	{
+		const float Speed2D = GetVelocity().Size2D();
+		if (Speed2D > 20.0f && GetWorld())
+		{
+			const float T = GetWorld()->GetTimeSeconds();
+			const float Freq = (Speed2D > 350.0f) ? 13.0f : 8.5f;
+			const float BobZ = FMath::Abs(FMath::Sin(T * Freq)) * 5.5f;
+			const float TiltRoll = FMath::Sin(T * Freq) * 3.2f;
+			CustomCharacterMesh->SetRelativeLocation(FVector(0.0f, 0.0f, BobZ));
+			CustomCharacterMesh->SetRelativeRotation(FRotator(0.0f, 0.0f, TiltRoll));
+		}
+		else
+		{
+			CustomCharacterMesh->SetRelativeLocation(FVector::ZeroVector);
+			CustomCharacterMesh->SetRelativeRotation(FRotator::ZeroRotator);
+		}
+	}
 }
 
 void ARSPedestrianCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)

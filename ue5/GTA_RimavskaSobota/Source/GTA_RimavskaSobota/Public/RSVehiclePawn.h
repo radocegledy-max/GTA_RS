@@ -158,4 +158,5 @@ private:
 	float PrevWheelCompression[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
 	float OrbitYawOffset = 0.0f;
 	float OrbitPitchOffset = -14.0f;
+	bool bUsingCustomWheel = false;
 };

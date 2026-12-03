@@ -2,6 +2,7 @@
 
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
 #include "RSHUD.h"
 #include "RSPedestrianCharacter.h"
 #include "RSPlayerController.h"
@@ -28,25 +29,33 @@ void ARSGameMode::SpawnInitialRimavskaSobotaFleet()
 		return;
 	}
 
-	// Don't duplicate if designer already placed custom vehicle Blueprints in the level
+	// Don't duplicate if level builder already placed the 4 vehicles cleanly on Hlavné námestie
 	for (TActorIterator<ARSVehiclePawn> It(World); It; ++It)
 	{
 		return;
 	}
 
+	// Anchor fleet directly to Hlavné námestie open cobblestone plaza PlayerStart!
+	FVector PlazaOrigin(-33500.0f, -6000.0f, 180.0f);
+	for (TActorIterator<APlayerStart> It(World); It; ++It)
+	{
+		PlazaOrigin = It->GetActorLocation();
+		break;
+	}
+
 	struct FCarSpawnDef
 	{
 		ERSVehicleModel Model;
-		FVector XY_Cm;
+		FVector OffsetCm;
 		float YawDeg;
 	};
 
-	// Parked neatly along Hlavné námestie right near PlayerStart (-32500, -13500)
+	// Lined up neatly on the open Hlavné námestie promenade directly in front of Kostol sv. Jána Krstiteľa
 	const FCarSpawnDef Fleet[4] = {
-		{ ERSVehicleModel::Skoda120GLS,  FVector(-32800.0f, -13950.0f, 0.0f), 15.0f },
-		{ ERSVehicleModel::Tatra603,     FVector(-32050.0f, -13750.0f, 0.0f), 15.0f },
-		{ ERSVehicleModel::SkodaTAZ1203, FVector(-31300.0f, -13550.0f, 0.0f), 15.0f },
-		{ ERSVehicleModel::Lada1200,     FVector(-30550.0f, -13350.0f, 0.0f), 15.0f }
+		{ ERSVehicleModel::Skoda120GLS,  FVector(-600.0f, -750.0f, 0.0f), -12.0f },
+		{ ERSVehicleModel::Tatra603,     FVector(   0.0f, -750.0f, 0.0f), -12.0f },
+		{ ERSVehicleModel::SkodaTAZ1203, FVector( 600.0f, -750.0f, 0.0f), -12.0f },
+		{ ERSVehicleModel::Lada1200,     FVector(1200.0f, -750.0f, 0.0f), -12.0f }
 	};
 
 	FActorSpawnParameters Params;
@@ -54,14 +63,21 @@ void ARSGameMode::SpawnInitialRimavskaSobotaFleet()
 
 	for (const FCarSpawnDef& Def : Fleet)
 	{
-		// Raycast straight down to exact road/terrain height so cars land cleanly on Hlavné námestie
-		FVector SpawnLoc(Def.XY_Cm.X, Def.XY_Cm.Y, 300.0f);
+		const float X = PlazaOrigin.X + Def.OffsetCm.X;
+		const float Y = PlazaOrigin.Y + Def.OffsetCm.Y;
+		float GroundZ = PlazaOrigin.Z - 90.0f;
+
+		// Trace downward from just 4m above plaza level (NEVER from 200m high where a tree/roof could be hit!)
 		FHitResult Hit;
-		if (World->LineTraceSingleByChannel(Hit, FVector(Def.XY_Cm.X, Def.XY_Cm.Y, 20000.0f), FVector(Def.XY_Cm.X, Def.XY_Cm.Y, -10000.0f), ECC_Visibility))
+		if (World->LineTraceSingleByChannel(Hit, FVector(X, Y, PlazaOrigin.Z + 400.0f), FVector(X, Y, PlazaOrigin.Z - 1200.0f), ECC_Visibility))
 		{
-			SpawnLoc.Z = Hit.ImpactPoint.Z + 105.0f;
+			if (FMath::Abs(Hit.ImpactPoint.Z - GroundZ) < 250.0f)
+			{
+				GroundZ = Hit.ImpactPoint.Z;
+			}
 		}
 
+		const FVector SpawnLoc(X, Y, GroundZ + 74.0f);
 		if (ARSVehiclePawn* Car = World->SpawnActor<ARSVehiclePawn>(ARSVehiclePawn::StaticClass(), SpawnLoc, FRotator(0.0f, Def.YawDeg, 0.0f), Params))
 		{
 			Car->ConfigureModel(Def.Model);

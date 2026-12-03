@@ -111,9 +111,16 @@ if [ -z "$UE_DIR" ]; then
 fi
 echo "  [OK] Nájdený Unreal Engine $UE_VER"
 
-# 3. Skopíruj celý najnovší balík (opravené 3D mesto + 6 PBR textúr + 4K terén + C++ kód + init_unreal.py)
-echo "[3/5] Inštalujem najnovšiu fotorealistickú Rimavskú Sobotu..."
+# 3. Vyčisti starú v1 verziu a nainštaluj čistú v2.0 Rimavskú Sobotu
+echo "[3/5] Inštalujem novú v2.0 Rimavskú Sobotu (čistá inštalácia)..."
 mkdir -p "$UE5_TARGET"
+rm -rf \
+  "$UE5_TARGET/GTA_RimavskaSobota/Content/City" \
+  "$UE5_TARGET/GTA_RimavskaSobota/Content/Maps" \
+  "$UE5_TARGET/GTA_RimavskaSobota/Content/Vehicles" \
+  "$UE5_TARGET/Assets" \
+  "$UE5_TARGET/GTA_RimavskaSobota/Saved/.rs_setup_"*
+
 if [ -n "$PAYLOAD_DIR" ]; then
   rsync -a --exclude "Saved" --exclude "Intermediate" --exclude "DerivedDataCache" --exclude "Binaries" \
     "$PAYLOAD_DIR/" "$UE5_TARGET/"
@@ -127,8 +134,8 @@ else
   rm -rf "$TMP_CLONE"
 fi
 
-# Vymaž marker aby init_unreal.py pri otvorení Editora automaticky postavil najnovšiu verziu mesta
-rm -f "$UE5_TARGET/GTA_RimavskaSobota/Saved/.rs_setup_v3_done"
+# Vymaž marker aby init_unreal.py pri otvorení Editora automaticky postavil čistú v2.0 mapu
+rm -f "$UE5_TARGET/GTA_RimavskaSobota/Saved/.rs_setup_"*
 
 # Zosúlaď .uproject pluginy a EngineAssociation
 python3 - "$UPROJECT" "$UE_VER" "$UE_DIR" <<'PYEOF'

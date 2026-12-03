@@ -60,9 +60,9 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleShortVersionString</key>
-  <string>1.1.0</string>
+  <string>2.0.0</string>
   <key>CFBundleVersion</key>
-  <string>2</string>
+  <string>4</string>
   <key>LSMinimumSystemVersion</key>
   <string>13.0</string>
   <key>NSHighResolutionCapable</key>
@@ -82,7 +82,7 @@ chmod +x "$RUNNER"
 /usr/bin/open -a Terminal "$RUNNER"
 """
 
-EXCLUDE_DIRS = {"Saved", "Intermediate", "DerivedDataCache", "Binaries", "__pycache__", "mac"}
+EXCLUDE_DIRS = {"Saved", "Intermediate", "DerivedDataCache", "Binaries", "__pycache__", "mac", "ReferencePhotos", "StreetView_Cache", "blender"}
 
 
 def write_zip_file(zf, arcname, data, executable=False):

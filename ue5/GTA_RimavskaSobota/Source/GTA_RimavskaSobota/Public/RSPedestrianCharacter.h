@@ -16,6 +16,7 @@ class GTA_RIMAVSKASOBOTA_API ARSPedestrianCharacter : public ACharacter
 public:
 	ARSPedestrianCharacter();
 
+	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "RS Pedestrian|Camera")
@@ -24,7 +25,11 @@ public:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "RS Pedestrian|Camera")
 	TObjectPtr<UCameraComponent> FollowCamera;
 
-	/** Simple placeholder torso/head visual shown automatically until a SkeletalMesh (e.g. UE5 Manny/Quinn) is assigned. */
+	/** Auto-loaded sculpted humanoid mesh (/Game/Vehicles/Char_Pedestrian). */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "RS Pedestrian|Visuals")
+	TObjectPtr<UStaticMeshComponent> CustomCharacterMesh;
+
+	/** Simple placeholder torso/head visual shown automatically until a SkeletalMesh or CustomCharacterMesh is assigned. */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "RS Pedestrian|Visuals")
 	TObjectPtr<UStaticMeshComponent> PlaceholderBody;
 

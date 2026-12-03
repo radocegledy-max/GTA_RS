@@ -118,28 +118,32 @@ void ARSVehiclePawn::ConfigureModel(ERSVehicleModel InModel)
 	FVector CabinScale(2.15f, 1.42f, 0.52f);
 	FVector CabinOffset(-15.0f, 0.0f, 54.0f);
 
+	const TCHAR* BodyAssetPath = TEXT("/Game/Vehicles/Car_Skoda120GLS.Car_Skoda120GLS");
+
 	switch (VehicleModel)
 	{
 	case ERSVehicleModel::Skoda120GLS:
 		DisplayName = TEXT("Škoda 120 GLS");
+		BodyAssetPath = TEXT("/Game/Vehicles/Car_Skoda120GLS.Car_Skoda120GLS");
 		VehicleMassKg = 885.0f;
 		TopSpeedKmh = 150.0f;
 		MaxEngineForce = 680000.0f;
 		MaxRPM = 5800.0f;
 		WheelbaseHalf = 120.0f;
-		TrackHalf = 74.0f;
+		TrackHalf = 77.0f;
 		LateralGrip = 7.4f;
 		PaintColor = FLinearColor(0.85f, 0.23f, 0.14f, 1.0f); // Červená Rallye
 		break;
 
 	case ERSVehicleModel::Tatra603:
 		DisplayName = TEXT("Tatra 603 V8");
+		BodyAssetPath = TEXT("/Game/Vehicles/Car_Tatra603.Car_Tatra603");
 		VehicleMassKg = 1510.0f;
 		TopSpeedKmh = 175.0f;
 		MaxEngineForce = 1280000.0f;
 		MaxRPM = 5200.0f;
 		WheelbaseHalf = 138.0f;
-		TrackHalf = 78.0f;
+		TrackHalf = 84.0f;
 		LateralGrip = 6.9f;
 		BodyScale = FVector(4.85f, 1.84f, 0.64f);
 		CabinScale = FVector(2.65f, 1.62f, 0.56f);
@@ -149,12 +153,13 @@ void ARSVehiclePawn::ConfigureModel(ERSVehicleModel InModel)
 
 	case ERSVehicleModel::SkodaTAZ1203:
 		DisplayName = TEXT("Škoda TAZ 1203");
+		BodyAssetPath = TEXT("/Game/Vehicles/Car_TAZ1203.Car_TAZ1203");
 		VehicleMassKg = 1210.0f;
 		TopSpeedKmh = 115.0f;
 		MaxEngineForce = 760000.0f;
 		MaxRPM = 5000.0f;
 		WheelbaseHalf = 116.0f;
-		TrackHalf = 72.0f;
+		TrackHalf = 82.0f;
 		LateralGrip = 6.6f;
 		BodyScale = FVector(4.40f, 1.78f, 0.90f);
 		CabinScale = FVector(4.25f, 1.72f, 0.84f);
@@ -164,12 +169,13 @@ void ARSVehiclePawn::ConfigureModel(ERSVehicleModel InModel)
 
 	case ERSVehicleModel::Lada1200:
 		DisplayName = TEXT("Lada 1200 (Žiguli)");
+		BodyAssetPath = TEXT("/Game/Vehicles/Car_Lada1200.Car_Lada1200");
 		VehicleMassKg = 955.0f;
 		TopSpeedKmh = 144.0f;
 		MaxEngineForce = 740000.0f;
 		MaxRPM = 5900.0f;
 		WheelbaseHalf = 121.0f;
-		TrackHalf = 72.0f;
+		TrackHalf = 77.0f;
 		LateralGrip = 8.0f;
 		BodyScale = FVector(4.06f, 1.61f, 0.64f);
 		CabinScale = FVector(2.05f, 1.44f, 0.54f);
@@ -183,6 +189,30 @@ void ARSVehiclePawn::ConfigureModel(ERSVehicleModel InModel)
 	SpringStiffness = VehicleMassKg * 620.0f;
 	SpringDamper = VehicleMassKg * 85.0f;
 	BrakeForce = VehicleMassKg * 750.0f;
+
+	// Auto-load sculpted 3D car body & classic tire/rim wheel meshes imported by build_rimavska_sobota_v2.py
+	if (CustomBodyMesh)
+	{
+		if (UStaticMesh* SculptedBody = LoadObject<UStaticMesh>(nullptr, BodyAssetPath))
+		{
+			CustomBodyMesh->SetStaticMesh(SculptedBody);
+			CustomBodyMesh->SetRelativeLocation(FVector(0.0f, 0.0f, -6.0f));
+			CustomBodyMesh->SetRelativeScale3D(FVector(1.0f));
+		}
+	}
+	if (UStaticMesh* SculptedWheel = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vehicles/Car_Wheel.Car_Wheel")))
+	{
+		bUsingCustomWheel = true;
+		for (UStaticMeshComponent* Wheel : WheelMeshes)
+		{
+			if (Wheel)
+			{
+				Wheel->SetStaticMesh(SculptedWheel);
+				Wheel->SetRelativeScale3D(FVector(1.0f));
+				Wheel->SetRelativeRotation(FRotator::ZeroRotator);
+			}
+		}
+	}
 
 	const bool bHasCustom = (CustomBodyMesh && CustomBodyMesh->GetStaticMesh() != nullptr);
 	PlaceholderBodyMesh->SetVisibility(!bHasCustom);
@@ -458,7 +488,9 @@ void ARSVehiclePawn::UpdateSuspensionAndDrive(float DeltaTime)
 		{
 			const float SteerYaw = (i < 2) ? (SteerInput * 28.0f) : 0.0f;
 			WheelMeshes[i]->SetRelativeLocation(WheelOffsets[i] - FVector(0.0f, 0.0f, VisualDrop));
-			WheelMeshes[i]->SetRelativeRotation(FRotator(WheelSpinAngle, SteerYaw, 90.0f));
+			const float WheelRoll = bUsingCustomWheel ? 0.0f : 90.0f;
+			const float SpinPitch = bUsingCustomWheel ? -WheelSpinAngle : WheelSpinAngle;
+			WheelMeshes[i]->SetRelativeRotation(FRotator(SpinPitch, SteerYaw, WheelRoll));
 		}
 	}
 
@@ -472,10 +504,10 @@ void ARSVehiclePawn::UpdateSuspensionAndDrive(float DeltaTime)
 		ChassisCollider->AddTorqueInRadians(Up * TurnRate * VehicleMassKg * 260000.0f);
 	}
 
-	// Mild self-righting assist if car tips sharply on a curb
-	if (Up.Z < 0.35f && bDriverInside)
+	// Upright stabilizer prevents parked or driving vehicles from tipping over
+	if (Up.Z < 0.72f)
 	{
-		ChassisCollider->AddTorqueInRadians(FVector::CrossProduct(Up, FVector::UpVector) * VehicleMassKg * 400000.0f);
+		ChassisCollider->AddTorqueInRadians(FVector::CrossProduct(Up, FVector::UpVector) * VehicleMassKg * 320000.0f);
 	}
 }
 
