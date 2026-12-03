@@ -1,9 +1,10 @@
 // GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v2 Real OSM + Three.js)
-const CACHE_NAME = 'gta-rs-3d-v2';
+const CACHE_NAME = 'gta-rs-3d-v3';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
   '/data/rimavska-sobota-osm.json',
+  '/data/rimavska-sobota-dem.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

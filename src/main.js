@@ -1,1142 +1,767 @@
+/**
+ * GTA: Rimavská Sobota Edition 3.0 — Studio WebGL2 3D City Simulator
+ * 1:1 Real OpenStreetMap (5,664 buildings, 1,041 roads) + Real Terrarium DEM Elevation
+ * Playable on foot & in 4 classic Czechoslovak cars (Škoda 120 GLS, Tatra 603, TAZ 1203, Lada 1200)
+ */
 import * as THREE from 'three';
-import { createPBRMaterials, createSkyTexture } from './pbr-materials.js';
-import { buildRealRimavskaSobota, worldToLatLon, latLonToWorld } from './real-city-builder.js';
-import { VEHICLE_SPECS, createDetailedCarMesh, createOnFootCharacter } from './vehicles-3d.js';
-import { RetroAudioEngine } from './audio-es.js';
+import { DemField } from './engine/dem.js';
+import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
+import { buildRimavskaSobotaLandmarks } from './engine/landmarks.js';
+import { buildRimavskaSobotaCity } from './engine/city.js';
+import { VEHICLE_SPECS, buildVehicleModel, buildPedestrianCharacter, createAmbientTraffic } from './engine/vehicles.js';
+import { SoundEngine } from './engine/audio.js';
 
-// Real verified Rimavská Sobota teleport landmarks (EXACT OSM coordinates!)
-const REAL_TELEPORTS = [
-  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa & Čierny orol', x: -327, z: -42, yaw: Math.PI },
-  { name: 'JYSK & Tesco (P. Hostinského)', sub: 'Obchodná zóna & Kruhový objazd', x: -165, z: 910, yaw: Math.PI * 0.25 },
-  { name: 'Malohontská — Kruháč & Kaufland', sub: 'Hlavný ťah centrom Rimavskej Soboty', x: -248, z: 168, yaw: Math.PI * 0.5 },
-  { name: 'Sídlisko Západ (L. Novomeského)', sub: 'Paneláky a kruhový objazd Cukrovarská', x: -1525, z: 125, yaw: Math.PI },
-  { name: 'Zimný štadión & Mestská plaváreň', sub: 'Športový areál & Lidl', x: -1330, z: -58, yaw: -Math.PI * 0.5 },
-  { name: 'Dom Kultúry & Gemerské múzeum', sub: 'Námestie Š. M. Daxnera & Župný dom', x: -165, z: 45, yaw: 0 },
-  { name: 'Billa & Lidl (Rožňavská)', sub: 'Východný ťah mesta', x: 105, z: 265, yaw: Math.PI * 0.4 },
-  { name: 'Kruhový objazd Cukrovarská / Sobôtka', sub: 'Slovnaft & výjazd na I/16', x: -1520, z: -425, yaw: -Math.PI * 0.5 },
-  { name: 'Krajská Hvezdáreň & Kaštieľ', sub: 'Tomašová & juhozápad mesta', x: -1205, z: 865, yaw: -Math.PI * 0.3 },
-  { name: 'Košická cesta (I/16) & Shell', sub: 'Hlavný tranzitný ťah', x: -588, z: -1055, yaw: Math.PI * 0.5 },
+const ORIGIN_LAT = 48.3827;
+const ORIGIN_LON = 20.0222;
+const METERS_PER_DEG_LAT = 111320.0;
+const METERS_PER_DEG_LON = 111320.0 * Math.cos((ORIGIN_LAT * Math.PI) / 180);
+
+function worldToLatLon(x, z) {
+  return {
+    lat: ORIGIN_LAT - z / METERS_PER_DEG_LAT,
+    lon: ORIGIN_LON + x / METERS_PER_DEG_LON,
+  };
+}
+
+const FAST_TRAVEL_POIS = [
+  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa', x: -335, z: -57 },
+  { name: 'Čierny orol & Reformovaný kostol', sub: 'Historické centrum', x: -378, z: -48 },
+  { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu', x: -255, z: 205 },
+  { name: 'Dom Kultúry', sub: 'Centrum kultúry', x: -165, z: 72 },
+  { name: 'Sídlisko Západ', sub: 'Paneláky & sídlisko', x: -720, z: -120 },
+  { name: 'Kaufland / Tesco zóna', sub: 'Obchodné centrá', x: 340, z: 180 },
+  { name: 'Rieka Rimava', sub: 'Nábrežie & most', x: 310, z: -260 },
+  { name: 'Cyklotrasa Kurinec', sub: 'Južný výjazd z mesta', x: -120, z: 760 },
 ];
 
-class GTARimavskaSobotaReal3D {
-  constructor() {
-    this.canvas = document.getElementById('gl-canvas');
-    this.audio = new RetroAudioEngine();
+// Build SVG speedometer ticks (0..240 km/h)
+function initSpeedometerSVG() {
+  const g = document.getElementById('speedo-ticks');
+  if (!g) return;
+  const ns = 'http://www.w3.org/2000/svg';
+  for (let kmh = 0; kmh <= 240; kmh += 10) {
+    const major = kmh % 20 === 0;
+    const deg = -130 + (kmh / 240) * 260;
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', '90');
+    line.setAttribute('y1', major ? '15' : '18');
+    line.setAttribute('x2', '90');
+    line.setAttribute('y2', major ? '27' : '24');
+    line.setAttribute('stroke', kmh >= 180 ? '#f87171' : '#e5e7eb');
+    line.setAttribute('stroke-width', major ? '2.2' : '1.2');
+    line.setAttribute('stroke-linecap', 'round');
+    line.setAttribute('transform', `rotate(${deg} 90 90)`);
+    g.appendChild(line);
 
-    // 1. THREE.JS PHOTOREALISTIC RENDERER (PCFSoftShadowMap + ACES Filmic!)
-    this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(window.innerWidth, window.innerHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.12;
-
-    this.scene = new THREE.Scene();
-    this.scene.fog = new THREE.FogExp2('#c8dcf0', 0.00058);
-
-    this.camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.35, 3400);
-
-    // 2. SKY DOME + BRIGHT DAYLIGHT SUN & HEMISPHERE LIGHTING (Matching Humenné Simulator!)
-    this.skyTextures = {
-      noon: createSkyTexture('noon'),
-      sunset: createSkyTexture('sunset'),
-      night: createSkyTexture('night'),
-    };
-    const skyGeo = new THREE.SphereGeometry(2800, 32, 18);
-    this.skyMat = new THREE.MeshBasicMaterial({ map: this.skyTextures.noon, side: THREE.BackSide, fog: false });
-    this.skyDome = new THREE.Mesh(skyGeo, this.skyMat);
-    this.scene.add(this.skyDome);
-
-    this.hemiLight = new THREE.HemisphereLight('#c4e0ff', '#6a7852', 0.85);
-    this.scene.add(this.hemiLight);
-
-    this.sunLight = new THREE.DirectionalLight('#fff6e5', 2.45);
-    this.sunLight.castShadow = true;
-    this.sunLight.shadow.mapSize.width = 1024;
-    this.sunLight.shadow.mapSize.height = 1024;
-    this.sunLight.shadow.camera.near = 10;
-    this.sunLight.shadow.camera.far = 360;
-    const S = 95;
-    this.sunLight.shadow.camera.left = -S;
-    this.sunLight.shadow.camera.right = S;
-    this.sunLight.shadow.camera.top = S;
-    this.sunLight.shadow.camera.bottom = -S;
-    this.sunLight.shadow.bias = -0.0006;
-    this.scene.add(this.sunLight);
-    this.scene.add(this.sunLight.target);
-
-    this.mats = createPBRMaterials();
-
-    // State
-    this.started = false;
-    this.ready = false;
-    this.time = 0;
-    this.mood = 'noon'; // Crisp sunlit daylight by default (matches Humenné Simulator screenshots!)
-    this.moods = ['noon', 'sunset', 'night'];
-    this.moodLabels = { noon: 'Slnečný deň', sunset: 'Zlatá hodinka', night: 'Nočná jazda' };
-    this.camMode = 0;
-    this.camLabels = ['GTA 3D Chase', 'Kapota', 'Kruhová (Orbit)', 'Letecká 3D'];
-    this.orbitYaw = 0.5;
-    this.orbitPitch = 0.28;
-    this.draggingOrbit = false;
-    this.lastMouse = [0, 0];
-
-    this.inCar = true;
-    this.selectedCarIdx = 0;
-    this.playerCar = {
-      spec: VEHICLE_SPECS[0],
-      x: -327,
-      z: -42,
-      y: 0.14,
-      yaw: Math.PI, // Facing North straight at real Kostol sv. Jána Krstiteľa on Hlavné námestie!
-      speed: 0,
-      vx: 0,
-      vz: 0,
-      steerAngle: 0,
-      wheelSpin: 0,
-      pitch: 0,
-      roll: 0,
-      health: 100,
-    };
-    this.ped = { x: -323, z: -42, y: 0.14, yaw: Math.PI, moving: false };
-    this.wantedLevel = 0;
-    this.wantedTimer = 0;
-    this.shake = 0;
-
-    this.keys = {};
-    this.touchInput = { left: false, right: false, up: false, down: false, drift: false };
-    this.openDrawer = null;
-    this.toastTimer = 0;
-    this.bannerTimer = 0;
-    this.lastStreetName = '';
-    this.osmData = null;
-    this.city = null;
-    this.traffic = [];
-    this.customOverlayGroup = new THREE.Group();
-    this.scene.add(this.customOverlayGroup);
-
-    // Build all 4 detailed smooth clearcoat 3D cars + on-foot runner!
-    this.playerCarMeshes = VEHICLE_SPECS.map((sp) => {
-      const m = createDetailedCarMesh(sp);
-      m.root.visible = false;
-      this.scene.add(m.root);
-      return m;
-    });
-    this.playerCarMeshes[0].root.visible = true;
-
-    this.runner = createOnFootCharacter();
-    this.runner.group.visible = false;
-    this.scene.add(this.runner.group);
-
-    // VB Patrol Car
-    this.vbMesh = createDetailedCarMesh(VEHICLE_SPECS[3], null, true);
-    this.vbMesh.root.visible = false;
-    this.scene.add(this.vbMesh.root);
-    this.vbCar = { active: false, x: -240, z: 0, yaw: 0, wheelSpin: 0 };
-
-    // Minimap & Fullmap
-    this.minimapCanvas = document.getElementById('minimap-canvas');
-    this.minimapCtx = this.minimapCanvas.getContext('2d');
-    this.fullmapCanvas = document.getElementById('fullmap-canvas');
-    this.fullmapCtx = this.fullmapCanvas.getContext('2d');
-
-    this.bindEvents();
-    this.populateUI();
-    this.loadRealRimavskaSobota();
-
-    this.lastFrame = performance.now();
-    requestAnimationFrame((t) => this.loop(t));
-  }
-
-  async loadRealRimavskaSobota() {
-    const badge = document.getElementById('loading-status');
-    try {
-      const res = await fetch('/data/rimavska-sobota-osm.json');
-      this.osmData = await res.json();
-      this.city = buildRealRimavskaSobota(this.osmData, this.mats);
-      this.scene.add(this.city.root);
-
-      this.spawnRealTraffic();
-      this.ready = true;
-      // Snap initial spawn cleanly onto the real Hlavné námestie road facing Kostol sv. Jána Krstiteľa!
-      this.teleportTo(-328, -22, Math.PI, 'Hlavné námestie', true);
-      if (badge) {
-        badge.textContent = `REÁLNA RIMAVSKÁ SOBOTA • ${this.osmData.buildings.length.toLocaleString('sk-SK')} 3D BUDOV • ${this.osmData.roads.length} ULÍC`;
-      }
-      const btn = document.getElementById('btn-play-gta');
-      if (btn) btn.disabled = false;
-      this.snapCamera();
-    } catch (err) {
-      if (badge) badge.textContent = 'Chyba načítania OSM mapy: ' + err.message;
+    if (kmh % 40 === 0) {
+      const rad = ((deg - 90) * Math.PI) / 180;
+      const tx = 90 + Math.cos(rad) * 52;
+      const ty = 90 + Math.sin(rad) * 52 + 3.5;
+      const txt = document.createElementNS(ns, 'text');
+      txt.setAttribute('x', tx.toFixed(1));
+      txt.setAttribute('y', ty.toFixed(1));
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('font-size', '10.5');
+      txt.setAttribute('font-weight', '700');
+      txt.setAttribute('fill', '#cbd5e1');
+      txt.textContent = String(kmh);
+      g.appendChild(txt);
     }
   }
+}
 
-  spawnRealTraffic() {
-    const paths = this.city.drivablePaths;
-    if (!paths || paths.length === 0) return;
-    const colors = ['#f3f4f6', '#2b323d', '#9e2a2b', '#2b5f8c', '#4b6b4c', '#d4a238', '#70757d'];
-    const count = Math.min(16, paths.length);
-    for (let i = 0; i < count; i++) {
-      const road = paths[Math.floor((i * 29) % paths.length)];
-      const spec = VEHICLE_SPECS[i % VEHICLE_SPECS.length];
-      const meshObj = createDetailedCarMesh(spec, colors[i % colors.length]);
-      this.scene.add(meshObj.root);
-      const seg = Math.floor(Math.random() * (road.p.length - 1));
-      const [x1, z1] = road.p[seg], [x2, z2] = road.p[seg + 1];
-      this.traffic.push({
-        spec,
-        meshObj,
-        road,
-        seg,
-        t: Math.random(),
-        dir: i % 2 === 0 ? 1 : -1,
-        x: x1,
-        z: z1,
-        yaw: Math.atan2(x2 - x1, z2 - z1),
-        speed: 9 + (i % 6) * 1.8,
-        wheelSpin: 0,
-      });
-    }
+async function boot() {
+  initSpeedometerSVG();
+
+  const canvas = document.getElementById('gl-canvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.04;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.25, 4800);
+
+  const envRig = createEnvironmentRig(renderer, scene);
+  const mats = createMaterialLibrary(renderer);
+  const sound = new SoundEngine();
+
+  // Load real Rimavská Sobota OSM + DEM + 2K Minimap in parallel
+  const statusEl = document.getElementById('loading-status');
+  const [osm, demJson] = await Promise.all([
+    fetch('/data/rimavska-sobota-osm.json').then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json').then((r) => r.json()),
+  ]);
+
+  const dem = new DemField(demJson);
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats);
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders);
+  const traffic = createAmbientTraffic(scene, dem, city.trafficPaths);
+
+  // Minimap image
+  const minimapImg = new Image();
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg';
+
+  // Spawn 4 iconic sculpted retro cars neatly lined up on the open Hlavné námestie cobblestone promenade!
+  const carSpawns = [
+    { x: -341.0, z: -66.0, heading: 0.28 },
+    { x: -335.0, z: -66.5, heading: 0.22 },
+    { x: -329.0, z: -66.5, heading: 0.16 },
+    { x: -323.0, z: -66.0, heading: 0.10 },
+  ];
+  const vehicles = VEHICLE_SPECS.map((spec, i) => {
+    const v = buildVehicleModel(spec);
+    const sp = carSpawns[i];
+    v.pos.set(sp.x, dem.surfaceAt(sp.x, sp.z), sp.z);
+    v.heading = sp.heading;
+    v.root.position.copy(v.pos);
+    v.root.rotation.y = v.heading;
+    scene.add(v.root);
+    return v;
+  });
+
+  // Spawn articulated 3D pedestrian runner on Hlavné námestie facing Kostol sv. Jána Krstiteľa!
+  const ped = buildPedestrianCharacter();
+  ped.pos.set(-335.5, dem.surfaceAt(-335.5, -53.5), -53.5);
+  ped.heading = Math.PI; // facing -Z (North straight toward cars & Kostol sv. Jána Krstiteľa!)
+  ped.root.position.copy(ped.pos);
+  ped.root.rotation.y = ped.heading;
+  scene.add(ped.root);
+
+  // Game state
+  let started = false;
+  let selectedStart = 'foot';
+  let activeVehicle = null;
+  let camMode = 0; // 0 = chase, 1 = hood/first-person, 2 = cinematic
+  let camYawOffset = 0;
+  let camPitch = 0.08;
+  let isDragging = false;
+  let lastMouseX = 0;
+  let lastMouseY = 0;
+  let mapOpen = false;
+  let toastTimer = 0;
+
+  const keys = Object.create(null);
+
+  const splashEl = document.getElementById('splash-overlay');
+  const hudRoot = document.getElementById('hud-root');
+  const btnPlay = document.getElementById('btn-play');
+  const interactEl = document.getElementById('interact-prompt');
+  const toastEl = document.getElementById('hud-toast');
+  const mapModal = document.getElementById('map-modal');
+
+  let snapCamera = true;
+
+  function showToast(msg, sec = 2.8) {
+    toastEl.textContent = msg;
+    toastEl.classList.remove('hidden');
+    toastTimer = sec;
   }
 
-  bindEvents() {
-    window.addEventListener('resize', () => {
-      this.camera.aspect = window.innerWidth / window.innerHeight;
-      this.camera.updateProjectionMatrix();
-      this.renderer.setSize(window.innerWidth, window.innerHeight);
-    });
-
-    window.addEventListener('keydown', (e) => {
-      const tag = document.activeElement && document.activeElement.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      const k = e.key.toLowerCase();
-      this.keys[k] = true;
-      if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
-      if (!this.started) {
-        if ((k === 'enter' || k === ' ') && this.ready) this.startGame();
-        return;
-      }
-      if (k === '1') this.selectVehicle(0);
-      if (k === '2') this.selectVehicle(1);
-      if (k === '3') this.selectVehicle(2);
-      if (k === '4') this.selectVehicle(3);
-      if (k === 'c') this.cycleCamera();
-      if (k === 'n') this.cycleMood();
-      if (k === 'e') this.audio.honk(this.playerCar.spec);
-      if (k === 'f') this.toggleOnFoot();
-      if (k === 'm') this.toggleDrawer('map');
-      if (k === 'v') this.toggleDrawer('streetview');
-      if (k === 'l') this.toggleDrawer('layers');
-      if (k === 'r') this.clearWantedAndRepair();
-      if (k === 'escape' && this.openDrawer) this.toggleDrawer(null);
-    });
-
-    window.addEventListener('keyup', (e) => {
-      this.keys[e.key.toLowerCase()] = false;
-    });
-
-    this.canvas.addEventListener('pointerdown', (e) => {
-      if (this.camMode === 2) {
-        this.draggingOrbit = true;
-        this.lastMouse = [e.clientX, e.clientY];
-      }
-    });
-    window.addEventListener('pointermove', (e) => {
-      if (!this.draggingOrbit) return;
-      this.orbitYaw -= (e.clientX - this.lastMouse[0]) * 0.008;
-      this.orbitPitch = Math.max(0.08, Math.min(1.15, this.orbitPitch + (e.clientY - this.lastMouse[1]) * 0.006));
-      this.lastMouse = [e.clientX, e.clientY];
-    });
-    window.addEventListener('pointerup', () => { this.draggingOrbit = false; });
-
-    const bindTouch = (id, prop) => {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const set = (v) => (e) => { e.preventDefault(); this.touchInput[prop] = v; };
-      el.addEventListener('pointerdown', set(true));
-      el.addEventListener('pointerup', set(false));
-      el.addEventListener('pointerleave', set(false));
-      el.addEventListener('pointercancel', set(false));
-    };
-    bindTouch('tc-left', 'left');
-    bindTouch('tc-right', 'right');
-    bindTouch('tc-gas', 'up');
-    bindTouch('tc-brake', 'down');
-    bindTouch('tc-drift', 'drift');
+  function enterVehicle(v) {
+    if (!v) return;
+    activeVehicle = v;
+    ped.root.visible = false;
+    camYawOffset = 0;
+    snapCamera = true;
+    showToast(`Šoféruješ: ${v.spec.name} (${v.spec.year}) — [E] Vystúpiť | [Space] Ručná brzda`);
   }
 
-  populateUI() {
-    const splashPicker = document.getElementById('splash-car-picker');
-    splashPicker.innerHTML = VEHICLE_SPECS.map(
-      (v, i) => `
-      <button class="splash-car-btn ${i === 0 ? 'active' : ''}" data-car="${i}">
-        <span class="splash-car-swatch" style="background:${v.swatch}"></span>
-        <span class="splash-car-name">${v.name}</span>
-        <span class="splash-car-meta">${v.year} • ${v.plate}</span>
-      </button>`
-    ).join('');
-    splashPicker.querySelectorAll('.splash-car-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.car);
-        this.selectVehicle(idx, true);
-        splashPicker.querySelectorAll('.splash-car-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
-      });
-    });
-
-    const quickStrip = document.getElementById('car-quick-strip');
-    quickStrip.innerHTML = VEHICLE_SPECS.map(
-      (v, i) => `<button class="car-pill ${i === 0 ? 'active' : ''}" data-car="${i}">${i + 1}. ${v.shortName}</button>`
-    ).join('');
-    quickStrip.querySelectorAll('.car-pill').forEach((btn) => {
-      btn.addEventListener('click', () => this.selectVehicle(Number(btn.dataset.car)));
-    });
-
-    const tpList = document.getElementById('teleport-list');
-    tpList.innerHTML = REAL_TELEPORTS.map(
-      (tp, i) => `<button class="tp-btn" data-tp="${i}"><span class="tp-name">${tp.name}</span><span class="tp-sub">${tp.sub}</span></button>`
-    ).join('');
-    tpList.querySelectorAll('.tp-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const tp = REAL_TELEPORTS[Number(btn.dataset.tp)];
-        this.teleportTo(tp.x, tp.z, tp.yaw, tp.name);
-        this.toggleDrawer(null);
-      });
-    });
-
-    this.fullmapCanvas.addEventListener('click', (e) => {
-      const rect = this.fullmapCanvas.getBoundingClientRect();
-      const nx = (e.clientX - rect.left) / rect.width;
-      const ny = (e.clientY - rect.top) / rect.height;
-      const wx = -1900 + nx * 3000;
-      const wz = -1400 + ny * 2800;
-      this.teleportTo(wx, wz, this.playerCar.yaw, 'Vybrané miesto v Rimavskej Sobote');
-      this.toggleDrawer(null);
-    });
-
-    // Layer Switches
-    document.querySelectorAll('.apple-switch[data-layer]').forEach((sw) => {
-      sw.addEventListener('click', () => {
-        const key = sw.dataset.layer;
-        const next = sw.getAttribute('aria-checked') !== 'true';
-        sw.setAttribute('aria-checked', String(next));
-        if (this.city && this.city.layers[key]) {
-          if (key === 'satellite' && next && this.city.layers.satellite.userData.ensureLoaded) {
-            this.city.layers.satellite.userData.ensureLoaded();
-          }
-          this.city.layers[key].visible = next;
-          if (key === 'satellite') {
-            this.city.layers.terrain.visible = !next;
-          }
-        }
-        this.showToast(`${sw.dataset.label}: ${next ? 'Zapnuté' : 'Vypnuté'}`);
-      });
-    });
-
-    document.querySelectorAll('[data-mood]').forEach((b) => b.addEventListener('click', () => this.setMood(b.dataset.mood)));
-    document.querySelectorAll('[data-cam]').forEach((b) => b.addEventListener('click', () => {
-      this.camMode = Number(b.dataset.cam);
-      this.syncSegmentedUI();
-      this.showToast(`Kamera: ${this.camLabels[this.camMode]}`);
-    }));
-
-    document.getElementById('geojson-file-input').addEventListener('change', (e) => {
-      const f = e.target.files && e.target.files[0];
-      if (!f) return;
-      const r = new FileReader();
-      r.onload = () => this.importProjectFile(f.name, String(r.result || ''));
-      r.readAsText(f);
-    });
-
-    document.getElementById('btn-sv-embed').addEventListener('click', () => this.updateStreetViewEmbed());
-    document.getElementById('btn-play-gta').addEventListener('click', () => this.startGame());
-    document.getElementById('tb-map').addEventListener('click', () => this.toggleDrawer('map'));
-    document.getElementById('tb-sv').addEventListener('click', () => this.toggleDrawer('streetview'));
-    document.getElementById('tb-layers').addEventListener('click', () => this.toggleDrawer('layers'));
-    document.getElementById('tb-cam').addEventListener('click', () => this.cycleCamera());
-    document.getElementById('tb-mood').addEventListener('click', () => this.cycleMood());
-    document.getElementById('tb-audio').addEventListener('click', () => {
-      const on = this.audio.toggle();
-      document.getElementById('tb-audio').classList.toggle('active', on);
-      document.getElementById('tb-audio-label').textContent = on ? 'Zvuk: Zap' : 'Zvuk: Vyp';
-    });
-    document.getElementById('stat-radio').addEventListener('click', () => {
-      const st = this.audio.cycleRadio();
-      document.getElementById('stat-radio').textContent = '♫ ' + st;
-      this.showToast('Rádio: ' + st);
-    });
-    document.getElementById('minimap-frame').addEventListener('click', () => this.toggleDrawer('map'));
-    document.querySelectorAll('.drawer-close').forEach((b) => b.addEventListener('click', () => this.toggleDrawer(null)));
-
-    this.syncVehicleUI();
-    this.syncSegmentedUI();
+  function exitVehicle() {
+    if (!activeVehicle) return;
+    const v = activeVehicle;
+    const sideX = v.pos.x - Math.cos(v.heading) * 2.1;
+    const sideZ = v.pos.z + Math.sin(v.heading) * 2.1;
+    ped.pos.set(sideX, dem.surfaceAt(sideX, sideZ), sideZ);
+    ped.heading = v.heading;
+    ped.root.position.copy(ped.pos);
+    ped.root.rotation.y = ped.heading;
+    ped.root.visible = true;
+    activeVehicle = null;
+    camYawOffset = 0;
+    snapCamera = true;
+    showToast('Vystúpil si z auta — [E] pri aute pre nastúpenie');
   }
 
-  startGame() {
-    if (!this.ready) return;
-    this.started = true;
-    const sp = document.getElementById('splash-overlay');
-    sp.classList.add('hidden');
-    sp.style.display = 'none';
-    document.getElementById('hud-root').classList.remove('hidden');
-    this.snapCamera();
-    this.audio.init();
-    document.getElementById('tb-audio').classList.add('active');
-    document.getElementById('tb-audio-label').textContent = 'Zvuk: Zap';
-    this.showStreetBanner('Hlavné námestie', 'Kostol sv. Jána Krstiteľa • Rimavská Sobota');
-    this.showToast('WASD jazda • Medzerník drift • 1-4 autá • F chôdza • L Ortofoto/Vrstvy • V Street View');
-  }
-
-  selectVehicle(idx, silent = false) {
-    this.selectedCarIdx = idx;
-    this.playerCar.spec = VEHICLE_SPECS[idx];
-    this.playerCar.health = 100;
-    this.inCar = true;
-    this.runner.group.visible = false;
-    this.playerCarMeshes.forEach((m, i) => { m.root.visible = i === idx; });
-    this.syncVehicleUI();
-    if (!silent) {
-      this.showToast(`${this.playerCar.spec.name} • ŠPZ ${this.playerCar.spec.plate}`);
-      this.audio.honk(this.playerCar.spec);
-    }
-  }
-
-  syncVehicleUI() {
-    const sp = this.playerCar.spec;
-    document.getElementById('car-badge-name').textContent = this.inCar ? sp.name : 'Pešo po meste';
-    document.getElementById('car-badge-plate').innerHTML = this.inCar
-      ? `<span class="plate-tag">${sp.plate}</span> ${sp.year}`
-      : 'Stlač F pri aute';
-    document.querySelectorAll('.car-pill').forEach((p, i) => p.classList.toggle('active', this.inCar && i === this.selectedCarIdx));
-  }
-
-  syncSegmentedUI() {
-    document.querySelectorAll('[data-mood]').forEach((b) => b.classList.toggle('active', b.dataset.mood === this.mood));
-    document.querySelectorAll('[data-cam]').forEach((b) => b.classList.toggle('active', Number(b.dataset.cam) === this.camMode));
-  }
-
-  setMood(mood) {
-    this.mood = mood;
-    this.skyMat.map = this.skyTextures[mood];
-    this.skyMat.needsUpdate = true;
-    const isNight = mood === 'night';
-    const isSunset = mood === 'sunset';
-
-    if (mood === 'noon') {
-      this.scene.fog.color.set('#c8dcf0');
-      this.scene.fog.density = 0.00055;
-      this.hemiLight.color.set('#c4e0ff');
-      this.hemiLight.groundColor.set('#6a7852');
-      this.hemiLight.intensity = 0.88;
-      this.sunLight.color.set('#fff6e5');
-      this.sunLight.intensity = 2.45;
-      this.renderer.toneMappingExposure = 1.12;
-    } else if (isSunset) {
-      this.scene.fog.color.set('#d98d68');
-      this.scene.fog.density = 0.00072;
-      this.hemiLight.color.set('#ffbb8c');
-      this.hemiLight.groundColor.set('#3d3038');
-      this.hemiLight.intensity = 0.65;
-      this.sunLight.color.set('#ff9d5c');
-      this.sunLight.intensity = 2.1;
-      this.renderer.toneMappingExposure = 1.05;
-    } else {
-      this.scene.fog.color.set('#0b1121');
-      this.scene.fog.density = 0.00095;
-      this.hemiLight.color.set('#385282');
-      this.hemiLight.groundColor.set('#141824');
-      this.hemiLight.intensity = 0.42;
-      this.sunLight.color.set('#6e93d6');
-      this.sunLight.intensity = 0.55;
-      this.renderer.toneMappingExposure = 1.0;
-    }
-
-    const emi = isNight ? 1.15 : isSunset ? 0.35 : 0.0;
-    this.mats.allFacades.forEach((m) => { m.emissiveIntensity = emi; });
-    this.playerCarMeshes.forEach((m) => { m.headLight.intensity = isNight ? 18 : isSunset ? 6 : 0; });
-
-    this.syncSegmentedUI();
-    this.showToast(`Počasie / Čas: ${this.moodLabels[mood]}`);
-  }
-
-  cycleMood() {
-    this.setMood(this.moods[(this.moods.indexOf(this.mood) + 1) % this.moods.length]);
-  }
-
-  cycleCamera() {
-    this.camMode = (this.camMode + 1) % this.camLabels.length;
-    this.syncSegmentedUI();
-    this.showToast(`Kamera: ${this.camLabels[this.camMode]}`);
-  }
-
-  toggleOnFoot() {
-    if (this.inCar) {
-      this.inCar = false;
-      this.playerCar.speed *= 0.2;
-      this.ped.x = this.playerCar.x + Math.cos(this.playerCar.yaw) * 2.2;
-      this.ped.z = this.playerCar.z - Math.sin(this.playerCar.yaw) * 2.2;
-      this.ped.yaw = this.playerCar.yaw;
-      this.runner.group.visible = true;
-      this.showToast('Peší režim — beh po uliciach Rimavskej Soboty (Shift = šprint, F = nastúpiť)');
-    } else {
-      this.inCar = true;
-      this.runner.group.visible = false;
-      if (Math.hypot(this.ped.x - this.playerCar.x, this.ped.z - this.playerCar.z) > 8) {
-        this.playerCar.x = this.ped.x;
-        this.playerCar.z = this.ped.z;
-      }
-      this.showToast(`Nastúpil si do ${this.playerCar.spec.name}`);
-    }
-    this.syncVehicleUI();
-  }
-
-  snapToNearestRoad(x, z) {
-    if (!this.osmData || !this.osmData.roads) return { x, z, yaw: null };
-    let bestD = Infinity, bestX = x, bestZ = z, bestYaw = null;
-    for (const r of this.osmData.roads) {
-      if (r.t === 'service' || r.t === 'pedestrian') continue;
-      for (let i = 0; i < r.p.length - 1; i++) {
-        const [x1, z1] = r.p[i], [x2, z2] = r.p[i + 1];
-        const dx = x2 - x1, dz = z2 - z1;
-        const l2 = dx * dx + dz * dz;
-        if (l2 < 1) continue;
-        const t = Math.max(0, Math.min(1, ((x - x1) * dx + (z - z1) * dz) / l2));
-        const px = x1 + t * dx, pz = z1 + t * dz;
-        const d = Math.hypot(x - px, z - pz);
-        if (d < bestD) {
-          bestD = d;
-          bestX = px;
-          bestZ = pz;
-          bestYaw = Math.atan2(dx, dz);
-        }
-      }
-    }
-    return bestD < 140 ? { x: bestX, z: bestZ, yaw: bestYaw } : { x, z, yaw: null };
-  }
-
-  teleportTo(x, z, yaw, label, silent = false) {
-    const snapped = this.snapToNearestRoad(x, z);
-    this.inCar = true;
-    this.runner.group.visible = false;
-    this.playerCar.x = snapped.x;
-    this.playerCar.z = snapped.z;
-    this.playerCar.yaw = snapped.yaw !== null ? snapped.yaw : yaw;
-    this.playerCar.speed = 0;
-    this.playerCar.vx = 0;
-    this.playerCar.vz = 0;
-    this.syncPlayerMeshTransform();
-    this.snapCamera();
-    this.syncVehicleUI();
-    if (!silent) this.showToast(`Presun na: ${label}`);
-  }
-
-  snapCamera() {
-    const focus = this.inCar ? this.playerCar : this.ped;
-    const yaw = focus.yaw;
-    const dist = this.inCar ? 8.8 : 4.8;
-    const height = this.inCar ? 3.5 : 2.4;
-    this.camera.position.set(focus.x - Math.sin(yaw) * dist, height, focus.z - Math.cos(yaw) * dist);
-    this.camera.lookAt(focus.x + Math.sin(yaw) * 10, 1.4, focus.z + Math.cos(yaw) * 10);
-  }
-
-  clearWantedAndRepair() {
-    this.wantedLevel = 0;
-    this.vbCar.active = false;
-    this.vbMesh.root.visible = false;
-    this.playerCar.health = 100;
-    this.showToast('Auto opravené (100 %) a VB hliadka odvolaná');
-  }
-
-  toggleDrawer(name) {
-    this.openDrawer = this.openDrawer === name ? null : name;
-    ['layers', 'streetview', 'map'].forEach((id) => {
-      const p = document.getElementById('drawer-' + id);
-      if (p) p.classList.toggle('open', this.openDrawer === id);
-    });
-    document.getElementById('tb-layers').classList.toggle('active', this.openDrawer === 'layers');
-    document.getElementById('tb-sv').classList.toggle('active', this.openDrawer === 'streetview');
-    document.getElementById('tb-map').classList.toggle('active', this.openDrawer === 'map');
-    if (this.openDrawer === 'map') this.drawFullMap();
-    if (this.openDrawer === 'streetview') this.updateStreetViewPanel();
-  }
-
-  showToast(msg) {
-    const el = document.getElementById('toast-bar');
-    el.textContent = msg;
-    el.classList.add('show');
-    this.toastTimer = 3.2;
-  }
-
-  showStreetBanner(title, sub) {
-    document.getElementById('district-banner-title').textContent = title;
-    document.getElementById('district-banner-sub').textContent = sub;
-    document.getElementById('district-banner').classList.add('show');
-    this.bannerTimer = 3.0;
-  }
-
-  getNearestRealStreet(x, z) {
-    if (!this.osmData) return 'Rimavská Sobota';
-    let best = 'Rimavská Sobota', bestD = 90;
-    for (const r of this.osmData.roads) {
-      if (!r.n) continue;
-      for (let i = 0; i < r.p.length; i++) {
-        const d = Math.hypot(x - r.p[i][0], z - r.p[i][1]);
-        if (d < bestD) { bestD = d; best = r.n; }
-      }
+  function findNearestVehicle(maxDist = 5.2) {
+    let best = null;
+    let bestD = maxDist;
+    for (const v of vehicles) {
+      const d = Math.hypot(v.pos.x - ped.pos.x, v.pos.z - ped.pos.z);
+      if (d < bestD) { bestD = d; best = v; }
     }
     return best;
   }
 
-  getPlayerGeoPose() {
-    const x = this.inCar ? this.playerCar.x : this.ped.x;
-    const z = this.inCar ? this.playerCar.z : this.ped.z;
-    const yaw = this.inCar ? this.playerCar.yaw : this.ped.yaw;
-    const { lat, lon } = worldToLatLon(x, z);
-    let hdg = (Math.atan2(Math.sin(yaw), -Math.cos(yaw)) * 180) / Math.PI;
-    hdg = (hdg + 360) % 360;
-    return { lat, lon, heading: Math.round(hdg), elev: 208, x, z };
-  }
-
-  updateStreetViewPanel() {
-    const p = this.getPlayerGeoPose();
-    document.getElementById('sv-lat').textContent = p.lat.toFixed(5) + '° N';
-    document.getElementById('sv-lon').textContent = p.lon.toFixed(5) + '° E';
-    document.getElementById('sv-hdg').textContent = `${p.heading}° • ${p.elev} m`;
-    document.getElementById('sv-place').textContent = this.getNearestRealStreet(p.x, p.z);
-    document.getElementById('link-gsv').href = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&heading=${p.heading}&pitch=0`;
-    document.getElementById('link-zbgis').href = `https://zbgis.skgeodesy.sk/mapka/sk/zakladna-mapa?pos=${p.lat.toFixed(6)},${p.lon.toFixed(6)},17`;
-    document.getElementById('link-osm').href = `https://www.openstreetmap.org/#map=17/${p.lat.toFixed(6)}/${p.lon.toFixed(6)}`;
-  }
-
-  updateStreetViewEmbed() {
-    const key = document.getElementById('sv-api-key').value.trim();
-    const box = document.getElementById('sv-iframe-box');
-    const iframe = document.getElementById('sv-iframe');
-    if (!key) { box.classList.remove('active'); return; }
-    const p = this.getPlayerGeoPose();
-    iframe.src = `https://www.google.com/maps/embed/v1/streetview?key=${encodeURIComponent(key)}&location=${p.lat.toFixed(6)},${p.lon.toFixed(6)}&heading=${p.heading}&pitch=0&fov=85`;
-    box.classList.add('active');
-  }
-
-  importProjectFile(filename, text) {
-    const st = document.getElementById('import-status');
-    try {
-      const mat = new THREE.MeshStandardMaterial({ color: '#14b8a6', emissive: '#0d9488', emissiveIntensity: 0.4 });
-      let count = 0;
-      const addLine = (coords) => {
-        for (let i = 0; i < coords.length - 1; i++) {
-          const [x1, z1] = coords[i], [x2, z2] = coords[i + 1];
-          const len = Math.hypot(x2 - x1, z2 - z1);
-          if (len < 0.2) continue;
-          const m = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.25, len), mat);
-          m.position.set((x1 + x2) * 0.5, 0.3, (z1 + z2) * 0.5);
-          m.rotation.y = Math.atan2(x2 - x1, z2 - z1);
-          this.customOverlayGroup.add(m);
-        }
-        count++;
-      };
-      if (filename.toLowerCase().endsWith('.gpx') || text.trim().startsWith('<')) {
-        const pts = [...text.matchAll(/lat="([0-9.\-]+)"[^>]*lon="([0-9.\-]+)"/g)].map((m) => {
-          const w = latLonToWorld(parseFloat(m[1]), parseFloat(m[2]));
-          return [w.x, w.z];
-        });
-        if (pts.length > 1) addLine(pts);
-      } else {
-        const json = JSON.parse(text);
-        const feats = json.type === 'FeatureCollection' ? json.features : [json];
-        for (const f of feats) {
-          const g = f.geometry || f;
-          if (g && g.type === 'LineString') {
-            addLine(g.coordinates.map(([lo, la]) => { const w = latLonToWorld(la, lo); return [w.x, w.z]; }));
-          }
-        }
-      }
-      st.textContent = `Importované z ${filename}: ${count} projektových vrstiev priamo v 3D Rimavskej Sobote!`;
-      this.showToast(`Importované: ${count} vrstiev (${filename})`);
-    } catch {
-      st.textContent = 'Nepodarilo sa načítať súbor — podporovaný je platný GeoJSON alebo GPX.';
-    }
-  }
-
-  // ---- PHYSICS & COLLISION AGAINST ALL 5,664 REAL OSM BUILDINGS ----
-  resolveBuildingCollisions(entity, radius = 1.2) {
-    if (!this.city) return false;
-    const cs = this.city.cellSize;
-    const cx = Math.floor(entity.x / cs), cz = Math.floor(entity.z / cs);
-    const list = this.city.colliderGrid.get(cx + ',' + cz);
-    if (!list) return false;
-    let hit = false;
-    for (const col of list) {
-      if (entity.x > col.minX - radius && entity.x < col.maxX + radius && entity.z > col.minZ - radius && entity.z < col.maxZ + radius) {
-        const dx = entity.x - col.cx, dz = entity.z - col.cz;
-        const ox = col.hw + radius - Math.abs(dx);
-        const oz = col.hd + radius - Math.abs(dz);
-        if (ox < oz) {
-          entity.x += dx > 0 ? ox : -ox;
-          if (entity.vx !== undefined) entity.vx *= -0.22;
-        } else {
-          entity.z += dz > 0 ? oz : -oz;
-          if (entity.vz !== undefined) entity.vz *= -0.22;
-        }
-        hit = true;
-      }
-    }
-    return hit;
-  }
-
-  syncPlayerMeshTransform() {
-    const c = this.playerCar;
-    const m = this.playerCarMeshes[this.selectedCarIdx];
-    m.root.position.set(c.x, c.y, c.z);
-    m.root.rotation.y = c.yaw;
-    m.body.rotation.x = c.pitch;
-    m.body.rotation.z = c.roll;
-    for (const w of m.wheels) {
-      w.pivot.rotation.y = w.front ? c.steerAngle * 0.55 : 0;
-      w.spin.rotation.x = c.wheelSpin;
-    }
-  }
-
-  step(dt) {
-    this.time += dt;
-    if (!this.ready) return;
-
-    const up = this.started && (this.keys['w'] || this.keys['arrowup'] || this.touchInput.up);
-    const down = this.started && (this.keys['s'] || this.keys['arrowdown'] || this.touchInput.down);
-    const left = this.started && (this.keys['a'] || this.keys['arrowleft'] || this.touchInput.left);
-    const right = this.started && (this.keys['d'] || this.keys['arrowright'] || this.touchInput.right);
-    const drift = this.started && (this.keys[' '] || this.touchInput.drift);
-
-    if (this.started && this.inCar) {
-      const c = this.playerCar, sp = c.spec;
-      const fwdX = Math.sin(c.yaw), fwdZ = Math.cos(c.yaw);
-      let fwdVel = c.vx * fwdX + c.vz * fwdZ;
-      let rightVel = c.vx * fwdZ - c.vz * fwdX;
-
-      let targetPitch = 0;
-      if (up) { fwdVel += sp.accel * dt; targetPitch = -0.025; }
-      else if (down) {
-        if (fwdVel > 1.5) { fwdVel -= sp.brake * dt; targetPitch = 0.032; }
-        else { fwdVel -= sp.accel * 0.5 * dt; targetPitch = 0.012; }
-      } else {
-        fwdVel *= Math.pow(0.42, dt);
-      }
-      if (drift) fwdVel *= Math.pow(0.68, dt);
-      fwdVel = Math.max(-sp.maxSpeed * 0.35, Math.min(sp.maxSpeed, fwdVel));
-
-      const steerInput = (left ? 1 : 0) - (right ? 1 : 0);
-      c.steerAngle += (steerInput - c.steerAngle) * Math.min(1, dt * 11);
-      const speedFactor = Math.min(1, Math.abs(fwdVel) / 6.5);
-      const dirSign = fwdVel >= -0.2 ? 1 : -1;
-      c.yaw += c.steerAngle * sp.turnSpeed * speedFactor * (drift ? 1.38 : 1.0) * dirSign * dt;
-
-      const latDamp = drift ? sp.driftGrip : 0.72;
-      rightVel *= Math.pow(latDamp, dt * 60);
-
-      const nFX = Math.sin(c.yaw), nFZ = Math.cos(c.yaw);
-      c.vx = nFX * fwdVel + nFZ * rightVel;
-      c.vz = nFZ * fwdVel - nFX * rightVel;
-      c.speed = Math.hypot(c.vx, c.vz);
-
-      c.x = Math.max(-1880, Math.min(1150, c.x + c.vx * dt));
-      c.z = Math.max(-1350, Math.min(1520, c.z + c.vz * dt));
-
-      if (this.resolveBuildingCollisions(c, 1.0) && c.speed > 10) {
-        this.shake = Math.min(0.45, c.speed * 0.012);
-        c.health = Math.max(15, c.health - c.speed * 0.3);
-        this.audio.playCrash();
-      }
-
-      c.wheelSpin += fwdVel * dt * 2.8;
-      c.pitch += (targetPitch - c.pitch) * Math.min(1, dt * 8);
-      const tRoll = -c.steerAngle * Math.min(1, c.speed / 24) * (sp.id === 'taz1203' ? 0.075 : 0.042);
-      c.roll += (tRoll - c.roll) * Math.min(1, dt * 8);
-
-      const isDrifting = (drift || Math.abs(rightVel) > 4.5) && c.speed > 7;
-      this.audio.updateEngine(sp, c.speed, up, isDrifting, true);
-    } else if (this.started && !this.inCar) {
-      const p = this.ped;
-      p.yaw += ((left ? 1 : 0) - (right ? 1 : 0)) * 3.1 * dt;
-      const mv = (up ? 1 : 0) - (down ? 0.6 : 0);
-      p.moving = Math.abs(mv) > 0.1;
-      const spd = this.keys['shift'] ? 9.2 : 5.0;
-      p.x += Math.sin(p.yaw) * mv * spd * dt;
-      p.z += Math.cos(p.yaw) * mv * spd * dt;
-      this.resolveBuildingCollisions(p, 0.45);
-
-      // Realistic running leg & arm swing animation (matches reference 15.49.58!)
-      const swing = p.moving ? Math.sin(this.time * (this.keys['shift'] ? 14 : 9)) * 0.72 : 0;
-      this.runner.group.position.set(p.x, 0.14 + Math.abs(swing) * 0.08, p.z);
-      this.runner.group.rotation.y = p.yaw;
-      this.runner.legL.rotation.x = swing;
-      this.runner.legR.rotation.x = -swing;
-      this.runner.armL.rotation.x = -swing * 0.85;
-      this.runner.armR.rotation.x = swing * 0.85;
-      this.audio.updateEngine(this.playerCar.spec, 0, false, false, false);
-    }
-
-    this.syncPlayerMeshTransform();
-
-    // Step real road-graph AI traffic
-    const pc = this.playerCar;
-    for (const tc of this.traffic) {
-      const pts = tc.road.p;
-      const [x1, z1] = pts[tc.seg], [x2, z2] = pts[tc.seg + 1];
-      const segLen = Math.hypot(x2 - x1, z2 - z1) || 1;
-      tc.t += ((tc.speed * dt) / segLen) * tc.dir;
-      if (tc.t > 1) {
-        if (tc.seg < pts.length - 2) { tc.seg++; tc.t = 0; }
-        else { tc.dir = -1; tc.t = 1; }
-      } else if (tc.t < 0) {
-        if (tc.seg > 0) { tc.seg--; tc.t = 1; }
-        else { tc.dir = 1; tc.t = 0; }
-      }
-      const [ax, az] = pts[tc.seg], [bx, bz] = pts[tc.seg + 1];
-      const dx = (bx - ax) * tc.dir, dz = (bz - az) * tc.dir;
-      const l = Math.hypot(dx, dz) || 1;
-      tc.x = ax + (bx - ax) * tc.t + (-dz / l) * 2.1;
-      tc.z = az + (bz - az) * tc.t + (dx / l) * 2.1;
-      tc.yaw = Math.atan2(dx, dz);
-      tc.wheelSpin += tc.speed * dt * 2.6;
-      tc.meshObj.root.position.set(tc.x, 0.15, tc.z);
-      tc.meshObj.root.rotation.y = tc.yaw;
-      for (const w of tc.meshObj.wheels) w.spin.rotation.x = tc.wheelSpin;
-
-      if (this.inCar && this.started) {
-        const dist = Math.hypot(pc.x - tc.x, pc.z - tc.z);
-        if (dist < 3.1) {
-          const nx = (pc.x - tc.x) / (dist || 1), nz = (pc.z - tc.z) / (dist || 1);
-          pc.x += nx * (3.1 - dist);
-          pc.z += nz * (3.1 - dist);
-          pc.vx = pc.vx * 0.4 + nx * 6;
-          pc.vz = pc.vz * 0.4 + nz * 6;
-          if (pc.speed > 9) {
-            this.shake = 0.4;
-            this.audio.playCrash();
-            if (this.wantedLevel < 3) {
-              this.wantedLevel++;
-              this.wantedTimer = 26;
-              if (!this.vbCar.active) {
-                this.vbCar.active = true;
-                this.vbCar.x = pc.x - Math.sin(pc.yaw) * 65;
-                this.vbCar.z = pc.z - Math.cos(pc.yaw) * 65;
-                this.vbMesh.root.visible = true;
-                this.showToast('Hliadka VB po tebe ide! (R = opraviť a odvolať)');
-              }
-            }
-          }
-        }
-      }
-    }
-
-    // VB patrol chase
-    if (this.vbCar.active) {
-      this.wantedTimer -= dt;
-      if (this.wantedTimer <= 0) {
-        this.wantedLevel = 0;
-        this.vbCar.active = false;
-        this.vbMesh.root.visible = false;
-      } else {
-        const tx = this.inCar ? pc.x : this.ped.x, tz = this.inCar ? pc.z : this.ped.z;
-        const dx = tx - this.vbCar.x, dz = tz - this.vbCar.z;
-        const d = Math.hypot(dx, dz) || 1;
-        this.vbCar.yaw = Math.atan2(dx, dz);
-        const spd = d > 12 ? 25 : 13;
-        this.vbCar.x += Math.sin(this.vbCar.yaw) * spd * dt;
-        this.vbCar.z += Math.cos(this.vbCar.yaw) * spd * dt;
-        this.vbCar.wheelSpin += spd * dt * 2.6;
-        this.vbMesh.root.position.set(this.vbCar.x, 0.15, this.vbCar.z);
-        this.vbMesh.root.rotation.y = this.vbCar.yaw;
-        if (this.vbMesh.beaconMesh) {
-          this.vbMesh.beaconMesh.material.emissiveIntensity = Math.sin(this.time * 18) > 0 ? 3.5 : 0.3;
-        }
-      }
-    }
-
-    // Move Follow-Car Directional Shadow Map & Sky Dome centered around player!
-    const fx = this.inCar ? pc.x : this.ped.x;
-    const fz = this.inCar ? pc.z : this.ped.z;
-    this.skyDome.position.set(fx, 0, fz);
-    const sunOff = this.mood === 'sunset' ? [-95, 42, 65] : [65, 115, 55];
-    this.sunLight.position.set(fx + sunOff[0], sunOff[1], fz + sunOff[2]);
-    this.sunLight.target.position.set(fx, 0, fz);
-
-    this.updateCamera(dt);
-    this.updateHUD(dt);
-  }
-
-  updateCamera(dt) {
-    if (!this.started) {
-      // Slow sweeping daylight panorama over REAL Hlavné námestie & Kostol sv. Jána Krstiteľa!
-      const ang = this.time * 0.14;
-      const cx = -327, cz = -85;
-      this.camera.position.set(cx + Math.sin(ang) * 145, 54, cz + Math.cos(ang) * 145);
-      this.camera.lookAt(cx, 10, cz);
-      return;
-    }
-
-    const focus = this.inCar ? this.playerCar : this.ped;
-    const yaw = focus.yaw;
-    let desPos, desTgt;
-
-    if (this.camMode === 0) {
-      const pull = this.inCar ? Math.min(3.2, this.playerCar.speed * 0.075) : 0;
-      const dist = (this.inCar ? 8.6 : 4.6) + pull;
-      const height = (this.inCar ? 3.4 : 2.3) + pull * 0.2;
-      desPos = new THREE.Vector3(focus.x - Math.sin(yaw) * dist, height, focus.z - Math.cos(yaw) * dist);
-      desTgt = new THREE.Vector3(focus.x + Math.sin(yaw) * 10, 1.35, focus.z + Math.cos(yaw) * 10);
-    } else if (this.camMode === 1) {
-      desPos = new THREE.Vector3(focus.x + Math.sin(yaw) * 0.5, this.inCar ? 1.55 : 1.7, focus.z + Math.cos(yaw) * 0.5);
-      desTgt = new THREE.Vector3(focus.x + Math.sin(yaw) * 30, 1.35, focus.z + Math.cos(yaw) * 30);
-    } else if (this.camMode === 2) {
-      const r = 11.5;
-      desPos = new THREE.Vector3(
-        focus.x + Math.sin(this.orbitYaw) * Math.cos(this.orbitPitch) * r,
-        1.2 + Math.sin(this.orbitPitch) * r,
-        focus.z + Math.cos(this.orbitYaw) * Math.cos(this.orbitPitch) * r
-      );
-      desTgt = new THREE.Vector3(focus.x, 1.1, focus.z);
+  function teleportTo(x, z, label) {
+    const y = dem.surfaceAt(x, z);
+    if (activeVehicle) {
+      activeVehicle.pos.set(x, y, z);
+      activeVehicle.speed = 0;
+      activeVehicle.root.position.copy(activeVehicle.pos);
     } else {
-      desPos = new THREE.Vector3(focus.x - Math.sin(yaw) * 28, 65, focus.z - Math.cos(yaw) * 28);
-      desTgt = new THREE.Vector3(focus.x + Math.sin(yaw) * 8, 0, focus.z + Math.cos(yaw) * 8);
+      ped.pos.set(x, y, z);
+      ped.root.position.copy(ped.pos);
     }
+    snapCamera = true;
+    setMapOpen(false);
+    showToast(`Presun na: ${label}`);
+  }
 
-    const sm = this.camMode === 1 ? 1.0 : Math.min(1, dt * 8.0);
-    this.camera.position.lerp(desPos, sm);
-    if (this.shake > 0.01) {
-      this.camera.position.x += (Math.random() - 0.5) * this.shake;
-      this.camera.position.y += (Math.random() - 0.5) * this.shake;
-      this.shake *= Math.pow(0.05, dt);
-    }
-    this.camera.lookAt(desTgt);
-    const fovTarget = 58 + (this.inCar ? Math.min(10, this.playerCar.speed * 0.24) : 0);
-    if (Math.abs(this.camera.fov - fovTarget) > 0.1) {
-      this.camera.fov += (fovTarget - this.camera.fov) * Math.min(1, dt * 6);
-      this.camera.updateProjectionMatrix();
+  // Splash picker
+  document.querySelectorAll('#splash-picker .mode-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#splash-picker .mode-chip').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedStart = btn.dataset.start;
+    });
+  });
+
+  function startGame() {
+    if (started) return;
+    started = true;
+    sound.unlock();
+    splashEl.classList.add('hidden');
+    hudRoot.classList.remove('hidden');
+    if (selectedStart !== 'foot') {
+      const idx = Number(selectedStart);
+      if (vehicles[idx]) enterVehicle(vehicles[idx]);
+    } else {
+      showToast('Vitaj na Hlavnom námestí v Rimavskej Sobote! Podiď k autu a stlač [E]');
     }
   }
 
-  updateHUD(dt) {
-    if (!this.started) return;
+  btnPlay.disabled = false;
+  statusEl.textContent = `Pripravené: ${osm.buildings.length.toLocaleString('sk')} budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 klasické autá`;
+  btnPlay.addEventListener('click', startGame);
 
-    const kmh = this.inCar ? Math.round(this.playerCar.speed * 3.6) : (this.ped.moving ? 11 : 0);
-    document.getElementById('speed-num').textContent = String(kmh);
-    // Sweep analog speedometer needle (0 km/h = -130deg, 240 km/h = +130deg)
-    const needle = document.getElementById('speedo-needle');
-    if (needle) {
-      const deg = -130 + Math.min(240, kmh) * (260 / 240);
-      needle.style.transform = `rotate(${deg}deg)`;
-    }
-
-    if (this.bannerTimer > 0) {
-      this.bannerTimer -= dt;
-      if (this.bannerTimer <= 0) document.getElementById('district-banner').classList.remove('show');
-    }
-    if (this.toastTimer > 0) {
-      this.toastTimer -= dt;
-      if (this.toastTimer <= 0) document.getElementById('toast-bar').classList.remove('show');
-    }
-
-    const ws = document.getElementById('wanted-stars');
-    ws.classList.toggle('visible', this.wantedLevel > 0);
-    ws.querySelectorAll('.wanted-star').forEach((el, i) => el.classList.toggle('lit', i < this.wantedLevel));
-
-    this._hudTick = (this._hudTick || 0) + dt;
-    if (this._hudTick >= 0.12) {
-      this._hudTick = 0;
-      const pose = this.getPlayerGeoPose();
-      const street = this.getNearestRealStreet(pose.x, pose.z);
-      document.getElementById('street-name').textContent = street;
-      document.getElementById('minimap-gps').textContent = `${pose.lat.toFixed(4)}°N ${pose.lon.toFixed(4)}°E`;
-      if (street !== this.lastStreetName && street !== 'Rimavská Sobota') {
-        this.lastStreetName = street;
-        this.showStreetBanner(street, 'Rimavská Sobota • Reálna OSM mapa');
-      }
-      if (this.openDrawer === 'streetview') this.updateStreetViewPanel();
-      this.drawCircularRadar();
-    }
-  }
-
-  // Crisp Circular OSM Radar Minimap (matching Dominik Kopec's Humenné Simulator 15.49.11 & 15.50.36!)
-  drawCircularRadar() {
-    if (!this.osmData) return;
-    const ctx = this.minimapCtx;
-    const W = this.minimapCanvas.width, H = this.minimapCanvas.height;
-    const cx = W * 0.5, cy = H * 0.5, r = Math.min(W, H) * 0.5;
-    const px = this.inCar ? this.playerCar.x : this.ped.x;
-    const pz = this.inCar ? this.playerCar.z : this.ped.z;
-    const pyaw = this.inCar ? this.playerCar.yaw : this.ped.yaw;
-    const scale = 0.42;
-
-    ctx.clearRect(0, 0, W, H);
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, r - 2, 0, Math.PI * 2);
-    ctx.clip();
-
-    // Olive-slate simulator map base (exact Humenné Simulator radar palette!)
-    ctx.fillStyle = '#4c5749';
-    ctx.fillRect(0, 0, W, H);
-
-    ctx.translate(cx, cy);
-    ctx.rotate(pyaw - Math.PI);
-
-    // River Rimava
-    ctx.strokeStyle = '#2d7fa8';
-    ctx.lineWidth = 6;
-    for (const w of this.osmData.waterways || []) {
-      ctx.beginPath();
-      w.p.forEach(([x, z], i) => {
-        const mx = (x - px) * scale, mz = (z - pz) * scale;
-        if (i === 0) ctx.moveTo(mx, mz); else ctx.lineTo(mx, mz);
-      });
-      ctx.stroke();
-    }
-
-    // Real OSM Buildings in crisp outlined footprints!
-    ctx.fillStyle = 'rgba(72, 82, 74, 0.9)';
-    ctx.strokeStyle = 'rgba(240, 245, 240, 0.78)';
-    ctx.lineWidth = 1.1;
-    for (const b of this.osmData.buildings) {
-      const p0 = b.p[0];
-      if (Math.abs(p0[0] - px) > 260 || Math.abs(p0[1] - pz) > 260) continue;
-      ctx.beginPath();
-      b.p.forEach(([x, z], i) => {
-        const mx = (x - px) * scale, mz = (z - pz) * scale;
-        if (i === 0) ctx.moveTo(mx, mz); else ctx.lineTo(mx, mz);
-      });
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-    }
-
-    // Real OSM Roads (crisp white/yellow hierarchy!)
-    for (const rd of this.osmData.roads) {
-      const p0 = rd.p[0];
-      if (Math.abs(p0[0] - px) > 360 && Math.abs(rd.p[rd.p.length - 1][0] - px) > 360) continue;
-      const isMain = rd.t === 'primary' || rd.t === 'secondary';
-      ctx.strokeStyle = isMain ? '#f2e088' : '#e8ece8';
-      ctx.lineWidth = isMain ? 4.2 : 2.2;
-      ctx.beginPath();
-      rd.p.forEach(([x, z], i) => {
-        const mx = (x - px) * scale, mz = (z - pz) * scale;
-        if (i === 0) ctx.moveTo(mx, mz); else ctx.lineTo(mx, mz);
-      });
-      ctx.stroke();
-    }
-
-    ctx.restore();
-
-    // Red Player Arrow pointing UP (matching reference 15.49.11!)
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.fillStyle = '#e63946';
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.moveTo(0, -9);
-    ctx.lineTo(6, 7);
-    ctx.lineTo(0, 3.5);
-    ctx.lineTo(-6, 7);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  drawFullMap() {
-    if (!this.osmData) return;
-    const ctx = this.fullmapCtx;
-    const W = this.fullmapCanvas.width, H = this.fullmapCanvas.height;
-    ctx.fillStyle = '#18221b';
-    ctx.fillRect(0, 0, W, H);
-    const sx = (x) => ((x + 1900) / 3000) * W;
-    const sz = (z) => ((z + 1400) / 2800) * H;
-
-    // Waterways
-    ctx.strokeStyle = '#2c82ab';
-    ctx.lineWidth = 4;
-    for (const w of this.osmData.waterways || []) {
-      ctx.beginPath();
-      w.p.forEach(([x, z], i) => (i === 0 ? ctx.moveTo(sx(x), sz(z)) : ctx.lineTo(sx(x), sz(z))));
-      ctx.stroke();
-    }
-
-    // All 5,664 real buildings
-    ctx.fillStyle = 'rgba(218, 226, 220, 0.42)';
-    for (const b of this.osmData.buildings) {
-      ctx.beginPath();
-      b.p.forEach(([x, z], i) => (i === 0 ? ctx.moveTo(sx(x), sz(z)) : ctx.lineTo(sx(x), sz(z))));
-      ctx.closePath();
-      ctx.fill();
-    }
-
-    // All 1,041 real roads
-    for (const r of this.osmData.roads) {
-      const isMain = r.t === 'primary' || r.t === 'secondary';
-      ctx.strokeStyle = isMain ? '#f2d974' : 'rgba(255,255,255,0.45)';
-      ctx.lineWidth = isMain ? 2.2 : 1.0;
-      ctx.beginPath();
-      r.p.forEach(([x, z], i) => (i === 0 ? ctx.moveTo(sx(x), sz(z)) : ctx.lineTo(sx(x), sz(z))));
-      ctx.stroke();
-    }
-
-    // Landmark pins
-    ctx.font = '700 10px -apple-system, sans-serif';
-    ctx.textAlign = 'center';
-    for (const tp of REAL_TELEPORTS.slice(0, 7)) {
-      ctx.fillStyle = 'rgba(12,16,22,0.78)';
-      const tw = ctx.measureText(tp.name).width + 8;
-      ctx.fillRect(sx(tp.x) - tw * 0.5, sz(tp.z) - 8, tw, 14);
-      ctx.fillStyle = '#fff';
-      ctx.fillText(tp.name, sx(tp.x), sz(tp.z) + 2);
-    }
-
-    // Player dot
-    const px = this.inCar ? this.playerCar.x : this.ped.x;
-    const pz = this.inCar ? this.playerCar.z : this.ped.z;
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.arc(sx(px), sz(pz), 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
-  }
-
-  loop(now) {
-    const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
-    this.lastFrame = now;
-    this.step(dt);
-    this.renderer.render(this.scene, this.camera);
-    requestAnimationFrame((t) => this.loop(t));
-  }
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  window.gtaRS = new GTARimavskaSobotaReal3D();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  }
+  // PWA 1-click install prompt
   let deferredPrompt = null;
-  const installBtn = document.getElementById('btn-install-pwa');
-  if (installBtn && (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone)) {
-    installBtn.style.display = 'none';
-  }
+  const btnInstall = document.getElementById('btn-install-pwa');
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault();
     deferredPrompt = e;
-    if (installBtn) installBtn.style.display = 'inline-flex';
+    btnInstall.classList.remove('hidden');
   });
-  if (installBtn) {
-    installBtn.addEventListener('click', async () => {
-      if (deferredPrompt) {
-        deferredPrompt.prompt();
-        await deferredPrompt.userChoice;
-        deferredPrompt = null;
-      } else {
-        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
-        const msg = isIOS
-          ? 'Na iPhone ťukni na Zdieľať → Pridať na plochu'
-          : 'V menu prehliadača zvoľ „Inštalovať aplikáciu“';
-        if (window.gtaRS) window.gtaRS.showToast(msg);
-      }
-    });
+  btnInstall.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    btnInstall.classList.add('hidden');
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
   }
+
+  // Full Map Modal + POI Fast Travel
+  const poiList = document.getElementById('map-poi-list');
+  const fullMapCanvas = document.getElementById('fullmap-canvas');
+  const fullMapCtx = fullMapCanvas.getContext('2d');
+
+  FAST_TRAVEL_POIS.forEach((p) => {
+    const b = document.createElement('button');
+    b.className = 'poi-btn';
+    b.innerHTML = `<b>${p.name}</b><small>${p.sub}</small>`;
+    b.addEventListener('click', () => teleportTo(p.x, p.z, p.name));
+    poiList.appendChild(b);
+  });
+
+  function drawFullMap() {
+    const w = fullMapCanvas.width;
+    const h = fullMapCanvas.height;
+    fullMapCtx.fillStyle = '#141d2a';
+    fullMapCtx.fillRect(0, 0, w, h);
+    if (minimapImg.complete && minimapImg.naturalWidth) {
+      fullMapCtx.drawImage(minimapImg, 0, 0, w, h);
+    }
+    const span = dem.span;
+    const toPx = (wx, wz) => [((wx + span * 0.5) / span) * w, ((wz + span * 0.5) / span) * h];
+
+    // Draw POIs
+    for (const p of FAST_TRAVEL_POIS) {
+      const [px, py] = toPx(p.x, p.z);
+      fullMapCtx.fillStyle = '#facc15';
+      fullMapCtx.beginPath();
+      fullMapCtx.arc(px, py, 6, 0, Math.PI * 2);
+      fullMapCtx.fill();
+      fullMapCtx.strokeStyle = '#0f172a';
+      fullMapCtx.lineWidth = 2;
+      fullMapCtx.stroke();
+    }
+
+    // Draw player dot
+    const pl = activeVehicle ? activeVehicle.pos : ped.pos;
+    const [ux, uy] = toPx(pl.x, pl.z);
+    fullMapCtx.fillStyle = '#38bdf8';
+    fullMapCtx.beginPath();
+    fullMapCtx.arc(ux, uy, 8, 0, Math.PI * 2);
+    fullMapCtx.fill();
+    fullMapCtx.strokeStyle = '#ffffff';
+    fullMapCtx.lineWidth = 3;
+    fullMapCtx.stroke();
+  }
+
+  function setMapOpen(flag) {
+    mapOpen = !!flag;
+    mapModal.classList.toggle('hidden', !mapOpen);
+    if (mapOpen) drawFullMap();
+  }
+
+  fullMapCanvas.addEventListener('click', (e) => {
+    const rect = fullMapCanvas.getBoundingClientRect();
+    const u = (e.clientX - rect.left) / rect.width;
+    const v = (e.clientY - rect.top) / rect.height;
+    const wx = (u - 0.5) * dem.span;
+    const wz = (v - 0.5) * dem.span;
+    teleportTo(wx, wz, 'Vybrané miesto na mape');
+  });
+
+  // Toolbar actions
+  function toggleMood() {
+    const m = envRig.cycleMood();
+    document.getElementById('tb-mood-label').textContent = m.name.split(' ')[0];
+    document.getElementById('hud-clock').textContent = m.clock;
+    mats.streetLampBulb.emissiveIntensity = m.isNight ? 3.2 : 0.35;
+    for (const v of vehicles) v.setHeadlights(m.isNight);
+    showToast(`Počasie: ${m.name} (${m.clock})`);
+  }
+
+  function cycleCam() {
+    camMode = (camMode + 1) % 3;
+    camYawOffset = 0;
+    const names = ['Pohľad zozadu', 'Pohľad z kapoty / očí', 'Filmová kamera'];
+    showToast(`Kamera: ${names[camMode]}`);
+  }
+
+  function toggleLights() {
+    if (!activeVehicle) {
+      showToast('Svetlá zapneš po nastúpení do auta [E]');
+      return;
+    }
+    activeVehicle.setHeadlights(!activeVehicle.headlightsOn);
+    showToast(activeVehicle.headlightsOn ? 'Svetlomety zapnuté' : 'Svetlomety vypnuté');
+  }
+
+  function openStreetView() {
+    const pl = activeVehicle ? activeVehicle.pos : ped.pos;
+    const { lat, lon } = worldToLatLon(pl.x, pl.z);
+    window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}`, '_blank', 'noopener');
+  }
+
+  document.getElementById('tb-map').addEventListener('click', () => setMapOpen(!mapOpen));
+  document.getElementById('minimap-btn').addEventListener('click', () => setMapOpen(!mapOpen));
+  document.getElementById('btn-close-map').addEventListener('click', () => setMapOpen(false));
+  document.getElementById('tb-mood').addEventListener('click', toggleMood);
+  document.getElementById('tb-cam').addEventListener('click', cycleCam);
+  document.getElementById('tb-lights').addEventListener('click', toggleLights);
+  document.getElementById('tb-sv').addEventListener('click', openStreetView);
+  document.getElementById('tb-audio').addEventListener('click', () => {
+    sound.unlock();
+    sound.setEnabled(!sound.enabled);
+    document.getElementById('tb-audio-label').textContent = sound.enabled ? 'Zvuk' : 'Ticho';
+  });
+
+  // Keyboard & Mouse controls
+  window.addEventListener('keydown', (e) => {
+    keys[e.code] = true;
+    if (!started) {
+      if (e.code === 'Enter' || e.code === 'Space') startGame();
+      return;
+    }
+    if (e.code === 'KeyM' || (e.code === 'Escape' && mapOpen)) {
+      setMapOpen(!mapOpen);
+    } else if (mapOpen) {
+      return;
+    } else if (e.code === 'KeyE') {
+      if (activeVehicle) exitVehicle();
+      else {
+        const near = findNearestVehicle(5.6);
+        if (near) enterVehicle(near);
+        else showToast('Podiď bližšie k autu alebo stlač [Tab]');
+      }
+    } else if (e.code === 'Tab') {
+      e.preventDefault();
+      const idx = activeVehicle ? (vehicles.indexOf(activeVehicle) + 1) % vehicles.length : 0;
+      enterVehicle(vehicles[idx]);
+    } else if (e.code === 'KeyC') {
+      cycleCam();
+    } else if (e.code === 'KeyN') {
+      toggleMood();
+    } else if (e.code === 'KeyL') {
+      toggleLights();
+    } else if (e.code === 'KeyH') {
+      sound.playHorn();
+    } else if (e.code === 'KeyV') {
+      openStreetView();
+    }
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  canvas.addEventListener('pointerdown', (e) => {
+    isDragging = true;
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (!isDragging) return;
+    camYawOffset -= (e.clientX - lastMouseX) * 0.0055;
+    camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - lastMouseY) * 0.004, 0.04, 0.85);
+    lastMouseX = e.clientX;
+    lastMouseY = e.clientY;
+  });
+  window.addEventListener('pointerup', () => { isDragging = false; });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  // Circular OSM Radar Minimap renderer
+  const mmCanvas = document.getElementById('minimap-canvas');
+  const mmCtx = mmCanvas.getContext('2d');
+  const streetEl = document.getElementById('hud-street');
+  const districtEl = document.getElementById('hud-district');
+  const elevEl = document.getElementById('hud-elev');
+  const vehNameEl = document.getElementById('hud-veh-name');
+  const vehPlateEl = document.getElementById('hud-veh-plate');
+  const kmhEl = document.getElementById('hud-kmh');
+  const gearEl = document.getElementById('hud-gear');
+  const needleEl = document.getElementById('speedo-needle');
+
+  function drawMinimap(px, pz, heading) {
+    const W = mmCanvas.width;
+    const H = mmCanvas.height;
+    const R = W * 0.5;
+    mmCtx.clearRect(0, 0, W, H);
+    mmCtx.save();
+    mmCtx.beginPath();
+    mmCtx.arc(R, R, R, 0, Math.PI * 2);
+    mmCtx.clip();
+
+    mmCtx.fillStyle = '#1b2636';
+    mmCtx.fillRect(0, 0, W, H);
+
+    if (minimapImg.complete && minimapImg.naturalWidth) {
+      const span = dem.span;
+      const u = (px + span * 0.5) / span;
+      const v = (pz + span * 0.5) / span;
+      const zoom = 3.8; // ~530m radius visible
+      const drawW = W * zoom;
+      const drawH = H * zoom;
+      mmCtx.save();
+      mmCtx.translate(R, R);
+      mmCtx.rotate(heading - Math.PI);
+      mmCtx.drawImage(minimapImg, -u * drawW, -v * drawH, drawW, drawH);
+
+      // Draw parked cars as crisp yellow dots on radar
+      for (const car of vehicles) {
+        const dx = ((car.pos.x - px) / span) * drawW;
+        const dz = ((car.pos.z - pz) / span) * drawH;
+        mmCtx.fillStyle = '#facc15';
+        mmCtx.beginPath();
+        mmCtx.arc(dx, dz, 4, 0, Math.PI * 2);
+        mmCtx.fill();
+      }
+      mmCtx.restore();
+    }
+
+    // Crisp player directional chevron at center
+    mmCtx.fillStyle = '#38bdf8';
+    mmCtx.strokeStyle = '#ffffff';
+    mmCtx.lineWidth = 2.2;
+    mmCtx.beginPath();
+    mmCtx.moveTo(R, R - 11);
+    mmCtx.lineTo(R + 8, R + 8);
+    mmCtx.lineTo(R, R + 4);
+    mmCtx.lineTo(R - 8, R + 8);
+    mmCtx.closePath();
+    mmCtx.fill();
+    mmCtx.stroke();
+    mmCtx.restore();
+  }
+
+  let paused = false;
+  let rafId = 0;
+
+  // Expose debug helper for Playwright automated playtest & QA screenshots!
+  window.__GTA_RS__ = {
+    startGame,
+    enterVehicle: (idx) => enterVehicle(vehicles[idx]),
+    exitVehicle,
+    toggleMood,
+    cycleCam,
+    teleportTo,
+    setPaused: (p) => {
+      paused = !!p;
+      if (paused && rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      } else if (!paused && !rafId) {
+        clock.getDelta();
+        rafId = requestAnimationFrame(tick);
+      }
+    },
+    renderNow: () => { renderer.render(scene, camera); },
+    getState: () => ({
+      started,
+      inCar: activeVehicle ? activeVehicle.spec.name : null,
+      pos: (activeVehicle ? activeVehicle.pos : ped.pos).toArray(),
+      speedKmh: activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : 0,
+    }),
+  };
+
+  // Main 60 FPS Simulation & Render Loop
+  const clock = new THREE.Clock();
+  const camTarget = new THREE.Vector3();
+  const camDesired = new THREE.Vector3();
+  const surfNorm = new THREE.Vector3();
+  let hudAccum = 0;
+
+  function tick() {
+    if (paused) {
+      rafId = 0;
+      return;
+    }
+    rafId = requestAnimationFrame(tick);
+    const dt = Math.min(0.05, clock.getDelta());
+    const elapsed = clock.elapsedTime;
+
+    landmarks.update(elapsed);
+
+    const activePos = activeVehicle ? activeVehicle.pos : ped.pos;
+    traffic.update(dt, activePos, envRig.getMood().isNight);
+
+    if (toastTimer > 0) {
+      toastTimer -= dt;
+      if (toastTimer <= 0) toastEl.classList.add('hidden');
+    }
+
+    if (!started) {
+      // Slow cinematic sunlit orbit right over Hlavné námestie showing Kostol sv. Jána Krstiteľa + 4 cars!
+      const ang = -0.35 + Math.sin(elapsed * 0.16) * 0.25;
+      const cx = -333 + Math.sin(ang) * 32;
+      const cz = -78 + Math.cos(ang) * 34;
+      const cy = dem.surfaceAt(cx, cz) + 7.5;
+      camera.position.set(cx, cy, cz);
+      camera.lookAt(-329, dem.surfaceAt(-328, -98) + 12.5, -96);
+      envRig.updateAnchor(ped.pos, dt);
+      renderer.render(scene, camera);
+      return;
+    }
+
+    const fwd = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const turn = (keys.KeyA || keys.ArrowLeft ? 1 : 0) - (keys.KeyD || keys.ArrowRight ? 1 : 0);
+    const sprint = !!(keys.ShiftLeft || keys.ShiftRight);
+    const space = !!keys.Space;
+
+    if (!mapOpen) {
+      if (activeVehicle) {
+        const v = activeVehicle;
+        const maxSpeedMs = v.spec.topKmh / 3.6;
+
+        // Realistic responsive acceleration, braking, reverse & handbrake drift
+        const braking = (fwd < 0 && v.speed > 1.2) || (fwd > 0 && v.speed < -1.2) || space;
+        if (space) {
+          v.speed *= Math.max(0, 1 - dt * 2.8);
+        } else if (braking) {
+          v.speed += Math.sign(fwd) * 24.0 * dt;
+        } else if (fwd !== 0) {
+          const ratio = Math.min(1, Math.abs(v.speed) / maxSpeedMs);
+          const force = v.spec.accel * (1.05 - ratio * 0.82);
+          v.speed += fwd * force * dt;
+          v.speed = THREE.MathUtils.clamp(v.speed, -12.0, maxSpeedMs);
+        } else {
+          v.speed *= Math.max(0, 1 - dt * 0.85);
+          if (Math.abs(v.speed) < 0.08) v.speed = 0;
+        }
+
+        // Smooth speed-sensitive steering
+        const targetSteer = turn * (space ? 0.56 : 0.44);
+        v.steerAngle = THREE.MathUtils.lerp(v.steerAngle, targetSteer, Math.min(1, dt * 10));
+        if (Math.abs(v.speed) > 0.15) {
+          const steerRate = (v.speed / v.spec.wheelbase) * Math.tan(v.steerAngle) * (space ? 1.45 : 1.0);
+          const highSpeedClamp = THREE.MathUtils.clamp(1.0 - Math.abs(v.speed) / 68, 0.35, 1.0);
+          v.heading += steerRate * highSpeedClamp * dt;
+        }
+
+        v.pos.x += Math.sin(v.heading) * v.speed * dt;
+        v.pos.z += Math.cos(v.heading) * v.speed * dt;
+        v.pos.x = THREE.MathUtils.clamp(v.pos.x, -1920, 1920);
+        v.pos.z = THREE.MathUtils.clamp(v.pos.z, -1920, 1920);
+
+        if (city.colliderGrid.resolve(v.pos, 1.65)) {
+          v.speed *= 0.35;
+        }
+
+        // Always grounded mathematically to real DEM surface (NEVER falls through or floats!)
+        v.pos.y = dem.surfaceAt(v.pos.x, v.pos.z);
+        dem.normalAt(v.pos.x, v.pos.z, surfNorm);
+
+        const fwdX = Math.sin(v.heading);
+        const fwdZ = Math.cos(v.heading);
+        const rightX = Math.cos(v.heading);
+        const rightZ = -Math.sin(v.heading);
+        const slopePitch = -(surfNorm.x * fwdX + surfNorm.z * fwdZ);
+        const slopeRoll = (surfNorm.x * rightX + surfNorm.z * rightZ);
+        const bodyDive = (braking ? 0.025 : -fwd * 0.014);
+        const bodyRoll = -v.steerAngle * Math.min(1, Math.abs(v.speed) / 18) * 0.045;
+
+        v.pitch = THREE.MathUtils.lerp(v.pitch, slopePitch + bodyDive, Math.min(1, dt * 9));
+        v.roll = THREE.MathUtils.lerp(v.roll, slopeRoll + bodyRoll, Math.min(1, dt * 9));
+
+        v.root.position.copy(v.pos);
+        v.root.rotation.set(v.pitch, v.heading, v.roll, 'YXZ');
+
+        // Wheel spin & steer visual animation
+        v.wheelSpin += (v.speed / 0.31) * dt;
+        for (let i = 0; i < 4; i++) {
+          v.wheelMeshes[i].rotation.x = v.wheelSpin;
+          if (v.wheelPivots[i].isFront) v.wheelPivots[i].pivot.rotation.y = v.steerAngle * 0.85;
+        }
+        v.tailMat.emissiveIntensity = braking ? 3.0 : (envRig.getMood().isNight ? 1.4 : 0.22);
+
+        const kmh = Math.abs(v.speed) * 3.6;
+        const rpmNorm = THREE.MathUtils.clamp((kmh % 42) / 42 * 0.72 + (kmh / v.spec.topKmh) * 0.35, 0.08, 1.0);
+        sound.updateEngine(true, rpmNorm, v.spec.baseHz, v.spec.isV8);
+
+        if (!isDragging && Math.abs(v.speed) > 1.5) {
+          camYawOffset = THREE.MathUtils.lerp(camYawOffset, 0, Math.min(1, dt * 2.2));
+        }
+
+        // Camera positioning for driving
+        const yaw = v.heading + camYawOffset;
+        if (camMode === 1) {
+          // Hood / driver view
+          camera.position.set(v.pos.x + Math.sin(v.heading) * 0.6, v.pos.y + 1.38, v.pos.z + Math.cos(v.heading) * 0.6);
+          camTarget.set(v.pos.x + Math.sin(v.heading) * 18, v.pos.y + 1.2, v.pos.z + Math.cos(v.heading) * 18);
+        } else {
+          const dist = camMode === 2 ? 9.5 : 6.4;
+          const height = camMode === 2 ? 3.8 : 2.55;
+          camDesired.set(
+            v.pos.x - Math.sin(yaw) * dist,
+            Math.max(dem.surfaceAt(v.pos.x - Math.sin(yaw) * dist, v.pos.z - Math.cos(yaw) * dist) + 0.9, v.pos.y + height + camPitch * 2.2),
+            v.pos.z - Math.cos(yaw) * dist
+          );
+          if (snapCamera) {
+            camera.position.copy(camDesired);
+            snapCamera = false;
+          } else {
+            camera.position.lerp(camDesired, Math.min(1, dt * 8.5));
+          }
+          camTarget.set(v.pos.x + Math.sin(v.heading) * 2.5, v.pos.y + 1.15, v.pos.z + Math.cos(v.heading) * 2.5);
+        }
+        camera.lookAt(camTarget);
+      } else {
+        // ON FOOT MOVEMENT
+        sound.updateEngine(false, 0);
+        const turnRate = 2.4;
+        if (turn !== 0) ped.heading += turn * turnRate * dt;
+
+        const moveSpeed = fwd !== 0 ? (sprint ? 7.2 : 3.6) : 0;
+        if (fwd !== 0) {
+          ped.pos.x += Math.sin(ped.heading) * fwd * moveSpeed * dt;
+          ped.pos.z += Math.cos(ped.heading) * fwd * moveSpeed * dt;
+          ped.pos.x = THREE.MathUtils.clamp(ped.pos.x, -1920, 1920);
+          ped.pos.z = THREE.MathUtils.clamp(ped.pos.z, -1920, 1920);
+          city.colliderGrid.resolve(ped.pos, 0.55);
+        }
+
+        // Smooth jump arc
+        if (space && ped.jumpOffset <= 0.001) ped.vy = 5.4;
+        ped.vy -= 14.5 * dt;
+        ped.jumpOffset = Math.max(0, ped.jumpOffset + ped.vy * dt);
+        if (ped.jumpOffset === 0) ped.vy = 0;
+
+        ped.pos.y = dem.surfaceAt(ped.pos.x, ped.pos.z) + ped.jumpOffset;
+        ped.root.position.copy(ped.pos);
+        ped.root.rotation.y = ped.heading;
+        ped.animate(moveSpeed, dt);
+
+        if (!isDragging && fwd !== 0) {
+          camYawOffset = THREE.MathUtils.lerp(camYawOffset, 0, Math.min(1, dt * 2.4));
+        }
+
+        const yaw = ped.heading + camYawOffset;
+        if (camMode === 1) {
+          camera.position.set(ped.pos.x, ped.pos.y + 1.62, ped.pos.z);
+          camTarget.set(ped.pos.x + Math.sin(yaw) * 14, ped.pos.y + 1.55 - camPitch * 4, ped.pos.z + Math.cos(yaw) * 14);
+        } else {
+          const dist = camMode === 2 ? 7.2 : 4.5;
+          const height = camMode === 2 ? 3.2 : 2.15;
+          camDesired.set(
+            ped.pos.x - Math.sin(yaw) * dist,
+            Math.max(dem.surfaceAt(ped.pos.x - Math.sin(yaw) * dist, ped.pos.z - Math.cos(yaw) * dist) + 0.8, ped.pos.y + height + camPitch * 1.8),
+            ped.pos.z - Math.cos(yaw) * dist
+          );
+          if (snapCamera) {
+            camera.position.copy(camDesired);
+            snapCamera = false;
+          } else {
+            camera.position.lerp(camDesired, Math.min(1, dt * 9.5));
+          }
+          camTarget.set(ped.pos.x + Math.sin(ped.heading) * 2.2, ped.pos.y + 1.45, ped.pos.z + Math.cos(ped.heading) * 2.2);
+        }
+        camera.lookAt(camTarget);
+      }
+    }
+
+    const curPos = activeVehicle ? activeVehicle.pos : ped.pos;
+    const curHeading = activeVehicle ? activeVehicle.heading : ped.heading;
+    envRig.updateAnchor(curPos, dt);
+
+    // Update HUD smoothly (~20Hz for text, 60Hz for needle & minimap)
+    const speedKmh = activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : (fwd !== 0 ? (sprint ? 24 : 11) : 0);
+    const needleDeg = -130 + (Math.min(240, speedKmh) / 240) * 260;
+    needleEl.setAttribute('transform', `rotate(${needleDeg.toFixed(1)} 90 90)`);
+    kmhEl.textContent = String(Math.round(speedKmh));
+
+    if (activeVehicle) {
+      vehNameEl.textContent = activeVehicle.spec.name;
+      vehPlateEl.textContent = `${activeVehicle.spec.plate} • ${activeVehicle.spec.year}`;
+      if (activeVehicle.speed < -0.5) gearEl.textContent = 'R';
+      else if (speedKmh < 1.5) gearEl.textContent = 'N';
+      else if (speedKmh < 38) gearEl.textContent = '1';
+      else if (speedKmh < 75) gearEl.textContent = '2';
+      else if (speedKmh < 118) gearEl.textContent = '3';
+      else gearEl.textContent = '4';
+      interactEl.classList.add('hidden');
+    } else {
+      vehNameEl.textContent = 'Pešo';
+      vehPlateEl.textContent = 'Hlavné námestie • [Tab] auto';
+      gearEl.textContent = 'P';
+      const near = findNearestVehicle(5.6);
+      if (near) {
+        interactEl.textContent = `[E] Nastúpiť — ${near.spec.name} (${near.spec.year})`;
+        interactEl.classList.remove('hidden');
+      } else {
+        interactEl.classList.add('hidden');
+      }
+    }
+
+    drawMinimap(curPos.x, curPos.z, curHeading);
+
+    hudAccum += dt;
+    if (hudAccum > 0.25) {
+      hudAccum = 0;
+      const loc = city.getStreetAndDistrict(curPos.x, curPos.z);
+      streetEl.textContent = loc.street;
+      districtEl.textContent = loc.district;
+      elevEl.textContent = `${Math.round(dem.elevationASL(curPos.x, curPos.z))} m n. m.`;
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  tick();
+}
+
+boot().catch((err) => {
+  console.error('[GTA-RS] Boot error:', err);
+  const el = document.getElementById('loading-status');
+  if (el) el.textContent = `Chyba načítania: ${err.message}`;
 });
