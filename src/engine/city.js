@@ -145,74 +145,152 @@ function subdividePolyline(pts, maxSeg = 6.0) {
 }
 
 export class SpatialCollisionGrid {
-  constructor(cellSize = 40) {
+  constructor(cellSize = 24) {
     this.cellSize = cellSize;
-    this.cells = new Map();
+    this.segCells = new Map();
+    this.circles = [];
   }
 
-  addBox(box) {
-    const c0 = Math.floor(box.minX / this.cellSize);
-    const c1 = Math.floor(box.maxX / this.cellSize);
-    const r0 = Math.floor(box.minZ / this.cellSize);
-    const r1 = Math.floor(box.maxZ / this.cellSize);
+  _addSeg(ax, az, bx, bz) {
+    const seg = { ax, az, bx, bz };
+    const pad = 2.5;
+    const c0 = Math.floor((Math.min(ax, bx) - pad) / this.cellSize);
+    const c1 = Math.floor((Math.max(ax, bx) + pad) / this.cellSize);
+    const r0 = Math.floor((Math.min(az, bz) - pad) / this.cellSize);
+    const r1 = Math.floor((Math.max(az, bz) + pad) / this.cellSize);
     for (let c = c0; c <= c1; c++) {
       for (let r = r0; r <= r1; r++) {
         const k = `${c},${r}`;
-        let arr = this.cells.get(k);
-        if (!arr) { arr = []; this.cells.set(k, arr); }
-        arr.push(box);
+        let arr = this.segCells.get(k);
+        if (!arr) { arr = []; this.segCells.set(k, arr); }
+        arr.push(seg);
       }
+    }
+  }
+
+  addPolygon(pts) {
+    if (!pts || pts.length < 3) return;
+    for (let i = 0; i < pts.length; i++) {
+      const a = pts[i];
+      const b = pts[(i + 1) % pts.length];
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.15) {
+        this._addSeg(a[0], a[1], b[0], b[1]);
+      }
+    }
+  }
+
+  addOrientedBox(cx, cz, hw, hd, rotY) {
+    const co = Math.cos(rotY);
+    const si = Math.sin(rotY);
+    const corners = [
+      [-hw, -hd],
+      [ hw, -hd],
+      [ hw,  hd],
+      [-hw,  hd],
+    ].map(([lx, lz]) => [cx + lx * co + lz * si, cz - lx * si + lz * co]);
+    this.addPolygon(corners);
+  }
+
+  addCircle(x, z, r) {
+    this.circles.push({ x, z, r });
+  }
+
+  addBox(box) {
+    if (box.type === 'circle') {
+      this.addCircle(box.x, box.z, box.r);
+    } else if (box.type === 'obox') {
+      this.addOrientedBox(box.cx, box.cz, box.hw, box.hd, box.rotY);
+    } else if (box.type === 'poly' && box.pts) {
+      this.addPolygon(box.pts);
+    } else {
+      this.addPolygon([
+        [box.minX, box.minZ],
+        [box.maxX, box.minZ],
+        [box.maxX, box.maxZ],
+        [box.minX, box.maxZ],
+      ]);
     }
   }
 
   resolve(pos, radius) {
-    const c0 = Math.floor((pos.x - radius) / this.cellSize);
-    const c1 = Math.floor((pos.x + radius) / this.cellSize);
-    const r0 = Math.floor((pos.z - radius) / this.cellSize);
-    const r1 = Math.floor((pos.z + radius) / this.cellSize);
     let hit = false;
-    for (let c = c0; c <= c1; c++) {
-      for (let r = r0; r <= r1; r++) {
-        const arr = this.cells.get(`${c},${r}`);
-        if (!arr) continue;
-        for (let i = 0; i < arr.length; i++) {
-          const b = arr[i];
-          const clx = Math.max(b.minX, Math.min(pos.x, b.maxX));
-          const clz = Math.max(b.minZ, Math.min(pos.z, b.maxZ));
-          const dx = pos.x - clx;
-          const dz = pos.z - clz;
-          const d2 = dx * dx + dz * dz;
-          if (d2 < radius * radius) {
-            hit = true;
-            if (d2 > 1e-6) {
+    let avgNx = 0;
+    let avgNz = 0;
+    let hitCount = 0;
+
+    // 2 clean passes prevent corner trapping while sliding smoothly along real walls
+    for (let iter = 0; iter < 2; iter++) {
+      const c0 = Math.floor((pos.x - radius) / this.cellSize);
+      const c1 = Math.floor((pos.x + radius) / this.cellSize);
+      const r0 = Math.floor((pos.z - radius) / this.cellSize);
+      const r1 = Math.floor((pos.z + radius) / this.cellSize);
+
+      for (let c = c0; c <= c1; c++) {
+        for (let r = r0; r <= r1; r++) {
+          const arr = this.segCells.get(`${c},${r}`);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const s = arr[i];
+            const abx = s.bx - s.ax;
+            const abz = s.bz - s.az;
+            const lenSq = abx * abx + abz * abz;
+            if (lenSq < 1e-6) continue;
+            let t = ((pos.x - s.ax) * abx + (pos.z - s.az) * abz) / lenSq;
+            if (t < 0) t = 0; else if (t > 1) t = 1;
+            const clx = s.ax + t * abx;
+            const clz = s.az + t * abz;
+            const dx = pos.x - clx;
+            const dz = pos.z - clz;
+            const d2 = dx * dx + dz * dz;
+            if (d2 < radius * radius && d2 > 1e-8) {
               const d = Math.sqrt(d2);
+              const nx = dx / d;
+              const nz = dz / d;
               const push = radius - d;
-              pos.x += (dx / d) * push;
-              pos.z += (dz / d) * push;
-            } else {
-              // Inside box: push out along nearest edge
-              const dL = Math.abs(pos.x - b.minX);
-              const dR = Math.abs(b.maxX - pos.x);
-              const dT = Math.abs(pos.z - b.minZ);
-              const dB = Math.abs(b.maxZ - pos.z);
-              const m = Math.min(dL, dR, dT, dB);
-              if (m === dL) pos.x = b.minX - radius;
-              else if (m === dR) pos.x = b.maxX + radius;
-              else if (m === dT) pos.z = b.minZ - radius;
-              else pos.z = b.maxZ + radius;
+              pos.x += nx * push;
+              pos.z += nz * push;
+              hit = true;
+              avgNx += nx;
+              avgNz += nz;
+              hitCount++;
             }
           }
         }
       }
+
+      for (let i = 0; i < this.circles.length; i++) {
+        const ci = this.circles[i];
+        const minR = ci.r + radius;
+        const dx = pos.x - ci.x;
+        const dz = pos.z - ci.z;
+        const d2 = dx * dx + dz * dz;
+        if (d2 < minR * minR && d2 > 1e-8) {
+          const d = Math.sqrt(d2);
+          const nx = dx / d;
+          const nz = dz / d;
+          const push = minR - d;
+          pos.x += nx * push;
+          pos.z += nz * push;
+          hit = true;
+          avgNx += nx;
+          avgNz += nz;
+          hitCount++;
+        }
+      }
     }
-    return hit;
+
+    if (hit && hitCount > 0) {
+      const ln = Math.hypot(avgNx, avgNz) || 1;
+      return { hit: true, nx: avgNx / ln, nz: avgNz / ln };
+    }
+    return { hit: false, nx: 0, nz: 0 };
   }
 }
 
 export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = []) {
   const cityRoot = new THREE.Group();
   cityRoot.name = 'RS_City_Root';
-  const colliderGrid = new SpatialCollisionGrid(40);
+  const colliderGrid = new SpatialCollisionGrid(24);
   for (const c of extraColliders) colliderGrid.addBox(c);
 
   // =========================================================================
@@ -298,7 +376,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (Math.abs(cx) > 1950 || Math.abs(cz) > 1950) continue;
     if (heroZones.some(([hx, hz, hr]) => Math.hypot(cx - hx, cz - hz) < hr)) continue;
 
-    colliderGrid.addBox({ minX, maxX, minZ, maxZ });
+    colliderGrid.addPolygon(pts);
 
     const hRaw = Number(bld.h) || 7.0;
     const btype = (bld.t || '').toLowerCase();

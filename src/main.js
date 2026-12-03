@@ -520,6 +520,25 @@ async function boot() {
     stepPed: (speed, dt) => {
       ped.animate(speed, dt);
     },
+    testRoadAudit: () => {
+      let tested = 0, blocked = 0;
+      const p = new THREE.Vector3();
+      for (const rd of (osm.roads || [])) {
+        if (['pedestrian', 'footway', 'path', 'service'].includes(rd.t)) continue;
+        const pts = rd.p || [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const [ax, az] = pts[i], [bx, bz] = pts[i + 1];
+          if (Math.hypot(ax + 327, az + 86) > 500) continue;
+          for (let s = 0; s <= 4; s++) {
+            const t = s / 4;
+            p.set(ax + (bx - ax) * t, 0, az + (bz - az) * t);
+            tested++;
+            if (city.colliderGrid.resolve(p, 1.25).hit) blocked++;
+          }
+        }
+      }
+      return { tested, blocked };
+    },
     renderNow: () => { renderer.render(scene, camera); },
     getState: () => ({
       started,
@@ -580,38 +599,48 @@ async function boot() {
         const v = activeVehicle;
         const maxSpeedMs = v.spec.topKmh / 3.6;
 
-        // Realistic responsive acceleration, braking, reverse & handbrake drift
+        // Silky-smooth sub-stepped vehicle physics (max 12ms step) + tangential wall-sliding!
         const braking = (fwd < 0 && v.speed > 1.2) || (fwd > 0 && v.speed < -1.2) || space;
-        if (space) {
-          v.speed *= Math.max(0, 1 - dt * 2.8);
-        } else if (braking) {
-          v.speed += Math.sign(fwd) * 24.0 * dt;
-        } else if (fwd !== 0) {
-          const ratio = Math.min(1, Math.abs(v.speed) / maxSpeedMs);
-          const force = v.spec.accel * (1.05 - ratio * 0.82);
-          v.speed += fwd * force * dt;
-          v.speed = THREE.MathUtils.clamp(v.speed, -12.0, maxSpeedMs);
-        } else {
-          v.speed *= Math.max(0, 1 - dt * 0.85);
-          if (Math.abs(v.speed) < 0.08) v.speed = 0;
-        }
+        const subSteps = Math.max(1, Math.ceil(dt / 0.012));
+        const subDt = dt / subSteps;
 
-        // Smooth speed-sensitive steering
-        const targetSteer = turn * (space ? 0.56 : 0.44);
-        v.steerAngle = THREE.MathUtils.lerp(v.steerAngle, targetSteer, Math.min(1, dt * 10));
-        if (Math.abs(v.speed) > 0.15) {
-          const steerRate = (v.speed / v.spec.wheelbase) * Math.tan(v.steerAngle) * (space ? 1.45 : 1.0);
-          const highSpeedClamp = THREE.MathUtils.clamp(1.0 - Math.abs(v.speed) / 68, 0.35, 1.0);
-          v.heading += steerRate * highSpeedClamp * dt;
-        }
+        for (let s = 0; s < subSteps; s++) {
+          if (space) {
+            v.speed *= Math.max(0, 1 - subDt * 3.0);
+          } else if (braking) {
+            v.speed += Math.sign(fwd) * 26.0 * subDt;
+          } else if (fwd !== 0) {
+            const ratio = Math.min(1, Math.abs(v.speed) / maxSpeedMs);
+            const force = v.spec.accel * (1.06 - ratio * 0.80);
+            v.speed += fwd * force * subDt;
+            v.speed = THREE.MathUtils.clamp(v.speed, -13.0, maxSpeedMs);
+          } else {
+            v.speed *= Math.max(0, 1 - subDt * 0.90);
+            if (Math.abs(v.speed) < 0.06) v.speed = 0;
+          }
 
-        v.pos.x += Math.sin(v.heading) * v.speed * dt;
-        v.pos.z += Math.cos(v.heading) * v.speed * dt;
-        v.pos.x = THREE.MathUtils.clamp(v.pos.x, -1920, 1920);
-        v.pos.z = THREE.MathUtils.clamp(v.pos.z, -1920, 1920);
+          // Smooth speed-sensitive steering (exponential damping = zero twitchiness!)
+          const targetSteer = turn * (space ? 0.56 : 0.46);
+          const steerAlpha = 1 - Math.exp(-11.0 * subDt);
+          v.steerAngle = THREE.MathUtils.lerp(v.steerAngle, targetSteer, steerAlpha);
+          if (Math.abs(v.speed) > 0.12) {
+            const steerRate = (v.speed / v.spec.wheelbase) * Math.tan(v.steerAngle) * (space ? 1.42 : 1.0);
+            const highSpeedClamp = THREE.MathUtils.clamp(1.0 - Math.abs(v.speed) / 72, 0.34, 1.0);
+            v.heading += steerRate * highSpeedClamp * subDt;
+          }
 
-        if (city.colliderGrid.resolve(v.pos, 1.65)) {
-          v.speed *= 0.35;
+          const sFwdX = Math.sin(v.heading);
+          const sFwdZ = Math.cos(v.heading);
+          v.pos.x = THREE.MathUtils.clamp(v.pos.x + sFwdX * v.speed * subDt, -1920, 1920);
+          v.pos.z = THREE.MathUtils.clamp(v.pos.z + sFwdZ * v.speed * subDt, -1920, 1920);
+
+          // Exact 2D polygon-wall collision (ZERO invisible AABB corners on diagonal roads!)
+          const col = city.colliderGrid.resolve(v.pos, 1.25);
+          if (col.hit) {
+            // Smooth tangential wall-sliding: only slow down proportional to head-on angle!
+            const impact = Math.abs(sFwdX * col.nx + sFwdZ * col.nz);
+            v.speed *= Math.max(0.28, 1.0 - impact * 0.68);
+          }
         }
 
         // Always grounded mathematically to real DEM surface (NEVER falls through or floats!)
@@ -624,11 +653,12 @@ async function boot() {
         const rightZ = -Math.sin(v.heading);
         const slopePitch = -(surfNorm.x * fwdX + surfNorm.z * fwdZ);
         const slopeRoll = (surfNorm.x * rightX + surfNorm.z * rightZ);
-        const bodyDive = (braking ? 0.025 : -fwd * 0.014);
-        const bodyRoll = -v.steerAngle * Math.min(1, Math.abs(v.speed) / 18) * 0.045;
+        const bodyDive = (braking ? 0.024 : -fwd * 0.013);
+        const bodyRoll = -v.steerAngle * Math.min(1, Math.abs(v.speed) / 18) * 0.042;
 
-        v.pitch = THREE.MathUtils.lerp(v.pitch, slopePitch + bodyDive, Math.min(1, dt * 9));
-        v.roll = THREE.MathUtils.lerp(v.roll, slopeRoll + bodyRoll, Math.min(1, dt * 9));
+        const suspAlpha = 1 - Math.exp(-9.5 * dt);
+        v.pitch = THREE.MathUtils.lerp(v.pitch, slopePitch + bodyDive, suspAlpha);
+        v.roll = THREE.MathUtils.lerp(v.roll, slopeRoll + bodyRoll, suspAlpha);
 
         v.root.position.copy(v.pos);
         v.root.rotation.set(v.pitch, v.heading, v.roll, 'YXZ');
@@ -641,13 +671,12 @@ async function boot() {
         sound.updateEngine(true, rpmNorm, v.spec.baseHz, v.spec.isV8);
 
         if (!isDragging && Math.abs(v.speed) > 1.5) {
-          camYawOffset = THREE.MathUtils.lerp(camYawOffset, 0, Math.min(1, dt * 2.2));
+          camYawOffset = THREE.MathUtils.lerp(camYawOffset, 0, 1 - Math.exp(-2.8 * dt));
         }
 
-        // Camera positioning for driving
+        // Smooth frame-rate-independent chase camera
         const yaw = v.heading + camYawOffset;
         if (camMode === 1) {
-          // Hood / driver view
           camera.position.set(v.pos.x + Math.sin(v.heading) * 0.6, v.pos.y + 1.38, v.pos.z + Math.cos(v.heading) * 0.6);
           camTarget.set(v.pos.x + Math.sin(v.heading) * 18, v.pos.y + 1.2, v.pos.z + Math.cos(v.heading) * 18);
         } else {
@@ -662,7 +691,7 @@ async function boot() {
             camera.position.copy(camDesired);
             snapCamera = false;
           } else {
-            camera.position.lerp(camDesired, Math.min(1, dt * 8.5));
+            camera.position.lerp(camDesired, 1 - Math.exp(-9.0 * dt));
           }
           camTarget.set(v.pos.x + Math.sin(v.heading) * 2.5, v.pos.y + 1.15, v.pos.z + Math.cos(v.heading) * 2.5);
         }
