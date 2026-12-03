@@ -316,12 +316,12 @@ export function createMaterialLibrary(renderer) {
     cycleway: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.5 }),
     railBallast: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9 }),
 
-    // Dedicated smooth Baroque Church Plaster — warm Rimavská Sobota butter-yellow!
-    churchPlaster: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.82, color: 0xebd9a8, nScale: 0.55 }),
-    churchWhite: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.78, color: 0xeae6dc, nScale: 0.4 }),
-    museumOchre: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.82, color: 0xdec086, nScale: 0.5 }),
+    // Dedicated smooth Baroque Church Plaster — authentic restored Rimavská Sobota warm ivory-cream!
+    churchPlaster: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xf4ecd4, nScale: 0.45 }),
+    churchWhite: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.76, color: 0xf4f1e8, nScale: 0.35 }),
+    museumOchre: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xe6cb94, nScale: 0.45 }),
     modernTrav: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.82, color: 0xc8c4ba, nScale: 0.4 }),
-    stonePlinth: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.92, color: 0x7c7a75, nScale: 0.7 }),
+    stonePlinth: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0xb6b0a4, nScale: 0.45 }),
     copperPatina: new THREE.MeshStandardMaterial({ color: 0x3b8672, roughness: 0.36, metalness: 0.55, envMapIntensity: 1.0 }),
     goldCross: new THREE.MeshStandardMaterial({ color: 0xe6b830, roughness: 0.20, metalness: 0.90, envMapIntensity: 1.2 }),
     darkOak: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.76, color: 0x5c381f }),
@@ -340,21 +340,23 @@ export function createMaterialLibrary(renderer) {
     roofSlate: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0x4b525c, nScale: 0.65 }),
     roofBitumen: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.88, color: 0x565b64, nScale: 0.4 }),
 
-    // 3 Varied Authentic Rimavská Sobota Historic Townhouse Facades!
-    hist1: makeStd('T_RS_Historic_Facade.jpg', 'T_RS_Historic_Facade_N.jpg', { roughness: 0.82, color: 0xebe2ce, nScale: 0.7 }),
-    hist2: makeStd('T_RS_Historic_Baroque2.jpg', 'T_RS_Historic_Facade_N.jpg', { roughness: 0.82, color: 0xf2e4da, nScale: 0.6 }),
-    hist3: makeStd('T_RS_Historic_Baroque3.jpg', 'T_RS_Historic_Facade_N.jpg', { roughness: 0.82, color: 0xf0e9d8, nScale: 0.6 }),
+    // 5 Authentic Rimavská Sobota / Gemer 2-Story Townhouse Facades (EACH with its OWN matching normal map!)
+    hist1: makeStd('T_RS_Gemer_Yellow.jpg', 'T_RS_Gemer_Yellow_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
+    hist2: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
+    hist3: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
+    hist4: makeStd('T_RS_Gemer_Peach.jpg', 'T_RS_Gemer_Peach_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
+    hist5: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.84, color: 0xf6dcd0, nScale: 0.45 }),
 
     // Paneláky (Sídlisko Západ / Rimava)
     panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.86, color: 0xd8d7d0, nScale: 0.65 }),
     panelakWarm: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xe6d2b2, nScale: 0.65 }),
     panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xc5dac5, nScale: 0.65 }),
 
-    // Commercial & Residential Houses
+    // Commercial & Residential Houses (matching normal maps, zero cross-texture seams!)
     commercial: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.50, metalness: 0.14, color: 0xdce2e8 }),
     commercialRetail: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.54, metalness: 0.10, color: 0xdc7870 }),
-    houseA: makeStd('T_RS_Historic_Facade.jpg', 'T_RS_Historic_Facade_N.jpg', { roughness: 0.86, color: 0xe6dfd0, nScale: 0.55 }),
-    houseB: makeStd('T_RS_Historic_Baroque3.jpg', 'T_RS_Historic_Facade_N.jpg', { roughness: 0.86, color: 0xe2dacb, nScale: 0.55 }),
+    houseA: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.86, color: 0xf4f0e8, nScale: 0.40 }),
+    houseB: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.86, color: 0xeee5d8, nScale: 0.40 }),
 
     // Photorealistic Alpha-Cutout Linden Tree Foliage & Bark!
     treeBark: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.94, color: 0x9c8b7a }),

@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v4 AAA Models + Real RS Orthophoto)
-const CACHE_NAME = 'gta-rs-3d-v4';
+// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v5 Clean Intersections + Authentic Gemer Facades)
+const CACHE_NAME = 'gta-rs-3d-v5';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',

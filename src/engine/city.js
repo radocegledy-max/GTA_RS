@@ -270,7 +270,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   ];
 
   const bldBuilder = new BucketBuilder();
-  const histStyles = ['hist1', 'hist2', 'hist3'];
+  const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'hist2', 'hist4'];
   const panStyles = ['panelakA', 'panelakWarm', 'panelakSage'];
   const buildings = osm.buildings || [];
 
@@ -303,38 +303,53 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const hRaw = Number(bld.h) || 7.0;
     const btype = (bld.t || '').toLowerCase();
     const bname = (bld.n || '').toLowerCase();
-    const distCenter = Math.hypot(cx + 330, cz + 80);
+    const distCenter = Math.hypot(cx + 327, cz + 86);
 
-    let wallKey, roofKey, pitched = false, uvM = 11.0, h = hRaw;
-    if (distCenter < 135 && !/kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)) {
-      // Historic Hlavné námestie perimeter: authentic Rimavská Sobota baroque townhouses & terracotta roofs!
-      wallKey = histStyles[idx % 3];
+    let wallKey, roofKey, pitched = false, uvM = 10.5, h = hRaw;
+    if (distCenter < 245 && !/kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)) {
+      // Historic Rimavská Sobota old town core (Hlavné námestie + surrounding streets):
+      // Authentic 1-to-3 story Gemer classicist/baroque townhouses — ZERO giant Soviet paneláky!
+      if (/mestsk|úrad|radnica|knižnica/.test(bname)) {
+        wallKey = 'hist2'; // Warm classicist cream (Mestský úrad / Knižnica Mateja Hrebendu)
+        h = 9.2;
+      } else if (/tatra|fara/.test(bname)) {
+        wallKey = 'hist1'; // Classicist butter-yellow (Hotel Tatra / Katolícka fara)
+        h = 9.4;
+      } else {
+        wallKey = histStyles[idx % histStyles.length];
+        // Respect real OSM heights: 1-story pavilions stay 1-story (~4.2m), 2-story townhouses stay 2-story (7.0-8.4m)!
+        if (hRaw < 4.5) h = 4.2;
+        else h = Math.min(10.2, Math.max(6.8, hRaw * 1.06));
+      }
       roofKey = 'roofTerra';
       pitched = true;
-      h = Math.max(hRaw, 9.4);
-      uvM = 12.2;
+      uvM = 11.0;
     } else if (
       ['commercial', 'retail', 'supermarket', 'industrial', 'warehouse'].includes(btype) ||
       /kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)
     ) {
       wallKey = /kaufland|tesco|billa/.test(bname) ? 'commercialRetail' : 'commercial';
       roofKey = 'roofBitumen';
+      h = Math.min(12.0, Math.max(4.5, hRaw));
       uvM = 10.0;
     } else if (btype === 'apartments' || hRaw >= 13.5) {
       wallKey = panStyles[idx % 3];
       roofKey = 'roofBitumen';
-      uvM = 16.0;
-    } else if (distCenter < 420) {
-      wallKey = histStyles[idx % 3];
+      // Realistic Slovak panelák heights (4-8 stories = 13..22m, no 38m Manhattan towers!)
+      h = Math.min(22.0, Math.max(12.5, hRaw * 0.72));
+      uvM = 15.0;
+    } else if (distCenter < 440) {
+      wallKey = histStyles[idx % histStyles.length];
       roofKey = 'roofTerra';
       pitched = true;
-      h = Math.max(hRaw, 9.2);
-      uvM = 12.5;
+      h = Math.min(10.5, Math.max(5.5, hRaw));
+      uvM = 11.2;
     } else {
       wallKey = idx % 2 === 0 ? 'houseA' : 'houseB';
       roofKey = idx % 3 === 0 ? 'roofSlate' : 'roofTerra';
       pitched = true;
-      uvM = 10.5;
+      h = Math.min(9.5, Math.max(4.2, hRaw));
+      uvM = 10.2;
     }
 
     let minY = Infinity, maxY = -Infinity;
@@ -343,9 +358,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (gy < minY) minY = gy;
       if (gy > maxY) maxY = gy;
     }
-    const yBase = minY - 3.0;
-    const yPlinth = maxY + Math.min(0.95, h * 0.12);
-    const yTop = maxY + Math.max(3.8, h);
+    const yBase = minY - 2.5;
+    // Clean realistic 0.30m limestone skirting so ground-floor shopfronts & doors sit naturally on the sidewalk!
+    const yPlinth = maxY + 0.30;
+    const yTop = maxY + Math.max(3.6, h);
 
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
@@ -363,10 +379,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       bldBuilder.addQuad(
         'stonePlinth',
         [x0, yBase, z0], [x1, yBase, z1], [x1, yPlinth, z1], [x0, yPlinth, z0],
-        [u0, 0], [u1, 0], [u1, 0.4], [u0, 0.4],
+        [u0, 0], [u1, 0], [u1, 0.25], [u0, 0.25],
         outN
       );
-      const vTop = wallKey.startsWith('hist') ? Math.max(1.0, Math.round((yTop - yPlinth) / 9.5)) : (yTop - yPlinth) / uvM;
+      // Clean 1:1 vertical mapping on 2-story historic townhouses so windows & doors are never squashed or repeated!
+      const wallH = yTop - yPlinth;
+      const vTop = wallKey.startsWith('hist')
+        ? (wallH < 5.0 ? 0.52 : 1.0)
+        : wallH / uvM;
       bldBuilder.addQuad(
         wallKey,
         [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
@@ -405,17 +425,116 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // =========================================================================
-  // 3. REAL ROADS (marked lanes + raised sidewalks & curbs) + HLAVNÉ NÁMESTIE COBBLES + WATER
+  // 3. REAL ROADS WITH MATHEMATICAL INTERSECTION CLIPPING (ZERO SIDEWALKS CROSSING ROADS!)
   // =========================================================================
   const roadBuilder = new BucketBuilder();
   const trafficPaths = [];
   const streetIndex = [];
 
-  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.14) => {
-    const pts = subdividePolyline(rawPts, 6.0);
+  const roadCfg = {
+    trunk:        ['roadMarked', 10.2, false, 0.190, true],
+    primary:      ['roadMarked', 9.2,  true,  0.185, true],
+    secondary:    ['roadMarked', 8.0,  true,  0.180, true],
+    tertiary:     ['roadMarked', 7.2,  true,  0.175, true],
+    residential:  ['roadPlain',  6.0,  true,  0.170, true],
+    unclassified: ['roadPlain',  5.2,  false, 0.165, true],
+    service:      ['roadPlain',  4.2,  false, 0.160, true],
+    pedestrian:   ['cobble',     5.4,  false, 0.135, false],
+  };
+
+  // Exact 40-degree rotated Hlavné námestie diamond basis (to keep raised curbs out of open plaza interior)
+  const PLAZA_CX = -327.0, PLAZA_CZ = -86.5;
+  const PLAZA_UX = 48.0, PLAZA_UZ = -38.5;
+  const PLAZA_VX = 38.5, PLAZA_VZ = 48.0;
+  const PLAZA_DET = PLAZA_UX * PLAZA_VZ - PLAZA_UZ * PLAZA_VX;
+  const isInsideHlavnePlaza = (x, z) => {
+    const dx = x - PLAZA_CX, dz = z - PLAZA_CZ;
+    const u = (dx * PLAZA_VZ - dz * PLAZA_VX) / PLAZA_DET;
+    const v = (PLAZA_UX * dz - PLAZA_UZ * dx) / PLAZA_DET;
+    return Math.abs(u) < 0.94 && Math.abs(v) < 0.94;
+  };
+
+  // Pass 1: Index ALL drivable car road segments into a fast 24m spatial grid
+  const SEG_CELL = 24.0;
+  const carSegGrid = new Map();
+  const addCarSeg = (ax, az, bx, bz, hw, roadIdx) => {
+    const seg = { ax, az, bx, bz, hw, roadIdx };
+    const pad = hw + 2.5;
+    const c0 = Math.floor((Math.min(ax, bx) - pad) / SEG_CELL);
+    const c1 = Math.floor((Math.max(ax, bx) + pad) / SEG_CELL);
+    const r0 = Math.floor((Math.min(az, bz) - pad) / SEG_CELL);
+    const r1 = Math.floor((Math.max(az, bz) + pad) / SEG_CELL);
+    for (let cx = c0; cx <= c1; cx++) {
+      for (let cz = r0; cz <= r1; cz++) {
+        const k = `${cx},${cz}`;
+        let arr = carSegGrid.get(k);
+        if (!arr) { arr = []; carSegGrid.set(k, arr); }
+        arr.push(seg);
+      }
+    }
+  };
+
+  const allRoads = osm.roads || [];
+  for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
+    const rd = allRoads[rIdx];
+    const rt = rd.t || '';
+    const cfg = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
+    const isCarRoad = cfg[4];
+    if (!isCarRoad) continue;
+    const pts = rd.p || [];
+    const hw = cfg[1] * 0.5;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      if (Math.abs(ax) > 1980 || Math.abs(az) > 1980) continue;
+      addCarSeg(ax, az, bx, bz, hw, rIdx);
+    }
+  }
+
+  const distPtSegSq = (px, pz, ax, az, bx, bz) => {
+    const abx = bx - ax, abz = bz - az;
+    const lenSq = abx * abx + abz * abz;
+    if (lenSq < 1e-6) return (px - ax) ** 2 + (pz - az) ** 2;
+    let t = ((px - ax) * abx + (pz - az) * abz) / lenSq;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const dx = px - (ax + t * abx);
+    const dz = pz - (az + t * abz);
+    return dx * dx + dz * dz;
+  };
+
+  const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
+    const k = `${Math.floor(px / SEG_CELL)},${Math.floor(pz / SEG_CELL)}`;
+    const arr = carSegGrid.get(k);
+    if (!arr) return false;
+    for (let i = 0; i < arr.length; i++) {
+      const s = arr[i];
+      if (s.roadIdx === skipRoadIdx) continue;
+      const lim = s.hw + extraPad;
+      if (distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz) < lim * lim) return true;
+    }
+    return false;
+  };
+
+  const quadBlockedForSidewalk = (p0, p1, p2, p3, roadIdx) => {
+    // Check corners + midpoints against all OTHER car roads AND open Hlavné námestie plaza!
+    const samples = [
+      p0, p1, p2, p3,
+      [(p0[0] + p1[0]) * 0.5, 0, (p0[2] + p1[2]) * 0.5],
+      [(p2[0] + p3[0]) * 0.5, 0, (p2[2] + p3[2]) * 0.5],
+      [(p0[0] + p2[0]) * 0.5, 0, (p0[2] + p2[2]) * 0.5],
+    ];
+    for (let i = 0; i < samples.length; i++) {
+      const sx = samples[i][0], sz = samples[i][2];
+      if (pointHitsCarRoad(sx, sz, roadIdx, 0.55) || isInsideHlavnePlaza(sx, sz)) return true;
+    }
+    return false;
+  };
+
+  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false) => {
+    const pts = subdividePolyline(rawPts, withSidewalks ? 3.5 : 5.5);
     if (pts.length < 2) return;
     const hw = roadW * 0.5;
-    const swW = roadW >= 7.0 ? 2.1 : 1.5;
+    const swW = roadW >= 7.2 ? 1.85 : 1.40;
     let vAcc = 0;
     const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [];
     for (let i = 0; i < pts.length; i++) {
@@ -430,7 +549,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (i > 0) vAcc += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
       const cy = dem.heightAt(x, z);
       const yr = cy + yOff;
-      const ysw = cy + yOff + 0.13;
+      const ysw = cy + yOff + 0.11;
       Lr.push([x + px * hw, yr, z + pz * hw]);
       Rr.push([x - px * hw, yr, z - pz * hw]);
       Lc.push([x + px * (hw + 0.12), ysw, z + pz * (hw + 0.12)]);
@@ -441,39 +560,36 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
     for (let i = 0; i < pts.length - 1; i++) {
       if (Math.abs(pts[i][0]) > 1960 || Math.abs(pts[i][1]) > 1960) continue;
+      const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
+      const mz = (pts[i][1] + pts[i + 1][1]) * 0.5;
+      // Pedestrian/cycleway strips NEVER draw across car roads!
+      if (clipAgainstCarRoads && pointHitsCarRoad(mx, mz, -1, 0.25)) continue;
       const v0 = vs[i], v1 = vs[i + 1];
       roadBuilder.addQuad(roadKey, Lr[i], Lr[i + 1], Rr[i + 1], Rr[i], [0, v0], [0, v1], [1, v1], [1, v0], [0, 1, 0]);
       if (withSidewalks) {
-        roadBuilder.addQuad('sidewalk', Lc[i], Lc[i + 1], Lr[i + 1], Lr[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
-        roadBuilder.addQuad('sidewalk', Ls[i], Ls[i + 1], Lc[i + 1], Lc[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
-        roadBuilder.addQuad('sidewalk', Rr[i], Rr[i + 1], Rc[i + 1], Rc[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
-        roadBuilder.addQuad('sidewalk', Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
+        if (!quadBlockedForSidewalk(Ls[i], Ls[i + 1], Lc[i + 1], Lc[i], roadIdx)) {
+          roadBuilder.addQuad('sidewalk', Lc[i], Lc[i + 1], Lr[i + 1], Lr[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
+          roadBuilder.addQuad('sidewalk', Ls[i], Ls[i + 1], Lc[i + 1], Lc[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
+        }
+        if (!quadBlockedForSidewalk(Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], roadIdx)) {
+          roadBuilder.addQuad('sidewalk', Rr[i], Rr[i + 1], Rc[i + 1], Rc[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
+          roadBuilder.addQuad('sidewalk', Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
+        }
       }
     }
   };
 
-  const roadCfg = {
-    trunk:       ['roadMarked', 10.6, false, 0.16],
-    primary:     ['roadMarked', 9.8,  true,  0.16],
-    secondary:   ['roadMarked', 8.4,  true,  0.155],
-    tertiary:    ['roadMarked', 7.4,  true,  0.15],
-    residential: ['roadPlain',  6.2,  true,  0.14],
-    unclassified:['roadPlain',  5.4,  false, 0.135],
-    service:     ['roadPlain',  4.4,  false, 0.13],
-    pedestrian:  ['cobble',     6.0,  false, 0.145],
-  };
-
-  for (const rd of (osm.roads || [])) {
+  for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
+    const rd = allRoads[rIdx];
     const rt = rd.t || '';
     const pts = rd.p || [];
-    const [key, w, sw, yOff] = roadCfg[rt] || ['roadPlain', 4.8, false, 0.13];
-    addStreet(pts, w, key, sw, 11.0, yOff);
+    const [key, w, sw, yOff, isCarRoad] = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
+    addStreet(pts, w, key, sw, 11.0, yOff, rIdx, !isCarRoad);
 
     if (rd.n && pts.length >= 2) {
       const mid = pts[Math.floor(pts.length / 2)];
       streetIndex.push({ name: rd.n, x: mid[0], z: mid[1] });
     }
-    // Collect long primary/secondary/tertiary roads near center for ambient AI traffic
     if (['primary', 'secondary', 'tertiary'].includes(rt) && pts.length >= 4) {
       const m = pts[Math.floor(pts.length / 2)];
       if (Math.hypot(m[0] + 300, m[1] + 50) < 950) {
@@ -483,18 +599,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
 
   // Exact 40-degree rotated diamond cobblestone surface of Rimavská Sobota's Hlavné námestie!
-  // Matches the real 4 bounding streets in the satellite orthophoto ([-390,-100], [-328,-151], [-263,-72], [-326,-22])
   {
-    const cx0 = -327.0, cz0 = -86.5;
-    const ux = 48.0, uz = -38.5; // NE half-axis
-    const vx = 38.5, vz = 48.0;  // SE half-axis
     const segs = 12;
     for (let iu = 0; iu < segs; iu++) {
       for (let iv = 0; iv < segs; iv++) {
         const pt = (fu, fv) => {
-          const x = cx0 + (fu * 2 - 1) * ux + (fv * 2 - 1) * vx;
-          const z = cz0 + (fu * 2 - 1) * uz + (fv * 2 - 1) * vz;
-          return [x, dem.heightAt(x, z) + 0.12, z];
+          const x = PLAZA_CX + (fu * 2 - 1) * PLAZA_UX + (fv * 2 - 1) * PLAZA_VX;
+          const z = PLAZA_CZ + (fu * 2 - 1) * PLAZA_UZ + (fv * 2 - 1) * PLAZA_VZ;
+          return [x, dem.heightAt(x, z) + 0.125, z];
         };
         const p00 = pt(iu / segs, iv / segs);
         const p10 = pt((iu + 1) / segs, iv / segs);
@@ -520,23 +632,22 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (Math.abs(cx) > 1920 || Math.abs(cz) > 1920) continue;
-    // Skip parks directly under the church footprint
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
     const tris = triangulatePolyXZ(pts);
     for (const [ia, ib, ic] of tris) {
       const a = pts[ia], b = pts[ib], c = pts[ic];
       roadBuilder.addTri(
         'parkLawn',
-        [a[0], dem.heightAt(a[0], a[1]) + 0.17, a[1]],
-        [b[0], dem.heightAt(b[0], b[1]) + 0.17, b[1]],
-        [c[0], dem.heightAt(c[0], c[1]) + 0.17, c[1]],
+        [a[0], dem.heightAt(a[0], a[1]) + 0.155, a[1]],
+        [b[0], dem.heightAt(b[0], b[1]) + 0.155, b[1]],
+        [c[0], dem.heightAt(c[0], c[1]) + 0.155, c[1]],
         [a[0] / 8, a[1] / 8], [b[0] / 8, b[1] / 8], [c[0] / 8, c[1] / 8],
         [0, 1, 0]
       );
     }
   }
 
-  for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 3.0, 'cycleway', false, 6.0, 0.145);
+  for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true);
   for (const rl of (osm.railways || [])) addStreet(rl.p || [], 4.4, 'railBallast', false, 5.0, 0.13);
   for (const ww of (osm.waterways || [])) addStreet(ww.p || [], 13.0, 'waterRimava', false, 12.0, 0.08);
   for (const wa of (osm.waterAreas || [])) {
