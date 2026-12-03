@@ -296,9 +296,19 @@ export function createMaterialLibrary(renderer) {
   branchTex.wrapS = THREE.ClampToEdgeWrapping;
   branchTex.wrapT = THREE.ClampToEdgeWrapping;
 
+  const orthoTex = loadTex('RS_Orthophoto_2048.jpg', true, 1, 1);
+  orthoTex.wrapS = THREE.ClampToEdgeWrapping;
+  orthoTex.wrapT = THREE.ClampToEdgeWrapping;
+
   const mats = {
+    terrainOrtho: new THREE.MeshStandardMaterial({
+      map: orthoTex,
+      roughness: 0.94,
+      metalness: 0.0,
+      color: 0xdce4d8,
+    }),
     grass: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.95, color: 0xb6cf98, nScale: 0.7 }),
-    parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.93, color: 0x9ec47c, nScale: 0.6 }),
+    parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0xa4cb80, nScale: 0.6 }),
     roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6 }),
     roadPlain: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xb6bcc4, nScale: 0.6 }),
     sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xcac6be, nScale: 0.7 }),

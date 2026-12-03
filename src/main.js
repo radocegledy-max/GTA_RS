@@ -1,14 +1,14 @@
 /**
- * GTA: Rimavská Sobota Edition 3.0 — Studio WebGL2 3D City Simulator
- * 1:1 Real OpenStreetMap (5,664 buildings, 1,041 roads) + Real Terrarium DEM Elevation
- * Playable on foot & in 4 classic Czechoslovak cars (Škoda 120 GLS, Tatra 603, TAZ 1203, Lada 1200)
+ * GTA: Rimavská Sobota Edition 4.0 — Studio WebGL2 3D City Simulator
+ * 1:1 Real OpenStreetMap (5,664 buildings, 1,041 roads, 177 park lawns) + Real Terrarium DEM + 2K Orthophoto
+ * Playable on foot (rigged skeletal human) & in 4 AAA high-poly cars (BMW M3 E30, Ferrari 458, Mercedes GLE 63, Tesla Model 3)
  */
 import * as THREE from 'three';
 import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
-import { VEHICLE_SPECS, buildVehicleModel, buildPedestrianCharacter, createAmbientTraffic } from './engine/vehicles.js';
+import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 
 const ORIGIN_LAT = 48.3827;
@@ -24,7 +24,7 @@ function worldToLatLon(x, z) {
 }
 
 const FAST_TRAVEL_POIS = [
-  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa', x: -335, z: -57 },
+  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa & fontána', x: -337, z: -68 },
   { name: 'Čierny orol & Reformovaný kostol', sub: 'Historické centrum', x: -378, z: -48 },
   { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu', x: -255, z: 205 },
   { name: 'Dom Kultúry', sub: 'Centrum kultúry', x: -165, z: 72 },
@@ -78,42 +78,47 @@ async function boot() {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.04;
+  renderer.toneMappingExposure = 0.98;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.25, 4800);
+  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.25, 4800);
 
   const envRig = createEnvironmentRig(renderer, scene);
   const mats = createMaterialLibrary(renderer);
   const sound = new SoundEngine();
 
-  // Load real Rimavská Sobota OSM + DEM + 2K Minimap in parallel
+  // Load real Rimavská Sobota OSM + DEM + all 5 AAA high-poly GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
-  const [osm, demJson] = await Promise.all([
+  statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
+  const [osm, demJson, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json').then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json').then((r) => r.json()),
+    loadAllAAAModels((done, total) => {
+      statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
+    }),
   ]);
 
   const dem = new DemField(demJson);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats);
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders);
-  const traffic = createAmbientTraffic(scene, dem, city.trafficPaths);
+  const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
   const minimapImg = new Image();
   minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg';
 
-  // Spawn 4 iconic sculpted retro cars neatly lined up on the open Hlavné námestie cobblestone promenade!
+  // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
+  // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)
   const carSpawns = [
-    { x: -341.0, z: -66.0, heading: 0.28 },
-    { x: -335.0, z: -66.5, heading: 0.22 },
-    { x: -329.0, z: -66.5, heading: 0.16 },
-    { x: -323.0, z: -66.0, heading: 0.10 },
+    { x: -358.5, z: -93.0, heading: 0.84 },
+    { x: -353.5, z: -88.0, heading: 0.84 },
+    { x: -348.5, z: -83.0, heading: 0.84 },
+    { x: -343.5, z: -78.0, heading: 0.84 },
   ];
   const vehicles = VEHICLE_SPECS.map((spec, i) => {
-    const v = buildVehicleModel(spec);
+    const v = createVehicleInstance(spec, gltfAssets[spec.id]);
     const sp = carSpawns[i];
     v.pos.set(sp.x, dem.surfaceAt(sp.x, sp.z), sp.z);
     v.heading = sp.heading;
@@ -123,10 +128,10 @@ async function boot() {
     return v;
   });
 
-  // Spawn articulated 3D pedestrian runner on Hlavné námestie facing Kostol sv. Jána Krstiteľa!
-  const ped = buildPedestrianCharacter();
-  ped.pos.set(-335.5, dem.surfaceAt(-335.5, -53.5), -53.5);
-  ped.heading = Math.PI; // facing -Z (North straight toward cars & Kostol sv. Jána Krstiteľa!)
+  // Spawn photorealistic rigged civilian human on Hlavné námestie facing NE toward the 4 AAA cars, church & fountain!
+  const ped = createRiggedPedestrian(gltfAssets);
+  ped.pos.set(-355.5, dem.surfaceAt(-355.5, -73.0), -73.0);
+  ped.heading = 2.45; // facing NE (+X, -Z) straight toward cars, Kostol sv. Jána Krstiteľa & circular fountain!
   ped.root.position.copy(ped.pos);
   ped.root.rotation.y = ped.heading;
   scene.add(ped.root);
@@ -235,7 +240,7 @@ async function boot() {
   }
 
   btnPlay.disabled = false;
-  statusEl.textContent = `Pripravené: ${osm.buildings.length.toLocaleString('sk')} budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 klasické autá`;
+  statusEl.textContent = `Pripravené: ${osm.buildings.length.toLocaleString('sk')} budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 reálne 3D autá`;
   btnPlay.addEventListener('click', startGame);
 
   // PWA 1-click install prompt
@@ -506,6 +511,15 @@ async function boot() {
         rafId = requestAnimationFrame(tick);
       }
     },
+    setCamera: (px, py, pz, lx, ly, lz) => {
+      camera.position.set(px, py, pz);
+      camera.lookAt(lx, ly, lz);
+      envRig.updateAnchor(new THREE.Vector3(lx, ly, lz), 0.016);
+      renderer.render(scene, camera);
+    },
+    stepPed: (speed, dt) => {
+      ped.animate(speed, dt);
+    },
     renderNow: () => { renderer.render(scene, camera); },
     getState: () => ({
       started,
@@ -534,7 +548,7 @@ async function boot() {
     landmarks.update(elapsed);
 
     const activePos = activeVehicle ? activeVehicle.pos : ped.pos;
-    traffic.update(dt, activePos, envRig.getMood().isNight);
+    traffic.update(dt, activePos);
 
     if (toastTimer > 0) {
       toastTimer -= dt;
@@ -542,13 +556,15 @@ async function boot() {
     }
 
     if (!started) {
-      // Slow cinematic sunlit orbit right over Hlavné námestie showing Kostol sv. Jána Krstiteľa + 4 cars!
-      const ang = -0.35 + Math.sin(elapsed * 0.16) * 0.25;
-      const cx = -333 + Math.sin(ang) * 32;
-      const cz = -78 + Math.cos(ang) * 34;
-      const cy = dem.surfaceAt(cx, cz) + 7.5;
+      // Slow cinematic sunlit orbit from SW side of real diagonal Hlavné námestie
+      // framing all 4 AAA cars on cobblestones, civilian player, Kostol sv. Jána Krstiteľa (-61.3°), circular fountain & baroque townhouses!
+      ped.animate(0, dt);
+      const ang = -0.72 + Math.sin(elapsed * 0.14) * 0.18;
+      const cx = -348 + Math.sin(ang) * 28;
+      const cz = -74 + Math.cos(ang) * 26;
+      const cy = dem.surfaceAt(cx, cz) + 7.2;
       camera.position.set(cx, cy, cz);
-      camera.lookAt(-329, dem.surfaceAt(-328, -98) + 12.5, -96);
+      camera.lookAt(-328, dem.surfaceAt(-328, -96) + 9.2, -96);
       envRig.updateAnchor(ped.pos, dt);
       renderer.render(scene, camera);
       return;
@@ -617,13 +633,8 @@ async function boot() {
         v.root.position.copy(v.pos);
         v.root.rotation.set(v.pitch, v.heading, v.roll, 'YXZ');
 
-        // Wheel spin & steer visual animation
-        v.wheelSpin += (v.speed / 0.31) * dt;
-        for (let i = 0; i < 4; i++) {
-          v.wheelMeshes[i].rotation.x = v.wheelSpin;
-          if (v.wheelPivots[i].isFront) v.wheelPivots[i].pivot.rotation.y = v.steerAngle * 0.85;
-        }
-        v.tailMat.emissiveIntensity = braking ? 3.0 : (envRig.getMood().isNight ? 1.4 : 0.22);
+        // Wheel spin animation on real GLB wheel nodes
+        v.updateWheels(dt);
 
         const kmh = Math.abs(v.speed) * 3.6;
         const rpmNorm = THREE.MathUtils.clamp((kmh % 42) / 42 * 0.72 + (kmh / v.spec.topKmh) * 0.35, 0.08, 1.0);

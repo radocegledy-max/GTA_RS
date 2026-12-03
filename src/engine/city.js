@@ -236,8 +236,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         pos[k * 3] = x;
         pos[k * 3 + 1] = y;
         pos[k * 3 + 2] = z;
-        uv[k * 2] = x / 12.0;
-        uv[k * 2 + 1] = z / 12.0;
+        uv[k * 2] = c / (res - 1);
+        uv[k * 2 + 1] = 1.0 - r / (res - 1);
       }
     }
     for (let r = 0; r < res - 1; r++) {
@@ -254,18 +254,17 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const terMesh = new THREE.Mesh(geo, mats.grass);
+    const terMesh = new THREE.Mesh(geo, mats.terrainOrtho);
     terMesh.receiveShadow = true;
     cityRoot.add(terMesh);
   }
 
   // =========================================================================
-  // 2. ALL 5,664 REAL OSM BUILDINGS (verified outward normals + spatial colliders)
+  // 2. ALL 5,664 REAL OSM BUILDINGS (keeps real Mestský úrad, Čierny orol, Tatra & Knižnica courtyards!)
   // =========================================================================
   const heroZones = [
-    [-327.6, -100.8, 22.0], // Kostol sv. Jána Krstiteľa
-    [-362.7, -14.8, 18.0],  // Reformovaný kostol
-    [-400.4, -74.8, 16.0],  // Čierny orol
+    [-324.0, -102.0, 22.0], // Kostol sv. Jána Krstiteľa (custom SW->NE landmark)
+    [-362.7, -14.8, 19.0],  // Reformovaný kostol (custom diagonal landmark)
     [-255.0, 232.0, 22.0],  // Gemersko-malohontské múzeum
     [-165.3, 102.0, 26.0],  // Dom Kultúry
   ];
@@ -307,7 +306,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const distCenter = Math.hypot(cx + 330, cz + 80);
 
     let wallKey, roofKey, pitched = false, uvM = 11.0, h = hRaw;
-    if (
+    if (distCenter < 135 && !/kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)) {
+      // Historic Hlavné námestie perimeter: authentic Rimavská Sobota baroque townhouses & terracotta roofs!
+      wallKey = histStyles[idx % 3];
+      roofKey = 'roofTerra';
+      pitched = true;
+      h = Math.max(hRaw, 9.4);
+      uvM = 12.2;
+    } else if (
       ['commercial', 'retail', 'supermarket', 'industrial', 'warehouse'].includes(btype) ||
       /kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)
     ) {
@@ -476,17 +482,55 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
 
-  // Hlavné námestie fitted cobblestone plaza (-372..-296, -130..-34)
-  for (let gx = -372; gx < -296; gx += 8) {
-    for (let gz = -130; gz < -34; gz += 8) {
-      const y00 = dem.heightAt(gx, gz) + 0.13;
-      const y10 = dem.heightAt(gx + 8, gz) + 0.13;
-      const y01 = dem.heightAt(gx, gz + 8) + 0.13;
-      const y11 = dem.heightAt(gx + 8, gz + 8) + 0.13;
-      roadBuilder.addQuad(
-        'cobble',
-        [gx, y00, gz], [gx, y01, gz + 8], [gx + 8, y11, gz + 8], [gx + 8, y10, gz],
-        [gx / 4.2, gz / 4.2], [gx / 4.2, (gz + 8) / 4.2], [(gx + 8) / 4.2, (gz + 8) / 4.2], [(gx + 8) / 4.2, gz / 4.2],
+  // Exact 40-degree rotated diamond cobblestone surface of Rimavská Sobota's Hlavné námestie!
+  // Matches the real 4 bounding streets in the satellite orthophoto ([-390,-100], [-328,-151], [-263,-72], [-326,-22])
+  {
+    const cx0 = -327.0, cz0 = -86.5;
+    const ux = 48.0, uz = -38.5; // NE half-axis
+    const vx = 38.5, vz = 48.0;  // SE half-axis
+    const segs = 12;
+    for (let iu = 0; iu < segs; iu++) {
+      for (let iv = 0; iv < segs; iv++) {
+        const pt = (fu, fv) => {
+          const x = cx0 + (fu * 2 - 1) * ux + (fv * 2 - 1) * vx;
+          const z = cz0 + (fu * 2 - 1) * uz + (fv * 2 - 1) * vz;
+          return [x, dem.heightAt(x, z) + 0.12, z];
+        };
+        const p00 = pt(iu / segs, iv / segs);
+        const p10 = pt((iu + 1) / segs, iv / segs);
+        const p01 = pt(iu / segs, (iv + 1) / segs);
+        const p11 = pt((iu + 1) / segs, (iv + 1) / segs);
+        roadBuilder.addQuad(
+          'cobble',
+          p00, p01, p11, p10,
+          [p00[0] / 4.2, p00[2] / 4.2], [p01[0] / 4.2, p01[2] / 4.2],
+          [p11[0] / 4.2, p11[2] / 4.2], [p10[0] / 4.2, p10[2] / 4.2],
+          [0, 1, 0]
+        );
+      }
+    }
+  }
+
+  // Render ALL 177 REAL OSM park lawn polygons (including all 15 iconic diagonal Hlavné námestie park lawns!)
+  for (const pk of (osm.parks || [])) {
+    let pts = pk.p || [];
+    if (pts.length < 3) continue;
+    if (Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 0.01) pts = pts.slice(0, -1);
+    if (pts.length < 3) continue;
+    const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+    const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+    if (Math.abs(cx) > 1920 || Math.abs(cz) > 1920) continue;
+    // Skip parks directly under the church footprint
+    if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
+    const tris = triangulatePolyXZ(pts);
+    for (const [ia, ib, ic] of tris) {
+      const a = pts[ia], b = pts[ib], c = pts[ic];
+      roadBuilder.addTri(
+        'parkLawn',
+        [a[0], dem.heightAt(a[0], a[1]) + 0.17, a[1]],
+        [b[0], dem.heightAt(b[0], b[1]) + 0.17, b[1]],
+        [c[0], dem.heightAt(c[0], c[1]) + 0.17, c[1]],
+        [a[0] / 8, a[1] / 8], [b[0] / 8, b[1] / 8], [c[0] / 8, c[1] / 8],
         [0, 1, 0]
       );
     }
@@ -510,7 +554,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   cityRoot.add(roadBuilder.buildMeshes(mats, false, true));
 
   // =========================================================================
-  // 4. PHOTOREALISTIC BRANCHING LINDEN TREES (InstancedMesh alpha-cutout leaf cards!)
+  // 4. PHOTOREALISTIC BRANCHING LINDEN TREES (aligned to the real 15 Hlavné námestie park lawns!)
   // =========================================================================
   {
     let seed = 4201;
@@ -520,16 +564,20 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     };
 
     const treePts = [];
-    // Iconic Hlavné námestie linden trees (framing the park lawns, keeping south church promenade 100% open!)
+    // Real diagonal avenues of linden trees matching Rimavská Sobota's 15 Hlavné námestie lawns!
     const plazaTrees = [
-      [-356, -116, 10.2], [-358, -98, 9.6], [-356, -86, 9.0], [-362, -52, 8.8],
-      [-304, -112, 10.4], [-302, -92, 9.8], [-305, -74, 9.2], [-308, -50, 8.6],
-      [-349, -44, 8.4],   [-364, -84, 9.4], [-368, -108, 9.8],
-      [-288, -126, 9.5],  [-276, -104, 9.0], [-292, -42, 8.8], [-364, -132, 9.6],
+      // NW side lawns
+      [-376, -106, 9.6], [-362, -116, 10.2], [-348, -127, 9.8], [-334, -139, 9.5], [-320, -137, 9.4],
+      // SW side lawns
+      [-378, -93, 9.4], [-352, -66, 9.6], [-340, -53, 9.4],
+      // SE side lawns
+      [-310, -38, 9.2], [-300, -49, 9.5], [-289, -59, 9.4], [-275, -69, 9.6], [-275, -83, 9.8],
+      // NE side behind church
+      [-289, -98, 10.0], [-292, -112, 9.6], [-329, -73, 8.8],
     ];
     for (const t of plazaTrees) treePts.push(t);
 
-    // Trees across all 177 real OSM parks
+    // Trees across all 177 real OSM parks (excluding central church & fountain promenade!)
     for (const pk of (osm.parks || [])) {
       const pts = pk.p || [];
       if (pts.length < 3) continue;
@@ -540,15 +588,17 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         if (p[1] < minz) minz = p[1];
         if (p[1] > maxz) maxz = p[1];
       }
-      if (Math.abs((minx + maxx) * 0.5) > 1850 || Math.abs((minz + maxz) * 0.5) > 1850) continue;
-      const count = Math.max(2, Math.min(24, Math.floor(((maxx - minx) * (maxz - minz)) / 360)));
+      const pcx = (minx + maxx) * 0.5;
+      const pcz = (minz + maxz) * 0.5;
+      if (Math.abs(pcx) > 1850 || Math.abs(pcz) > 1850) continue;
+      if (Math.hypot(pcx + 327, pcz + 86) < 75) continue; // Already hand-placed clean diagonal avenues!
+      const count = Math.max(2, Math.min(20, Math.floor(((maxx - minx) * (maxz - minz)) / 420)));
       for (let i = 0; i < count; i++) {
         const p1 = pts[Math.floor(rand() * pts.length)];
         const p2 = pts[Math.floor(rand() * pts.length)];
         const t = rand();
         const tx = p1[0] * t + p2[0] * (1 - t) + (rand() - 0.5) * 6;
         const tz = p1[1] * t + p2[1] * (1 - t) + (rand() - 0.5) * 6;
-        if (tx > -348 && tx < -310 && tz > -126 && tz < -54) continue;
         treePts.push([tx, tz, 7.2 + rand() * 4.8]);
       }
     }
