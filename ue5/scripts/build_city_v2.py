@@ -564,6 +564,23 @@ def build_hero_landmarks_v2(dem):
     mb.add_box("M_Church_GoldCross", tx, ky + 45.0, tz, 0.24, 3.0, 0.24)
     mb.add_box("M_Church_GoldCross", tx, ky + 45.6, tz, 1.6, 0.24, 0.24)
 
+    # Save Kostol sv. Jána Krstiteľa in its own dedicated hero mesh so UE5 gets its exact world bounds!
+    mb.save_glb(os.path.join(OUT_DIR, "RS_Church_Hero.glb"))
+
+    # Start remaining Rimavská Sobota hero landmarks in RS_Landmarks_Hero.glb
+    mb = MeshBuilder("RS_Landmarks_Hero")
+    mb.define_material("M_Church_BaroquePlaster", (0.94, 0.90, 0.74, 1.0), 0.80, 0.0)
+    mb.define_material("M_Church_WhiteTrim", (0.96, 0.95, 0.92, 1.0), 0.70, 0.0)
+    mb.define_material("M_Church_StonePlinth", (0.52, 0.51, 0.49, 1.0), 0.90, 0.0)
+    mb.define_material("M_Church_WindowGlass", (0.10, 0.14, 0.19, 1.0), 0.10, 0.15)
+    mb.define_material("M_Church_WoodDoor", (0.30, 0.19, 0.12, 1.0), 0.75, 0.0)
+    mb.define_material("M_Church_CopperPatina", (0.28, 0.56, 0.46, 1.0), 0.36, 0.60)
+    mb.define_material("M_Church_Terracotta", (0.72, 0.30, 0.18, 1.0), 0.76, 0.0)
+    mb.define_material("M_Church_DarkRoof", (0.22, 0.24, 0.27, 1.0), 0.72, 0.10)
+    mb.define_material("M_Church_GoldCross", (0.94, 0.78, 0.24, 1.0), 0.20, 0.92)
+    mb.define_material("M_Museum_Ochre", (0.90, 0.79, 0.56, 1.0), 0.82, 0.0)
+    mb.define_material("M_Modern_Travertine", (0.82, 0.80, 0.76, 1.0), 0.84, 0.0)
+
     # =========================================================================
     # 2. REFORMOVANÝ KOSTOL (-362.7, -14.8)
     # =========================================================================
@@ -650,6 +667,19 @@ def build_hero_landmarks_v2(dem):
     mb.add_cylinder("M_Church_WhiteTrim",   fx, fy + 3.25, fz, 0.32, 0.14, 1.55, segs=10)
 
     mb.save_glb(os.path.join(OUT_DIR, "RS_Landmarks_Hero.glb"))
+
+    # =========================================================================
+    # 7. HLAVNÉ NÁMESTIE COBBLESTONE COMPASS MEDALLION (-335.0, -60.0)
+    #    Provides exact UE5 world XYZ of the open promenade via get_actor_bounds!
+    # =========================================================================
+    mb_anc = MeshBuilder("RS_Plaza_Anchor")
+    mb_anc.define_material("M_Church_StonePlinth", (0.56, 0.54, 0.50, 1.0), 0.78, 0.0)
+    mb_anc.define_material("M_Church_GoldCross", (0.86, 0.72, 0.28, 1.0), 0.25, 0.85)
+    px, pz = -335.0, -60.0
+    py = dem.height_at(px, pz) + 0.12
+    mb_anc.add_cylinder("M_Church_StonePlinth", px, py, pz, 1.35, 1.30, 0.04, segs=16)
+    mb_anc.add_cylinder("M_Church_GoldCross",   px, py + 0.04, pz, 0.72, 0.72, 0.02, segs=16)
+    mb_anc.save_glb(os.path.join(OUT_DIR, "RS_Plaza_Anchor.glb"))
 
 
 def build_trees_and_streetlights(osm, dem):

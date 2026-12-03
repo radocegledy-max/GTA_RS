@@ -1,8 +1,8 @@
 """
-GTA: Rimavská Sobota v2.0 — Automatic 1-Click First-Launch World Builder (init_unreal.py)
+GTA: Rimavská Sobota v2.1 — Automatic 1-Click First-Launch World Builder (init_unreal.py)
 Unreal Engine 5.5 executes Content/Python/init_unreal.py automatically on Editor startup.
-Runs build_rimavska_sobota_v2.py ONCE cleanly (tracked by Saved/.rs_setup_v4_done),
-building the entire verified Rimavská Sobota city + 4 sculpted cars + humanoid + HUD with ZERO manual clicks!
+Writes Saved/.rs_setup_v5_done ONLY AFTER build_rimavska_sobota_v2.py succeeds cleanly!
+If anything ever fails, shows an explicit error dialog instead of silently leaving an empty map.
 """
 
 import importlib.util
@@ -12,7 +12,7 @@ import unreal
 
 PROJECT_DIR = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-MARKER_FILE = os.path.join(PROJECT_DIR, "Saved", ".rs_setup_v4_done")
+MARKER_FILE = os.path.join(PROJECT_DIR, "Saved", ".rs_setup_v5_done")
 
 _tick_handle = None
 _tick_count = 0
@@ -21,13 +21,13 @@ _tick_count = 0
 def _run_py(filename):
     path = os.path.join(SCRIPT_DIR, filename)
     if not os.path.exists(path):
-        unreal.log_error(f"[GTA-RS v2 AutoSetup] Missing script: {path}")
-        return
+        raise FileNotFoundError(f"Missing script: {path}")
     spec = importlib.util.spec_from_file_location(os.path.splitext(filename)[0], path)
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     if hasattr(mod, "main"):
-        mod.main()
+        return mod.main()
+    return True
 
 
 def _on_editor_ready(delta_seconds):
@@ -44,27 +44,36 @@ def _on_editor_ready(delta_seconds):
         return
 
     try:
-        os.makedirs(os.path.dirname(MARKER_FILE), exist_ok=True)
-        with open(MARKER_FILE, "w", encoding="utf-8") as f:
-            f.write("v2.0\n")
+        ok = _run_py("build_rimavska_sobota_v2.py")
+        if ok:
+            os.makedirs(os.path.dirname(MARKER_FILE), exist_ok=True)
+            with open(MARKER_FILE, "w", encoding="utf-8") as f:
+                f.write("v2.1\n")
 
-        _run_py("build_rimavska_sobota_v2.py")
-
+            try:
+                unreal.EditorDialog.show_message(
+                    "GTA: Rimavská Sobota v2.1 pripravená!",
+                    "Celá Rimavská Sobota (verný Kostol sv. Jána Krstiteľa, Hlavné námestie, 5 664 budov, "
+                    "chodníky, 950 stromov, 4 modelované retro autá a chodec) je úspešne postavená!\n\n"
+                    "Počkaj pár sekúnd kým vpravo dole dobehne 'Preparing Shaders' a klikni na zelené PLAY hore v lište.\n\n"
+                    "Ovládanie: WASD = pohyb/jazda | E = nastúpiť/vystúpiť | Tab = prepni auto | C = kamera | M = mapa",
+                    unreal.AppMsgType.OK,
+                )
+            except Exception:
+                pass
+    except Exception as e:
+        tb = traceback.format_exc()
+        unreal.log_error(f"[GTA-RS v2.1 AutoSetup] FAILED: {e}\n{tb}")
         try:
             unreal.EditorDialog.show_message(
-                "GTA: Rimavská Sobota v2.0 pripravená!",
-                "Celá Rimavská Sobota (verný Kostol sv. Jána Krstiteľa, Hlavné námestie, 5 664 budov, "
-                "chodníky, 950 stromov, 4 modelované retro autá a HUD) je automaticky postavená!\n\n"
-                "Počkaj pár sekúnd kým vpravo dole zmizne 'Preparing Shaders' a klikni na zelené PLAY hore v lište.\n\n"
-                "Ovládanie: WASD = pohyb/jazda | E = nastúpiť/vystúpiť | Tab = prepni auto | C = kamera | M = mapa",
+                "GTA: Rimavská Sobota — Chyba pri stavbe mapy",
+                f"Nastala chyba pri stavbe sveta:\n{e}\n\nDetaily sú uložené v Saved/Logs/GTA_RS_Setup.log",
                 unreal.AppMsgType.OK,
             )
         except Exception:
             pass
-    except Exception as e:
-        unreal.log_error(f"[GTA-RS v2 AutoSetup] Error: {e}\n{traceback.format_exc()}")
 
 
 if not os.path.exists(MARKER_FILE):
     _tick_handle = unreal.register_slate_post_tick_callback(_on_editor_ready)
-    unreal.log("[GTA-RS v2.0] Scheduled automatic 1-click Rimavská Sobota v2.0 world build...")
+    unreal.log("[GTA-RS v2.1] Scheduled automatic 1-click Rimavská Sobota world build...")
