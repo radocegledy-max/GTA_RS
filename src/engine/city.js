@@ -346,19 +346,121 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     cityRoot.add(terMesh);
   }
 
+  // Pre-index all drivable car road segments & Hlavné námestie plaza BEFORE buildings so fences & aprons respect exact road edges!
+  const roadCfg = {
+    trunk:        ['roadMarked', 10.2, false, 0.190, true],
+    primary:      ['roadMarked', 9.2,  true,  0.185, true],
+    secondary:    ['roadMarked', 8.0,  true,  0.180, true],
+    tertiary:     ['roadMarked', 7.2,  true,  0.175, true],
+    residential:  ['roadPlain',  6.0,  true,  0.170, true],
+    unclassified: ['roadPlain',  5.2,  false, 0.165, true],
+    service:      ['roadPlain',  4.2,  false, 0.160, true],
+    pedestrian:   ['cobble',     5.4,  false, 0.135, false],
+  };
+
+  const PLAZA_CX = -327.0, PLAZA_CZ = -86.5;
+  const PLAZA_UX = 48.0, PLAZA_UZ = -38.5;
+  const PLAZA_VX = 38.5, PLAZA_VZ = 48.0;
+  const PLAZA_DET = PLAZA_UX * PLAZA_VZ - PLAZA_UZ * PLAZA_VX;
+  const isInsideHlavnePlaza = (x, z) => {
+    const dx = x - PLAZA_CX, dz = z - PLAZA_CZ;
+    const u = (dx * PLAZA_VZ - dz * PLAZA_VX) / PLAZA_DET;
+    const v = (PLAZA_UX * dz - PLAZA_UZ * dx) / PLAZA_DET;
+    return Math.abs(u) < 0.94 && Math.abs(v) < 0.94;
+  };
+
+  const SEG_CELL = 24.0;
+  const carSegGrid = new Map();
+  const addCarSeg = (ax, az, bx, bz, hw, roadIdx) => {
+    const seg = { ax, az, bx, bz, hw, roadIdx };
+    const pad = hw + 2.5;
+    const c0 = Math.floor((Math.min(ax, bx) - pad) / SEG_CELL);
+    const c1 = Math.floor((Math.max(ax, bx) + pad) / SEG_CELL);
+    const r0 = Math.floor((Math.min(az, bz) - pad) / SEG_CELL);
+    const r1 = Math.floor((Math.max(az, bz) + pad) / SEG_CELL);
+    for (let cx = c0; cx <= c1; cx++) {
+      for (let cz = r0; cz <= r1; cz++) {
+        const k = `${cx},${cz}`;
+        let arr = carSegGrid.get(k);
+        if (!arr) { arr = []; carSegGrid.set(k, arr); }
+        arr.push(seg);
+      }
+    }
+  };
+
+  const allRoads = osm.roads || [];
+  for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
+    const rd = allRoads[rIdx];
+    const rt = rd.t || '';
+    const cfg = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
+    if (!cfg[4]) continue;
+    const pts = rd.p || [];
+    const hw = cfg[1] * 0.5;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [ax, az] = pts[i];
+      const [bx, bz] = pts[i + 1];
+      if (Math.abs(ax) > 1980 || Math.abs(az) > 1980) continue;
+      addCarSeg(ax, az, bx, bz, hw, rIdx);
+    }
+  }
+
+  const distPtSegSq = (px, pz, ax, az, bx, bz) => {
+    const abx = bx - ax, abz = bz - az;
+    const lenSq = abx * abx + abz * abz;
+    if (lenSq < 1e-6) return (px - ax) ** 2 + (pz - az) ** 2;
+    let t = ((px - ax) * abx + (pz - az) * abz) / lenSq;
+    if (t < 0) t = 0; else if (t > 1) t = 1;
+    const dx = px - (ax + t * abx);
+    const dz = pz - (az + t * abz);
+    return dx * dx + dz * dz;
+  };
+
+  const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
+    const k = `${Math.floor(px / SEG_CELL)},${Math.floor(pz / SEG_CELL)}`;
+    const arr = carSegGrid.get(k);
+    if (!arr) return false;
+    for (let i = 0; i < arr.length; i++) {
+      const s = arr[i];
+      if (s.roadIdx === skipRoadIdx) continue;
+      const lim = s.hw + extraPad;
+      if (distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz) < lim * lim) return true;
+    }
+    return false;
+  };
+
+  // Nearest car road distance helper for smart Slovak street fence placement
+  const nearestCarRoadDist = (px, pz) => {
+    const gc = Math.floor(px / SEG_CELL), gr = Math.floor(pz / SEG_CELL);
+    let bestSq = Infinity;
+    for (let dc = -1; dc <= 1; dc++) {
+      for (let dr = -1; dr <= 1; dr++) {
+        const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+        if (!arr) continue;
+        for (let i = 0; i < arr.length; i++) {
+          const s = arr[i];
+          const dSq = distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz);
+          if (dSq < bestSq) bestSq = dSq;
+        }
+      }
+    }
+    return Math.sqrt(bestSq);
+  };
+
   // =========================================================================
-  // 2. ALL 5,664 REAL OSM BUILDINGS — Satellite-Orthophoto + OSM Verified!
-  //    Uses precomputed rs-building-styles.json so historic townhouses, 4-5 story
-  //    činžiaky, 12-story tower paneláky, family houses, supermarkets & garages
-  //    match real Rimavská Sobota 1:1 (zero historic <-> činžiak mix-ups!).
+  // 2. ALL 5,664 REAL OSM BUILDINGS — Satellite-Orthophoto + Street View Verified!
   // =========================================================================
+  const HARD_SKIP_BUILDINGS = new Set([
+    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2189, 2191, 2351, 3055, 3213, 3868, 3897, 4049,
+  ]);
   const bldBuilder = new BucketBuilder();
   const svTmpColor = new THREE.Color();
   const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'histWhite', 'hist4'];
   const panStyles = ['panelakPink', 'panelakWarm', 'panelakOrange', 'panelakSage', 'panelakA'];
   const buildings = osm.buildings || [];
+  const fenceTasks = [];
 
   for (let idx = 0; idx < buildings.length; idx++) {
+    if (HARD_SKIP_BUILDINGS.has(idx)) continue;
     const bld = buildings[idx];
     const st = buildingStyles && buildingStyles[idx];
     if (st && st[0] === 'skip') continue;
@@ -389,7 +491,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const gy = dem.heightAt(cx, cz);
       const yDeck = gy + (Number(st[4]) || 4.3);
       const deckThick = 0.42;
-      // Overhead fascia rim around canopy perimeter
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i];
         const [x1, z1] = pts[(i + 1) % pts.length];
@@ -403,14 +504,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           outN
         );
       }
-      // Top roof surface & underside soffit
       const tris = triangulatePolyXZ(pts);
       for (const [ia, ib, ic] of tris) {
         const a = pts[ia], b = pts[ib], c = pts[ic];
         bldBuilder.addTri('roofFlatWhite', [a[0], yDeck, a[1]], [b[0], yDeck, b[1]], [c[0], yDeck, c[1]], [a[0] / 5, a[1] / 5], [b[0] / 5, b[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0]);
         bldBuilder.addTri('churchWhite', [a[0], yDeck - deckThick, a[1]], [c[0], yDeck - deckThick, c[1]], [b[0], yDeck - deckThick, b[1]], [0, 0], [1, 0], [1, 1], [0, -1, 0]);
       }
-      // Slender corner steel support columns (inward 1.0m from vertices)
       const colStep = Math.max(1, Math.floor(pts.length / 6));
       for (let i = 0; i < pts.length; i += colStep) {
         const px = pts[i][0] * 0.86 + cx * 0.14;
@@ -448,7 +547,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         wallRgb = [svTmpColor.r, svTmpColor.g, svTmpColor.b];
       }
       if (st[6] && Array.isArray(st[6]) && st[6].length >= 5) {
-        svAtlas = st[6]; // [atlasIdx, col, row, svNx, svNz]
+        svAtlas = st[6];
       }
       if (cat === 'historic') uvM = 11.0;
       else if (cat === 'cinziak') uvM = 14.0;
@@ -457,7 +556,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (cat === 'house') uvM = 9.8;
       else uvM = 11.0;
     } else {
-      // Safe fallback if rs-building-styles.json is absent
       const btype = (bld.t || '').toLowerCase();
       const distCenter = Math.hypot(cx + 315, cz + 75);
       if (btype === 'garage') {
@@ -510,9 +608,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
       else vTop = Math.max(0.5, wallH / 9.8);
 
-      // Apply real April 2024 Google Street View photographic facade on street-facing walls with anti-stretch sub-quad tiling!
       const useHeroPhoto = (
         svAtlas
+        && cat === 'historic'
         && seg >= 3.0
         && (outN[0] * svAtlas[3] + outN[2] * svAtlas[4]) > 0.52
       );
@@ -521,7 +619,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const pad = 0.0025;
         const au0 = svAtlas[1] / 8 + pad;
         const au1 = (svAtlas[1] + 1) / 8 - pad;
-        // Three.js TextureLoader sets flipY=true, so row 0 (top of JPEG) maps to v=[7/8, 1]
         const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
         const av1 = 1.0 - svAtlas[2] / 8 - pad;
         const spanM = svAtlas[5] || 14.0;
@@ -539,7 +636,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           );
         }
       } else {
-        // For bespoke front-photo walls like laCubanaWall (#3124), map 0..1 cleanly on street-facing wall!
         const isSinglePhoto = (wallKey === 'laCubanaWall');
         bldBuilder.addQuad(
           wallKey,
@@ -552,10 +648,15 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           wallRgb
         );
       }
+
+      // Queue road-facing street fence candidates for detached houses & industrial compounds
+      if ((cat === 'house' && seg >= 7.5 && Math.hypot(cx + 325, cz + 80) > 165)
+          || ((cat === 'industrial' || (cat === 'commercial' && Math.hypot(cx + 325, cz + 80) > 320)) && seg >= 14.0)) {
+        fenceTasks.push({ x0, z0, x1, z1, seg, outN, cat });
+      }
     }
 
-    if (pitched && pts.length <= 24) {
-      // Find longest principal axis for realistic hipped horizontal-ridge roofs (no circus-tent pyramids on long blocks!)
+    if (pitched && pts.length <= 64) {
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i];
@@ -575,9 +676,61 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const spanV = maxV - minV;
       const midV = 0.5 * (minV + maxV);
       const ridgeH = Math.min(3.1, Math.max(1.35, Math.min(spanU, spanV) * 0.21));
-      const useRidge = spanU > spanV * 1.32 && pts.length <= 16;
 
-      if (useRidge) {
+      if (pts.length > 10) {
+        // Multi-wing L/U/H-shaped buildings (schools, gymnasiums, historic courtyards):
+        // Self-intersection-free inward-inset mansard/hipped slopes + terracotta upper roof deck!
+        const n = pts.length;
+        const insetDist = Math.min(2.6, Math.max(1.1, Math.min(spanU, spanV) * 0.16));
+        const inPts = [];
+        for (let i = 0; i < n; i++) {
+          const prev = pts[(i - 1 + n) % n];
+          const curr = pts[i];
+          const next = pts[(i + 1) % n];
+          const d0x = curr[0] - prev[0], d0z = curr[1] - prev[1];
+          const l0 = Math.max(0.05, Math.hypot(d0x, d0z));
+          const d1x = next[0] - curr[0], d1z = next[1] - curr[1];
+          const l1 = Math.max(0.05, Math.hypot(d1x, d1z));
+          // Inward unit normals of adjacent edges (pts has negative signed area -> inward is [+dz/l, -dx/l])
+          const in0x = d0z / l0, in0z = -d0x / l0;
+          const in1x = d1z / l1, in1z = -d1x / l1;
+          let bx = in0x + in1x, bz = in0z + in1z;
+          const bl = Math.hypot(bx, bz);
+          if (bl > 1e-4) {
+            bx /= bl; bz /= bl;
+            const scale = Math.min(1.45, 1.0 / Math.max(0.55, bx * in0x + bz * in0z));
+            inPts.push([curr[0] + bx * insetDist * scale, curr[1] + bz * insetDist * scale]);
+          } else {
+            inPts.push([curr[0] + in0x * insetDist, curr[1] + in0z * insetDist]);
+          }
+        }
+        const mH = Math.min(2.4, ridgeH);
+        for (let i = 0; i < n; i++) {
+          const j = (i + 1) % n;
+          const seg = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+          if (seg < 0.2) continue;
+          const outN = [-(pts[j][1] - pts[i][1]) / seg, 0.85, (pts[j][0] - pts[i][0]) / seg];
+          const nl = Math.hypot(outN[0], outN[1], outN[2]);
+          outN[0] /= nl; outN[1] /= nl; outN[2] /= nl;
+          bldBuilder.addQuad(
+            roofKey,
+            [pts[i][0], yTop, pts[i][1]], [pts[j][0], yTop, pts[j][1]],
+            [inPts[j][0], yTop + mH, inPts[j][1]], [inPts[i][0], yTop + mH, inPts[i][1]],
+            [0, 0], [seg / 3.2, 0], [seg / 3.2, 1.0], [0, 1.0],
+            outN
+          );
+        }
+        const rTris = triangulatePolyXZ(inPts);
+        for (const [ia, ib, ic] of rTris) {
+          const a = inPts[ia], b = inPts[ib], c = inPts[ic];
+          bldBuilder.addTri(
+            roofKey,
+            [a[0], yTop + mH, a[1]], [b[0], yTop + mH, b[1]], [c[0], yTop + mH, c[1]],
+            [a[0] / 3.6, a[1] / 3.6], [b[0] / 3.6, b[1] / 3.6], [c[0] / 3.6, c[1] / 3.6],
+            [0, 1, 0]
+          );
+        }
+      } else if (spanU > spanV * 1.28) {
         const inset = Math.min(spanV * 0.45, spanU * 0.32);
         const uA = minU + inset;
         const uB = maxU - inset;
@@ -624,7 +777,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
     } else {
-      // Crisp 0.45m architectural rooftop parapet rim on flat-roofed činžiaky, towers, and commercial blocks
       if (cat !== 'garage') {
         const yParapet = yTop + 0.42;
         const rimMat = (cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'churchWhite';
@@ -654,9 +806,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
     }
 
-    // Neat concrete sidewalk perimeter apron around tall Slovak paneláky & vežiaky (no towers sitting on bare grass!)
-    if ((cat === 'tower' || cat === 'cinziak') && h >= 10.5) {
-      const apronW = 2.4;
+    // Paved perimeter aprons around paneláky, commercial shopfronts, supermarkets, and industrial halls (never floating in bare meadow grass!)
+    const wantsApron = ((cat === 'tower' || cat === 'cinziak') && h >= 10.5)
+      || cat === 'commercial' || cat === 'supermarket' || cat === 'industrial';
+    if (wantsApron) {
+      const apronW = (cat === 'commercial' || cat === 'supermarket' || cat === 'industrial') ? 4.2 : 2.4;
+      const apronMat = (cat === 'industrial' || cat === 'supermarket') ? 'parkingLot' : 'sidewalk';
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i];
         const [x1, z1] = pts[(i + 1) % pts.length];
@@ -666,114 +821,100 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const nz = (x1 - x0) / seg;
         const ox0 = x0 + nx * apronW, oz0 = z0 + nz * apronW;
         const ox1 = x1 + nx * apronW, oz1 = z1 + nz * apronW;
-        const ya0 = dem.heightAt(x0, z0) + 0.14;
-        const ya1 = dem.heightAt(x1, z1) + 0.14;
-        const yo0 = dem.heightAt(ox0, oz0) + 0.12;
-        const yo1 = dem.heightAt(ox1, oz1) + 0.12;
+        const ya0 = dem.heightAt(x0, z0) + 0.125;
+        const ya1 = dem.heightAt(x1, z1) + 0.125;
+        const yo0 = dem.heightAt(ox0, oz0) + 0.112;
+        const yo1 = dem.heightAt(ox1, oz1) + 0.112;
         bldBuilder.addQuad(
-          'sidewalk',
+          apronMat,
           [x0, ya0, z0], [x1, ya1, z1], [ox1, yo1, oz1], [ox0, yo0, oz0],
-          [0, 0], [seg / 2.4, 0], [seg / 2.4, 1], [0, 1],
+          [0, 0], [seg / 3.2, 0], [seg / 3.2, 1], [0, 1],
           [0, 1, 0]
         );
       }
     }
   }
+
+  // Build authentic Slovak front street fences (houseFence for suburban houses, concreteFence for industrial compounds)
+  // Verified against both carSegGrid and building colliderGrid so ZERO roads, sidewalks, or driveways are ever blocked!
+  {
+    const fProbe = new THREE.Vector3();
+    let fenceCount = 0;
+    for (let i = 0; i < fenceTasks.length && fenceCount < 1400; i++) {
+      const ft = fenceTasks[i];
+      const setBack = ft.cat === 'house' ? 3.8 : 6.2;
+      const fx0 = ft.x0 + ft.outN[0] * setBack;
+      const fz0 = ft.z0 + ft.outN[2] * setBack;
+      const fx1 = ft.x1 + ft.outN[0] * setBack;
+      const fz1 = ft.z1 + ft.outN[2] * setBack;
+      const mx = (fx0 + fx1) * 0.5;
+      const mz = (fz0 + fz1) * 0.5;
+      // Only place along actual road-facing edges (5.2m..14.5m from road centerline), completely clear of road/sidewalk & neighbor buildings!
+      const rdDist = nearestCarRoadDist(mx, mz);
+      if (rdDist < 5.3 || rdDist > 14.5) continue;
+      if (pointHitsCarRoad(fx0, fz0, -1, 2.2) || pointHitsCarRoad(fx1, fz1, -1, 2.2) || pointHitsCarRoad(mx, mz, -1, 2.2)) continue;
+      fProbe.set(mx, 0, mz);
+      if (colliderGrid.resolve(fProbe, 1.8).hit) continue;
+      fProbe.set(fx0, 0, fz0);
+      if (colliderGrid.resolve(fProbe, 1.4).hit) continue;
+      fProbe.set(fx1, 0, fz1);
+      if (colliderGrid.resolve(fProbe, 1.4).hit) continue;
+
+      const fMatKey = ft.cat === 'house' ? 'houseFence' : 'concreteFence';
+      const fH = ft.cat === 'house' ? 1.42 : 1.92;
+      const tileW = ft.cat === 'house' ? 2.8 : 2.6;
+      // Leave a realistic open vehicle gate gap on wide industrial/commercial frontages!
+      const spans = ft.seg > 18.0 ? [[0.0, 0.38], [0.62, 1.0]] : [[0.0, 1.0]];
+      for (const [s0, s1] of spans) {
+        const ax = fx0 + (fx1 - fx0) * s0, az = fz0 + (fz1 - fz0) * s0;
+        const bx = fx0 + (fx1 - fx0) * s1, bz = fz0 + (fz1 - fz0) * s1;
+        const subLen = ft.seg * (s1 - s0);
+        const ya = dem.heightAt(ax, az) - 0.15;
+        const yb = dem.heightAt(bx, bz) - 0.15;
+        const yaT = dem.heightAt(ax, az) + fH;
+        const ybT = dem.heightAt(bx, bz) + fH;
+        bldBuilder.addQuad(
+          fMatKey,
+          [ax, ya, az], [bx, yb, bz], [bx, ybT, bz], [ax, yaT, az],
+          [0, 0], [subLen / tileW, 0], [subLen / tileW, 1], [0, 1],
+          ft.outN
+        );
+      }
+      fenceCount++;
+    }
+  }
+
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // =========================================================================
-  // 3. REAL ROADS WITH MATHEMATICAL INTERSECTION CLIPPING (ZERO SIDEWALKS CROSSING ROADS!)
+  // 3. REAL ROADS, CONTINUOUS SIDEWALKS, ZEBRA CROSSWALKS & RIVER RIMAVA BRIDGES
   // =========================================================================
   const roadBuilder = new BucketBuilder();
   const trafficPaths = [];
   const streetIndex = [];
 
-  const roadCfg = {
-    trunk:        ['roadMarked', 10.2, false, 0.190, true],
-    primary:      ['roadMarked', 9.2,  true,  0.185, true],
-    secondary:    ['roadMarked', 8.0,  true,  0.180, true],
-    tertiary:     ['roadMarked', 7.2,  true,  0.175, true],
-    residential:  ['roadPlain',  6.0,  true,  0.170, true],
-    unclassified: ['roadPlain',  5.2,  false, 0.165, true],
-    service:      ['roadPlain',  4.2,  false, 0.160, true],
-    pedestrian:   ['cobble',     5.4,  false, 0.135, false],
-  };
-
-  // Exact 40-degree rotated Hlavné námestie diamond basis (to keep raised curbs out of open plaza interior)
-  const PLAZA_CX = -327.0, PLAZA_CZ = -86.5;
-  const PLAZA_UX = 48.0, PLAZA_UZ = -38.5;
-  const PLAZA_VX = 38.5, PLAZA_VZ = 48.0;
-  const PLAZA_DET = PLAZA_UX * PLAZA_VZ - PLAZA_UZ * PLAZA_VX;
-  const isInsideHlavnePlaza = (x, z) => {
-    const dx = x - PLAZA_CX, dz = z - PLAZA_CZ;
-    const u = (dx * PLAZA_VZ - dz * PLAZA_VX) / PLAZA_DET;
-    const v = (PLAZA_UX * dz - PLAZA_UZ * dx) / PLAZA_DET;
-    return Math.abs(u) < 0.94 && Math.abs(v) < 0.94;
-  };
-
-  // Pass 1: Index ALL drivable car road segments into a fast 24m spatial grid
-  const SEG_CELL = 24.0;
-  const carSegGrid = new Map();
-  const addCarSeg = (ax, az, bx, bz, hw, roadIdx) => {
-    const seg = { ax, az, bx, bz, hw, roadIdx };
-    const pad = hw + 2.5;
-    const c0 = Math.floor((Math.min(ax, bx) - pad) / SEG_CELL);
-    const c1 = Math.floor((Math.max(ax, bx) + pad) / SEG_CELL);
-    const r0 = Math.floor((Math.min(az, bz) - pad) / SEG_CELL);
-    const r1 = Math.floor((Math.max(az, bz) + pad) / SEG_CELL);
-    for (let cx = c0; cx <= c1; cx++) {
-      for (let cz = r0; cz <= r1; cz++) {
-        const k = `${cx},${cz}`;
-        let arr = carSegGrid.get(k);
-        if (!arr) { arr = []; carSegGrid.set(k, arr); }
-        arr.push(seg);
-      }
-    }
-  };
-
-  const allRoads = osm.roads || [];
-  for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
-    const rd = allRoads[rIdx];
-    const rt = rd.t || '';
-    const cfg = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
-    const isCarRoad = cfg[4];
-    if (!isCarRoad) continue;
-    const pts = rd.p || [];
-    const hw = cfg[1] * 0.5;
+  // Index River Rimava segments so road bridges crown cleanly over water & get concrete bridge parapets!
+  const riverSegs = [];
+  for (const ww of (osm.waterways || [])) {
+    if (ww.t !== 'river') continue;
+    const pts = ww.p || [];
     for (let i = 0; i < pts.length - 1; i++) {
-      const [ax, az] = pts[i];
-      const [bx, bz] = pts[i + 1];
-      if (Math.abs(ax) > 1980 || Math.abs(az) > 1980) continue;
-      addCarSeg(ax, az, bx, bz, hw, rIdx);
+      riverSegs.push([pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]]);
     }
   }
-
-  const distPtSegSq = (px, pz, ax, az, bx, bz) => {
-    const abx = bx - ax, abz = bz - az;
-    const lenSq = abx * abx + abz * abz;
-    if (lenSq < 1e-6) return (px - ax) ** 2 + (pz - az) ** 2;
-    let t = ((px - ax) * abx + (pz - az) * abz) / lenSq;
-    if (t < 0) t = 0; else if (t > 1) t = 1;
-    const dx = px - (ax + t * abx);
-    const dz = pz - (az + t * abz);
-    return dx * dx + dz * dz;
-  };
-
-  const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
-    const k = `${Math.floor(px / SEG_CELL)},${Math.floor(pz / SEG_CELL)}`;
-    const arr = carSegGrid.get(k);
-    if (!arr) return false;
-    for (let i = 0; i < arr.length; i++) {
-      const s = arr[i];
-      if (s.roadIdx === skipRoadIdx) continue;
-      const lim = s.hw + extraPad;
-      if (distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz) < lim * lim) return true;
+  const distToRiver = (px, pz) => {
+    let bestSq = Infinity;
+    for (let i = 0; i < riverSegs.length; i++) {
+      const s = riverSegs[i];
+      if (Math.abs(px - s[0]) > 85 && Math.abs(px - s[2]) > 85) continue;
+      if (Math.abs(pz - s[1]) > 85 && Math.abs(pz - s[3]) > 85) continue;
+      const dSq = distPtSegSq(px, pz, s[0], s[1], s[2], s[3]);
+      if (dSq < bestSq) bestSq = dSq;
     }
-    return false;
+    return Math.sqrt(bestSq);
   };
 
   const quadBlockedForSidewalk = (p0, p1, p2, p3, roadIdx) => {
-    // Check corners + midpoints against all OTHER car roads AND open Hlavné námestie plaza!
     const samples = [
       p0, p1, p2, p3,
       [(p0[0] + p1[0]) * 0.5, 0, (p0[2] + p1[2]) * 0.5],
@@ -782,18 +923,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     ];
     for (let i = 0; i < samples.length; i++) {
       const sx = samples[i][0], sz = samples[i][2];
-      if (pointHitsCarRoad(sx, sz, roadIdx, 0.55) || isInsideHlavnePlaza(sx, sz)) return true;
+      if (pointHitsCarRoad(sx, sz, roadIdx, 0.06) || isInsideHlavnePlaza(sx, sz)) return true;
     }
     return false;
   };
 
-  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false) => {
-    const pts = subdividePolyline(rawPts, withSidewalks ? 3.5 : 5.5);
+  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false) => {
+    const pts = subdividePolyline(rawPts, withSidewalks ? 2.1 : 5.0);
     if (pts.length < 2) return;
     const hw = roadW * 0.5;
-    const swW = roadW >= 7.2 ? 1.85 : 1.40;
+    const swW = roadW >= 7.2 ? 1.85 : 1.45;
     let vAcc = 0;
-    const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [];
+    const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [];
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
       let dx, dz;
@@ -805,8 +946,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const pz = dx / ln;
       if (i > 0) vAcc += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
       const cy = dem.heightAt(x, z);
-      const yr = cy + yOff;
-      const ysw = cy + yOff + 0.11;
+      const rDist = isBridgeCapable ? distToRiver(x, z) : 999;
+      const bridgeLift = rDist < 18.0 ? 0.26 * Math.max(0, 1 - (rDist / 18.0) ** 2) : 0;
+      const yr = cy + yOff + bridgeLift;
+      const ysw = yr + 0.11;
+      onBridge.push(rDist < 12.5);
       Lr.push([x + px * hw, yr, z + pz * hw]);
       Rr.push([x - px * hw, yr, z - pz * hw]);
       Lc.push([x + px * (hw + 0.12), ysw, z + pz * (hw + 0.12)]);
@@ -819,7 +963,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (Math.abs(pts[i][0]) > 1960 || Math.abs(pts[i][1]) > 1960) continue;
       const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
       const mz = (pts[i][1] + pts[i + 1][1]) * 0.5;
-      // Pedestrian/cycleway strips NEVER draw across car roads!
       if (clipAgainstCarRoads && pointHitsCarRoad(mx, mz, -1, 0.25)) continue;
       const v0 = vs[i], v1 = vs[i + 1];
       roadBuilder.addQuad(roadKey, Lr[i], Lr[i + 1], Rr[i + 1], Rr[i], [0, v0], [0, v1], [1, v1], [1, v0], [0, 1, 0]);
@@ -833,6 +976,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           roadBuilder.addQuad('sidewalk', Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
         }
       }
+      // Concrete & steel bridge parapets where car roads cross River Rimava!
+      if (isBridgeCapable && (onBridge[i] || onBridge[i + 1])) {
+        const Lp0 = withSidewalks ? Ls[i] : Lr[i];
+        const Lp1 = withSidewalks ? Ls[i + 1] : Lr[i + 1];
+        const Rp0 = withSidewalks ? Rs[i] : Rr[i];
+        const Rp1 = withSidewalks ? Rs[i + 1] : Rr[i + 1];
+        const pH = 0.96;
+        roadBuilder.addQuad('churchWhite', [Lp0[0], Lp0[1] - 0.35, Lp0[2]], [Lp1[0], Lp1[1] - 0.35, Lp1[2]], [Lp1[0], Lp1[1] + pH, Lp1[2]], [Lp0[0], Lp0[1] + pH, Lp0[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+        roadBuilder.addQuad('churchWhite', [Rp1[0], Rp1[1] - 0.35, Rp1[2]], [Rp0[0], Rp0[1] - 0.35, Rp0[2]], [Rp0[0], Rp0[1] + pH, Rp0[2]], [Rp1[0], Rp1[1] + pH, Rp1[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+        roadBuilder.addQuad('anthraciteMetal', [Lp0[0], Lp0[1] + pH, Lp0[2]], [Lp1[0], Lp1[1] + pH, Lp1[2]], [Lp1[0], Lp1[1] + pH + 0.08, Lp1[2]], [Lp0[0], Lp0[1] + pH + 0.08, Lp0[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+        roadBuilder.addQuad('anthraciteMetal', [Rp1[0], Rp1[1] + pH, Rp1[2]], [Rp0[0], Rp0[1] + pH, Rp0[2]], [Rp0[0], Rp0[1] + pH + 0.08, Rp0[2]], [Rp1[0], Rp1[1] + pH + 0.08, Rp1[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+      }
     }
   };
 
@@ -841,11 +996,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const rt = rd.t || '';
     const pts = rd.p || [];
     const [baseKey, w, sw, yOff, isCarRoad] = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
-    // Iconic Hlavné námestie perimeter street: dark granite cobbles with light-grey transverse bands!
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
     const key = isHlavneStreet ? 'hlavneRoadGranite' : baseKey;
     const uvLen = isHlavneStreet ? 10.0 : 11.0;
-    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad);
+    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad, isCarRoad && rt !== 'service');
 
     if (rd.n && pts.length >= 2) {
       const mid = pts[Math.floor(pts.length / 2)];
@@ -859,32 +1013,70 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
 
-  // Smooth rounded asphalt junction pads at car-road T-junctions & 4-way crossings (eliminates sharp rectangular road seams!)
+  // Smooth rounded asphalt junction pads + crisp white Slovak zebra crosswalks at major street crossings!
   {
     const seenJunc = new Set();
+    const seenZebra = new Set();
     const NSEG = 10;
+    const addZebraCrosswalk = (cx, cz, dirX, dirZ, roadW, yBase) => {
+      const px = -dirZ, pz = dirX; // across road width
+      const stripeLen = 3.1;
+      const stripeW = 0.46;
+      const gap = 0.48;
+      const halfSpan = roadW * 0.5 - 0.55;
+      for (let off = -halfSpan; off <= halfSpan - stripeW * 0.5; off += stripeW + gap) {
+        const o0 = off, o1 = off + stripeW;
+        const p0 = [cx + px * o0 - dirX * stripeLen * 0.5, yBase, cz + pz * o0 - dirZ * stripeLen * 0.5];
+        const p1 = [cx + px * o1 - dirX * stripeLen * 0.5, yBase, cz + pz * o1 - dirZ * stripeLen * 0.5];
+        const p2 = [cx + px * o1 + dirX * stripeLen * 0.5, yBase, cz + pz * o1 + dirZ * stripeLen * 0.5];
+        const p3 = [cx + px * o0 + dirX * stripeLen * 0.5, yBase, cz + pz * o0 + dirZ * stripeLen * 0.5];
+        roadBuilder.addQuad('churchWhite', p0, p1, p2, p3, [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+      }
+    };
+    // Iconic Teátrium pedestrian crossing on P. Hostinského (exact hostinskeho_teatrium_2!)
+    addZebraCrosswalk(-85.8, 415.2, -0.56, 0.83, 8.0, dem.heightAt(-85.8, 415.2) + 0.192);
+
     for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
       const rd = allRoads[rIdx];
-      const cfg = roadCfg[rd.t || ''] || ['roadPlain', 4.6, false, 0.160, true];
+      const rt = rd.t || '';
+      const cfg = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
       if (!cfg[4]) continue;
       const pts = rd.p || [];
       if (pts.length < 2) continue;
       const rad = Math.max(3.2, cfg[1] * 0.56);
-      for (const ep of [pts[0], pts[pts.length - 1]]) {
+      const ends = [
+        [pts[0], pts[1]],
+        [pts[pts.length - 1], pts[pts.length - 2]],
+      ];
+      for (const [ep, adj] of ends) {
         const [ex, ez] = ep;
         if (Math.abs(ex) > 1950 || Math.abs(ez) > 1950 || isInsideHlavnePlaza(ex, ez)) continue;
         const jk = `${Math.round(ex / 3)},${Math.round(ez / 3)}`;
-        if (seenJunc.has(jk)) continue;
-        if (!pointHitsCarRoad(ex, ez, rIdx, 1.0)) continue;
-        seenJunc.add(jk);
-        const cy = dem.heightAt(ex, ez) + 0.168;
-        const cPt = [ex, cy, ez];
-        for (let k = 0; k < NSEG; k++) {
-          const a0 = (k / NSEG) * Math.PI * 2;
-          const a1 = ((k + 1) / NSEG) * Math.PI * 2;
-          const p0 = [ex + Math.cos(a0) * rad, dem.heightAt(ex + Math.cos(a0) * rad, ez + Math.sin(a0) * rad) + 0.164, ez + Math.sin(a0) * rad];
-          const p1 = [ex + Math.cos(a1) * rad, dem.heightAt(ex + Math.cos(a1) * rad, ez + Math.sin(a1) * rad) + 0.164, ez + Math.sin(a1) * rad];
-          roadBuilder.addTri('roadPlain', cPt, p1, p0, [0.24, 0.5], [0.24 + Math.cos(a1) * 0.10, 0.5 + Math.sin(a1) * 0.35], [0.24 + Math.cos(a0) * 0.10, 0.5 + Math.sin(a0) * 0.35], [0, 1, 0]);
+        if (!seenJunc.has(jk) && pointHitsCarRoad(ex, ez, rIdx, 1.0)) {
+          seenJunc.add(jk);
+          const cy = dem.heightAt(ex, ez) + 0.168;
+          const cPt = [ex, cy, ez];
+          for (let k = 0; k < NSEG; k++) {
+            const a0 = (k / NSEG) * Math.PI * 2;
+            const a1 = ((k + 1) / NSEG) * Math.PI * 2;
+            const p0 = [ex + Math.cos(a0) * rad, dem.heightAt(ex + Math.cos(a0) * rad, ez + Math.sin(a0) * rad) + 0.164, ez + Math.sin(a0) * rad];
+            const p1 = [ex + Math.cos(a1) * rad, dem.heightAt(ex + Math.cos(a1) * rad, ez + Math.sin(a1) * rad) + 0.164, ez + Math.sin(a1) * rad];
+            roadBuilder.addTri('roadPlain', cPt, p1, p0, [0.24, 0.5], [0.24 + Math.cos(a1) * 0.10, 0.5 + Math.sin(a1) * 0.35], [0.24 + Math.cos(a0) * 0.10, 0.5 + Math.sin(a0) * 0.35], [0, 1, 0]);
+          }
+          // Paint zebra crosswalk 6.5m back from major junction endpoints
+          const zk = `${Math.round(ex / 26)},${Math.round(ez / 26)}`;
+          if (['primary', 'secondary', 'tertiary'].includes(rt) && !seenZebra.has(zk)) {
+            const dx = adj[0] - ex, dz = adj[1] - ez;
+            const dl = Math.hypot(dx, dz);
+            if (dl >= 11.0) {
+              seenZebra.add(zk);
+              const ux = dx / dl, uz = dz / dl;
+              const zx = ex + ux * 7.2, zz = ez + uz * 7.2;
+              if (!pointHitsCarRoad(zx, zz, rIdx, 0.2)) {
+                addZebraCrosswalk(zx, zz, ux, uz, cfg[1], dem.heightAt(zx, zz) + cfg[3] + 0.012);
+              }
+            }
+          }
         }
       }
     }
@@ -941,7 +1133,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
   for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true);
   for (const rl of (osm.railways || [])) addStreet(rl.p || [], 4.4, 'railBallast', false, 5.0, 0.13);
-  for (const ww of (osm.waterways || [])) addStreet(ww.p || [], 13.0, 'waterRimava', false, 12.0, 0.08);
+  for (const ww of (osm.waterways || [])) {
+    const isRiver = ww.t === 'river';
+    addStreet(ww.p || [], isRiver ? 16.0 : 3.4, 'waterRimava', false, 12.0, isRiver ? 0.085 : 0.072);
+  }
   for (const wa of (osm.waterAreas || [])) {
     let pts = wa.p || [];
     if (pts.length < 3) continue;
@@ -969,16 +1164,20 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [-745.0, -142.0, 44.0, 40.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ West tower entrance pad
       [-695.0, -68.0, 44.0, 36.0, 0.2200, 'sidewalk', 6.5],        // Sídlisko Západ South courtyard apron
       [-340.0, 340.0, 52.0, 42.0, 0.1500, 'sidewalk', 6.5],        // Sídlisko Rimava courtyard plaza
+      [-97.0, 434.5, 32.0, 13.0, 0.9650, 'sidewalk', 5.5],         // Teátrium & Správcovia (P. Hostinského 2593) front paver plaza!
+      [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5],      // Teátrium NNE customer parking lot!
+      [861.5, 941.0, 48.0, 28.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) poured-concrete forecourt!
+      [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5],        // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
-      const segU = 4, segV = 4;
+      const segU = 6, segV = 6;
       const toW = (fu, fv) => {
         const lx = (fu - 0.5) * lw;
         const lz = (fv - 0.5) * ld;
         const wx = lcx + lx * c + lz * s;
         const wz = lcz - lx * s + lz * c;
-        return [wx, dem.heightAt(wx, wz) + 0.115, wz];
+        return [wx, dem.heightAt(wx, wz) + 0.132, wz];
       };
       for (let iu = 0; iu < segU; iu++) {
         for (let iv = 0; iv < segV; iv++) {
@@ -1047,6 +1246,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const tx = p1[0] * t + p2[0] * (1 - t) + (rand() - 0.5) * 6;
         const tz = p1[1] * t + p2[1] * (1 - t) + (rand() - 0.5) * 6;
         if (pointHitsCarRoad(tx, tz, -1, 1.5)) continue;
+        if (Math.hypot(tx + 95, tz - 433) < 24) continue;
         cityTreeCandidates.push([tx, tz, 7.2 + rand() * 4.8]);
       }
     }
@@ -1078,6 +1278,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           const tx = px + (-ddz / l) * off;
           const tz = pz + (ddx / l) * off;
           if (pointHitsCarRoad(tx, tz, -1, 1.8)) continue;
+          // Keep Ceco's building frontages & forecourts 100% unobstructed (matching Street View!)
+          if (Math.hypot(tx + 96, tz - 434) < 26) continue;
+          if (Math.hypot(tx + 416, tz + 123) < 22) continue;
+          if (Math.hypot(tx - 870, tz - 932) < 34) continue;
+          if (Math.hypot(tx - 812, tz - 680) < 26) continue;
           probeVec.set(tx, 0, tz);
           if (colliderGrid.resolve(probeVec, 2.8).hit) continue;
           cityTreeCandidates.push([tx, tz, 7.0 + rand() * 4.8]);
@@ -1280,6 +1485,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     addParkedRow(-770.0, -250.0, 0.2500, 2, 8, 3.6, 11.5, 3);  // Lidl Sídlisko Západ
     addParkedRow(55.0, 340.0, 0.4500, 2, 7, 3.6, 11.5, 4);     // Lidl East
     addParkedRow(115.0, 270.0, 0.4500, 2, 7, 3.6, 11.5, 0);    // Billa
+    addParkedRow(-95.5, 412.5, 0.9630, 1, 5, 3.6, 10.0, 1);    // Teátrium (P. Hostinského 2593) customer lot!
+    addParkedRow(860.5, 941.5, -0.769, 1, 5, 3.8, 10.0, 2);    // STK u Myšiaka (Školská 38/A) forecourt!
 
     if (parked.length > 0) {
       // Sculpted aerodynamic European sedan/hatchback side profile (sloped hood, raked windshield, curved roof & trunk!)

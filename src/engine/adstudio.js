@@ -187,6 +187,62 @@ const DEFAULT_SLOTS = [
     imageData: '', url: '',
     ...defaultScheduleFields('B'),
   },
+  {
+    id: 'hatvaniho_imm',
+    label: 'Hatvániho 2 — IMM / microDENT / iSkin',
+    builtin: true,
+    enabled: false,
+    x: -421.3, z: -129.9, yOff: 4.35, rotY: -0.952, w: 8.4, h: 1.25,
+    viewX: -431, viewZ: -122,
+    mode: 'text',
+    title: 'microDENT clinic  •  iSkin',
+    subtitle: 'Istvána Hatvaniho 2 • IMM s.r.o. • Rimavská Sobota',
+    bg: '#262530', fg: '#50c6dd', glow: true,
+    imageData: '', url: '',
+    ...defaultScheduleFields('A'),
+  },
+  {
+    id: 'teatrium_rsnet',
+    label: 'Teátrium — RSNET / TeatrO / Správcovia',
+    builtin: true,
+    enabled: false,
+    x: -93.8, z: 428.8, yOff: 4.12, rotY: 0.963, w: 9.2, h: 1.25,
+    viewX: -82, viewZ: 438,
+    mode: 'text',
+    title: 'RSNET  •  OPTICKÝ INTERNET & TeatrO TV',
+    subtitle: 'Petra Hostinského 2593 • Teátrium • rsnet.sk',
+    bg: '#2d3138', fg: '#8dc63f', glow: true,
+    imageData: '', url: 'https://rsnet.sk',
+    ...defaultScheduleFields('B'),
+  },
+  {
+    id: 'stk_skolska',
+    label: 'STK u Myšiaka (Školská 38/A)',
+    builtin: true,
+    enabled: false,
+    x: 883.2, z: 919.4, yOff: 5.5, rotY: 2.373, w: 12.0, h: 1.65,
+    viewX: 896, viewZ: 906,
+    mode: 'text',
+    title: 'STK u Myšiaka • BEZ ČAKANIA',
+    subtitle: 'Technická & Emisná kontrola • Kontrola originality • Školská 38/A',
+    bg: '#141619', fg: '#eaba0c', glow: true,
+    imageData: '', url: '',
+    ...defaultScheduleFields('B'),
+  },
+  {
+    id: 'mimesis_skolska',
+    label: 'MIMESIS Nábytok & Studio (Školská)',
+    builtin: true,
+    enabled: false,
+    x: 808.5, z: 676.6, yOff: 5.2, rotY: -2.225, w: 10.4, h: 1.45,
+    viewX: 792, viewZ: 666,
+    mode: 'text',
+    title: 'MIMESIS • NÁBYTOK NA MIERU',
+    subtitle: 'Dizajnové štúdio & výroba • Školská • Rimavská Sobota',
+    bg: '#111317', fg: '#ffc700', glow: true,
+    imageData: '', url: '',
+    ...defaultScheduleFields('B'),
+  },
 ];
 
 function makeTextBannerTexture(title, subtitle, bg, fg) {
@@ -963,7 +1019,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   // Boot: load optional public campaign (/data/rs-ads.json) then overlay user's localStorage edits
   (async () => {
     try {
-      const res = await fetch('/data/rs-ads.json');
+      const res = await fetch('/data/rs-ads.json?v=16', { cache: 'no-cache' });
       if (res.ok) {
         const pub = await res.json();
         mergeLoadedSlots(pub.slots || pub);

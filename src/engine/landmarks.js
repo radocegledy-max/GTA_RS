@@ -96,16 +96,18 @@ function makeClockDialTexture() {
   return tex;
 }
 
-function makeSignboard(text, subtext = '', bg = '#1e293b', fg = '#f8fafc', w = 7.2, h = 1.35) {
+function makeSignboard(text, subtext = '', bg = '#1e293b', fg = '#f8fafc', w = 7.2, h = 1.35, borderColor = '#d4af37') {
   const cv = document.createElement('canvas');
   cv.width = 768;
   cv.height = 160;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 768, 160);
-  ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(7, 7, 754, 146);
+  if (borderColor) {
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 8;
+    ctx.strokeRect(7, 7, 754, 146);
+  }
   ctx.fillStyle = fg;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -170,6 +172,50 @@ function makeGableRoof(width, length, ridgeH, roofMat, wallMat, overhang = 0.75)
   grp.add(gableMesh);
 
   return grp;
+}
+
+function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28) {
+  const hw = width * 0.5 + overhang;
+  const hl = length * 0.5 + overhang;
+  const inset = Math.min(hw * 0.88, hl * 0.65);
+  const rz = Math.max(0.15, hl - inset);
+
+  // 4 eave corners (y=0) + 2 ridge vertices (y=ridgeH) along Z
+  const pFL = [-hw, 0,  hl];
+  const pFR = [ hw, 0,  hl];
+  const pBR = [ hw, 0, -hl];
+  const pBL = [-hw, 0, -hl];
+  const rF  = [  0, ridgeH,  rz];
+  const rB  = [  0, ridgeH, -rz];
+
+  const pos = [];
+  const uv = [];
+  const slopeW = Math.hypot(hw, ridgeH);
+  const slopeZ = Math.hypot(hl - rz, ridgeH);
+  const pushTri = (a, b, c, ua, ub, uc) => {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    uv.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
+  };
+  const tile = 3.2;
+  // +X (East) trapezoidal slope
+  pushTri(pFR, pBR, rB, [0, 0], [(2 * hl) / tile, 0], [(hl + rz) / tile, slopeW / tile]);
+  pushTri(pFR, rB,  rF, [0, 0], [(hl + rz) / tile, slopeW / tile], [(hl - rz) / tile, slopeW / tile]);
+  // -X (West) trapezoidal slope
+  pushTri(pBL, pFL, rF, [0, 0], [(2 * hl) / tile, 0], [(hl + rz) / tile, slopeW / tile]);
+  pushTri(pBL, rF,  rB, [0, 0], [(hl + rz) / tile, slopeW / tile], [(hl - rz) / tile, slopeW / tile]);
+  // +Z (Front) hip triangle
+  pushTri(pFL, pFR, rF, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeZ / tile]);
+  // -Z (Back) hip triangle
+  pushTri(pBR, pBL, rB, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeZ / tile]);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.computeVertexNormals();
+  const mesh = new THREE.Mesh(geo, roofMat);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  return mesh;
 }
 
 export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
@@ -906,38 +952,63 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     const brownPlinthMat = new THREE.MeshStandardMaterial({ color: 0x5c3c31, roughness: 0.86 });
 
     // 1) Main Building Body matching exact L-shaped OSM #2182 footprint (front 11.5m wide on Hlavné námestie,
-    //    rear I. Hatvaniho wing narrowed to 9.4m at z=-20..-38.4 so ZERO overlap with neighbor #2183 at lx=9.8..16.8!)
+    //    rear I. Hatvaniho 2 IMM/microDENT/iSkin palace wing narrowed to 9.4m at z=-19.6..-38.8 so ZERO overlap with neighbor #2183!)
     const sideMat = mats.hist1.clone();
     sideMat.map = mats.hist1.map.clone();
     sideMat.map.repeat.set(2.0, 1.0);
     sideMat.map.needsUpdate = true;
+    const immStoneMat = new THREE.MeshStandardMaterial({ color: 0xc8c0af, roughness: 0.80 });
     addBox(hek, sideMat, 5.75, 4.3, -10.0, 11.5, 8.6, 20.0);
-    addBox(hek, sideMat, 4.7, 4.3, -29.2, 9.4, 8.6, 18.4);
+    addBox(hek, immStoneMat, 4.7, 4.3, -29.2, 9.4, 8.6, 19.2);
 
     // Exact REAL PHOTOGRAPHED Hlavné námestie front facade (Telekom T·· + 4 Corinthian columns + 3 arched pediment windows!)
     const frontPhoto = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 8.55), mats.heroHekschovFront);
     frontPhoto.position.set(6.95, 4.28, 0.06);
     hek.add(frontPhoto);
 
-    // Wide continuous neoclassical white cornice & frieze wrapping both Hlavné námestie front AND I. Hatvaniho side
+    // Exact REAL PHOTOGRAPHED I. Hatvaniho middle yellow rusticated wing (z = -2.4 .. -17.6)
+    const hatMidPhoto = new THREE.Mesh(new THREE.PlaneGeometry(15.2, 8.56), mats.heroHatvanihoMid);
+    hatMidPhoto.position.set(-0.05, 4.28, -10.0);
+    hatMidPhoto.rotation.y = -Math.PI * 0.5;
+    hek.add(hatMidPhoto);
+
+    // Exact REAL PHOTOGRAPHED Istvána Hatvaniho 2 (IMM / microDENT clinic / iSkin / techDENT) neoclassical palace facade (z = -17.6 .. -38.8)!
+    const hatImmPhoto = new THREE.Mesh(new THREE.PlaneGeometry(21.2, 8.56), mats.heroHatvaniho2IMM);
+    hatImmPhoto.position.set(-0.05, 4.28, -28.2);
+    hatImmPhoto.rotation.y = -Math.PI * 0.5;
+    hek.add(hatImmPhoto);
+
+    // Crisp 3D belt cornice, brown stone plinth & flush sidewalk apron along Hatvániho 2 (letting the real photographed fluted Corinthian columns shine!)
+    addBox(hek, brownPlinthMat, -0.07, 0.36, -28.2, 0.10, 0.72, 21.2, false);
+    addBox(hek, immStoneMat, -0.10, 4.38, -28.2, 0.14, 0.30, 21.3, false);
+    addBox(hek, mats.sidewalk, -2.1, 0.12, -19.5, 4.2, 0.16, 39.2, false);
+
+    // Wide continuous neoclassical white/stone cornice & frieze wrapping both Hlavné námestie front AND I. Hatvaniho 2 palace
     addBox(hek, mats.churchWhite, 5.75, 8.72, -10.0, 12.1, 0.44, 20.4);
-    addBox(hek, mats.churchWhite, 4.7, 8.72, -29.2, 10.0, 0.44, 18.8);
-    // Solid continuous hipped/mansard terracotta roof seated FLUSH inside the white cornice (ZERO sky gap, ZERO #2183 overlap!)
-    const mansardBody = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.0, 1.0, 4), mats.roofChurchTerra);
-    mansardBody.rotation.y = Math.PI * 0.25;
-    mansardBody.scale.set(8.2, 2.25, 14.2);
-    mansardBody.position.set(5.75, 9.78, -10.0);
-    mansardBody.castShadow = true;
-    hek.add(mansardBody);
-    const wingRoof = makeGableRoof(9.4, 24.0, 2.25, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
-    wingRoof.position.set(4.7, 8.68, -26.4);
-    hek.add(wingRoof);
+    addBox(hek, immStoneMat, 4.7, 8.72, -29.2, 10.0, 0.44, 19.6);
+
+    // Crisp axis-aligned terracotta hipped roofs (ZERO non-uniform cylinder skew, ZERO overhang into I. Hatvaniho street!)
+    const frontHipRoof = makeHippedRoof(11.5, 20.0, 2.35, mats.roofChurchTerra, 0.22);
+    frontHipRoof.position.set(5.75, 8.90, -10.0);
+    hek.add(frontHipRoof);
+    const immHipRoof = makeHippedRoof(9.4, 20.2, 2.25, mats.roofChurchTerra, 0.22);
+    immHipRoof.position.set(4.7, 8.90, -28.7);
+    hek.add(immHipRoof);
 
     // Projecting square magenta Telekom "T" blade sign on I. Hatvaniho corner (Photo 1 & 3!)
-    const tSign = makeSignboard('T', '', '#d8006c', '#ffffff', 0.72, 0.72);
-    tSign.position.set(-0.38, 3.65, -2.6);
+    const tSign = makeSignboard('T', '', '#d8006c', '#ffffff', 0.72, 0.72, null);
+    tSign.position.set(-0.40, 3.65, -2.6);
     tSign.rotation.y = -Math.PI * 0.5;
     hek.add(tSign);
+
+    // Projecting black 3D "iSkin • microDENT • IMM" double-sided blade sign + wall directory plaque right next to Hatvániho 2 arched carriage portal!
+    const iskinBlade = makeSignboard('iSkin', 'IMM • microDENT', '#1c1b24', '#e8dce4', 0.92, 0.56, '#c8bcd0');
+    iskinBlade.position.set(-0.54, 3.18, -26.3);
+    hek.add(iskinBlade);
+    const immPlaque = makeSignboard('IMM  •  microDENT clinic', 'iSkin  •  techDENT  •  Hatvániho 2', '#262530', '#50c6dd', 2.45, 0.52, '#50c6dd');
+    immPlaque.position.set(-0.12, 2.42, -25.1);
+    immPlaque.rotation.y = -Math.PI * 0.5;
+    hek.add(immPlaque);
 
     // 2) FLUSH INTEGRATED ROUND CORNER TURRET fused into SW corner (local x=1.45, z=-1.45 — ZERO gap, ZERO pink ring!)
     const tur = new THREE.Group();
@@ -1376,6 +1447,389 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       lg.add(globe);
       root.add(lg);
       lampLights.push(globe);
+    }
+  }
+
+  // =========================================================================
+  // 4F. PETRA HOSTINSKÉHO 2593 — CECO'S TEÁTRIUM (RSNET / TeatrO #2351),
+  //     SPRÁVCOVIA (#2133) & OPPOSITE MODERN BYTOVÝ DOM ZÁBOJ (#3213)
+  //     Rebuilt 1:1 from May 2024 Google Street View!
+  // =========================================================================
+  {
+    const makeMondrianMat = (palette, seedOff = 0) => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f5f6f8';
+      ctx.fillRect(0, 0, 512, 256);
+
+      const cols = [0, 64, 136, 196, 268, 332, 404, 460, 512];
+      const rows = [0, 64, 128, 192, 256];
+      let k = seedOff;
+      for (let r = 0; r < rows.length - 1; r++) {
+        for (let c = 0; c < cols.length - 1; c++) {
+          k = (k * 37 + 17) % 97;
+          if (k < 28) {
+            ctx.fillStyle = palette[k % palette.length];
+            ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
+          } else if (k < 40) {
+            ctx.fillStyle = '#e7e9ed';
+            ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
+          }
+        }
+      }
+      ctx.strokeStyle = 'rgba(55,60,68,0.42)';
+      ctx.lineWidth = 2.5;
+      for (const x of cols) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      for (const y of rows) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.06 });
+    };
+
+    const fasciaDarkMat = new THREE.MeshStandardMaterial({ color: 0x454950, roughness: 0.52, metalness: 0.22 });
+    const steelSilverMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, roughness: 0.34, metalness: 0.72 });
+    const teatriumMat = makeMondrianMat(['#29abe2', '#8dc63f', '#f37021', '#fcd800', '#c8357b'], 7);
+    const spravcoviaMat = makeMondrianMat(['#f6b4c0', '#8496cc', '#d4608a', '#cfd3da'], 19);
+
+    // 1) #2351 TEÁTRIUM — RSNET & TeatrO (North Pavilion, exact OSM center -103.5, 424.5, rotY = 0.963)
+    {
+      const tx = -103.5, tz = 424.5;
+      const ty = dem.heightAt(tx, tz);
+      const tRot = 0.963; // +Z = ESE facing P. Hostinského, +X = NNE facing customer parking lot, -X = SSW toward Správcovia
+      const tea = new THREE.Group();
+      tea.position.set(tx, ty, tz);
+      tea.rotation.y = tRot;
+
+      // Ground plinth + crisp white/colorful Mondrian cladding body (12.8m wide x 22.8m deep x 3.65m)
+      addBox(tea, mats.stonePlinth, 0, -0.35, 0, 13.0, 1.1, 23.0);
+      addBox(tea, teatriumMat, 0, 1.92, 0, 12.8, 3.65, 22.8);
+      // Overhanging dark anthracite modern top fascia (y = 3.70..4.52m) + flat light membrane roof
+      addBox(tea, fasciaDarkMat, 0, 4.12, 0, 13.25, 0.84, 23.25);
+      addBox(tea, mats.roofFlatWhite, 0, 4.56, 0, 12.9, 0.12, 22.9, false);
+
+      // Front (+Z facing P. Hostinského): 2 wide anthracite-framed glass entrance/showroom bays + warm interior glow
+      for (const gx of [-1.15, 3.35]) {
+        addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.44, 3.35, 2.95, 0.16, false);
+        addBox(tea, mats.warmInteriorGlow, gx, 1.55, 11.36, 3.05, 2.72, 0.08, false);
+        addBox(tea, mats.glassCurtain, gx, 1.58, 11.50, 3.12, 2.78, 0.08, false);
+        addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.54, 0.08, 2.78, 0.06, false);
+      }
+
+      // Silver steel entrance pergola canopy (4.6m wide x 3.1m deep) on 2 slender front steel posts (exact Street View!)
+      addBox(tea, steelSilverMat, -1.15, 3.24, 12.95, 4.6, 0.14, 3.1);
+      addBox(tea, mats.glassCurtain, -1.15, 3.32, 12.95, 4.3, 0.06, 2.85, false);
+      for (const px of [-3.25, 0.95]) {
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 3.25, 10), steelSilverMat);
+        post.position.set(px, 1.62, 14.35);
+        post.castShadow = true;
+        tea.add(post);
+      }
+
+      // Iconic VERTICAL anthracite "TEÁTRIUM" blade sign at the SE front corner (lx = -5.55, lz = +11.68)!
+      {
+        const vcv = document.createElement('canvas');
+        vcv.width = 128; vcv.height = 512;
+        const vctx = vcv.getContext('2d');
+        vctx.fillStyle = '#3f434a';
+        vctx.fillRect(0, 0, 128, 512);
+        vctx.strokeStyle = '#8dc63f';
+        vctx.lineWidth = 6;
+        vctx.strokeRect(6, 6, 116, 500);
+        vctx.save();
+        vctx.translate(68, 256);
+        vctx.rotate(-Math.PI * 0.5);
+        vctx.fillStyle = '#ffffff';
+        vctx.font = '900 66px -apple-system, BlinkMacSystemFont, sans-serif';
+        vctx.textAlign = 'center';
+        vctx.textBaseline = 'middle';
+        vctx.fillText('TEÁTRIUM', 0, 0);
+        vctx.restore();
+        const vtex = new THREE.CanvasTexture(vcv);
+        vtex.colorSpace = THREE.SRGBColorSpace;
+        const vmat = new THREE.MeshStandardMaterial({ map: vtex, roughness: 0.45 });
+        const totem = new THREE.Mesh(new THREE.BoxGeometry(0.88, 3.55, 0.28), vmat);
+        totem.position.set(-5.55, 1.88, 11.65);
+        totem.castShadow = true;
+        tea.add(totem);
+      }
+
+      // Crisp RSNET • TeatrO plaque next to main entrance
+      const rsnetSign = makeSignboard('RSNET  •  TeatrO', 'Optický internet & digitálna TV • P. Hostinského 2593', '#2d3138', '#8dc63f', 3.6, 0.56, '#8dc63f');
+      rsnetSign.position.set(3.35, 3.36, 11.54);
+      tea.add(rsnetSign);
+
+      // North side (+X = +6.42m, facing NNE parking lot): 5 large dark-framed RSNET office windows
+      for (const wz of [-8.2, -4.1, 0.0, 4.1, 8.2]) {
+        addBox(tea, mats.anthraciteMetal, 6.44, 1.95, wz, 0.14, 2.05, 2.35, false);
+        addBox(tea, mats.glassCurtain, 6.49, 1.95, wz, 0.08, 1.85, 2.15, false);
+      }
+
+      // 2 white parabolic RSNET telecom satellite dishes on the flat roof
+      for (const [dx, dz] of [[-2.4, -4.5], [1.8, -7.2]]) {
+        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 8), steelSilverMat);
+        mast.position.set(dx, 5.1, dz);
+        tea.add(mast);
+        const dish = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, 1.05), mats.churchWhite);
+        dish.position.set(dx, 5.55, dz);
+        dish.rotation.x = 0.85;
+        tea.add(dish);
+      }
+
+      // Modern low dark-grey concrete benches between Teátrium and Správcovia
+      for (const bz of [9.5, 11.6]) {
+        addBox(tea, fasciaDarkMat, -7.4, 0.35, bz, 1.65, 0.52, 0.62);
+      }
+
+      root.add(tea);
+      colliders.push({ type: 'obox', cx: tx, cz: tz, hw: 6.5, hd: 11.5, rotY: tRot });
+    }
+
+    // 2) #2133 SPRÁVCOVIA (South Pavilion, exact OSM center -112.47, 436.27, rotY = 0.970)
+    {
+      const sx = -112.47, sz = 436.27;
+      const sy = dem.heightAt(sx, sz);
+      const sRot = 0.970; // +Z = ESE facing P. Hostinského
+      const spr = new THREE.Group();
+      spr.position.set(sx, sy, sz);
+      spr.rotation.y = sRot;
+
+      addBox(spr, mats.stonePlinth, 0, -0.35, 0, 12.9, 1.1, 23.2);
+      addBox(spr, spravcoviaMat, 0, 1.82, 0, 12.7, 3.45, 23.0);
+      addBox(spr, fasciaDarkMat, 0, 3.92, 0, 13.15, 0.80, 23.45);
+      addBox(spr, mats.roofFlatWhite, 0, 4.35, 0, 12.8, 0.12, 23.1, false);
+
+      // Clean borderless white-on-anthracite "SPRÁVCOVIA" fascia sign on upper right of front (+Z) — exact May 2024 Street View!
+      const sprSign = makeSignboard('◎ SPRÁVCOVIA', '', '#454950', '#ffffff', 6.2, 0.72, null);
+      sprSign.position.set(2.4, 3.92, 11.78);
+      spr.add(sprSign);
+
+      // Side office windows & entrance along NNE driveway (+X = +6.38m) & SSW side (-X = -6.38m)
+      for (const wz of [-7.5, -2.5, 2.5, 7.5]) {
+        addBox(spr, mats.anthraciteMetal, 6.38, 1.85, wz, 0.14, 1.65, 1.85, false);
+        addBox(spr, mats.glassCurtain, 6.43, 1.85, wz, 0.08, 1.45, 1.65, false);
+        addBox(spr, mats.anthraciteMetal, -6.38, 1.85, wz, 0.14, 1.65, 1.85, false);
+        addBox(spr, mats.glassCurtain, -6.43, 1.85, wz, 0.08, 1.45, 1.65, false);
+      }
+
+      root.add(spr);
+      colliders.push({ type: 'obox', cx: sx, cz: sz, hw: 6.45, hd: 11.6, rotY: sRot });
+    }
+
+    // 3) #3213 BYTOVÝ DOM ZÁBOJ (Directly opposite Teátrium/Správcovia on East side of P. Hostinského!)
+    //    Replaces wrong 1-story brown house with real 5-story pure-white flat-roofed apartment block on ground-floor concrete columns!
+    {
+      const zx = -62.45, zz = 445.00;
+      const zy = dem.heightAt(zx, zz);
+      const zRot = -1.995; // +Z = WNW facing P. Hostinského (29.0m wide along X, 16.4m deep along Z)
+      const zab = new THREE.Group();
+      zab.position.set(zx, zy, zz);
+      zab.rotation.y = zRot;
+
+      const modernPureWhite = new THREE.MeshStandardMaterial({ color: 0xf5f7fa, roughness: 0.68, metalness: 0.02 });
+      const pilMat = new THREE.MeshStandardMaterial({ color: 0xd8dce2, roughness: 0.78 });
+      addBox(zab, mats.sidewalk, 0, -0.2, 0, 29.4, 0.85, 16.8);
+      addBox(zab, fasciaDarkMat, 0, 1.75, -1.2, 16.0, 3.2, 7.6);
+      for (const px of [-13.2, -7.9, -2.6, 2.6, 7.9, 13.2]) {
+        for (const pz of [7.1, -7.1]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 3.25, 12), pilMat);
+          col.position.set(px, 1.68, pz);
+          col.castShadow = true;
+          zab.add(col);
+        }
+      }
+
+      // Floors 2–4 (y = 3.3..13.1m): crisp pure-white insulated residential body + anthracite windows & corner loggias
+      addBox(zab, modernPureWhite, 0, 8.2, 0, 29.0, 9.8, 16.4);
+      for (const wy of [4.8, 8.1, 11.4]) {
+        for (const wx of [-11.4, -7.6, -3.8, 0.0, 3.8, 7.6, 11.4]) {
+          addBox(zab, mats.anthraciteMetal, wx, wy, 8.24, 1.65, 1.85, 0.12, false);
+          addBox(zab, mats.glassCurtain, wx, wy, 8.29, 1.45, 1.65, 0.06, false);
+          addBox(zab, mats.anthraciteMetal, wx, wy, -8.24, 1.65, 1.85, 0.12, false);
+          addBox(zab, mats.glassCurtain, wx, wy, -8.29, 1.45, 1.65, 0.06, false);
+        }
+        addBox(zab, modernPureWhite, 14.9, wy - 0.95, 4.2, 1.0, 0.22, 6.2);
+        addBox(zab, mats.glassCurtain, 15.35, wy - 0.35, 4.2, 0.08, 1.0, 6.1, false);
+      }
+
+      // Recessed 5th-floor penthouse (y = 13.1..16.0m) + rooftop terrace railing + anthracite parapet cap
+      addBox(zab, modernPureWhite, -1.5, 14.55, -1.0, 23.5, 2.9, 12.6);
+      addBox(zab, mats.anthraciteMetal, -1.5, 16.10, -1.0, 23.9, 0.26, 13.0);
+      addBox(zab, mats.glassCurtain, 0, 13.65, 8.12, 28.6, 1.05, 0.08, false);
+      for (const wx of [-9.0, -3.0, 3.0, 8.0]) {
+        addBox(zab, mats.anthraciteMetal, wx, 14.45, 5.34, 2.6, 2.0, 0.12, false);
+        addBox(zab, mats.glassCurtain, wx, 14.45, 5.39, 2.35, 1.8, 0.06, false);
+      }
+
+      root.add(zab);
+      colliders.push({ type: 'obox', cx: zx, cz: zz, hw: 14.6, hd: 8.3, rotY: zRot });
+    }
+  }
+
+  // =========================================================================
+  // 4G. ŠKOLSKÁ — CECO'S STK U MYŠIAKA / STK KANCEL CECO (#3897, Školská 38/A)
+  //     & MIMESIS NÁBYTOK / STUDIO (#3868, Školská 2418)
+  //     Rebuilt 1:1 from April/May 2024 Google Street View!
+  // =========================================================================
+  {
+    const stkAnthracite = new THREE.MeshStandardMaterial({ color: 0x3e4551, roughness: 0.52, metalness: 0.24 });
+    const stkDoorDark = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.46, metalness: 0.34 });
+    const stkDoorRib = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.42, metalness: 0.45 });
+    const stkYellow = new THREE.MeshStandardMaterial({ color: 0xeaba0c, roughness: 0.36, metalness: 0.12 });
+    const mimesisWhite = new THREE.MeshStandardMaterial({ color: 0xf6f7f9, roughness: 0.58, metalness: 0.03 });
+    const mimesisBlack = new THREE.MeshStandardMaterial({ color: 0x16181d, roughness: 0.42, metalness: 0.24 });
+    const mimesisYellow = new THREE.MeshStandardMaterial({ color: 0xffc700, roughness: 0.36, metalness: 0.12 });
+
+    // 1) #3897 STK U MYŠIAKA (Školská 38/A — exact OSM center 876.62, 925.72, rotY = -0.769)
+    {
+      const kx = 876.62, kz = 925.72;
+      const ky = dem.heightAt(kx, kz);
+      const kRot = -0.769;
+      const stk = new THREE.Group();
+      stk.position.set(kx, ky, kz);
+      stk.rotation.y = kRot;
+
+      addBox(stk, mats.stonePlinth, 0, -0.35, 0, 43.4, 1.1, 17.8);
+
+      // Left / NW Taller Drive-Through STK Inspection Hall (lx = -21.6..-1.6 -> center -11.6, width 20.0m, height 6.8m)
+      addBox(stk, stkAnthracite, -11.6, 3.4, 0, 20.0, 6.8, 17.6);
+      addBox(stk, stkYellow, -11.6, 6.72, 0, 20.3, 0.32, 17.9);
+      addBox(stk, mats.roofBitumen, -11.6, 6.90, 0, 19.9, 0.12, 17.5, false);
+
+      // Right / SE Customer Reception & "STK kancel Ceco" Office Wing (lx = -1.6..+21.6 -> center +10.0, width 23.2m, height 5.1m)
+      addBox(stk, stkAnthracite, 10.0, 2.55, 0, 23.2, 5.1, 17.6);
+      addBox(stk, stkYellow, 10.0, 5.02, 0, 23.5, 0.28, 17.9);
+      addBox(stk, mats.roofBitumen, 10.0, 5.20, 0, 23.1, 0.12, 17.5, false);
+
+      // GIANT 3D GOLDEN-YELLOW "S   T   K" LETTERS on the 43.2m NE wall (-Z = -8.92m) facing Školská main road (exact skolska_stk_3!)
+      {
+        const scv = document.createElement('canvas');
+        scv.width = 1024; scv.height = 256;
+        const sctx = scv.getContext('2d');
+        sctx.fillStyle = '#3e4551';
+        sctx.fillRect(0, 0, 1024, 256);
+        sctx.strokeStyle = 'rgba(24,28,34,0.50)';
+        sctx.lineWidth = 3;
+        for (let y = 32; y < 256; y += 36) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(1024, y); sctx.stroke(); }
+        sctx.strokeStyle = 'rgba(175,184,196,0.38)';
+        sctx.lineWidth = 5;
+        for (let x = 128; x < 1024; x += 192) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, 256); sctx.stroke(); }
+        sctx.fillStyle = '#eaba0c';
+        sctx.font = '900 205px -apple-system, BlinkMacSystemFont, "Arial Black", sans-serif';
+        sctx.textAlign = 'center';
+        sctx.textBaseline = 'middle';
+        sctx.fillText('S     T     K', 512, 138);
+        const stex = new THREE.CanvasTexture(scv);
+        stex.colorSpace = THREE.SRGBColorSpace;
+        stex.anisotropy = 4;
+        const smat = new THREE.MeshStandardMaterial({ map: stex, roughness: 0.46, metalness: 0.18 });
+        const stkWallPanel = new THREE.Mesh(new THREE.PlaneGeometry(28.0, 4.6), smat);
+        stkWallPanel.position.set(2.5, 2.55, -8.88);
+        stkWallPanel.rotation.y = Math.PI;
+        stk.add(stkWallPanel);
+      }
+
+      // Drive-through sectional roll-up doors with bright #EABA0C yellow portal frames + horizontal steel ribs & vision windows!
+      for (const dx of [-16.2, -7.2]) {
+        addBox(stk, stkYellow, dx, 2.55, 8.86, 4.6, 4.9, 0.16);
+        addBox(stk, stkDoorDark, dx, 2.42, 8.92, 4.0, 4.55, 0.14);
+        for (const ry of [0.8, 1.5, 2.2, 2.9, 3.6, 4.3]) {
+          addBox(stk, stkDoorRib, dx, ry, 8.98, 3.9, 0.06, 0.06, false);
+        }
+        addBox(stk, mats.glassCurtain, dx, 2.55, 8.99, 3.2, 0.48, 0.05, false);
+        const baySign = makeSignboard('STK  •  EMISNÁ KONTROLA', 'u Myšiaka • Školská 38/A', '#181b20', '#eaba0c', 4.4, 0.68, '#eaba0c');
+        baySign.position.set(dx, 5.65, 8.94);
+        stk.add(baySign);
+      }
+      for (const dz of [-4.2, 4.2]) {
+        addBox(stk, stkYellow, -21.64, 2.55, dz, 0.16, 4.9, 4.8);
+        addBox(stk, stkDoorDark, -21.70, 2.42, dz, 0.14, 4.55, 4.2);
+        for (const ry of [0.8, 1.5, 2.2, 2.9, 3.6, 4.3]) {
+          addBox(stk, stkDoorRib, -21.76, ry, dz, 0.06, 0.06, 4.1, false);
+        }
+        addBox(stk, mats.glassCurtain, -21.77, 2.55, dz, 0.05, 0.48, 3.3, false);
+      }
+      const nwSign = makeSignboard('STK u Myšiaka', 'Technická & Emisná kontrola • Kontrola originality', '#181b20', '#eaba0c', 11.2, 1.05, '#eaba0c');
+      nwSign.position.set(-21.72, 5.75, 0.0);
+      nwSign.rotation.y = -Math.PI * 0.5;
+      stk.add(nwSign);
+
+      // Customer Reception ("PRÍJEM VOZIDIEL" + STK kancel Ceco) on SW forecourt (+Z = +8.86m, lx = +1.5..+19.0)
+      const prijemSign = makeSignboard('PRÍJEM VOZIDIEL', 'STK u Myšiaka • Kancelária & Čakáreň', '#eaba0c', '#111317', 5.8, 0.86, null);
+      prijemSign.position.set(4.5, 4.12, 8.94);
+      stk.add(prijemSign);
+      addBox(stk, stkYellow, 4.5, 1.65, 8.86, 3.8, 3.1, 0.14);
+      addBox(stk, mats.glassCurtain, 4.5, 1.62, 8.92, 3.4, 2.85, 0.08, false);
+      for (const wx of [10.8, 15.2, 19.0]) {
+        addBox(stk, mats.anthraciteMetal, wx, 2.15, 8.86, 2.4, 1.65, 0.12, false);
+        addBox(stk, mats.glassCurtain, wx, 2.15, 8.91, 2.15, 1.45, 0.06, false);
+      }
+
+      // Prefab grey concrete panel fence along NW & SW perimeter leaving wide open gate for cars!
+      const fMat = mats.concreteFence.clone();
+      fMat.map = mats.concreteFence.map.clone();
+      fMat.map.repeat.set(6.0, 1.0);
+      fMat.map.needsUpdate = true;
+      addBox(stk, fMat, -24.8, 1.15, 14.2, 0.18, 2.1, 11.5);
+      addBox(stk, fMat, -16.5, 1.25, 32.0, 16.8, 2.1, 0.18);
+      addBox(stk, fMat,  13.5, 1.25, 32.0, 19.0, 2.1, 0.18);
+
+      // Ornamental green bushes along the NE Školská verge in front of the giant S T K letters (exact skolska_stk_3!)
+      const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4d7c38, roughness: 0.88 });
+      for (const bx of [-8.0, -3.5, 1.5, 6.2, 11.5]) {
+        const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), shrubMat);
+        sh.position.set(bx, 0.65, -10.4);
+        sh.scale.set(1.2, 0.82, 1.0);
+        stk.add(sh);
+      }
+
+      root.add(stk);
+      colliders.push({ type: 'obox', cx: kx, cz: kz, hw: 21.8, hd: 8.9, rotY: kRot });
+    }
+
+    // 2) #3868 MIMESIS NÁBYTOK / STUDIO (Školská 2418 — exact OSM center 819.52, 685.10, rotY = -2.225)
+    //    Minimalist pure-white & matte-black showroom + CNC furniture production hall w/ #FFC700 Mimesis yellow accent!
+    {
+      const mx = 819.52, mz = 685.10;
+      const my = dem.heightAt(mx, mz);
+      const mRot = -2.225; // +Z faces WSW toward Školská
+      const mim = new THREE.Group();
+      mim.position.set(mx, my, mz);
+      mim.rotation.y = mRot;
+
+      addBox(mim, mats.stonePlinth, 0, -0.35, 0, 25.0, 1.1, 27.2);
+      // Smooth contemporary minimalist pure-white CNC production & studio volume (ZERO historic classical window texture!)
+      addBox(mim, mimesisWhite, 0, 3.1, 0, 24.8, 6.2, 27.0);
+      addBox(mim, mimesisBlack, -3.5, 3.25, 13.55, 16.4, 6.3, 0.45);
+      addBox(mim, mimesisYellow, -3.5, 6.22, 13.82, 16.5, 0.28, 0.22);
+      addBox(mim, mimesisBlack, 0, 6.28, 0, 25.2, 0.34, 27.4);
+      addBox(mim, mats.roofFlatWhite, 0, 6.48, 0, 24.8, 0.12, 27.0, false);
+
+      // Modern horizontal clerestory window on the right white CNC production wing
+      addBox(mim, mimesisBlack, 8.2, 4.45, 13.54, 5.4, 1.35, 0.12, false);
+      addBox(mim, mats.glassCurtain, 8.2, 4.45, 13.59, 5.1, 1.15, 0.06, false);
+
+      // Floor-to-ceiling glazed furniture showroom front w/ warm interior glow
+      addBox(mim, mats.warmInteriorGlow, -3.5, 2.05, 13.45, 14.2, 3.6, 0.12, false);
+      addBox(mim, mats.glassCurtain, -3.5, 2.08, 13.80, 14.6, 3.7, 0.10, false);
+      for (let gx = -10.8; gx <= 3.9; gx += 3.65) {
+        addBox(mim, mimesisBlack, gx, 2.08, 13.86, 0.12, 3.75, 0.12, false);
+      }
+
+      // Crisp Mimesis brand fascia signs (front + NW side facing Školská approach)
+      const mimFront = makeSignboard('MIMESIS', 'NÁBYTOK NA MIERU  •  DIZAJNOVÉ ŠTÚDIO  •  Školská', '#111317', '#ffffff', 9.8, 1.15, '#ffc700');
+      mimFront.position.set(-3.5, 4.95, 13.88);
+      mim.add(mimFront);
+      const mimSide = makeSignboard('MIMESIS  STUDIO', 'Výroba nábytku • Rimavská Sobota', '#111317', '#ffc700', 8.6, 1.05, '#ffc700');
+      mimSide.position.set(-12.48, 4.85, 2.5);
+      mimSide.rotation.y = -Math.PI * 0.5;
+      mim.add(mimSide);
+
+      root.add(mim);
+      colliders.push({ type: 'obox', cx: mx, cz: mz, hw: 12.5, hd: 13.6, rotY: mRot });
     }
   }
 

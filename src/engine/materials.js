@@ -267,7 +267,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}`);
+    const t = loader.load(`/textures/${file}?v=16`);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -636,6 +636,8 @@ export function createMaterialLibrary(renderer) {
     laCubanaWall: makeStd('T_Hero_LaCubana.jpg', null, { roughness: 0.78, color: 0xffffff }),
     heroHekschovFront: makeStd('T_Hero_Hekschov_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
     heroHekschovSide: makeStd('T_Hero_Hekschov_Side.jpg', null, { roughness: 0.80, color: 0xffffff }),
+    heroHatvaniho2IMM: makeStd('T_Hero_Hatvaniho2_IMM.jpg', null, { roughness: 0.78, color: 0xffffff }),
+    heroHatvanihoMid: makeStd('T_Hero_Hatvaniho_Mid.jpg', null, { roughness: 0.78, color: 0xffffff }),
     heroCiernyOrolFront: makeStd('T_Hero_CiernyOrol_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
 
     postaWall: (() => {
@@ -833,7 +835,48 @@ export function createMaterialLibrary(renderer) {
       return m;
     })(),
     svCommercial: (() => {
-      const m = makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.54, metalness: 0.10, color: 0xffffff });
+      // Clean sunlit Slovak 1-2 story modern commercial/service plaster + anthracite glazed shopfront!
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f3f2ee';
+      ctx.fillRect(0, 0, 512, 512);
+      // Top anthracite fascia trim & subtle plaster horizontal reveal
+      ctx.fillStyle = '#38404a';
+      ctx.fillRect(0, 0, 512, 26);
+      ctx.fillStyle = '#e4e2dc';
+      ctx.fillRect(0, 244, 512, 10);
+      // Upper-level clean office windows (for 2-story commercial buildings)
+      for (const wx of [44, 196, 352]) {
+        ctx.fillStyle = '#d8d6cf';
+        ctx.fillRect(wx - 4, 68, 118, 128);
+        ctx.fillStyle = '#2d3744';
+        ctx.fillRect(wx, 72, 110, 120);
+        ctx.fillStyle = '#435366';
+        ctx.fillRect(wx + 6, 78, 46, 108);
+        ctx.fillRect(wx + 58, 78, 46, 108);
+      }
+      // Ground-level modern shopfront windows & glazed entrance door
+      for (const sx of [36, 332]) {
+        ctx.fillStyle = '#2b323b';
+        ctx.fillRect(sx, 286, 144, 178);
+        ctx.fillStyle = '#46586c';
+        ctx.fillRect(sx + 7, 294, 62, 162);
+        ctx.fillRect(sx + 75, 294, 62, 162);
+      }
+      // Central glass shop entrance door
+      ctx.fillStyle = '#262d36';
+      ctx.fillRect(208, 286, 96, 218);
+      ctx.fillStyle = '#4d6178';
+      ctx.fillRect(216, 296, 36, 198);
+      ctx.fillRect(260, 296, 36, 198);
+      // Stone plinth band
+      ctx.fillStyle = '#8b8882';
+      ctx.fillRect(0, 488, 512, 24);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.76, metalness: 0.04, color: 0xffffff });
       m.vertexColors = true;
       return m;
     })(),
@@ -853,9 +896,58 @@ export function createMaterialLibrary(renderer) {
     houseA: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.86, color: 0xf4f0e8, nScale: 0.40 }),
     houseB: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.86, color: 0xeee5d8, nScale: 0.40 }),
 
-    // Commercial, Modern Offices, Supermarkets, Garages & Industrial
-    commercial: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.50, metalness: 0.14, color: 0xdce2e8 }),
-    commercialWhite: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.56, metalness: 0.08, color: 0xf0f2f4 }),
+    // Commercial, Modern Offices, Supermarkets, Garages, Fences & Industrial
+    commercial: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.78, metalness: 0.04, color: 0xedeae2, nScale: 0.35 }),
+    commercialWhite: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.76, metalness: 0.04, color: 0xf6f7f8, nScale: 0.30 }),
+    concreteFence: (() => {
+      // Authentic Slovak prefab grey concrete panel fence (Školská / industrial yards!)
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#9ea3a8';
+      ctx.fillRect(0, 0, 256, 128);
+      for (let y = 6; y < 126; y += 30) {
+        ctx.fillStyle = '#8b9096';
+        ctx.fillRect(8, y, 240, 4);
+        ctx.fillStyle = '#aeb3b8';
+        ctx.fillRect(14, y + 6, 228, 18);
+      }
+      // Vertical concrete H-posts
+      ctx.fillStyle = '#7e8389';
+      ctx.fillRect(0, 0, 12, 128);
+      ctx.fillRect(244, 0, 12, 128);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.90, side: THREE.DoubleSide });
+    })(),
+    houseFence: (() => {
+      // Neat Slovak suburban house fence (warm rendered stone plinth + dark anthracite metal slats)
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 128;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#dcd6ca';
+      ctx.fillRect(0, 74, 256, 54);
+      ctx.fillStyle = '#c8c0b2';
+      ctx.fillRect(0, 70, 256, 6);
+      // Brick/plaster pillars
+      ctx.fillStyle = '#dfd9ce';
+      ctx.fillRect(0, 6, 24, 122);
+      ctx.fillRect(232, 6, 24, 122);
+      // Horizontal anthracite metal fence slats
+      ctx.fillStyle = '#2d333b';
+      for (let y = 14; y <= 60; y += 11) {
+        ctx.fillRect(24, y, 208, 7);
+      }
+      ctx.fillStyle = '#47505c';
+      for (let y = 21; y <= 58; y += 11) {
+        ctx.fillRect(24, y, 208, 4);
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.78, side: THREE.DoubleSide });
+    })(),
     commercialRetail: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.54, metalness: 0.10, color: 0xdc7870 }),
     retailKaufland: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xdf5850 }),
     retailLidl: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xe8ecf2 }),

@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v15: Real Street View Hlavné námestie, Open Canopies & 1-Story House Heights)
-const CACHE_NAME = 'gta-rs-3d-v15';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v16: Ceco Buildings 1:1, Full-City Street View Audit, Fences & Rimava Bridges)
+const CACHE_NAME = 'gta-rs-3d-v16';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -19,9 +19,12 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-First everywhere so updates & new Street View textures appear IMMEDIATELY on reload (cache used only offline!)
+  // Bypass HTTP disk cache on /data/* and /textures/* so city/building updates NEVER show stale cached versions!
+  const bypassDiskCache = url.pathname.startsWith('/data/') || url.pathname.startsWith('/textures/') || url.pathname === '/';
+  const fetchPromise = bypassDiskCache ? fetch(req, { cache: 'no-cache' }) : fetch(req);
+
   event.respondWith(
-    fetch(req)
+    fetchPromise
       .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();

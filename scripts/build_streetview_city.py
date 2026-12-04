@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 """
-v11.0 Full-City Real April 2024 Google Street View Reconstruction for Rimavská Sobota:
-  1) Eliminates misplaced/fake OSM structures:
-       - Skips building=bridge (#3209) & tiny noise footprints (< 14 m², e.g. #2157 10m² 16m needle!)
-       - Converts all 12 building=roof open structures (Autobusová stanica #3114/#3115, petrol canopies, Moby Dick)
-         into 'canopy' (open steel roof on pillars, zero solid walls blocking cars/buses!)
-       - Clamps small sheds/kiosks (14..32 m²) to 2.7m utility height
-  2) Measures TRUE 1-story vs 2-story height AND TRUE roof color (terracotta / brown / slate)
-     directly from each building's April 2024 Google Street View photo + distance!
-  3) Perspective-rectifies up to 384 verified straight April 2024 Street View facades (6 x 2048x2048 atlases),
-     prioritizing ALL Hlavné námestie & central Rimavská Sobota streets, cropping strictly above Google watermarks,
-     and rejecting tilted paneláky/sky wedges while preserving ornate baroque arches & dormers!
-  4) Applies sunlit daylight Slovak plaster RGB tinting across 3,000+ buildings.
+v12.0 Full-City Real April 2024 Google Street View Reconstruction for Rimavská Sobota (2,610 scanned buildings):
+  1) Skips all custom 1:1 landmarks (including Ceco's buildings: #2182 Hekschov/IMM Hatvániho 2,
+     #2351 Teátrium RSNET/TeatrO, #2133 Správcovia, #3897 STK u Myšiaka, #3868 Mimesis, #3213 Záboj)
+     plus bridges & tiny noise polygons (< 14 m²).
+  2) Converts all 12 building=roof structures (Bus Station, petrol canopies) to open steel canopies on pillars.
+  3) Packs up to 640 perspective-rectified real April 2024 Street View facades into 10 crisp 2048x2048 atlases
+     (T_RS_SV_Atlas_0..9.jpg) across ALL districts and main arteries of Rimavská Sobota.
+  4) Fixes architectural typologies city-wide:
+       - Schools / Gymnasiums / Hospitals / Civic offices -> warm 2-3 story plastered civic buildings w/ terracotta roofs
+       - Small/mid commercial buildings -> realistic 1-story (4.6m) clean plastered/glazed storefronts (NO 2-story blue tin boxes!)
+       - Industrial halls / workshops -> 1-story (5.6m) halls w/ low-slope pitched roofs
+       - Family houses -> Street-View calibrated 1-story bungalows (3.8m) vs 2-story houses (5.9m) + real SV roof colors.
 """
 import json
 import math
@@ -23,8 +23,17 @@ BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH = '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/97663706-ca5d-4e55-80aa-3cd9c5bac5cd/scratch'
 CACHE_DIR = os.path.join(SCRATCH, 'sv_cache')
 SCAN_PATH = os.path.join(SCRATCH, 'sv_rs_scan.json')
+CECO_DIR = os.path.join(SCRATCH, 'ceco_buildings')
 OSM_PATH = os.path.join(BASE, 'public/data/rimavska-sobota-osm.json')
 STYLES_PATH = os.path.join(BASE, 'public/data/rs-building-styles.json')
+
+# Trim pure yellow 2-story Hatvaniho mid-wing cleanly (no grey seam strip on left)
+mid_raw = os.path.join(CECO_DIR, 'hatvaniho_mid_2story.jpg')
+if os.path.exists(mid_raw):
+    im_m = Image.open(mid_raw).convert('RGB')
+    crop_m = im_m.crop((216, 72, 620, 578)).resize((512, 512), Image.Resampling.LANCZOS)
+    crop_m = ImageEnhance.Brightness(crop_m).enhance(1.04)
+    crop_m.save(os.path.join(BASE, 'public/textures/T_Hero_Hatvaniho_Mid.jpg'), 'JPEG', quality=88, optimize=True)
 
 with open(OSM_PATH) as f:
     osm = json.load(f)
@@ -33,14 +42,18 @@ with open(STYLES_PATH) as f:
 with open(SCAN_PATH) as f:
     scan_db = json.load(f)
 
+LANDMARK_SKIP_IDS = {
+    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2189, 2191,
+    2351, 3055, 3213, 3868, 3897, 4049,
+}
+
 KEEP_BESPOKE_WALLS = {
     'hekschovWall', 'laCubanaWall', 'postaWall', 'ciernyOrolWall',
     'slspStone', 'businessCenterWall', 'cinziakJanosikova',
     'retailKaufland', 'retailLidl', 'retailBilla', 'retailTesco',
-    'glassOffice', 'garageWall', 'industrialWall',
+    'garageWall',
 }
 
-# Verified razor-straight iconic Hlavné námestie buildings from visual Street View inspection (sv_hlavne_sheet.jpg)
 HERO_HLAVNE_WHITELIST = {
     1999, 2176, 2177, 2178, 2179, 2180, 2181, 2185, 2186, 2187,
     2094, 2188, 2190, 2020, 2167, 2171, 2172, 2174, 2183, 4496,
@@ -64,38 +77,27 @@ def poly_area(pts):
     return abs(a) * 0.5
 
 def solve_perspective_coeffs(dst_pts, src_pts):
-    A = []
-    B = []
+    A, B = [], []
     for (x, y), (u, v) in zip(dst_pts, src_pts):
-        A.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y])
-        B.append(u)
-        A.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y])
-        B.append(v)
+        A.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y]); B.append(u)
+        A.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y]); B.append(v)
     n = 8
     for i in range(n):
         piv = max(range(i, n), key=lambda r: abs(A[r][i]))
-        A[i], A[piv] = A[piv], A[i]
-        B[i], B[piv] = B[piv], B[i]
+        A[i], A[piv] = A[piv], A[i]; B[i], B[piv] = B[piv], B[i]
         div = A[i][i]
         if abs(div) < 1e-12:
             return None
-        for j in range(i, n):
-            A[i][j] /= div
+        for j in range(i, n): A[i][j] /= div
         B[i] /= div
         for r in range(n):
-            if r == i:
-                continue
-            f = A[r][i]
-            for j in range(i, n):
-                A[r][j] -= f * A[i][j]
-            B[r] -= f * B[i]
+            if r != i:
+                f = A[r][i]
+                for j in range(i, n): A[r][j] -= f * A[i][j]
+                B[r] -= f * B[i]
     return B
 
 def analyze_streetview_photo(jpg_path, idx, cat, info):
-    """
-    Returns (hex_wall_color, rect_quad_or_None, est_height_or_None, detected_roof_or_None)
-    from real April 2024 Google Street View photo.
-    """
     im = Image.open(jpg_path).convert('RGB')
     sm = im.resize((100, 100), Image.Resampling.BILINEAR)
     px = sm.load()
@@ -126,7 +128,6 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     slope = abs(right_med - left_med) / 56.0
     nonlinearity = abs(mid_med - 0.5 * (left_med + right_med))
 
-    # 1) Measure real roof material color directly from the roofline band (roof_y .. roof_y+10)
     detected_roof = None
     if 6 <= roof_y <= 50 and top_sky_cols >= 24:
         terra_c = brown_c = slate_c = 0
@@ -151,27 +152,27 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
             elif slate_c / tot_r >= 0.45:
                 detected_roof = 'roofSlate'
 
-    # 2) Estimate true building story height (1-story bungalow 3.8m vs 2-story house 6.0m!) from roof_y & pdist
     est_h = None
     pdist = info.get('pdist', 0.0)
-    if cat == 'house' and 10 <= roof_y <= 56 and top_sky_cols >= 28 and 6.0 <= pdist <= 28.0:
-        # Street View camera sits ~2.2m high, vertical FOV ~65 deg => each 1% of image height is ~0.65 deg
+    if cat in ('house', 'commercial') and 10 <= roof_y <= 56 and top_sky_cols >= 28 and 6.0 <= pdist <= 30.0:
         elev_deg = (50.0 - roof_y) * 0.65
         total_h = 2.2 + pdist * math.tan(math.radians(elev_deg))
-        # Roof ridge is ~1.8m above eaves wall top on a Slovak pitched house
-        wall_h = total_h - 1.8
-        if wall_h < 4.55:
-            est_h = 3.8   # Genuine 1-story Slovak family house / bungalow!
-        elif wall_h <= 7.6:
-            est_h = 5.9   # Genuine 2-story Slovak family house!
+        wall_h = total_h - (1.8 if cat == 'house' else 0.8)
+        if cat == 'house':
+            if wall_h < 4.55:
+                est_h = 3.8
+            elif wall_h <= 7.6:
+                est_h = 5.9
+        elif cat == 'commercial':
+            if wall_h < 5.4:
+                est_h = 4.5
+            elif wall_h <= 8.8:
+                est_h = 7.2
 
-    # 3) Extract sunlit plaster RGB
     y0 = max(6, min(48, roof_y + 5))
     y1 = 74
-    wall_px = []
-    vivid_px = []
-    green_tree_cnt = 0
-    total_cnt = 0
+    wall_px, vivid_px = [], []
+    green_tree_cnt = total_cnt = 0
     for y in range(y0, y1):
         for x in range(14, 86):
             total_cnt += 1
@@ -235,9 +236,9 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     max_c = max(dr, dg, db); min_c = min(dr, dg, db)
     sat_now = (max_c - min_c) / max(1.0, float(max_c))
     sat_scale = (0.34 / sat_now) if sat_now > 0.34 else 1.05
-    dr = max(130, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
-    dg = max(130, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
-    db = max(130, min(248, int(mean_c + (db - mean_c) * sat_scale)))
+    dr = max(135, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
+    dg = max(135, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
+    db = max(135, min(248, int(mean_c + (db - mean_c) * sat_scale)))
     if dg > dr + 6 and dg > db + 14:
         dg = int(0.55 * dg + 0.45 * max(dr, db))
     hex_col = f'#{dr:02x}{dg:02x}{db:02x}'
@@ -248,25 +249,22 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     is_indoor = (top_sky_cols == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
     is_hero = (idx in HERO_HLAVNE_WHITELIST)
 
-    # 4) Decide if photo qualifies for crisp rectified real Street View facade atlas!
     if not is_hero:
         if (
             is_indoor
-            or top_sky_cols < 20
+            or top_sky_cols < 18
             or tree_frac > 0.16
             or slope > 0.16
-            or nonlinearity > 7.0
+            or nonlinearity > 7.2
             or v_notch > 30
             or max_sky > 48
         ):
             return hex_col, None, est_h, detected_roof
 
-    # Compute exact perspective-rectification quad strictly BELOW sky & ABOVE bottom Google watermark (y <= 304)!
-    xL, xR = 26.0 if is_hero else 34.0, 374.0 if is_hero else 366.0
+    xL, xR = (26.0 if is_hero else 34.0), (374.0 if is_hero else 366.0)
     yTL = max(16.0, min(182.0, left_med * 4.0 + (8.0 if is_hero else 12.0)))
     yTR = max(16.0, min(182.0, right_med * 4.0 + (8.0 if is_hero else 12.0)))
     if is_hero and top_sky_cols < 12:
-        # Full-frame straight hero facade like #1999 Mestský úrad or #2183 Hatvaniho
         yTL, yTR = 18.0, 18.0
     else:
         yMid = mid_med * 4.0 + 8.0
@@ -283,7 +281,6 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
 
     quad = [(xL, yTL), (xR, yTR), (xR, yBR), (xL, yBL)]
 
-    # Gentle anti-tilt guard (blocks 20-30 deg skewed walls while keeping curved baroque arches & dormers!)
     if not is_hero:
         coeffs = solve_perspective_coeffs([(0.0, 0.0), (96.0, 0.0), (96.0, 72.0), (0.0, 72.0)], quad)
         if coeffs:
@@ -314,7 +311,7 @@ for b in osm['buildings']:
     centroids.append((sum(p[0] for p in pts)/len(pts), sum(p[1] for p in pts)/len(pts)) if pts else (0.0, 0.0))
     areas.append(poly_area(pts) if len(pts) >= 3 else 0.0)
 
-print(f'Analyzing all {len(scan_db)} April 2024 Street View photos (colors + heights + roofs + rectified facades)...', flush=True)
+print(f'Analyzing ALL {len(scan_db)} April 2024 Street View photos across Rimavská Sobota...', flush=True)
 
 direct_colors = {}
 direct_heights = {}
@@ -323,7 +320,7 @@ photo_candidates = []
 
 for sidx, info in scan_db.items():
     idx = int(sidx)
-    if idx >= len(styles):
+    if idx >= len(styles) or idx in LANDMARK_SKIP_IDS:
         continue
     cat, wall, roof, pitched, h = styles[idx][:5]
     if cat == 'skip':
@@ -334,7 +331,7 @@ for sidx, info in scan_db.items():
     hex_col, quad, est_h, det_roof = analyze_streetview_photo(jpg_path, idx, cat, info)
     cx, cz = centroids[idx]
     if est_h is not None:
-        direct_heights[idx] = (cx, cz, est_h)
+        direct_heights[idx] = (cx, cz, cat, est_h)
     if det_roof is not None:
         direct_roofs[idx] = det_roof
     if not hex_col:
@@ -345,23 +342,28 @@ for sidx, info in scan_db.items():
     if (
         quad is not None
         and wall not in KEEP_BESPOKE_WALLS
-        and (is_hero or (cat in ('historic', 'commercial', 'house') and h <= 11.5 and info.get('perp', 0) >= 0.78 and 5.5 <= info.get('pdist', 0) <= 40.0))
+        and (is_hero or (cat in ('historic', 'commercial', 'house') and h <= 11.5 and info.get('perp', 0) >= 0.75 and 5.5 <= info.get('pdist', 0) <= 44.0))
     ):
         d_center = math.hypot(cx + 335.0, cz + 80.0)
         hero_bonus = 10.0 if is_hero else 0.0
-        ring_bonus = 2.4 if d_center < 150.0 else (1.1 if d_center < 480.0 else 0.0)
-        cat_bonus = {'historic': 1.6, 'commercial': 1.2, 'house': 0.5}.get(cat, 0.2)
-        prox_bonus = max(0.0, 1.0 - d_center / 1450.0) * 0.85
+        ring_bonus = 2.4 if d_center < 150.0 else (1.1 if d_center < 520.0 else 0.2)
+        cat_bonus = {'historic': 1.6, 'commercial': 1.35, 'house': 0.55}.get(cat, 0.2)
+        prox_bonus = max(0.0, 1.0 - d_center / 1500.0) * 0.85
         score = hero_bonus + ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.6 - info.get('green', 0) * 1.8
         pdist = info.get('pdist', 15.0)
         tile_span_m = round(max(7.5, min(22.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.82)), 1)
         photo_candidates.append((score, idx, jpg_path, quad, info['nx'], info['nz'], tile_span_m, cat))
 
 photo_candidates.sort(reverse=True)
-MAX_ATLASES = 6
+MAX_ATLASES = 10
 selected = photo_candidates[: MAX_ATLASES * 64]
-num_atlases = MAX_ATLASES
+num_atlases = max(6, math.ceil(len(selected) / 64))
 print(f'Packing {len(selected)} REAL April 2024 Street View facades into {num_atlases} atlases...', flush=True)
+
+for a_i in range(16):
+    p_old = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_i}.jpg')
+    if a_i >= num_atlases and os.path.exists(p_old):
+        os.remove(p_old)
 
 atlas_map = {}
 cat_packed = {}
@@ -370,7 +372,7 @@ dst_quad = [(0.0, 0.0), (256.0, 0.0), (256.0, 256.0), (0.0, 256.0)]
 
 for a_idx in range(num_atlases):
     chunk = selected[a_idx * 64 : (a_idx + 1) * 64]
-    atlas = Image.new('RGB', (2048, 2048), (200, 200, 200))
+    atlas = Image.new('RGB', (2048, 2048), (206, 204, 198))
     for slot, (sc, idx, jpg_path, src_quad, nx, nz, span_m, cat) in enumerate(chunk):
         col = slot % 8
         row = slot // 8
@@ -395,57 +397,83 @@ for a_idx in range(num_atlases):
     total_kb += os.path.getsize(out_atlas) // 1024
 
 print(f'Saved {num_atlases} rectified atlases ({total_kb/1024:.2f} MB). Packed: {cat_packed}', flush=True)
-print(f'Hero Hlavne namestie packed: {len([i for i in HERO_HLAVNE_WHITELIST if i in atlas_map])}/{len(HERO_HLAVNE_WHITELIST)}', flush=True)
 
-# Neighborhood grids for color & 1-story house height propagation
 color_grid = {}
 for idx, (cx, cz, cat, hx) in direct_colors.items():
     color_grid.setdefault((int(cx // 60), int(cz // 60)), []).append((cx, cz, cat, hx))
 
 height_grid = {}
-for idx, (cx, cz, eh) in direct_heights.items():
-    height_grid.setdefault((int(cx // 70), int(cz // 70)), []).append((cx, cz, eh))
+for idx, (cx, cz, cat, eh) in direct_heights.items():
+    if cat == 'house':
+        height_grid.setdefault((int(cx // 70), int(cz // 70)), []).append((cx, cz, eh))
 
 def hex_jitter(hx, idx):
     r = int(hx[1:3], 16); g = int(hx[3:5], 16); b = int(hx[5:7], 16)
     d = ((idx * 37) % 15) - 7
-    return f'#{max(120,min(248,r+d)):02x}{max(120,min(248,g+d)):02x}{max(120,min(248,b+d)):02x}'
+    return f'#{max(130,min(248,r+d)):02x}{max(130,min(248,g+d)):02x}{max(130,min(248,b+d)):02x}'
+
+CIVIC_KEYWORDS = ('gymnáz', 'gymnaz', 'škola', 'skola', 'akadém', 'akadem', 'nemocnic', 'poliklinik', 'úrad', 'urad', 'súd', 'sud', 'internát', 'kasár')
 
 upgraded = []
-direct_used = propagated_used = atlas_used = canopy_cnt = skipped_noise = one_story_cnt = roof_matched = 0
+direct_used = propagated_used = atlas_used = canopy_cnt = skipped_noise = one_story_cnt = civic_fixed = 0
 
 for idx, entry in enumerate(styles):
     cat, wall, roof, pitched, h = entry[:5]
     b = osm['buildings'][idx]
     btype = (b.get('t') or '').lower()
+    bname = (b.get('n') or '').lower()
     area = areas[idx]
 
-    # 1. ELIMINATE MISPLACED / NON-BUILDING OSM OBJECTS ("budovy kde nemaju byt")!
-    if cat == 'skip':
-        upgraded.append([cat, wall, roof, pitched, h])
+    # 1. Custom 1:1 Landmarks & Ceco's buildings ALWAYS skipped in generic city builder!
+    if idx in LANDMARK_SKIP_IDS or cat == 'skip':
+        upgraded.append(['skip', wall, roof, 0, 0])
         continue
     if btype == 'bridge':
         upgraded.append(['skip', wall, roof, 0, 0])
         skipped_noise += 1
         continue
     if btype == 'roof':
-        # Open steel canopy on pillars (Autobusová stanica #3114/#3115, petrol stations, Moby Dick!)
         upgraded.append(['canopy', 'anthraciteMetal', 'roofFlatWhite', 0, 4.3])
         canopy_cnt += 1
         continue
     if area < 14.0:
-        # Eliminate tiny OSM noise polygons (like #2157 10.1 m² rendered as 16.4m skyscraper!)
         upgraded.append(['skip', wall, roof, 0, 0])
         skipped_noise += 1
         continue
     if area < 32.0 and cat not in ('garage',):
-        # Clamp tiny backyard sheds/kiosks to realistic low shed height (never 7.5m tall!)
         cat = 'garage'; wall = 'garageWall'; roof = 'roofBitumen'; pitched = 0; h = 2.8
 
-    # 2. REAL STREET-VIEW STORY HEIGHT & ROOF COLOR FOR FAMILY HOUSES & HISTORIC BUILDINGS!
-    if cat == 'house':
-        if idx in direct_heights:
-            h = direct_heights[idx][2]
+    # 2. Schools, Gymnasiums, Hospitals & Civic buildings -> Authentic 2-3 story plastered civic buildings w/ terracotta roofs!
+    if btype in ('school', 'hospital', 'public') or any(k in bname for k in CIVIC_KEYWORDS):
+        cat = 'historic'
+        wall = 'svHistoric'
+        roof = 'roofTerra'
+        pitched = 1
+        h = 10.6 if area > 800 else 8.4
+        civic_fixed += 1
+
+    # 3. Eliminate ugly 2-story dark-blue corrugated 'commercial' boxes!
+    elif cat == 'commercial' and wall not in KEEP_BESPOKE_WALLS:
+        wall = 'svCommercial'
+        if idx in direct_heights and direct_heights[idx][2] == 'commercial':
+            h = direct_heights[idx][3]
+        elif area < 420 and (b.get('h') or 7.2) <= 7.5:
+            h = 4.6  # Realistic 1-story shop / service building in RS!
+        else:
+            h = 6.2
+        roof = 'roofFlatWhite' if (idx % 2 == 0) else 'roofBitumen'
+        pitched = 0
+
+    # 4. Industrial halls / workshops -> realistic 1-story (5.5m) halls w/ low-slope pitched roof!
+    elif cat == 'industrial':
+        h = 5.6
+        pitched = 1
+        roof = 'roofSlate' if (idx % 2 == 0) else 'roofFlatWhite'
+
+    # 5. Family houses -> Street-View calibrated 1-story bungalows vs 2-story houses
+    elif cat == 'house':
+        if idx in direct_heights and direct_heights[idx][2] == 'house':
+            h = direct_heights[idx][3]
             if h < 4.5: one_story_cnt += 1
         else:
             cx, cz = centroids[idx]
@@ -459,14 +487,12 @@ for idx, entry in enumerate(styles):
             if nbr_hs:
                 h = round(statistics.median(nbr_hs), 1)
                 if h < 4.5: one_story_cnt += 1
-            elif area < 135.0:
-                # Typical Slovak detached bungalow outside historic center
+            elif area < 145.0:
                 h = 3.9
                 one_story_cnt += 1
 
     if idx in direct_roofs and cat in ('house', 'historic'):
         roof = direct_roofs[idx]
-        roof_matched += 1
 
     if cat in ('house', 'historic') and h <= 11.5:
         pitched = 1
@@ -484,7 +510,7 @@ for idx, entry in enumerate(styles):
     else:
         cx, cz = centroids[idx]
         gx, gz = int(cx // 60), int(cz // 60)
-        best_d = 110.0
+        best_d = 125.0
         best_hx = None
         for ox in (-2, -1, 0, 1, 2):
             for oz in (-2, -1, 0, 1, 2):
@@ -498,6 +524,10 @@ for idx, entry in enumerate(styles):
         if best_hx:
             tint_hex = hex_jitter(best_hx, idx)
             propagated_used += 1
+        elif cat == 'commercial':
+            # Clean warm white/sand modern commercial plaster default (never blue tin!)
+            palette = ['#f4f1ea', '#ebeef2', '#f5ebd8', '#e9ece8']
+            tint_hex = palette[idx % len(palette)]
 
     if tint_hex:
         sv_wall = CAT_TO_SV_MAT[cat]
@@ -513,9 +543,8 @@ with open(STYLES_PATH, 'w') as f:
     json.dump(upgraded, f, separators=(',', ':'))
 
 print(f'DONE! Wrote {STYLES_PATH} ({os.path.getsize(STYLES_PATH)//1024} KB):', flush=True)
-print(f'  REAL April 2024 Street View facades : {atlas_used} buildings', flush=True)
+print(f'  REAL April 2024 Street View facades : {atlas_used} buildings ({num_atlases} atlases)', flush=True)
+print(f'  Civic schools/hospitals fixed       : {civic_fixed}', flush=True)
 print(f'  Open canopies (Bus Station / gas)   : {canopy_cnt}', flush=True)
-print(f'  Skipped noise/bridge/tiny needles   : {skipped_noise}', flush=True)
 print(f'  Calibrated 1-story bungalows        : {one_story_cnt}', flush=True)
-print(f'  Street View real roof colors matched: {roof_matched}', flush=True)
 print(f'  Direct + Propagated SV colored blds : {direct_used} + {propagated_used}', flush=True)

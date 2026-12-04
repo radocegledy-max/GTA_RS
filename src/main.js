@@ -26,13 +26,14 @@ function worldToLatLon(x, z) {
 
 const FAST_TRAVEL_POIS = [
   { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa, Sklenený pavilón & fontána', x: -337, z: -68 },
-  { name: 'Čierny orol & Reformovaný kostol', sub: 'Historické centrum & Hekschov roh', x: -378, z: -48 },
+  { name: 'Hekschov roh & Hatvániho 2 (IMM)', sub: 'Telekom, IMM, microDENT clinic, iSkin & Čierny orol', x: -395, z: -102 },
+  { name: 'Teátrium — RSNET & Správcovia', sub: 'P. Hostinského 2593 • TeatrO & Bytový dom Záboj', x: -91, z: 454 },
+  { name: 'STK u Myšiaka (Školská 38/A)', sub: 'Technická & emisná kontrola • betónový dvor', x: 856, z: 874 },
+  { name: 'MIMESIS Nábytok & Studio', sub: 'Školská 2418 • Dizajnové štúdio & výroba nábytku', x: 785, z: 680 },
   { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu & Nový župný dom', x: -12, z: -152 },
   { name: 'Dom Kultúry & Kaufland', sub: 'Centrum kultúry', x: -135, z: 54 },
   { name: 'Sídlisko Západ', sub: 'Farebné 12-posch. paneláky & Evanjelický kostol', x: -640, z: -170 },
   { name: 'Lidl / Billa / Rimava', sub: 'Obchodné centrá & sídlisko Rimava', x: 60, z: 270 },
-  { name: 'Rieka Rimava', sub: 'Nábrežie & most', x: 310, z: -260 },
-  { name: 'Cyklotrasa Kurinec', sub: 'Južný výjazd z mesta', x: -120, z: 760 },
 ];
 
 // Build SVG speedometer ticks (0..240 km/h)
@@ -90,13 +91,13 @@ async function boot() {
   const mats = createMaterialLibrary(renderer);
   const sound = new SoundEngine();
 
-  // Load real Rimavská Sobota OSM + DEM + satellite-verified building styles + all 5 AAA high-poly GLB models in parallel!
+  // Load real Rimavská Sobota OSM + DEM + Street View verified building styles + all 5 AAA high-poly GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
   const [osm, demJson, buildingStyles, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json').then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json').then((r) => r.json()),
-    fetch('/data/rs-building-styles.json').then((r) => r.json()).catch(() => null),
+    fetch('/data/rimavska-sobota-osm.json?v=16', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=16').then((r) => r.json()),
+    fetch('/data/rs-building-styles.json?v=16', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
     }),
@@ -109,7 +110,7 @@ async function boot() {
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=16';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)
