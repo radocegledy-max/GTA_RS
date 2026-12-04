@@ -375,15 +375,15 @@ export function createMaterialLibrary(renderer) {
       const m = new THREE.MeshStandardMaterial({
         map: orthoTex,
         normalMap: detailNormalTex,
-        normalScale: new THREE.Vector2(0.55, 0.55),
+        normalScale: new THREE.Vector2(0.24, 0.24),
         roughness: 0.94,
         metalness: 0.0,
-        color: 0xdce4d8,
+        color: 0xe2e8dc,
       });
       // Inject crisp world-tiled micro-detail meadow grass onto the satellite orthophoto + warm early-spring grey/blue shadows into natural sunlit lawns!
       m.onBeforeCompile = (shader) => {
         shader.uniforms.uDetailMap = { value: detailColorTex };
-        shader.uniforms.uDetailTile = { value: 280.0 };
+        shader.uniforms.uDetailTile = { value: 420.0 };
         shader.fragmentShader = shader.fragmentShader
           .replace(
             '#include <map_pars_fragment>',
@@ -396,19 +396,20 @@ export function createMaterialLibrary(renderer) {
             `#include <map_fragment>
             #ifdef USE_MAP
               vec3 dCol = texture2D(uDetailMap, vMapUv * uDetailTile).rgb;
-              float dLum = dot(dCol, vec3(0.299, 0.587, 0.114));
+              // Soften dark stringy grass shadows into clean, sunlit trimmed park lawn
+              vec3 softGrass = mix(vec3(0.42, 0.56, 0.29), dCol * vec3(1.08, 1.16, 0.94), 0.52);
+              float dLum = dot(softGrass, vec3(0.299, 0.587, 0.114));
               float satLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
               // Neutralize cool blue winter/spring satellite shadow cast so lawns NEVER look blue-grey!
-              vec3 warmSat = vec3(diffuseColor.r * 1.04, diffuseColor.g * 1.08, min(diffuseColor.b, diffuseColor.g * 0.92));
-              // Blend lush tiled meadow grass naturally over non-bright-concrete terrain areas
-              float brightPaving = smoothstep(0.54, 0.72, satLum);
-              vec3 lushMeadow = mix(warmSat * (0.78 + dLum * 0.55), dCol * vec3(0.96, 1.08, 0.86), 0.68);
-              vec3 crispPaving = warmSat * (0.86 + dLum * 0.30);
+              vec3 warmSat = vec3(diffuseColor.r * 1.05, diffuseColor.g * 1.09, min(diffuseColor.b, diffuseColor.g * 0.91));
+              float brightPaving = smoothstep(0.52, 0.70, satLum);
+              vec3 lushMeadow = mix(warmSat * (0.86 + dLum * 0.34), softGrass, 0.50);
+              vec3 crispPaving = warmSat * (0.90 + dLum * 0.20);
               diffuseColor.rgb = mix(lushMeadow, crispPaving, brightPaving);
             #endif`
           );
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV2';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV3';
       return m;
     })(),
     parkingLot: (() => {
@@ -707,12 +708,12 @@ export function createMaterialLibrary(renderer) {
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.08 });
     })(),
 
-    // Renovated Colorful Rimavská Sobota 10-12 Story Tower Paneláky (Sídlisko Západ / Rimava — exact drone photo colors!)
-    panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xeef1f4, nScale: 0.60 }),
-    panelakWarm: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf7cf66, nScale: 0.60 }),
-    panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0x99c6dc, nScale: 0.60 }),
-    panelakPink: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf08ab0, nScale: 0.60 }),
-    panelakOrange: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf2a858, nScale: 0.60 }),
+    // Renovated Colorful Rimavská Sobota 10-12 Story Tower Paneláky (Sídlisko Západ / Rimava — bright sunlit pastel colors!)
+    panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.80, color: 0xf7f9fb, nScale: 0.50 }),
+    panelakWarm: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.78, color: 0xfbe7a6, nScale: 0.50 }),
+    panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.78, color: 0xcbe2ef, nScale: 0.50 }),
+    panelakPink: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.78, color: 0xf6c4d6, nScale: 0.50 }),
+    panelakOrange: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.78, color: 0xf8d2a6, nScale: 0.50 }),
 
     // Per-Building Real April 2024 Google Street View Colored PBR Facades (vertexColors: true, ZERO extra draw calls!)
     svHistoric: (() => {

@@ -171,17 +171,25 @@ def analyze_and_rectify_spec(jpg_path, cat, info):
         dg = int(dg * (1 - blend) + ag * blend)
         db = int(db * (1 - blend) + ab * blend)
 
+    # Bright sunlit Slovak daylight plaster normalization (prevents shadowed April photos from turning paneláky muddy olive/dark slate!)
     lum = 0.299*dr + 0.587*dg + 0.114*db
-    if 45 < lum < 180:
-        gain = min(1.42, 184.0 / lum)
-        dr = min(248, int(dr * gain)); dg = min(248, int(dg * gain)); db = min(248, int(db * gain))
+    if lum < 194:
+        gain = min(2.35, 198.0 / max(42.0, lum))
+        dr = min(246, int(dr * gain)); dg = min(246, int(dg * gain)); db = min(246, int(db * gain))
     elif lum > 240:
         gain = 240.0 / lum
         dr = int(dr * gain); dg = int(dg * gain); db = int(db * gain)
+    # Clamp muddy/oversaturated tints while preserving true Slovak pastel tones (cream, peach, soft yellow, sky, mint, salmon)
     mean_c = (dr + dg + db) / 3.0
-    dr = max(0, min(250, int(mean_c + (dr - mean_c) * 1.15)))
-    dg = max(0, min(250, int(mean_c + (dg - mean_c) * 1.15)))
-    db = max(0, min(250, int(mean_c + (db - mean_c) * 1.15)))
+    max_c = max(dr, dg, db); min_c = min(dr, dg, db)
+    sat_now = (max_c - min_c) / max(1.0, float(max_c))
+    sat_scale = (0.34 / sat_now) if sat_now > 0.34 else 1.05
+    dr = max(130, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
+    dg = max(130, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
+    db = max(130, min(248, int(mean_c + (db - mean_c) * sat_scale)))
+    # Neutralize dark greenish-olive shadow cast from trees/shade
+    if dg > dr + 6 and dg > db + 14:
+        dg = int(0.55 * dg + 0.45 * max(dr, db))
     hex_col = f'#{dr:02x}{dg:02x}{db:02x}'
 
     tree_frac = green_tree_cnt / max(1, total_cnt)
@@ -190,36 +198,58 @@ def analyze_and_rectify_spec(jpg_path, cat, info):
     is_indoor = (top_sky_cols == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
 
     # STRICT ZERO-SKEW & ZERO-SKY-WEDGE PHOTO FILTER:
-    # Accept straight photos (slope <= 0.10) AND linearly rectifiable photos (slope <= 0.18, nonlinearity <= 6.5, v_notch <= 30)!
-    # Reject street-corridor shots, sky V-notches, heavily occluded trees, and oblique diagonal perspectives!
     if (
         is_indoor
-        or tree_frac > 0.18
-        or slope > 0.18
-        or nonlinearity > 6.5
-        or v_notch > 30
-        or max_sky > 44
+        or tree_frac > 0.15
+        or slope > 0.14
+        or nonlinearity > 5.5
+        or v_notch > 26
+        or max_sky > 42
     ):
         return hex_col, None
 
-    # Compute exact perspective-rectification source quad (400x400 image coords) strictly BELOW the sky line!
-    xL, xR = 32.0, 368.0
-    # Add safety margin below roofline so ZERO blue/white sky triangles ever leak in!
-    yTL = max(8.0, min(176.0, left_med * 4.0 + 10.0))
-    yTR = max(8.0, min(176.0, right_med * 4.0 + 10.0))
-    yMid = mid_med * 4.0 + 8.0
+    # Compute exact perspective-rectification source quad (400x400 image coords) strictly BELOW sky & ABOVE Google watermark!
+    xL, xR = 36.0, 364.0
+    yTL = max(20.0, min(172.0, left_med * 4.0 + 12.0))
+    yTR = max(20.0, min(172.0, right_med * 4.0 + 12.0))
+    yMid = mid_med * 4.0 + 10.0
     if yMid > 0.5 * (yTL + yTR):
         shift = yMid - 0.5 * (yTL + yTR)
         yTL += shift
         yTR += shift
-    base_bot = 326.0 if (cat in ('cinziak', 'tower') and roof_y <= 14) else 302.0
+    base_bot = 304.0
     dTop = (yTR - yTL)
-    yBL = min(334.0, max(yTL + 120.0, base_bot + dTop * 0.30))
-    yBR = min(334.0, max(yTR + 120.0, base_bot - dTop * 0.30))
-    if (yBL - yTL) < 115.0 or (yBR - yTR) < 115.0:
+    yBL = min(308.0, max(yTL + 112.0, base_bot + dTop * 0.28))
+    yBR = min(308.0, max(yTR + 112.0, base_bot - dTop * 0.28))
+    if (yBL - yTL) < 110.0 or (yBR - yTR) < 110.0:
         return hex_col, None
 
-    return hex_col, [(xL, yTL), (xR, yTR), (xR, yBR), (xL, yBL)]
+    quad = [(xL, yTL), (xR, yTR), (xR, yBR), (xL, yBL)]
+
+    # Sobel structural-edge check on rectified crop: require strong orthogonal H/V window lines (>=44% within +-5 deg) & reject skewed photos!
+    coeffs = solve_perspective_coeffs([(0.0, 0.0), (96.0, 0.0), (96.0, 72.0), (0.0, 72.0)], quad)
+    if coeffs:
+        test_crop = im.transform((96, 72), Image.Transform.PERSPECTIVE, coeffs, Image.Resampling.BILINEAR).convert('L')
+        tpx = test_crop.load()
+        straight_cnt = 0
+        tilted_cnt = 0
+        tot_cnt = 0
+        for yy in range(4, 68):
+            for xx in range(4, 92):
+                gx = (tpx[xx+1, yy-1] + 2*tpx[xx+1, yy] + tpx[xx+1, yy+1]) - (tpx[xx-1, yy-1] + 2*tpx[xx-1, yy] + tpx[xx-1, yy+1])
+                gy = (tpx[xx-1, yy+1] + 2*tpx[xx, yy+1] + tpx[xx+1, yy+1]) - (tpx[xx-1, yy-1] + 2*tpx[xx, yy-1] + tpx[xx+1, yy-1])
+                if gx*gx + gy*gy > 5000:
+                    ang = abs(math.degrees(math.atan2(gy, gx))) % 90.0
+                    dev = min(ang, 90.0 - ang)
+                    tot_cnt += 1
+                    if dev <= 5.5:
+                        straight_cnt += 1
+                    elif 8.0 <= dev <= 30.0:
+                        tilted_cnt += 1
+        if tot_cnt < 30 or (straight_cnt / tot_cnt) < 0.44 or (tilted_cnt / tot_cnt) > 0.36:
+            return hex_col, None
+
+    return hex_col, quad
 
 centroids = []
 for b in osm['buildings']:
@@ -247,20 +277,22 @@ for sidx, info in scan_db.items():
     cx, cz = centroids[idx]
     direct_colors[idx] = (cx, cz, cat, hex_col)
 
+    # Keep photo atlases strictly for straight low/mid-rise street-level facades (NEVER tall paneláky with upward tilt!)
     if (
         quad is not None
         and wall not in KEEP_BESPOKE_WALLS
-        and cat in ('historic', 'commercial', 'cinziak', 'tower', 'house')
-        and info.get('perp', 0) >= 0.78
-        and 5.5 <= info.get('pdist', 0) <= 44.0
+        and cat in ('historic', 'commercial', 'house')
+        and h <= 11.5
+        and info.get('perp', 0) >= 0.82
+        and 6.0 <= info.get('pdist', 0) <= 40.0
     ):
         d_center = math.hypot(cx + 335.0, cz + 80.0)
         ring_bonus = 2.0 if d_center < 145.0 else (0.9 if d_center < 450.0 else 0.0)
-        cat_bonus = {'historic': 1.4, 'tower': 1.3, 'cinziak': 1.25, 'commercial': 1.15, 'house': 0.35}[cat]
+        cat_bonus = {'historic': 1.5, 'commercial': 1.15, 'house': 0.45}[cat]
         prox_bonus = max(0.0, 1.0 - d_center / 1450.0) * 0.85
         score = ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.6 - info.get('green', 0) * 1.8
         pdist = info.get('pdist', 15.0)
-        tile_span_m = round(max(7.5, min(26.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.84)), 1)
+        tile_span_m = round(max(7.5, min(24.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.84)), 1)
         photo_candidates.append((score, idx, jpg_path, quad, info['nx'], info['nz'], tile_span_m, cat))
 
 photo_candidates.sort(reverse=True)
@@ -325,6 +357,10 @@ atlas_used = 0
 
 for idx, entry in enumerate(styles):
     cat, wall, roof, pitched, h = entry[:5]
+    if cat in ('house', 'historic') and h <= 11.5:
+        pitched = 1
+        if roof in ('roofBitumen', 'roofFlatWhite'):
+            roof = 'roofTerra' if (idx % 3 != 0) else 'roofSlate'
     if cat == 'skip' or wall in KEEP_BESPOKE_WALLS or cat not in CAT_TO_SV_MAT:
         upgraded.append([cat, wall, roof, pitched, h])
         continue

@@ -512,7 +512,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
     }
 
-    if (pitched && pts.length <= 16) {
+    if (pitched && pts.length <= 24) {
       // Find longest principal axis for realistic hipped horizontal-ridge roofs (no circus-tent pyramids on long blocks!)
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < pts.length; i++) {
@@ -532,8 +532,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const spanU = maxU - minU;
       const spanV = maxV - minV;
       const midV = 0.5 * (minV + maxV);
-      const ridgeH = Math.min(3.8, Math.max(1.7, spanV * 0.24));
-      const useRidge = spanU > spanV * 1.35 && pts.length <= 12;
+      const ridgeH = Math.min(3.1, Math.max(1.35, Math.min(spanU, spanV) * 0.21));
+      const useRidge = spanU > spanV * 1.32 && pts.length <= 16;
 
       if (useRidge) {
         const inset = Math.min(spanV * 0.45, spanU * 0.32);
@@ -607,6 +607,31 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           roofKey,
           [a[0], yTop + 0.08, a[1]], [b[0], yTop + 0.08, b[1]], [c[0], yTop + 0.08, c[1]],
           [a[0] / 5, a[1] / 5], [b[0] / 5, b[1] / 5], [c[0] / 5, c[1] / 5],
+          [0, 1, 0]
+        );
+      }
+    }
+
+    // Neat concrete sidewalk perimeter apron around tall Slovak paneláky & vežiaky (no towers sitting on bare grass!)
+    if ((cat === 'tower' || cat === 'cinziak') && h >= 10.5) {
+      const apronW = 2.4;
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, z0] = pts[i];
+        const [x1, z1] = pts[(i + 1) % pts.length];
+        const seg = Math.hypot(x1 - x0, z1 - z0);
+        if (seg < 0.8) continue;
+        const nx = -(z1 - z0) / seg;
+        const nz = (x1 - x0) / seg;
+        const ox0 = x0 + nx * apronW, oz0 = z0 + nz * apronW;
+        const ox1 = x1 + nx * apronW, oz1 = z1 + nz * apronW;
+        const ya0 = dem.heightAt(x0, z0) + 0.14;
+        const ya1 = dem.heightAt(x1, z1) + 0.14;
+        const yo0 = dem.heightAt(ox0, oz0) + 0.12;
+        const yo1 = dem.heightAt(ox1, oz1) + 0.12;
+        bldBuilder.addQuad(
+          'sidewalk',
+          [x0, ya0, z0], [x1, ya1, z1], [ox1, yo1, oz1], [ox0, yo0, oz0],
+          [0, 0], [seg / 2.4, 0], [seg / 2.4, 1], [0, 1],
           [0, 1, 0]
         );
       }
@@ -788,6 +813,37 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const m = pts[Math.floor(pts.length / 2)];
       if (Math.hypot(m[0] + 300, m[1] + 50) < 950) {
         trafficPaths.push(subdividePolyline(pts, 12.0));
+      }
+    }
+  }
+
+  // Smooth rounded asphalt junction pads at car-road T-junctions & 4-way crossings (eliminates sharp rectangular road seams!)
+  {
+    const seenJunc = new Set();
+    const NSEG = 10;
+    for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
+      const rd = allRoads[rIdx];
+      const cfg = roadCfg[rd.t || ''] || ['roadPlain', 4.6, false, 0.160, true];
+      if (!cfg[4]) continue;
+      const pts = rd.p || [];
+      if (pts.length < 2) continue;
+      const rad = Math.max(3.2, cfg[1] * 0.56);
+      for (const ep of [pts[0], pts[pts.length - 1]]) {
+        const [ex, ez] = ep;
+        if (Math.abs(ex) > 1950 || Math.abs(ez) > 1950 || isInsideHlavnePlaza(ex, ez)) continue;
+        const jk = `${Math.round(ex / 3)},${Math.round(ez / 3)}`;
+        if (seenJunc.has(jk)) continue;
+        if (!pointHitsCarRoad(ex, ez, rIdx, 1.0)) continue;
+        seenJunc.add(jk);
+        const cy = dem.heightAt(ex, ez) + 0.168;
+        const cPt = [ex, cy, ez];
+        for (let k = 0; k < NSEG; k++) {
+          const a0 = (k / NSEG) * Math.PI * 2;
+          const a1 = ((k + 1) / NSEG) * Math.PI * 2;
+          const p0 = [ex + Math.cos(a0) * rad, dem.heightAt(ex + Math.cos(a0) * rad, ez + Math.sin(a0) * rad) + 0.164, ez + Math.sin(a0) * rad];
+          const p1 = [ex + Math.cos(a1) * rad, dem.heightAt(ex + Math.cos(a1) * rad, ez + Math.sin(a1) * rad) + 0.164, ez + Math.sin(a1) * rad];
+          roadBuilder.addTri('roadPlain', cPt, p1, p0, [0.24, 0.5], [0.24 + Math.cos(a1) * 0.10, 0.5 + Math.sin(a1) * 0.35], [0.24 + Math.cos(a0) * 0.10, 0.5 + Math.sin(a0) * 0.35], [0, 1, 0]);
+        }
       }
     }
   }
@@ -1215,24 +1271,36 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       bodyInst.castShadow = true;
       bodyInst.receiveShadow = true;
 
-      // Recessed dark tinted cabin glass band
+      // Visible dark tinted cabin glass band (depth 1.88m clears the 1.84m beveled body cleanly!)
       const glassProf = new THREE.Shape();
-      glassProf.moveTo(-1.26, 0.84);
-      glassProf.lineTo(-0.68, 1.34);
-      glassProf.lineTo(0.64, 1.35);
-      glassProf.lineTo(1.28, 0.91);
+      glassProf.moveTo(-1.28, 0.85);
+      glassProf.lineTo(-0.69, 1.35);
+      glassProf.lineTo(0.65, 1.36);
+      glassProf.lineTo(1.30, 0.92);
       glassProf.closePath();
-      const cabGeo = new THREE.ExtrudeGeometry(glassProf, { depth: 1.78, bevelEnabled: false });
-      cabGeo.translate(0, 0, -0.89);
+      const cabGeo = new THREE.ExtrudeGeometry(glassProf, { depth: 1.88, bevelEnabled: false });
+      cabGeo.translate(0, 0, -0.94);
       cabGeo.rotateY(Math.PI * 0.5);
-      const cabInst = new THREE.InstancedMesh(cabGeo, mats.cathedralGlass, parked.length);
+      const cabMat = new THREE.MeshStandardMaterial({ color: 0x101824, roughness: 0.14, metalness: 0.55 });
+      const cabInst = new THREE.InstancedMesh(cabGeo, cabMat, parked.length);
+
+      // Front headlights + rear red taillights bars (2 tiny InstancedMeshes for instant realism!)
+      const headGeo = new THREE.BoxGeometry(1.52, 0.16, 0.08);
+      headGeo.translate(0, 0.62, 2.13);
+      const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfff8dc, emissiveIntensity: 0.35, roughness: 0.2 });
+      const headInst = new THREE.InstancedMesh(headGeo, headMat, parked.length);
+
+      const tailGeo = new THREE.BoxGeometry(1.54, 0.15, 0.08);
+      tailGeo.translate(0, 0.64, -2.14);
+      const tailMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.3, roughness: 0.25 });
+      const tailInst = new THREE.InstancedMesh(tailGeo, tailMat, parked.length);
 
       // 4 real rubber tires per parked car (single InstancedMesh!)
       const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
       wheelGeo.rotateZ(Math.PI * 0.5);
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.85, metalness: 0.1 });
       const wheelInst = new THREE.InstancedMesh(wheelGeo, wheelMat, parked.length * 4);
-      const wheelOffsets = [[-0.84, 0.32, 1.28], [0.84, 0.32, 1.28], [-0.84, 0.32, -1.26], [0.84, 0.32, -1.26]];
+      const wheelOffsets = [[-0.86, 0.32, 1.28], [0.86, 0.32, 1.28], [-0.86, 0.32, -1.26], [0.86, 0.32, -1.26]];
 
       const dummy = new THREE.Object3D();
       const wDummy = new THREE.Object3D();
@@ -1248,6 +1316,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         dummy.updateMatrix();
         bodyInst.setMatrixAt(i, dummy.matrix);
         cabInst.setMatrixAt(i, dummy.matrix);
+        headInst.setMatrixAt(i, dummy.matrix);
+        tailInst.setMatrixAt(i, dummy.matrix);
         carColor.setHex(carPalette[i % carPalette.length]);
         bodyInst.setColorAt(i, carColor);
         const c = Math.cos(rot), s = Math.sin(rot);
@@ -1261,10 +1331,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
       bodyInst.instanceMatrix.needsUpdate = true;
       cabInst.instanceMatrix.needsUpdate = true;
+      headInst.instanceMatrix.needsUpdate = true;
+      tailInst.instanceMatrix.needsUpdate = true;
       wheelInst.instanceMatrix.needsUpdate = true;
       if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
       cityRoot.add(bodyInst);
       cityRoot.add(cabInst);
+      cityRoot.add(headInst);
+      cityRoot.add(tailInst);
       cityRoot.add(wheelInst);
     }
   }

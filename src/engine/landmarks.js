@@ -98,26 +98,37 @@ function makeClockDialTexture() {
 
 function makeSignboard(text, subtext = '', bg = '#1e293b', fg = '#f8fafc', w = 7.2, h = 1.35) {
   const cv = document.createElement('canvas');
-  cv.width = 512;
-  cv.height = 112;
+  cv.width = 768;
+  cv.height = 160;
   const ctx = cv.getContext('2d');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 112);
+  ctx.fillRect(0, 0, 768, 160);
   ctx.strokeStyle = '#d4af37';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(5, 5, 502, 102);
+  ctx.lineWidth = 8;
+  ctx.strokeRect(7, 7, 754, 146);
   ctx.fillStyle = fg;
-  ctx.font = 'bold 34px -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, 256, subtext ? 42 : 56);
+  let mainSize = 52;
+  ctx.font = `800 ${mainSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+  while (ctx.measureText(text).width > 710 && mainSize > 22) {
+    mainSize -= 2;
+    ctx.font = `800 ${mainSize}px -apple-system, BlinkMacSystemFont, "SF Pro Display", sans-serif`;
+  }
+  ctx.fillText(text, 384, subtext ? 62 : 82);
   if (subtext) {
     ctx.fillStyle = '#facc15';
-    ctx.font = '600 20px -apple-system, sans-serif';
-    ctx.fillText(subtext, 256, 80);
+    let subSize = 28;
+    ctx.font = `600 ${subSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    while (ctx.measureText(subtext).width > 700 && subSize > 16) {
+      subSize -= 2;
+      ctx.font = `600 ${subSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
+    }
+    ctx.fillText(subtext, 384, 118);
   }
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), mat);
   board.castShadow = true;
@@ -315,9 +326,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       church.add(bw);
     }
 
-    // Grand Entrance Portal + Stone Steps + Flanking Classicist Windows
-    addBox(church, mats.stonePlinth, 0, 0.25, tz + 4.25, 4.8, 0.5, 1.6);
-    addBox(church, mats.stonePlinth, 0, 0.50, tz + 3.95, 4.1, 0.25, 1.0);
+    // Grand Entrance Portal + Deeply Anchored Stone Steps (zero floating on sloping square!) + Flanking Classicist Windows
+    addBox(church, mats.stonePlinth, 0, -0.45, tz + 4.25, 5.0, 1.9, 1.8);
+    addBox(church, mats.stonePlinth, 0, 0.28, tz + 3.95, 4.2, 0.72, 1.1);
     const doorPortal = makeArchedWindow(2.4, 4.2, 0.34, mats.churchWhite, mats.darkOak);
     doorPortal.position.set(0, 0.70, tz + 3.55);
     church.add(doorPortal);
@@ -489,21 +500,48 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     roof.position.y = 10.6;
     gm.add(roof);
 
-    // Classicist 4-column portico + full 2-story historic window bays along NE plaza facade (+X local)
+    // Classicist 4-column portico + grand arched entrance portal + stone stairs + triangular tympanum pediment!
+    addBox(gm, mats.stonePlinth, 9.2, -0.25, 0, 2.8, 1.5, 11.4);
+    addBox(gm, mats.stonePlinth, 9.6, 0.35, 0, 2.2, 0.55, 10.6);
+    const gmDoor = makeArchedWindow(2.8, 4.4, 0.30, mats.churchWhite, mats.darkOak);
+    gmDoor.position.set(8.52, 0.65, 0);
+    gmDoor.rotation.y = Math.PI * 0.5;
+    gm.add(gmDoor);
+    // Classical stringcourse belt between 1st and 2nd floor
+    addBox(gm, mats.churchWhite, 8.56, 5.15, 0, 0.22, 0.28, 53.6, false);
     for (let i = 0; i < 4; i++) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 9.2, 14), mats.churchWhite);
-      col.position.set(9.1, 5.4, -4.5 + i * 3.0);
+      const czPos = -4.5 + i * 3.0;
+      addBox(gm, mats.churchWhite, 9.5, 0.85, czPos, 1.05, 0.55, 1.05, false);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.41, 8.6, 14), mats.churchWhite);
+      col.position.set(9.5, 5.4, czPos);
       col.castShadow = true;
       gm.add(col);
+      addBox(gm, mats.churchWhite, 9.5, 9.85, czPos, 1.08, 0.42, 1.08, false);
     }
-    for (const wz of [-22, -18, -14, -10, 10, 14, 18, 22]) {
-      for (const wy of [3.2, 7.2]) {
+    // Portico architrave + triangular classical tympanum pediment
+    addBox(gm, mats.churchWhite, 9.5, 10.35, 0, 1.45, 0.72, 11.8);
+    const gmPedShape = new THREE.Shape();
+    gmPedShape.moveTo(-6.1, 0);
+    gmPedShape.lineTo(6.1, 0);
+    gmPedShape.lineTo(0, 2.35);
+    gmPedShape.closePath();
+    const gmPed = new THREE.Mesh(new THREE.ExtrudeGeometry(gmPedShape, { depth: 1.4, bevelEnabled: false }), mats.churchWhite);
+    gmPed.position.set(8.8, 10.7, 0);
+    gmPed.rotation.y = Math.PI * 0.5;
+    gm.add(gmPed);
+
+    // Full 2-story historic windows with classical lintel cornices & sills along NE plaza facade (+X local)
+    for (const wz of [-22, -18, -14, -10, -2.2, 2.2, 10, 14, 18, 22]) {
+      for (const wy of [3.0, 7.2]) {
+        if (Math.abs(wz) < 3 && wy < 5) continue; // keep entrance portal clean!
         addBox(gm, mats.churchWhite, 8.55, wy, wz, 0.16, 2.35, 1.48, false);
         addBox(gm, mats.cathedralGlass, 8.62, wy, wz, 0.12, 1.95, 1.12, false);
+        addBox(gm, mats.churchWhite, 8.66, wy + 1.28, wz, 0.24, 0.20, 1.72, false);
+        addBox(gm, mats.churchWhite, 8.64, wy - 1.22, wz, 0.22, 0.14, 1.64, false);
       }
     }
-    const sign = makeSignboard('GEMERSKO-MALOHONTSKÉ MÚZEUM', 'Námestie M. Tompu • Rimavská Sobota', '#1e293b', '#f8fafc', 12.4, 1.42);
-    sign.position.set(9.2, 10.9, 0);
+    const sign = makeSignboard('GEMERSKO-MALOHONTSKÉ MÚZEUM', 'Námestie M. Tompu • Rimavská Sobota', '#1e293b', '#f8fafc', 12.2, 1.38);
+    sign.position.set(10.32, 10.35, 0);
     sign.rotation.y = Math.PI * 0.5;
     gm.add(sign);
 
@@ -780,6 +818,8 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     co.add(seRoof);
     addBox(co, mats.hist1, 0.0, 4.0, -2.0, 17.0, 8.0, 16.0);
     addBox(co, mats.roofFlatWhite, 0.0, 8.15, -2.0, 17.4, 0.35, 16.4);
+    // Warm stone-paved inner courtyard ground so courtyard never shows raw grass!
+    addBox(co, mats.sidewalk, 0.0, 0.14, -2.2, 26.0, 0.24, 24.0, false);
 
     root.add(co);
     // Exact rotated collider aligned with centered U-block, keeping BOTH Hlavné námestie & Jánošíkova 100% drivable!
@@ -803,14 +843,14 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
 
     // Right / NE half: SLOVENSKÁ SPORITEĽŇA — warm terracotta-beige stone tiles (3 stories, 10.6m)
     addBox(sb, mats.slspStone, 5.2, 5.3, 0, 10.4, 10.6, 15.6);
-    // Recessed 2-story dark-bronze corner glass bay window (Photo 1 & 4!)
-    addBox(sb, mats.anthraciteMetal, 5.6, 6.8, 8.05, 4.6, 5.8, 0.85);
-    addBox(sb, mats.glassCurtain, 5.6, 6.8, 8.22, 4.1, 5.2, 0.65, false);
-    // Ground-floor glass bank entrance + crisp blue/white SLOVENSKÁ SPORITEĽŇA sign!
-    addBox(sb, mats.anthraciteMetal, 6.6, 1.85, 7.86, 6.2, 3.3, 0.18, false);
-    addBox(sb, mats.glassCurtain, 6.6, 1.85, 7.92, 5.8, 3.0, 0.12, false);
-    const slspSign = makeSignboard('SLOVENSKÁ SPORITEĽŇA', '', '#f8fafc', '#1d4ed8', 4.6, 0.92);
-    slspSign.position.set(2.0, 3.65, 7.96);
+    // Recessed 2-story dark-bronze corner glass bay window cleanly ABOVE fascia (y=4.6..9.6m — ZERO sign overlap!)
+    addBox(sb, mats.anthraciteMetal, 5.6, 7.2, 8.02, 4.6, 5.0, 0.72);
+    addBox(sb, mats.glassCurtain, 5.6, 7.2, 8.18, 4.1, 4.5, 0.52, false);
+    // Ground-floor glass bank entrance + crisp blue/white SLOVENSKÁ SPORITEĽŇA sign centered cleanly on fascia band!
+    addBox(sb, mats.anthraciteMetal, 6.6, 1.75, 7.86, 6.2, 3.1, 0.18, false);
+    addBox(sb, mats.glassCurtain, 6.6, 1.75, 7.92, 5.8, 2.8, 0.12, false);
+    const slspSign = makeSignboard('SLOVENSKÁ SPORITEĽŇA', '', '#f8fafc', '#1d4ed8', 5.2, 0.86);
+    slspSign.position.set(6.5, 3.92, 8.04);
     sb.add(slspSign);
 
     // Left / SW half: BUSINESS CENTER RS — light-grey plaster piers + dark-taupe window bays (Photo 4!)
@@ -849,7 +889,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
   //     - Real high-res photographed Hlavné námestie front (Telekom + 4 fluted Corinthian columns + 3 arched windows)
   //     - Flush integrated rounded SW corner turret (recessed corner door, curved black wrought-iron balcony,
   //       ONE tall white balcony door, continuous wide white cornice, attic drum w/ circular oculus, copper-red onion dome & tall spire!)
-  //     - Real April 2024 Street View rusticated side wing running 39m NW down I. Hatvaniho + projecting "T" sign!
+  //     - Straight neoclassical yellow-cream side wing running 39m NW down I. Hatvaniho + projecting "T" sign!
   //     - Right next door at #3124: La Cubana caffe & cocktail bar w/ outdoor wooden terrace & cream canopy!
   // =========================================================================
   {
@@ -866,10 +906,10 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     const brownPlinthMat = new THREE.MeshStandardMaterial({ color: 0x5c3c31, roughness: 0.86 });
 
     // 1) Main Building Body matching exact OSM #2182 footprint (11.6m wide on Hlavné námestie x 38.5m deep down I. Hatvaniho!)
-    //    Front block (11.6m x 14m, height 8.6m) + rear I. Hatvaniho wing (11.6m x 25m)
-    const sideMat = mats.heroHekschovSide.clone();
-    sideMat.map = mats.heroHekschovSide.map.clone();
-    sideMat.map.repeat.set(3.4, 1.0);
+    //    Straight neoclassical yellow-cream facade on I. Hatvaniho side (zero tilted street-view photo skew!)
+    const sideMat = mats.hist1.clone();
+    sideMat.map = mats.hist1.map.clone();
+    sideMat.map.repeat.set(3.6, 1.0);
     sideMat.map.needsUpdate = true;
     addBox(hek, sideMat, 5.8, 4.3, -19.2, 11.5, 8.6, 38.4);
 
@@ -879,14 +919,16 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     hek.add(frontPhoto);
 
     // Wide continuous neoclassical white cornice & frieze wrapping both Hlavné námestie front AND I. Hatvaniho side
-    addBox(hek, mats.churchWhite, 5.8, 8.72, -19.2, 12.1, 0.42, 38.9);
-    // Authentic sloped red-terracotta mansard roof behind the white cornice (EXACT Photo 1 — NO yellow front triangle!)
-    const frontMansard = makeGableRoof(13.8, 11.4, 2.25, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
-    frontMansard.position.set(5.8, 8.92, -6.9);
-    frontMansard.rotation.y = Math.PI * 0.5;
-    hek.add(frontMansard);
-    const wingRoof = makeGableRoof(11.4, 26.2, 2.45, mats.roofChurchTerra, yellowBayMat, 0.25);
-    wingRoof.position.set(5.8, 8.92, -25.4);
+    addBox(hek, mats.churchWhite, 5.8, 8.72, -19.2, 12.1, 0.44, 38.9);
+    // Solid continuous hipped/mansard terracotta roof seated FLUSH inside the white cornice (y=8.66 — ZERO sky gap!)
+    const mansardBody = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.0, 1.0, 4), mats.roofChurchTerra);
+    mansardBody.rotation.y = Math.PI * 0.25;
+    mansardBody.scale.set(8.2, 2.25, 27.2);
+    mansardBody.position.set(5.8, 9.78, -19.2);
+    mansardBody.castShadow = true;
+    hek.add(mansardBody);
+    const wingRoof = makeGableRoof(11.5, 36.4, 2.35, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
+    wingRoof.position.set(5.8, 8.68, -19.4);
     hek.add(wingRoof);
 
     // Projecting square magenta Telekom "T" blade sign on I. Hatvaniho corner (Photo 1 & 3!)
@@ -1119,14 +1161,14 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       root.add(lg);
     }
 
-    // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl Západ/East, Billa, Tesco!)
+    // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl Západ/East, Billa, Tesco — exact OSM outward normals!)
     const brandSigns = [
-      { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.3, z: -11.6, rot: 0.69, y: 9.8, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
-      { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.2, z: -7.0, rot: -0.90, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
-      { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.3, z: -268.6, rot: 0.25, y: 5.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
-      { text: 'LIDL', sub: 'Rimavská Sobota', x: 40.3, z: 342.4, rot: 2.0, y: 5.4, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
-      { text: 'BILLA', sub: 'Supermarket', x: 105.8, z: 324.2, rot: -2.0, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
-      { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.7, z: -363.9, rot: -1.35, y: 6.4, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
+      { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.5, z: -11.9, rot: -2.428, y: 6.2, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
+      { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.4, z: -7.3, rot: -2.399, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
+      { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.2, z: -268.9, rot: 2.536, y: 5.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
+      { text: 'LIDL', sub: 'Rimavská Sobota', x: 40.5, z: 342.1, rot: 2.624, y: 4.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
+      { text: 'BILLA', sub: 'Supermarket', x: 105.6, z: 324.5, rot: -0.519, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
+      { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.9, z: -363.6, rot: -0.467, y: 5.2, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
     ];
     for (const bs of brandSigns) {
       const sign = makeSignboard(bs.text, bs.sub, bs.bg, bs.fg, bs.w, bs.h);
