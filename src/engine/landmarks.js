@@ -905,13 +905,14 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     const creamGroundMat = new THREE.MeshStandardMaterial({ color: 0xebe8df, roughness: 0.82 });
     const brownPlinthMat = new THREE.MeshStandardMaterial({ color: 0x5c3c31, roughness: 0.86 });
 
-    // 1) Main Building Body matching exact OSM #2182 footprint (11.6m wide on Hlavné námestie x 38.5m deep down I. Hatvaniho!)
-    //    Straight neoclassical yellow-cream facade on I. Hatvaniho side (zero tilted street-view photo skew!)
+    // 1) Main Building Body matching exact L-shaped OSM #2182 footprint (front 11.5m wide on Hlavné námestie,
+    //    rear I. Hatvaniho wing narrowed to 9.4m at z=-20..-38.4 so ZERO overlap with neighbor #2183 at lx=9.8..16.8!)
     const sideMat = mats.hist1.clone();
     sideMat.map = mats.hist1.map.clone();
-    sideMat.map.repeat.set(3.6, 1.0);
+    sideMat.map.repeat.set(2.0, 1.0);
     sideMat.map.needsUpdate = true;
-    addBox(hek, sideMat, 5.8, 4.3, -19.2, 11.5, 8.6, 38.4);
+    addBox(hek, sideMat, 5.75, 4.3, -10.0, 11.5, 8.6, 20.0);
+    addBox(hek, sideMat, 4.7, 4.3, -29.2, 9.4, 8.6, 18.4);
 
     // Exact REAL PHOTOGRAPHED Hlavné námestie front facade (Telekom T·· + 4 Corinthian columns + 3 arched pediment windows!)
     const frontPhoto = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 8.55), mats.heroHekschovFront);
@@ -919,16 +920,17 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     hek.add(frontPhoto);
 
     // Wide continuous neoclassical white cornice & frieze wrapping both Hlavné námestie front AND I. Hatvaniho side
-    addBox(hek, mats.churchWhite, 5.8, 8.72, -19.2, 12.1, 0.44, 38.9);
-    // Solid continuous hipped/mansard terracotta roof seated FLUSH inside the white cornice (y=8.66 — ZERO sky gap!)
+    addBox(hek, mats.churchWhite, 5.75, 8.72, -10.0, 12.1, 0.44, 20.4);
+    addBox(hek, mats.churchWhite, 4.7, 8.72, -29.2, 10.0, 0.44, 18.8);
+    // Solid continuous hipped/mansard terracotta roof seated FLUSH inside the white cornice (ZERO sky gap, ZERO #2183 overlap!)
     const mansardBody = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.0, 1.0, 4), mats.roofChurchTerra);
     mansardBody.rotation.y = Math.PI * 0.25;
-    mansardBody.scale.set(8.2, 2.25, 27.2);
-    mansardBody.position.set(5.8, 9.78, -19.2);
+    mansardBody.scale.set(8.2, 2.25, 14.2);
+    mansardBody.position.set(5.75, 9.78, -10.0);
     mansardBody.castShadow = true;
     hek.add(mansardBody);
-    const wingRoof = makeGableRoof(11.5, 36.4, 2.35, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
-    wingRoof.position.set(5.8, 8.68, -19.4);
+    const wingRoof = makeGableRoof(9.4, 24.0, 2.25, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
+    wingRoof.position.set(4.7, 8.68, -26.4);
     hek.add(wingRoof);
 
     // Projecting square magenta Telekom "T" blade sign on I. Hatvaniho corner (Photo 1 & 3!)
@@ -1049,20 +1051,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       root.add(lc);
     }
 
-    // 2) #2020 KVETY • VIRÁG shopfront green awning & sign (exact drone photo spot!)
-    const kv = new THREE.Group();
-    const kvx = -355.8, kvz = -35.4;
-    kv.position.set(kvx, dem.heightAt(kvx, kvz), kvz);
-    kv.rotation.y = 0.69;
-    const awning = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.18, 1.65), mats.cafeGreenAwning);
-    awning.position.set(0, 3.15, 0.85);
-    awning.rotation.x = 0.28;
-    awning.castShadow = true;
-    kv.add(awning);
-    const kvSign = makeSignboard('KVETY • VIRÁG', 'Hlavné námestie', '#f8fafc', '#14532d', 6.4, 0.88);
-    kvSign.position.set(0, 3.95, 0.22);
-    kv.add(kvSign);
-    root.add(kv);
+    // 2) #2020 KVETY • VIRÁG now displays its exact real April 2024 Google Street View photographic facade!
 
     // 3) #2188 now uses its real April 2024 Google Street View photographic facade (Family Café & Záložňa)!
 
@@ -1307,9 +1296,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     };
 
     const civicFacades = [
-      { text: 'MESTSKÝ ÚRAD • RADNICA', sub: 'Hlavné námestie • Rimavská Sobota', x: -290.7, z: -131.25, rot: -0.851, h: 7.9, style: 'pediment' },
-      { text: 'HOTEL TATRA', sub: 'Hlavné námestie • Rimavská Sobota', x: -251.7, z: -87.0, rot: -0.853, h: 9.4, style: 'attic' },
-      { text: 'KNIŽNICA MATEJA HREBENDU', sub: 'Župný dom Malohontu • Hlavné námestie', x: -267.2, z: -45.3, rot: -2.461, h: 9.2, style: 'urns' },
+      { text: 'KNIŽNICA MATEJA HREBENDU', sub: 'Župný dom Malohontu • Hlavné námestie', x: -267.2, z: -45.3, rot: -2.461, h: 9.2, style: 'plaque' },
       { text: 'RÍMSKOKATOLÍCKA FARA', sub: 'Hlavné námestie', x: -348.9, z: -148.8, rot: 0.706, h: 8.6, style: 'plaque' },
     ];
     const coatMat = makeCoatOfArms();

@@ -384,6 +384,48 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     cz /= pts.length;
     if (Math.abs(cx) > 1950 || Math.abs(cz) > 1950) continue;
 
+    // Open architectural canopies (Autobusová stanica RS #3114/#3115, petrol stations, market roofs — ZERO solid blocking walls!)
+    if (st && st[0] === 'canopy') {
+      const gy = dem.heightAt(cx, cz);
+      const yDeck = gy + (Number(st[4]) || 4.3);
+      const deckThick = 0.42;
+      // Overhead fascia rim around canopy perimeter
+      for (let i = 0; i < pts.length; i++) {
+        const [x0, z0] = pts[i];
+        const [x1, z1] = pts[(i + 1) % pts.length];
+        const seg = Math.hypot(x1 - x0, z1 - z0);
+        if (seg < 0.4) continue;
+        const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
+        bldBuilder.addQuad(
+          'anthraciteMetal',
+          [x0, yDeck - deckThick, z0], [x1, yDeck - deckThick, z1], [x1, yDeck, z1], [x0, yDeck, z0],
+          [0, 0], [seg / 4, 0], [seg / 4, 0.2], [0, 0.2],
+          outN
+        );
+      }
+      // Top roof surface & underside soffit
+      const tris = triangulatePolyXZ(pts);
+      for (const [ia, ib, ic] of tris) {
+        const a = pts[ia], b = pts[ib], c = pts[ic];
+        bldBuilder.addTri('roofFlatWhite', [a[0], yDeck, a[1]], [b[0], yDeck, b[1]], [c[0], yDeck, c[1]], [a[0] / 5, a[1] / 5], [b[0] / 5, b[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0]);
+        bldBuilder.addTri('churchWhite', [a[0], yDeck - deckThick, a[1]], [c[0], yDeck - deckThick, c[1]], [b[0], yDeck - deckThick, b[1]], [0, 0], [1, 0], [1, 1], [0, -1, 0]);
+      }
+      // Slender corner steel support columns (inward 1.0m from vertices)
+      const colStep = Math.max(1, Math.floor(pts.length / 6));
+      for (let i = 0; i < pts.length; i += colStep) {
+        const px = pts[i][0] * 0.86 + cx * 0.14;
+        const pz = pts[i][1] * 0.86 + cz * 0.14;
+        const py0 = dem.heightAt(px, pz) - 0.3;
+        const r = 0.22;
+        const cPts = [[px - r, pz - r], [px + r, pz - r], [px + r, pz + r], [px - r, pz + r]];
+        for (let k = 0; k < 4; k++) {
+          const [ax, az] = cPts[k], [bx, bz] = cPts[(k + 1) % 4];
+          bldBuilder.addQuad('anthraciteMetal', [ax, py0, az], [bx, py0, bz], [bx, yDeck - deckThick, bz], [ax, yDeck - deckThick, az], [0, 0], [1, 0], [1, 1], [0, 1], [0, 0, 1]);
+        }
+      }
+      continue;
+    }
+
     colliderGrid.addPolygon(pts);
 
     let cat = 'house';
@@ -483,7 +525,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
         const av1 = 1.0 - svAtlas[2] / 8 - pad;
         const spanM = svAtlas[5] || 14.0;
-        const nTiles = Math.max(1, Math.min(8, Math.round(seg / spanM)));
+        const nTiles = (cat === 'historic' && seg <= spanM * 1.85) ? 1 : Math.max(1, Math.min(8, Math.round(seg / spanM)));
         for (let t = 0; t < nTiles; t++) {
           const f0 = t / nTiles;
           const f1 = (t + 1) / nTiles;
