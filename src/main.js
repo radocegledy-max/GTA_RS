@@ -10,6 +10,7 @@ import { buildRimavskaSobotaLandmarks } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
+import { createAdStudio } from './engine/adstudio.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -326,12 +327,24 @@ async function boot() {
     teleportTo(wx, wz, 'Vybrané miesto na mape');
   });
 
+  // Virtual Advertising & Building Signage Studio (Reklamy — B)
+  const adStudio = createAdStudio({
+    scene,
+    camera,
+    canvas,
+    dem,
+    raycastRoots: [city.cityRoot, landmarks.root],
+    onTeleport: teleportTo,
+    onToast: showToast,
+  });
+
   // Toolbar actions
   function toggleMood() {
     const m = envRig.cycleMood();
     document.getElementById('tb-mood-label').textContent = m.name.split(' ')[0];
     document.getElementById('hud-clock').textContent = m.clock;
     mats.streetLampBulb.emissiveIntensity = m.isNight ? 3.2 : 0.35;
+    adStudio.setNight(m.isNight);
     for (const v of vehicles) v.setHeadlights(m.isNight);
     showToast(`Počasie: ${m.name} (${m.clock})`);
   }
@@ -359,6 +372,10 @@ async function boot() {
   }
 
   document.getElementById('tb-map').addEventListener('click', () => setMapOpen(!mapOpen));
+  document.getElementById('tb-ads')?.addEventListener('click', () => {
+    if (mapOpen) setMapOpen(false);
+    adStudio.setOpen(!adStudio.isOpen());
+  });
   document.getElementById('minimap-btn').addEventListener('click', () => setMapOpen(!mapOpen));
   document.getElementById('btn-close-map').addEventListener('click', () => setMapOpen(false));
   document.getElementById('tb-mood').addEventListener('click', toggleMood);
@@ -371,14 +388,28 @@ async function boot() {
     document.getElementById('tb-audio-label').textContent = sound.enabled ? 'Zvuk' : 'Ticho';
   });
 
-  // Keyboard & Mouse controls
+  // Keyboard & Mouse controls (guarded when typing in AdStudio inputs!)
+  const isTypingInForm = () => {
+    const tag = document.activeElement?.tagName;
+    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+  };
   window.addEventListener('keydown', (e) => {
+    if (isTypingInForm()) {
+      if (e.code === 'Escape') document.activeElement.blur();
+      return;
+    }
     keys[e.code] = true;
     if (!started) {
       if (e.code === 'Enter' || e.code === 'Space') startGame();
       return;
     }
-    if (e.code === 'KeyM' || (e.code === 'Escape' && mapOpen)) {
+    if (e.code === 'Escape' && adStudio.isPlacing()) {
+      adStudio.setPlacingMode(false);
+    } else if (e.code === 'KeyB' || (e.code === 'Escape' && adStudio.isOpen())) {
+      if (mapOpen) setMapOpen(false);
+      adStudio.setOpen(!adStudio.isOpen());
+    } else if (e.code === 'KeyM' || (e.code === 'Escape' && mapOpen)) {
+      if (adStudio.isOpen()) adStudio.setOpen(false);
       setMapOpen(!mapOpen);
     } else if (mapOpen) {
       return;
@@ -407,8 +438,12 @@ async function boot() {
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
 
+  let pointerDownX = 0;
+  let pointerDownY = 0;
   canvas.addEventListener('pointerdown', (e) => {
     isDragging = true;
+    pointerDownX = e.clientX;
+    pointerDownY = e.clientY;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   });
@@ -419,7 +454,15 @@ async function boot() {
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   });
-  window.addEventListener('pointerup', () => { isDragging = false; });
+  window.addEventListener('pointerup', (e) => {
+    if (isDragging && started) {
+      const moved = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
+      if (moved < 6 && e.target === canvas) {
+        adStudio.handleCanvasClick(e.clientX, e.clientY);
+      }
+    }
+    isDragging = false;
+  });
 
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -541,6 +584,7 @@ async function boot() {
       return { tested, blocked };
     },
     renderNow: () => { renderer.render(scene, camera); },
+    adStudio,
     getState: () => ({
       started,
       inCar: activeVehicle ? activeVehicle.spec.name : null,

@@ -55,6 +55,7 @@
     <div class="hud-top">
       <div class="hud-pill">
         <button id="tb-map" class="hud-btn">Mapa <kbd>M</kbd></button>
+        <button id="tb-ads" class="hud-btn">Reklamy <kbd>B</kbd></button>
         <button id="tb-mood" class="hud-btn"><span id="tb-mood-label">Deň</span> <kbd>N</kbd></button>
         <button id="tb-cam" class="hud-btn">Kamera <kbd>C</kbd></button>
         <button id="tb-lights" class="hud-btn">Svetlá <kbd>L</kbd></button>
@@ -66,6 +67,23 @@
         <span class="sep">·</span>
         <span id="hud-elev">210 m n. m.</span>
       </div>
+    </div>
+
+    <!-- Wall-snap banner placement indicator -->
+    <div id="ad-place-banner" class="ad-place-banner hidden">
+      <span>🎯 Klikni na ľubovoľnú stenu budovy v Rimavskej Sobote</span>
+      <button id="ad-btn-cancel-place" class="hud-btn">Zrušiť <kbd>Esc</kbd></button>
+    </div>
+
+    <!-- Clickable sponsor offer card during gameplay -->
+    <div id="ad-offer-card" class="ad-offer-card hidden">
+      <div class="ad-offer-head">
+        <span class="ad-offer-kicker">REKLAMNÁ PONUKA • RIMAVSKÁ SOBOTA</span>
+        <button id="ad-offer-close" class="ad-icon-close" aria-label="Zavrieť">✕</button>
+      </div>
+      <div id="ad-offer-title" class="ad-offer-title"></div>
+      <div id="ad-offer-sub" class="ad-offer-sub"></div>
+      <a id="ad-offer-link" class="ad-offer-cta hidden" href="#" target="_blank" rel="noopener">Otvoriť ponuku ↗</a>
     </div>
 
     <!-- Contextual enter/exit vehicle prompt -->
@@ -109,6 +127,115 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== APPLE-HIG VIRTUAL AD & SIGNAGE STUDIO PANEL (B) ==================== -->
+  <aside id="ad-studio-panel" class="ad-studio-panel hidden">
+    <div class="ad-panel-head">
+      <div>
+        <h3>Reklamný priestor RS</h3>
+        <p>Upravuj nápisy na budovách a vkladaj 3D bannery</p>
+      </div>
+      <button id="ad-btn-close" class="ad-icon-close" title="Zavrieť (B)">✕</button>
+    </div>
+
+    <div class="ad-panel-actions-top">
+      <button id="ad-btn-place" type="button" class="ad-btn-primary">＋ Umiestniť na budovu</button>
+      <button id="ad-btn-goto" type="button" class="ad-btn-ghost">Presunúť sa tam</button>
+    </div>
+
+    <div class="ad-section-label">Reklamné plochy a budovy</div>
+    <div id="ad-slot-list" class="ad-slot-list"></div>
+
+    <div class="ad-editor-body">
+      <label class="ad-switch-row">
+        <span>Zobraziť banner na budove</span>
+        <input id="ad-enabled" type="checkbox" />
+      </label>
+
+      <div class="ad-field">
+        <label for="ad-label">Názov plochy</label>
+        <input id="ad-label" type="text" placeholder="Napr. Hlavné námestie 1" />
+      </div>
+
+      <div class="ad-field">
+        <label for="ad-mode">Typ obsahu</label>
+        <select id="ad-mode">
+          <option value="text">Textový nápis / Svetelná tabuľa</option>
+          <option value="image">Vlastný obrázok / Grafický banner</option>
+        </select>
+      </div>
+
+      <div id="ad-group-text">
+        <div class="ad-field">
+          <label for="ad-title">Hlavný nadpis</label>
+          <input id="ad-title" type="text" placeholder="Napr. LEKÁREŇ MARGARÉTKA" />
+        </div>
+        <div class="ad-field">
+          <label for="ad-subtitle">Podnadpis / Slogan / Kontakt</label>
+          <input id="ad-subtitle" type="text" placeholder="Napr. Hlavné námestie • Otvorené 7:00–19:00" />
+        </div>
+        <div class="ad-color-row">
+          <div class="ad-field">
+            <label for="ad-bg">Pozadie</label>
+            <input id="ad-bg" type="color" value="#111827" />
+          </div>
+          <div class="ad-field">
+            <label for="ad-fg">Text</label>
+            <input id="ad-fg" type="color" value="#facc15" />
+          </div>
+        </div>
+        <div id="ad-color-presets" class="ad-presets"></div>
+      </div>
+
+      <div id="ad-group-image" class="hidden">
+        <div class="ad-field">
+          <label for="ad-img-file">Nahrať obrázok (PNG / JPG / WebP)</label>
+          <input id="ad-img-file" type="file" accept="image/*" />
+        </div>
+        <div class="ad-field">
+          <label for="ad-img-url">Alebo URL obrázka</label>
+          <input id="ad-img-url" type="url" placeholder="https://..." />
+        </div>
+      </div>
+
+      <div class="ad-field">
+        <label for="ad-link-url">Cieľový web klienta (klikateľná reklama)</label>
+        <input id="ad-link-url" type="url" placeholder="https://cegledy.sk" />
+      </div>
+
+      <label class="ad-switch-row">
+        <span>LED podsvietenie (svieti aj v noci)</span>
+        <input id="ad-glow" type="checkbox" checked />
+      </label>
+
+      <div class="ad-sliders">
+        <div class="ad-slider-row">
+          <span>Šírka</span>
+          <input id="ad-w" type="range" min="1.5" max="22" step="0.2" value="8" />
+          <strong id="ad-w-val">8.0 m</strong>
+        </div>
+        <div class="ad-slider-row">
+          <span>Výška</span>
+          <input id="ad-h" type="range" min="0.8" max="10" step="0.1" value="1.8" />
+          <strong id="ad-h-val">1.8 m</strong>
+        </div>
+        <div class="ad-slider-row">
+          <span>Výška (Y)</span>
+          <input id="ad-y" type="range" min="1.8" max="26" step="0.2" value="4.2" />
+          <strong id="ad-y-val">4.2 m</strong>
+        </div>
+      </div>
+
+      <button id="ad-btn-delete" type="button" class="ad-btn-danger hidden">Zmazať tento vlastný banner</button>
+    </div>
+
+    <div class="ad-panel-foot">
+      <button id="ad-btn-export" type="button" class="ad-btn-ghost">Export JSON</button>
+      <button id="ad-btn-import" type="button" class="ad-btn-ghost">Import JSON</button>
+      <button id="ad-btn-reset" type="button" class="ad-btn-ghost">Reset</button>
+      <input id="ad-import-file" type="file" accept="application/json" class="hidden" />
+    </div>
+  </aside>
 
   <!-- ==================== FULL-SCREEN RIMAVSKÁ SOBOTA MAP & FAST TRAVEL (M) ==================== -->
   <div id="map-modal" class="modal-backdrop hidden">
