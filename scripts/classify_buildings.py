@@ -134,11 +134,11 @@ EXACT_OVERRIDES = {
     2020: ('historic', 'histWhite', 'roofChurchTerra', 1, 6.6),   # KVETY • VIRÁG shop
     2190: ('historic', 'hist4', 'roofBrownTile', 1, 7.6),         # Pale pink/peach townhouse
     2188: ('historic', 'hist5', 'roofBrownTile', 1, 8.0),         # 6-dormer classicist townhouse
-    2189: ('historic', 'histWhite', 'roofChurchTerra', 1, 8.8),   # Čierny orol / Reduta front wing
-    2191: ('historic', 'histWhite', 'roofChurchTerra', 1, 8.8),   # Čierny orol / Reduta NW front wing
-    # NW corner & row of Hlavné námestie (1:1 match to BOTH Drone Photo & Historic Photo!)
-    3124: ('historic', 'hist1', 'burgundyRoof', 1, 8.5),          # Hekschov roh — Red-Dome Corner Turret + Telekom!
-    2094: ('historic', 'hist4', 'roofChurchTerra', 1, 7.8),       # Warm peach-apricot café townhouse (La Cubana)
+    2189: ('skip', 'ciernyOrolWall', 'roofChurchTerra', 1, 9.6),  # Unified custom 3D Čierny orol palace!
+    2191: ('skip', 'ciernyOrolWall', 'roofChurchTerra', 1, 9.6),  # Unified custom 3D Čierny orol palace!
+    # NW corner & row of Hlavné námestie (1:1 match to Google Street View 4/2024!)
+    3124: ('historic', 'hekschovWall', 'burgundyRoof', 1, 9.0),   # Hekschov roh — Telekom + yellow/white columns + Red Onion Dome!
+    2094: ('historic', 'laCubanaWall', 'roofChurchTerra', 1, 8.2),# La Cubana caffe & cocktail bar (apricot + arched frieze!)
     2185: ('historic', 'histWhite', 'roofChurchTerra', 1, 7.8),   # Crisp white townhouse
     2186: ('historic', 'hist1', 'roofChurchTerra', 1, 7.8),       # Warm cream townhouse
     2187: ('historic', 'hist2', 'roofTerra', 1, 7.6),             # Classicist townhouse
@@ -148,9 +148,9 @@ EXACT_OVERRIDES = {
     2176: ('historic', 'histWhite', 'roofChurchTerra', 1, 8.6),   # Radnica corner wing
     2178: ('historic', 'hist1', 'roofTerra', 1, 9.4),             # Hotel Tatra
     2169: ('historic', 'histWhite', 'roofBrownTile', 1, 9.2),     # Knižnica Mateja Hrebendu (Župný dom Malohontu)
-    # Modern buildings immediately around the center (clearly visible in drone photo & ortho!)
-    3055: ('modern_office', 'glassOffice', 'roofSlate', 0, 10.5), # Slovenská sporiteľňa (dark mansard + beige/glass!)
-    2198: ('commercial', 'commercialWhite', 'roofFlatWhite', 0, 8.2), # Pošta / Prior (Rimavská Sobota 1)
+    # Modern buildings immediately around the center (1:1 Google Street View 4/2024!)
+    3055: ('skip', 'slspStone', 'roofSlate', 0, 10.6),            # Custom 3D Slovenská sporiteľňa + Business Center RS + Packeta Z-BOX!
+    2198: ('commercial', 'postaWall', 'roofFlatWhite', 0, 10.5),  # Pošta Rimavská Sobota 1 (3-story ochre-tan ribbon-window modernist!)
     2396: ('commercial', 'commercialWhite', 'roofBitumen', 0, 5.2),   # Low white commercial block by roundabout
     2132: ('commercial', 'commercialWhite', 'roofFlatWhite', 0, 9.5), # Large flat-roofed school/commercial hall
     2408: ('historic', 'hist1', 'roofChurchTerra', 1, 12.2),          # Nový župný dom (3-story Neo-Baroque palace!)
@@ -164,8 +164,8 @@ EXACT_OVERRIDES = {
     3208: ('retail', 'retailLidl', 'roofFlatWhite', 0, 6.2),          # Lidl (East)
     2078: ('retail', 'retailBilla', 'roofFlatWhite', 0, 6.8),         # Billa
     4077: ('retail', 'retailTesco', 'roofFlatWhite', 0, 7.2),         # Tesco
-    # Drone-photo EXACT činžiaky behind SW row & Sídlisko Západ!
-    2203: ('cinziak', 'cinziakWhite', 'roofBrownTile', 1, 14.5),      # 4-story white/grey činžiak w/ dark maroon/brown pitched roof!
+    # Drone-photo & Street-View EXACT činžiaky behind SW row & Sídlisko Západ!
+    2203: ('cinziak', 'cinziakJanosikova', 'roofBrownTile', 1, 14.6), # 4 Jánošíkova: warm beige + mustard stripes + dark brown roof!
     2201: ('cinziak', 'panelakWarm', 'roofFlatWhite', 0, 14.8),       # 4-story yellow-white flat-roofed činžiak!
     4529: ('cinziak', 'cinziakWhite', 'roofSlate', 0, 13.8),          # 4-story grey činžiak
     2230: ('cinziak', 'cinziakBlue', 'burgundyRoof', 1, 14.5),        # Drone-photo top-left blue-grey + burgundy roof!

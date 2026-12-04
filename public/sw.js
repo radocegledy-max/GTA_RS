@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v7 Drone-Photo Accurate Hlavné námestie)
-const CACHE_NAME = 'gta-rs-3d-v7';
+// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v8 Google Street View West Corner & Citywide Detail)
+const CACHE_NAME = 'gta-rs-3d-v8';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',

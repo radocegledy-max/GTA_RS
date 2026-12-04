@@ -686,100 +686,273 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
   }
 
   // =========================================================================
-  // 4D. ČIERNY OROL / REDUTA MISSING U-SHAPED COURTYARD PALACE (Drone Photo!)
-  //     Exact flush alignment SW of #2191/#2189 matching satellite & drone photo!
+  // 4D. ČIERNY OROL / FEKETE SAS — UNIFIED 3-SIDED SILVER-GREY NEOCLASSICAL PALACE
+  //     Rebuilt 1:1 from Google Street View 4/2024 (19-20 Hlavné námestie, 2 & 12 Jánošíkova):
+  //     - Cool silver-grey arched-window palace on ALL 3 outer sides (Hlavné námestie,
+  //       Jánošíkova, and SW parking lot!)
+  //     - Wide low triangular pediment w/ black eagle emblem + 6 Corinthian pilasters on Hlavné námestie
+  //     - Grand 6-column Corinthian portico + triangular pediment on Jánošíkova (Photo 5!)
+  //     - Yellow inner courtyard + grey courtyard hall + bright orange-red terracotta hipped roof!
   // =========================================================================
   {
     const co = new THREE.Group();
-    const cox = -418.0;
-    const coz = -75.0;
+    const cox = -409.5;
+    const coz = -67.8;
     const coy = dem.heightAt(cox, coz);
-    const coRotY = 2.244; // Exact alignment with SW Hlavné námestie facade!
+    const coRotY = 0.6909; // +X local = NE (Hlavné námestie), -Z local = NW (Jánošíkova), -X local = SW (Pošta parking lot)
     co.position.set(cox, coy, coz);
     co.rotation.y = coRotY;
 
-    // Missing NW front continuation of Čierny orol facing Hlavné námestie (+X local -> NE)
-    addBox(co, mats.histWhite, 15.0, 4.4, -14.0, 11.2, 8.8, 20.0);
-    const frontRoof = makeGableRoof(11.2, 20.0, 3.7, mats.roofChurchTerra, mats.histWhite, 0.40);
-    frontRoof.position.set(15.0, 8.8, -14.0);
+    // 1) Main Front Wing facing Hlavné námestie (+X local — 38m wide, 11.2m deep, 9.8m tall, silver-grey arched windows!)
+    const frontMat = mats.ciernyOrolWall.clone();
+    frontMat.map = mats.ciernyOrolWall.map.clone();
+    frontMat.map.repeat.set(3.2, 1.0);
+    frontMat.map.needsUpdate = true;
+    addBox(co, frontMat, 14.2, 4.9, -2.5, 11.2, 9.8, 38.0);
+    addBox(co, mats.churchWhite, 14.2, 9.95, -2.5, 11.8, 0.45, 38.6);
+    const frontRoof = makeGableRoof(11.4, 38.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    frontRoof.position.set(14.2, 10.1, -2.5);
     co.add(frontRoof);
 
-    // Iconic wide white triangular pediment on Čierny orol front facade facing Hlavné námestie!
+    // Central 6-bay Corinthian pilaster risalit + wide low triangular pediment w/ black eagle on Hlavné námestie (+X local)
+    for (let i = 0; i < 6; i++) {
+      const pz = -11.5 + i * 3.6;
+      addBox(co, mats.churchWhite, 19.95, 7.2, pz, 0.34, 4.8, 0.42, false);
+    }
     const pedTri = new THREE.Shape();
-    pedTri.moveTo(-7.2, 0); pedTri.lineTo(7.2, 0); pedTri.lineTo(0, 3.1); pedTri.closePath();
+    pedTri.moveTo(-9.4, 0); pedTri.lineTo(9.4, 0); pedTri.lineTo(0, 2.35); pedTri.closePath();
     const pedGeo = new THREE.ExtrudeGeometry(pedTri, { depth: 0.65, bevelEnabled: false });
     const ped = new THREE.Mesh(pedGeo, mats.churchWhite);
-    ped.position.set(20.9, 8.75, -8.5);
+    ped.position.set(19.65, 10.05, -2.5);
     ped.rotation.y = Math.PI * 0.5;
     co.add(ped);
+    // Dark eagle relief emblem inside the triangular pediment (Photo 2!)
+    addBox(co, mats.anthraciteMetal, 20.32, 10.95, -2.5, 0.14, 0.72, 1.85, false);
+    // Large arched central carriage portal + "REŠTAURÁCIA ČIERNY OROL • ÉTTEREM FEKETE SAS" signage!
+    addBox(co, mats.churchWhite, 19.90, 2.3, -0.5, 0.32, 4.4, 4.2, false);
+    addBox(co, mats.darkOak, 19.95, 2.1, -0.5, 0.34, 3.9, 3.3, false);
+    const coSign = makeSignboard('ČIERNY OROL  •  FEKETE SAS', 'Reštaurácia • Étterem • Hlavné námestie 19', '#c5c7cb', '#1f2937', 9.6, 0.96);
+    coSign.position.set(20.05, 4.65, -2.5);
+    coSign.rotation.y = Math.PI * 0.5;
+    co.add(coSign);
 
-    // NW side wing running SW back from Hlavné námestie (yellow courtyard wall + orange terracotta roof!)
-    addBox(co, mats.hist1, -3.0, 4.3, -18.5, 36.0, 8.6, 11.0);
-    const nwRoof = makeGableRoof(11.0, 36.0, 3.5, mats.roofChurchTerra, mats.hist1, 0.40);
-    nwRoof.position.set(-3.0, 8.6, -18.5);
+    // 2) NW Wing along Jánošíkova street (-Z local, Photo 5 — recessed 0.25m inside front/rear wings for zero z-fighting!)
+    const janoMat = mats.ciernyOrolWall.clone();
+    janoMat.map = mats.ciernyOrolWall.map.clone();
+    janoMat.map.repeat.set(3.2, 1.0);
+    janoMat.map.needsUpdate = true;
+    addBox(co, janoMat, 0.0, 4.9, -16.0, 39.0, 9.8, 11.0);
+    addBox(co, mats.churchWhite, 0.0, 9.95, -16.0, 39.4, 0.45, 11.6);
+    const nwRoof = makeGableRoof(11.2, 39.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    nwRoof.position.set(0.0, 10.1, -16.0);
     nwRoof.rotation.y = Math.PI * 0.5;
     co.add(nwRoof);
 
-    // Rear SW wing closing the U-courtyard (visible right behind Čierny orol in Ceco's drone photo!)
-    addBox(co, mats.hist1, -17.5, 4.3, 1.0, 11.0, 8.6, 40.0);
-    const rearRoof = makeGableRoof(11.0, 40.0, 3.5, mats.roofChurchTerra, mats.hist1, 0.40);
-    rearRoof.position.set(-17.5, 8.6, 1.0);
+    // Monumental 6-column Corinthian portico + solid supporting balustrade & rusticated piers on Jánošíkova (-Z local, exact Photo 5!)
+    addBox(co, mats.churchWhite, -2.0, 9.8, -22.0, 16.5, 0.65, 1.35, false);
+    addBox(co, mats.churchWhite, -2.0, 4.42, -21.95, 16.5, 0.42, 1.45, false);
+    for (let i = 0; i < 6; i++) {
+      const cxCol = -9.0 + i * 2.8;
+      // Rusticated lower ground-floor pier supporting each upper Corinthian column (zero floating columns!)
+      addBox(co, mats.stonePlinth, cxCol, 2.15, -22.0, 0.88, 4.3, 0.95);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 5.0, 12), mats.churchWhite);
+      col.position.set(cxCol, 7.1, -22.0);
+      col.castShadow = true;
+      co.add(col);
+    }
+    const janoPed = new THREE.Mesh(pedGeo, mats.churchWhite);
+    janoPed.position.set(-2.0, 10.05, -22.0);
+    janoPed.rotation.y = Math.PI;
+    co.add(janoPed);
+
+    // 3) Rear SW Wing facing Pošta parking lot (-X local, Photo 7 — silver-grey 2-story arched facade + bright terracotta hipped roof!)
+    addBox(co, frontMat, -14.2, 4.9, -2.5, 11.2, 9.8, 38.0);
+    addBox(co, mats.churchWhite, -14.2, 9.95, -2.5, 11.8, 0.45, 38.6);
+    const rearRoof = makeGableRoof(11.4, 38.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    rearRoof.position.set(-14.2, 10.1, -2.5);
     co.add(rearRoof);
 
-    // Light-grey flat-roofed hall nestled inside the Čierny orol courtyard (visible in drone photo!)
-    addBox(co, mats.commercialWhite, -1.5, 3.6, 4.0, 21.0, 7.2, 23.0);
-    addBox(co, mats.roofFlatWhite, -1.5, 7.35, 4.0, 21.4, 0.35, 23.4);
+    // 4) SE closing wing + Inner Courtyard yellow plaster wall tucked cleanly INSIDE the silver-grey wings!
+    addBox(co, mats.ciernyOrolWall, 0.0, 4.9, 11.2, 22.0, 9.6, 10.4);
+    addBox(co, mats.churchWhite, 0.0, 9.85, 11.2, 22.6, 0.45, 10.8);
+    const seRoof = makeGableRoof(10.6, 22.2, 3.4, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    seRoof.position.set(0.0, 10.0, 11.2);
+    seRoof.rotation.y = Math.PI * 0.5;
+    co.add(seRoof);
+    addBox(co, mats.hist1, 0.0, 4.0, -2.0, 17.0, 8.0, 16.0);
+    addBox(co, mats.roofFlatWhite, 0.0, 8.15, -2.0, 17.4, 0.35, 16.4);
 
     root.add(co);
-    colliders.push({ type: 'obox', cx: cox, cz: coz, hw: 22.0, hd: 22.0, rotY: coRotY });
+    // Exact rotated collider aligned with centered U-block, keeping BOTH Hlavné námestie & Jánošíkova 100% drivable!
+    const ccx = cox + (-2.5) * Math.sin(coRotY);
+    const ccz = coz + (-2.5) * Math.cos(coRotY);
+    colliders.push({ type: 'obox', cx: ccx, cz: ccz, hw: 19.6, hd: 19.0, rotY: coRotY });
   }
 
   // =========================================================================
-  // 4E. DRONE-PHOTO ARCHITECTURAL SIGNATURES ON HLAVNÉ NÁMESTIE SW & NW CORNERS
-  //     1) #3124 Hekschov roh — Iconic Round Corner Turret + Red Onion Dome + Telekom Banner!
-  //     2) #2020 KVETY • VIRÁG green awning & shop sign
-  //     3) #2188 Six classicist pitched attic dormers (6 vikierov)
-  //     4) Central conical green spruce tree (smrek) & stone bollards along SW street!
+  // 4D-B. SLOVENSKÁ SPORITEĽŇA + BUSINESS CENTER RS + RED PACKETA Z-BOX (#3055!)
+  //       Exact Google Street View 4/2024 match (Photos 1, 3 & 4 — Jánošíkova corner!)
   // =========================================================================
   {
-    // 1) #3124 Iconic Red-Dome Corner Turret at EXACT street corner (-395.2, -113.4)
+    const sb = new THREE.Group();
+    const sbx = -431.8;
+    const sbz = -106.8;
+    const sby = dem.heightAt(sbx, sbz);
+    const sbRotY = 0.6909; // +Z local points SE (facing Jánošíkova!), +X local points NE (SLSP corner closest to Hlavné námestie!)
+    sb.position.set(sbx, sby, sbz);
+    sb.rotation.y = sbRotY;
+
+    // Right / NE half: SLOVENSKÁ SPORITEĽŇA — warm terracotta-beige stone tiles (3 stories, 10.6m)
+    addBox(sb, mats.slspStone, 5.2, 5.3, 0, 10.4, 10.6, 15.6);
+    // Recessed 2-story dark-bronze corner glass bay window (Photo 1 & 4!)
+    addBox(sb, mats.anthraciteMetal, 5.6, 6.8, 8.05, 4.6, 5.8, 0.85);
+    addBox(sb, mats.glassCurtain, 5.6, 6.8, 8.22, 4.1, 5.2, 0.65, false);
+    // Ground-floor glass bank entrance + crisp blue/white SLOVENSKÁ SPORITEĽŇA sign!
+    addBox(sb, mats.anthraciteMetal, 6.6, 1.85, 7.86, 6.2, 3.3, 0.18, false);
+    addBox(sb, mats.glassCurtain, 6.6, 1.85, 7.92, 5.8, 3.0, 0.12, false);
+    const slspSign = makeSignboard('SLOVENSKÁ SPORITEĽŇA', '', '#f8fafc', '#1d4ed8', 4.6, 0.92);
+    slspSign.position.set(2.0, 3.65, 7.96);
+    sb.add(slspSign);
+
+    // Left / SW half: BUSINESS CENTER RS — light-grey plaster piers + dark-taupe window bays (Photo 4!)
+    const bcMat = mats.businessCenterWall.clone();
+    bcMat.map = mats.businessCenterWall.map.clone();
+    bcMat.map.repeat.set(2.0, 1.0);
+    bcMat.map.needsUpdate = true;
+    addBox(sb, bcMat, -5.0, 5.3, 0, 10.2, 10.6, 15.6);
+    const bcSign = makeSignboard('BUSINESS CENTER RS', '', '#c8cacd', '#1e293b', 6.4, 0.88);
+    bcSign.position.set(-4.8, 3.75, 7.96);
+    sb.add(bcSign);
+
+    // Dark charcoal pitched mansard roof spanning the whole modern corner block
+    const sbRoof = makeGableRoof(16.0, 21.0, 2.8, mats.roofSlate, mats.anthraciteMetal, 0.35);
+    sbRoof.position.set(0.1, 10.6, 0);
+    sbRoof.rotation.y = Math.PI * 0.5;
+    sb.add(sbRoof);
+
+    // Iconic RED Packeta Z-BOX parcel locker right on the sidewalk under SLSP sign (exact Photo 4!)
+    const zboxMat = new THREE.MeshStandardMaterial({ color: 0xcc1d2c, roughness: 0.42, metalness: 0.12 });
+    addBox(sb, zboxMat, 1.4, 1.15, 8.65, 4.2, 2.25, 0.72);
+    const zSign = makeSignboard('Packeta  Z-BOX', '', '#cc1d2c', '#ffffff', 3.8, 0.48);
+    zSign.position.set(1.4, 1.98, 9.04);
+    sb.add(zSign);
+    // White-and-blue GLS parcel locker right next to Business Center entrance (Photo 4!)
+    addBox(sb, mats.pavilionRoof, -8.8, 1.05, 8.55, 1.45, 2.05, 0.70);
+    addBox(sb, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }), -8.8, 1.88, 8.92, 1.42, 0.32, 0.08, false);
+
+    root.add(sb);
+    colliders.push({ type: 'obox', cx: sbx, cz: sbz, hw: 10.6, hd: 8.2, rotY: sbRotY });
+  }
+
+  // =========================================================================
+  // 4E. GOOGLE STREET VIEW 4/2024 SIGNATURES ON HLAVNÉ NÁMESTIE & JÁNOŠÍKOVA
+  //     1) #3124 Hekschov roh — Round Corner Turret + Semicircular Wrought-Iron Balcony + Oculus + Red Onion Dome + Telekom "T"!
+  //     2) #2094 La Cubana — Outdoor wooden cafe terrace fence & cream umbrella canopy!
+  //     3) #2020 KVETY • VIRÁG green awning & shop sign + #2188 Six pitched attic dormers
+  //     4) Central organic spruce tree (smrek) + white rounded granite dome bollards + ornate 3-globe flower-basket lamps!
+  // =========================================================================
+  {
+    // 1) #3124 Iconic Red-Dome Corner Turret at EXACT street corner (-395.2, -113.4) — Photos 1, 2 & 3!
     const tx = -395.2;
     const tz = -113.4;
     const ty = dem.heightAt(tx, tz);
     const tur = new THREE.Group();
     tur.position.set(tx, ty, tz);
 
-    const teleBand = new THREE.Mesh(new THREE.CylinderGeometry(2.22, 2.22, 0.62, 16), mats.telekomMagenta);
+    // Cream-white ground corner cylinder + dark-brown plinth + Telekom magenta corner fascia
+    const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 4.1, 18), mats.churchWhite);
+    baseCyl.position.y = 2.05;
+    tur.add(baseCyl);
+    const teleBand = new THREE.Mesh(new THREE.CylinderGeometry(2.24, 2.24, 0.62, 18), mats.telekomMagenta);
     teleBand.position.y = 3.55;
     tur.add(teleBand);
-    const bay = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 1.92, 5.1, 16), mats.churchPlaster);
-    bay.position.y = 6.35;
+    // Projecting square magenta "T" blade sign facing Hlavné námestie (Photo 1 & 3!)
+    const tSign = makeSignboard('T', '', '#d8006c', '#ffffff', 0.72, 0.72);
+    tSign.position.set(-2.35, 3.65, 0.4);
+    tSign.rotation.y = 0.7;
+    tur.add(tSign);
+
+    // Semicircular curved black wrought-iron corner balcony at y=4.35m (EXACT Photo 1, 2 & 3!)
+    const balcFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.72, 2.55, 0.24, 20), mats.churchWhite);
+    balcFloor.position.y = 4.35;
+    tur.add(balcFloor);
+    const balcRail = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.055, 8, 22), mats.anthraciteMetal);
+    balcRail.rotation.x = Math.PI * 0.5;
+    balcRail.position.y = 5.25;
+    tur.add(balcRail);
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.88, 6), mats.anthraciteMetal);
+      post.position.set(Math.cos(a) * 2.65, 4.80, Math.sin(a) * 2.65);
+      tur.add(post);
+    }
+
+    // Butter-yellow 2nd-floor cylindrical turret bay + attic drum w/ circular oculus window!
+    const yellowBayMat = new THREE.MeshStandardMaterial({ color: 0xebd994, roughness: 0.78 });
+    const bay = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 1.98, 4.7, 18), yellowBayMat);
+    bay.position.y = 6.75;
     bay.castShadow = true;
     tur.add(bay);
-    for (let k = 0; k < 5; k++) {
-      const ang = -0.7 + k * 0.52;
-      const win = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.45, 0.14), mats.cathedralGlass);
-      win.position.set(Math.cos(ang) * 2.02, 6.4, Math.sin(ang) * 2.02);
-      win.rotation.y = -ang + Math.PI * 0.5;
-      tur.add(win);
+    for (let k = 0; k < 4; k++) {
+      const ang = -0.6 + k * 0.65;
+      addBox(tur, mats.churchWhite, Math.cos(ang) * 2.02, 6.5, Math.sin(ang) * 2.02, 0.92, 2.1, 0.14, false).rotation.y = -ang + Math.PI * 0.5;
+      addBox(tur, mats.cathedralGlass, Math.cos(ang) * 2.08, 6.5, Math.sin(ang) * 2.08, 0.72, 1.8, 0.10, false).rotation.y = -ang + Math.PI * 0.5;
     }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.30, 2.12, 0.42, 16), mats.churchWhite);
-    collar.position.y = 9.05;
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.15, 0.44, 18), mats.churchWhite);
+    collar.position.y = 9.25;
     tur.add(collar);
+    // Attic drum with circular oculus window (exact Photo 1 & 3!)
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.85, 1.85, 18), yellowBayMat);
+    drum.position.y = 10.35;
+    drum.castShadow = true;
+    tur.add(drum);
+    const oculusFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), mats.churchWhite);
+    oculusFrame.position.set(0.92, 10.45, 1.56);
+    oculusFrame.rotation.y = 0.55;
+    tur.add(oculusFrame);
+    const oculusGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.12, 14), mats.cathedralGlass);
+    oculusGlass.position.set(0.90, 10.45, 1.52);
+    oculusGlass.rotation.x = Math.PI * 0.5;
+    oculusGlass.rotation.z = -0.55;
+    tur.add(oculusGlass);
+
+    // Iconic burgundy-red onion dome cupola + tall slender finial spire!
     const domePts = [
-      new THREE.Vector2(2.22, 0.0), new THREE.Vector2(2.38, 0.75),
-      new THREE.Vector2(2.05, 1.65), new THREE.Vector2(1.25, 2.45),
-      new THREE.Vector2(0.55, 3.2), new THREE.Vector2(0.18, 4.1),
-      new THREE.Vector2(0.05, 5.1),
+      new THREE.Vector2(1.98, 0.0), new THREE.Vector2(2.15, 0.65),
+      new THREE.Vector2(1.88, 1.55), new THREE.Vector2(1.15, 2.35),
+      new THREE.Vector2(0.45, 3.15), new THREE.Vector2(0.14, 4.15),
+      new THREE.Vector2(0.04, 5.65),
     ];
-    const dome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 16), mats.burgundyRoof);
-    dome.position.y = 9.2;
+    const dome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 18), mats.burgundyRoof);
+    dome.position.y = 11.25;
     dome.castShadow = true;
     tur.add(dome);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), mats.goldCross);
-    orb.position.y = 14.3;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mats.goldCross);
+    orb.position.y = 15.65;
     tur.add(orb);
     root.add(tur);
+
+    // 1B) #2094 La Cubana Outdoor Café Terrace & Cream Canopy (Photos 1 & 3!)
+    {
+      const lc = new THREE.Group();
+      const lcx = -381.6, lcz = -119.5;
+      lc.position.set(lcx, dem.heightAt(lcx, lcz), lcz);
+      lc.rotation.y = 0.64;
+      // Wooden slat outdoor terrace enclosure
+      addBox(lc, mats.benchWood, 0, 0.55, 2.2, 7.6, 1.0, 0.12);
+      addBox(lc, mats.benchWood, -3.75, 0.55, 1.1, 0.12, 1.0, 2.2);
+      addBox(lc, mats.benchWood,  3.75, 0.55, 1.1, 0.12, 1.0, 2.2);
+      // Cream-white café tent canopy overhead
+      const tent = new THREE.Mesh(new THREE.ConeGeometry(2.6, 0.72, 4), mats.churchWhite);
+      tent.position.set(0.2, 2.95, 1.1);
+      tent.rotation.y = Math.PI * 0.25;
+      tent.castShadow = true;
+      lc.add(tent);
+      const tPole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 2.7, 8), mats.anthraciteMetal);
+      tPole.position.set(0.2, 1.4, 1.1);
+      lc.add(tPole);
+      root.add(lc);
+    }
 
     // 2) #2020 KVETY • VIRÁG shopfront green awning & sign (exact drone photo spot!)
     const kv = new THREE.Group();
@@ -811,22 +984,21 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     }
     root.add(dormGrp);
 
-    // 4) Iconic tall conical green spruce tree (smrek) built from layered alpha-cutout branch cards (organic, not smooth cones!)
-    {
-      const spx = -327.0, spz = -62.5;
-      const spy = dem.heightAt(spx, spz) + 0.14;
+    // 4) Iconic tall organic spruce tree (smrek) on Hlavné námestie + tall spruces lining 4 Jánošíkova (Photo 4 & 6!)
+    const spruceMat = mats.treeLeafCard.clone();
+    spruceMat.color = new THREE.Color(0x4a7042);
+    const cardGeo = new THREE.PlaneGeometry(1, 1);
+    const addOrganicSpruce = (spx, spz, scale = 1.0) => {
+      const spy = dem.heightAt(spx, spz) + 0.12;
       const spruce = new THREE.Group();
       spruce.position.set(spx, spy, spz);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.32, 8.6, 8), mats.treeBark);
-      trunk.position.y = 4.3;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.30 * scale, 8.6 * scale, 8), mats.treeBark);
+      trunk.position.y = 4.3 * scale;
       spruce.add(trunk);
-      const spruceMat = mats.treeLeafCard.clone();
-      spruceMat.color = new THREE.Color(0x527c48);
-      const cardGeo = new THREE.PlaneGeometry(1, 1);
       for (let tier = 0; tier < 9; tier++) {
         const f = tier / 8;
-        const yT = 2.0 + f * 7.8;
-        const rad = 2.4 * (1 - f * 0.78);
+        const yT = (1.8 + f * 7.8) * scale;
+        const rad = 2.3 * scale * (1 - f * 0.78);
         const nCards = tier < 6 ? 6 : 4;
         for (let c = 0; c < nCards; c++) {
           const ang = (c / nCards) * Math.PI * 2 + tier * 0.55;
@@ -839,19 +1011,58 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
         }
       }
       root.add(spruce);
-      colliders.push({ type: 'circle', x: spx, z: spz, r: 1.1 });
-    }
+      colliders.push({ type: 'circle', x: spx, z: spz, r: 0.95 * scale });
+    };
+    addOrganicSpruce(-327.0, -62.5, 1.0);  // Hlavné námestie central spruce!
+    // Jánošíkova street spruces in front of #2203 (EXACT Photo 4, 5 & 6!)
+    addOrganicSpruce(-444.0, -96.5, 1.15);
+    addOrganicSpruce(-456.0, -86.5, 1.25);
+    addOrganicSpruce(-474.0, -72.0, 1.10);
+    addOrganicSpruce(-492.0, -58.0, 1.20);
 
-    // 5) Granite stone bollards (kamenné stĺpiky) lining the SW striped granite street!
-    const bollardGeo = new THREE.CylinderGeometry(0.14, 0.17, 0.82, 8);
-    for (let k = 0; k < 14; k++) {
-      const t = k / 13;
-      const bx = -352.0 + t * (-388.0 - (-352.0));
-      const bz = -36.0 + t * (-76.0 - (-36.0));
-      const by = dem.heightAt(bx, bz) + 0.52;
-      const bol = new THREE.Mesh(bollardGeo, mats.sidewalk);
+    // 5) Authentic Low White Rounded Granite Dome Bollards (kamenné pologule — exact Photos 1, 2 & 3!)
+    const domeBollardGeo = new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
+    for (let k = 0; k < 16; k++) {
+      const t = k / 15;
+      const bx = -352.0 + t * (-396.0 - (-352.0));
+      const bz = -36.0 + t * (-88.0 - (-36.0));
+      const by = dem.heightAt(bx, bz) + 0.14;
+      const bol = new THREE.Mesh(domeBollardGeo, mats.churchWhite);
       bol.position.set(bx, by, bz);
       root.add(bol);
+    }
+    // Granite dome bollards also lining the NW corner in front of Telekom / La Cubana (Photo 1 & 3!)
+    for (let k = 0; k < 7; k++) {
+      const t = k / 6;
+      const bx = -396.0 + t * (-376.0 - (-396.0));
+      const bz = -109.0 + t * (-122.0 - (-109.0));
+      const by = dem.heightAt(bx, bz) + 0.14;
+      const bol = new THREE.Mesh(domeBollardGeo, mats.churchWhite);
+      bol.position.set(bx, by, bz);
+      root.add(bol);
+    }
+
+    // 6) Ornate Black Cast-Iron 3-Globe Historic Streetlamps w/ Hanging Flower Baskets (Photos 1, 2 & 3!)
+    const flowerMat = new THREE.MeshStandardMaterial({ color: 0xc83248, roughness: 0.85 });
+    for (const [lx, lz] of [[-386.5, -73.5], [-397.5, -86.5], [-391.0, -108.5], [-375.0, -61.5]]) {
+      const ly = dem.heightAt(lx, lz) + 0.14;
+      const lg = new THREE.Group();
+      lg.position.set(lx, ly, lz);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 4.4, 10), mats.anthraciteMetal);
+      pole.position.y = 2.2;
+      lg.add(pole);
+      // Hanging red/green flower basket halfway up pole (exact Photo 3!)
+      const basket = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), flowerMat);
+      basket.scale.set(1.2, 0.65, 1.2);
+      basket.position.y = 3.05;
+      lg.add(basket);
+      // 3-arm lantern crown
+      for (const ox of [-0.55, 0, 0.55]) {
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mats.streetLampBulb);
+        lantern.position.set(ox, ox === 0 ? 4.65 : 4.35, 0);
+        lg.add(lantern);
+      }
+      root.add(lg);
     }
   }
 
@@ -965,7 +1176,6 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       { text: 'MESTSKÝ ÚRAD • RADNICA', sub: 'Hlavné námestie • Rimavská Sobota', x: -290.7, z: -131.25, rot: -0.851, h: 7.9, style: 'pediment' },
       { text: 'HOTEL TATRA', sub: 'Hlavné námestie • Rimavská Sobota', x: -251.7, z: -87.0, rot: -0.853, h: 9.4, style: 'attic' },
       { text: 'KNIŽNICA MATEJA HREBENDU', sub: 'Župný dom Malohontu • Hlavné námestie', x: -267.2, z: -45.3, rot: -2.461, h: 9.2, style: 'urns' },
-      { text: 'ČIERNY OROL • REDUTA', sub: 'Historický kultúrny dom', x: -378.5, z: -60.0, rot: 2.283, h: 9.2, style: 'balcony' },
       { text: 'RÍMSKOKATOLÍCKA FARA', sub: 'Hlavné námestie', x: -348.9, z: -148.8, rot: 0.706, h: 8.6, style: 'plaque' },
     ];
     const coatMat = makeCoatOfArms();

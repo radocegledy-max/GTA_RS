@@ -369,12 +369,73 @@ export function createMaterialLibrary(renderer) {
   };
 
   const mats = {
-    terrainOrtho: new THREE.MeshStandardMaterial({
-      map: orthoTex,
-      roughness: 0.94,
-      metalness: 0.0,
-      color: 0xdce4d8,
-    }),
+    terrainOrtho: (() => {
+      const detailColorTex = loadTex('T_RS_Grass_Meadow.jpg', true, 1, 1);
+      const detailNormalTex = loadTex('T_RS_Grass_Meadow_N.jpg', false, 300, 300);
+      const m = new THREE.MeshStandardMaterial({
+        map: orthoTex,
+        normalMap: detailNormalTex,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        roughness: 0.94,
+        metalness: 0.0,
+        color: 0xdce4d8,
+      });
+      // Inject crisp world-tiled micro-detail albedo onto the 4000m satellite orthophoto so ground NEVER looks like blurry pixels!
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.uDetailMap = { value: detailColorTex };
+        shader.uniforms.uDetailTile = { value: 280.0 };
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <map_pars_fragment>',
+            `#include <map_pars_fragment>
+            uniform sampler2D uDetailMap;
+            uniform float uDetailTile;`
+          )
+          .replace(
+            '#include <map_fragment>',
+            `#include <map_fragment>
+            #ifdef USE_MAP
+              vec3 dCol = texture2D(uDetailMap, vMapUv * uDetailTile).rgb;
+              float dLum = dot(dCol, vec3(0.299, 0.587, 0.114));
+              // Detect green/lawn vs concrete/earth pixels on the orthophoto for smart natural sharpening!
+              float isGreen = smoothstep(0.01, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.90);
+              vec3 crispGrass = mix(diffuseColor.rgb * (0.76 + dLum * 0.55), dCol * 1.05, 0.42);
+              vec3 crispEarth = diffuseColor.rgb * (0.82 + dLum * 0.42);
+              diffuseColor.rgb = mix(crispEarth, crispGrass, isGreen);
+            #endif`
+          );
+      };
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV1';
+      return m;
+    })(),
+    parkingLot: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Crisp interlocking-paver / asphalt Slovak municipal parking lot (Photo 7 Pošta + Kaufland/Lidl!)
+      ctx.fillStyle = '#6c727a';
+      ctx.fillRect(0, 0, 512, 512);
+      for (let y = 0; y < 512; y += 8) {
+        const off = (y % 16 === 0) ? 0 : 8;
+        for (let x = -8; x < 512; x += 16) {
+          const v = 104 + (((x * 29 + y * 13) & 15) - 7);
+          ctx.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+          ctx.fillRect(x + off, y, 14, 6);
+        }
+      }
+      // Subtle painted white parking bay lines (2.5m bays)
+      ctx.fillStyle = 'rgba(235,238,242,0.72)';
+      for (let x = 0; x < 512; x += 128) {
+        ctx.fillRect(x, 12, 6, 180);
+        ctx.fillRect(x, 320, 6, 180);
+      }
+      ctx.fillRect(0, 192, 512, 5);
+      ctx.fillRect(0, 315, 512, 5);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88, metalness: 0.02 });
+    })(),
     grass: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.95, color: 0xb6cf98, nScale: 0.7 }),
     parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0x9ac472, nScale: 0.55 }),
     roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6 }),
@@ -436,6 +497,252 @@ export function createMaterialLibrary(renderer) {
     cinziakWhite: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xf6f7f9, nScale: 0.50 }),
     cinziakWarm: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xf7e4c4, nScale: 0.50 }),
     cinziakBlue: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xa4c2d4, nScale: 0.50 }),
+    cinziakJanosikova: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xe4be92, nScale: 0.52 }),
+
+    // Dedicated Google Street View 4/2024 Hero Facades for Hlavné námestie & Jánošíkova!
+    ciernyOrolWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Cool silver-grey neoclassical plaster (exact 19-20 Hlavné námestie Street View!)
+      ctx.fillStyle = '#c5c7cb';
+      ctx.fillRect(0, 0, 512, 260);
+      ctx.fillStyle = '#b4b7bc';
+      ctx.fillRect(0, 260, 512, 252);
+      // Rusticated ashlar stone grooves on ground floor
+      ctx.strokeStyle = 'rgba(92,96,104,0.38)';
+      ctx.lineWidth = 2;
+      for (let y = 276; y < 512; y += 22) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+      }
+      // Crisp white horizontal belt cornice & top entablature
+      ctx.fillStyle = '#e5e7ea';
+      ctx.fillRect(0, 0, 512, 26);
+      ctx.fillRect(0, 250, 512, 14);
+      ctx.fillStyle = '#9aa0a8';
+      ctx.fillRect(0, 26, 512, 4);
+      ctx.fillRect(0, 264, 512, 4);
+      // 4 tall arched mahogany-brown windows per repeat on BOTH floors!
+      const drawArchWin = (cx, topY, w, h, hasPediment) => {
+        const r = w * 0.5;
+        // White molded archivolt frame
+        ctx.fillStyle = '#e6e8ec';
+        ctx.beginPath();
+        ctx.arc(cx, topY + r, r + 9, Math.PI, 0);
+        ctx.lineTo(cx + r + 9, topY + h + 8);
+        ctx.lineTo(cx - r - 9, topY + h + 8);
+        ctx.closePath();
+        ctx.fill();
+        if (hasPediment) {
+          ctx.fillStyle = '#eceef2';
+          ctx.fillRect(cx - r - 12, topY - 12, w + 24, 8);
+        }
+        // Dark mahogany wooden arched window frame
+        ctx.fillStyle = '#5c2d18';
+        ctx.beginPath();
+        ctx.arc(cx, topY + r, r, Math.PI, 0);
+        ctx.lineTo(cx + r, topY + h);
+        ctx.lineTo(cx - r, topY + h);
+        ctx.closePath();
+        ctx.fill();
+        // Reflective dark interior glass panes
+        ctx.fillStyle = '#242e38';
+        ctx.beginPath();
+        ctx.arc(cx, topY + r, r - 5, Math.PI, 0);
+        ctx.lineTo(cx + r - 5, topY + h - 5);
+        ctx.lineTo(cx - r + 5, topY + h - 5);
+        ctx.closePath();
+        ctx.fill();
+        // Mahogany mullions
+        ctx.fillStyle = '#6c361c';
+        ctx.fillRect(cx - 2.5, topY + 2, 5, h - 4);
+        ctx.fillRect(cx - r + 3, topY + r + 6, w - 6, 4);
+        ctx.fillRect(cx - r + 3, topY + h * 0.68, w - 6, 4);
+      };
+      for (const cx of [64, 192, 320, 448]) {
+        drawArchWin(cx, 66, 56, 148, true);
+        drawArchWin(cx, 310, 56, 152, false);
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.80, metalness: 0.02 });
+    })(),
+
+    hekschovWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Upper 2nd floor: warm butter-yellow (#ebd994)
+      ctx.fillStyle = '#ebd994';
+      ctx.fillRect(0, 0, 512, 268);
+      // Crisp white neoclassical entablature & balustrade cornice
+      ctx.fillStyle = '#f6f5ef';
+      ctx.fillRect(0, 0, 512, 28);
+      ctx.fillRect(0, 224, 512, 44);
+      // Ground floor: cream-white + dark-brown plinth + vibrant Telekom Magenta fascia!
+      ctx.fillStyle = '#ecebe5';
+      ctx.fillRect(0, 268, 512, 244);
+      ctx.fillStyle = '#5d3e34';
+      ctx.fillRect(0, 480, 512, 32);
+      // Telekom Magenta fascia band with crisp white "T · ·" logo!
+      ctx.fillStyle = '#d8006c';
+      ctx.fillRect(18, 282, 476, 42);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 28px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('T  ·  ·', 256, 312);
+      // 3 large glazed ground-floor Telekom shopfront windows
+      for (const sx of [42, 196, 350]) {
+        ctx.fillStyle = '#384654';
+        ctx.fillRect(sx, 344, 120, 134);
+        ctx.fillStyle = '#94adc4';
+        ctx.fillRect(sx + 6, 350, 108, 42);
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(sx, 344, 120, 134);
+      }
+      // 4 crisp white fluted Corinthian columns on 2nd floor + 3 arched-pediment windows!
+      for (const colX of [16, 174, 330, 484]) {
+        ctx.fillStyle = '#f8f7f2';
+        ctx.fillRect(colX - 14, 34, 28, 190);
+        ctx.fillStyle = '#d6d2c4';
+        ctx.fillRect(colX - 4, 42, 3, 174);
+        ctx.fillRect(colX + 4, 42, 3, 174);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(colX - 20, 28, 40, 14);
+      }
+      for (const wx of [95, 252, 408]) {
+        // Arched white pediment
+        ctx.fillStyle = '#faf9f5';
+        ctx.beginPath(); ctx.arc(wx, 72, 36, Math.PI, 0); ctx.fill();
+        ctx.fillRect(wx - 36, 72, 72, 146);
+        ctx.fillStyle = '#324252';
+        ctx.fillRect(wx - 28, 82, 56, 128);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(wx - 2, 82, 4, 128);
+        ctx.fillRect(wx - 28, 118, 56, 4);
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.78 });
+    })(),
+
+    laCubanaWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Warm apricot-orange historic plaster (#e4a86e) — exact Photo 1 & 3!
+      ctx.fillStyle = '#e4a86e';
+      ctx.fillRect(0, 0, 512, 512);
+      // Decorative arched blind-arcade frieze (oblúčikový vlys) along top!
+      ctx.fillStyle = '#d18e52';
+      ctx.fillRect(0, 10, 512, 72);
+      for (let x = 22; x < 512; x += 42) {
+        ctx.fillStyle = '#b7743c';
+        ctx.beginPath(); ctx.arc(x, 38, 12, Math.PI, 0); ctx.lineTo(x + 12, 74); ctx.lineTo(x - 12, 74); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#f2dfc8';
+      ctx.fillRect(0, 84, 512, 10);
+      // 3 white-framed historic 2nd-floor windows
+      for (const wx of [90, 256, 422]) {
+        ctx.fillStyle = '#f4ece2';
+        ctx.fillRect(wx - 36, 124, 72, 122);
+        ctx.fillStyle = '#2d3b48';
+        ctx.fillRect(wx - 28, 134, 56, 104);
+        ctx.fillStyle = '#f4ece2';
+        ctx.fillRect(wx - 2, 134, 4, 104);
+        ctx.fillRect(wx - 28, 168, 56, 4);
+      }
+      // Crisp "La Cubana • caffe & cocktail bar" wall lettering above ground floor!
+      ctx.fillStyle = '#332218';
+      ctx.font = 'italic bold 34px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('La Cubana', 256, 304);
+      ctx.font = '600 16px sans-serif';
+      ctx.fillText('caffe & cocktail bar', 256, 326);
+      // Ground-floor wooden cafe front & dark glass
+      ctx.fillStyle = '#4c3222';
+      ctx.fillRect(28, 348, 456, 164);
+      ctx.fillStyle = '#202a34';
+      ctx.fillRect(46, 364, 180, 128);
+      ctx.fillRect(284, 364, 180, 128);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.80 });
+    })(),
+
+    postaWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Exact Photo 7 (12 Jánošíkova): 3-story warm ochre-tan 1970s modernist concrete grid!
+      ctx.fillStyle = '#cbb37c';
+      ctx.fillRect(0, 0, 512, 512);
+      // Horizontal floor spandrel bands + continuous ribbon windows
+      for (const wy of [44, 178, 312]) {
+        ctx.fillStyle = '#46525e';
+        ctx.fillRect(0, wy, 512, 76);
+        ctx.fillStyle = '#738596';
+        for (let x = 6; x < 512; x += 64) {
+          ctx.fillRect(x, wy + 5, 52, 66);
+        }
+      }
+      // Subtle vertical concrete ribs
+      ctx.fillStyle = '#b9a068';
+      for (let x = 0; x < 512; x += 64) {
+        ctx.fillRect(x - 3, 0, 6, 512);
+      }
+      // Ground-floor wide glazed shop/postal entrance
+      ctx.fillStyle = '#2d3742';
+      ctx.fillRect(24, 412, 464, 96);
+      ctx.fillStyle = '#8aa0b2';
+      for (let x = 34; x < 480; x += 76) ctx.fillRect(x, 420, 64, 82);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.10 });
+    })(),
+
+    slspStone: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#c8a68e';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(110,82,66,0.34)';
+      ctx.lineWidth = 2;
+      for (let y = 0; y < 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      for (let x = 0; x < 256; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.76, metalness: 0.04 });
+    })(),
+
+    businessCenterWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      // Exact Photo 4: light-grey plaster piers + dark-taupe vertical window bays!
+      ctx.fillStyle = '#c8cacd';
+      ctx.fillRect(0, 0, 256, 256);
+      for (let x = 18; x < 256; x += 64) {
+        ctx.fillStyle = '#7e766e';
+        ctx.fillRect(x, 24, 40, 148);
+        ctx.fillStyle = '#2d3742';
+        ctx.fillRect(x + 4, 32, 32, 34);
+        ctx.fillRect(x + 4, 86, 32, 74);
+      }
+      ctx.fillStyle = '#333e48';
+      ctx.fillRect(14, 190, 228, 66);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.72, metalness: 0.08 });
+    })(),
 
     // Renovated Colorful Rimavská Sobota 10-12 Story Tower Paneláky (Sídlisko Západ / Rimava — exact drone photo colors!)
     panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xeef1f4, nScale: 0.60 }),

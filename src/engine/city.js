@@ -527,12 +527,30 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
     } else {
+      // Crisp 0.45m architectural rooftop parapet rim on flat-roofed činžiaky, towers, and commercial blocks
+      if (cat !== 'garage') {
+        const yParapet = yTop + 0.42;
+        const rimMat = (cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'churchWhite';
+        for (let i = 0; i < pts.length; i++) {
+          const [x0, z0] = pts[i];
+          const [x1, z1] = pts[(i + 1) % pts.length];
+          const seg = Math.hypot(x1 - x0, z1 - z0);
+          if (seg < 0.25) continue;
+          const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
+          bldBuilder.addQuad(
+            rimMat,
+            [x0, yTop, z0], [x1, yTop, z1], [x1, yParapet, z1], [x0, yParapet, z0],
+            [0, 0], [seg / 4, 0], [seg / 4, 0.2], [0, 0.2],
+            outN
+          );
+        }
+      }
       const tris = triangulatePolyXZ(pts);
       for (const [ia, ib, ic] of tris) {
         const a = pts[ia], b = pts[ib], c = pts[ic];
         bldBuilder.addTri(
           roofKey,
-          [a[0], yTop, a[1]], [b[0], yTop, b[1]], [c[0], yTop, c[1]],
+          [a[0], yTop + 0.08, a[1]], [b[0], yTop + 0.08, b[1]], [c[0], yTop + 0.08, c[1]],
           [a[0] / 5, a[1] / 5], [b[0] / 5, b[1] / 5], [c[0] / 5, c[1] / 5],
           [0, 1, 0]
         );
@@ -783,10 +801,49 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       roadBuilder.addTri('waterRimava', [a[0], wy, a[1]], [b[0], wy, b[1]], [c[0], wy, c[1]], [a[0] / 12, a[1] / 12], [b[0] / 12, b[1] / 12], [c[0] / 12, c[1] / 12], [0, 1, 0]);
     }
   }
+  // Paved municipal parking lots & plazas (Pošta #2198 / Čierny orol SW Photo 7, Kaufland, Lidl, Billa, Dom Kultúry, Nám. M. Tompu!)
+  {
+    const lots = [
+      // [cx, cz, width, depth, rotY, matKey, tileM]
+      [-442.0, -39.0, 44.0, 38.0, 0.6909, 'parkingLot', 10.5],     // Pošta Rimavská Sobota 1 & Čierny orol SW (Photo 7!)
+      [-115.0, -45.0, 68.0, 40.0, 0.6900, 'parkingLot', 11.0],     // Kaufland parking lot
+      [-770.0, -250.0, 56.0, 38.0, 0.2500, 'parkingLot', 11.0],    // Lidl Sídlisko Západ parking lot
+      [55.0, 340.0, 54.0, 34.0, 0.4500, 'parkingLot', 11.0],       // Lidl East parking lot
+      [115.0, 270.0, 52.0, 34.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot
+      [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5],         // Dom Kultúry forecourt plaza
+      [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5],        // Námestie M. Tompu plaza
+    ];
+    for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
+      const c = Math.cos(rot), s = Math.sin(rot);
+      const segU = 4, segV = 4;
+      const toW = (fu, fv) => {
+        const lx = (fu - 0.5) * lw;
+        const lz = (fv - 0.5) * ld;
+        const wx = lcx + lx * c + lz * s;
+        const wz = lcz - lx * s + lz * c;
+        return [wx, dem.heightAt(wx, wz) + 0.115, wz];
+      };
+      for (let iu = 0; iu < segU; iu++) {
+        for (let iv = 0; iv < segV; iv++) {
+          const u0 = iu / segU, u1 = (iu + 1) / segU;
+          const v0 = iv / segV, v1 = (iv + 1) / segV;
+          roadBuilder.addQuad(
+            matKey,
+            toW(u0, v0), toW(u0, v1), toW(u1, v1), toW(u1, v0),
+            [(u0 * lw) / tileM, (v0 * ld) / tileM],
+            [(u0 * lw) / tileM, (v1 * ld) / tileM],
+            [(u1 * lw) / tileM, (v1 * ld) / tileM],
+            [(u1 * lw) / tileM, (v0 * ld) / tileM],
+            [0, 1, 0]
+          );
+        }
+      }
+    }
+  }
   cityRoot.add(roadBuilder.buildMeshes(mats, false, true));
 
   // =========================================================================
-  // 4. PHOTOREALISTIC TREES (compact 4.5-5.5m globular ornamental trees on Hlavné námestie!)
+  // 4. PHOTOREALISTIC TREES (Center-prioritized 2,400 trees covering Center, Jánošíkova, Sídlisko Západ & Rimava!)
   // =========================================================================
   {
     let seed = 4201;
@@ -795,8 +852,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       return (seed - 1) / 2147483646;
     };
 
-    const treePts = [];
-    // Exact compact globular ornamental maple/catalpa tree clusters matching Ceco's drone photo!
     const plazaTrees = [
       // NW side lawns (lush round green clusters framing the corner!)
       [-378, -104, 5.6], [-372, -109, 5.4], [-366, -114, 5.8], [-359, -119, 5.5], [-352, -125, 5.8],
@@ -809,7 +864,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // NE side behind church
       [-289, -98, 6.0], [-292, -112, 5.8], [-298, -124, 5.6],
     ];
-    for (const t of plazaTrees) treePts.push(t);
+    const cityTreeCandidates = [];
+    const probeVec = new THREE.Vector3();
 
     // Trees across all 177 real OSM parks (excluding central church & fountain promenade!)
     for (const pk of (osm.parks || [])) {
@@ -825,7 +881,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const pcx = (minx + maxx) * 0.5;
       const pcz = (minz + maxz) * 0.5;
       if (Math.abs(pcx) > 1850 || Math.abs(pcz) > 1850) continue;
-      if (Math.hypot(pcx + 327, pcz + 86) < 75) continue; // Already hand-placed clean diagonal avenues!
+      if (Math.hypot(pcx + 327, pcz + 86) < 75) continue;
       const count = Math.max(2, Math.min(20, Math.floor(((maxx - minx) * (maxz - minz)) / 420)));
       for (let i = 0; i < count; i++) {
         const p1 = pts[Math.floor(rand() * pts.length)];
@@ -833,21 +889,71 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const t = rand();
         const tx = p1[0] * t + p2[0] * (1 - t) + (rand() - 0.5) * 6;
         const tz = p1[1] * t + p2[1] * (1 - t) + (rand() - 0.5) * 6;
-        treePts.push([tx, tz, 7.2 + rand() * 4.8]);
+        if (pointHitsCarRoad(tx, tz, -1, 1.5)) continue;
+        cityTreeCandidates.push([tx, tz, 7.2 + rand() * 4.8]);
       }
     }
     // Trees along River Rimava banks
     for (const ww of (osm.waterways || [])) {
-      const pts = subdividePolyline(ww.p || [], 26.0);
+      const pts = subdividePolyline(ww.p || [], 28.0);
       for (let i = 0; i < pts.length; i += 2) {
         const [px, pz] = pts[i];
         if (Math.abs(px) > 1850 || Math.abs(pz) > 1850) continue;
         const s = i % 4 === 0 ? 1 : -1;
-        treePts.push([px + s * 11 + (rand() - 0.5) * 4, pz + s * 9 + (rand() - 0.5) * 4, 8.2 + rand() * 4.5]);
+        cityTreeCandidates.push([px + s * 11 + (rand() - 0.5) * 4, pz + s * 9 + (rand() - 0.5) * 4, 8.2 + rand() * 4.5]);
+      }
+    }
+    // Lush street-avenue trees across Sídlisko Západ, Jánošíkova, Rimava, Tomašová & boulevards!
+    for (let rIdx = 0; rIdx < (osm.roads || []).length; rIdx++) {
+      const rd = osm.roads[rIdx];
+      if (!['primary', 'secondary', 'tertiary', 'residential'].includes(rd.t)) continue;
+      const pts = subdividePolyline(rd.p || [], 24.0);
+      for (let i = 1; i < pts.length - 1; i += 2) {
+        const [px, pz] = pts[i];
+        const [nx0, nz0] = pts[i + 1];
+        if (Math.abs(px) > 1650 || Math.abs(pz) > 1650) continue;
+        if (Math.hypot(px + 320, pz + 75) < 92) continue;
+        const ddx = nx0 - px, ddz = nz0 - pz;
+        const l = Math.hypot(ddx, ddz) || 1;
+        for (const side of [1, -1]) {
+          if (rand() > 0.62) continue;
+          const off = (rd.t === 'primary' || rd.t === 'secondary' ? 9.2 : 7.6) * side;
+          const tx = px + (-ddz / l) * off;
+          const tz = pz + (ddx / l) * off;
+          if (pointHitsCarRoad(tx, tz, -1, 1.8)) continue;
+          probeVec.set(tx, 0, tz);
+          if (colliderGrid.resolve(probeVec, 2.8).hit) continue;
+          cityTreeCandidates.push([tx, tz, 7.0 + rand() * 4.8]);
+        }
+      }
+    }
+    // Green residential courtyard trees specifically enriching Sídlisko Západ, Sídlisko Rimava & Jánošíkova!
+    const courtyardZones = [
+      [-900, -510, -280, 90, 260],   // Sídlisko Západ
+      [-500, -180, 120, 480, 160],   // Sídlisko Rimava & Juh
+      [-550, -150, -320, -130, 140], // Hatvaniho / Tomašová / Evanjelický kostol
+    ];
+    for (const [x0, x1, z0, z1, count] of courtyardZones) {
+      for (let k = 0; k < count; k++) {
+        const tx = x0 + rand() * (x1 - x0);
+        const tz = z0 + rand() * (z1 - z0);
+        if (Math.hypot(tx + 325, tz + 80) < 95) continue;
+        if (pointHitsCarRoad(tx, tz, -1, 2.5)) continue;
+        probeVec.set(tx, 0, tz);
+        if (colliderGrid.resolve(probeVec, 3.6).hit) continue;
+        cityTreeCandidates.push([tx, tz, 7.6 + rand() * 5.0]);
       }
     }
 
-    const maxTrees = Math.min(treePts.length, 520);
+    // CRITICAL: Sort by distance from urban core (-430, -75) so Center, Jánošíkova & Sídlisko Západ ALWAYS get full lush foliage!
+    cityTreeCandidates.sort((a, b) => {
+      const da = (a[0] + 430) ** 2 + (a[1] + 75) ** 2;
+      const db = (b[0] + 430) ** 2 + (b[1] + 75) ** 2;
+      return da - db;
+    });
+    const treePts = plazaTrees.concat(cityTreeCandidates);
+
+    const maxTrees = Math.min(treePts.length, 2400);
     const CARDS_PER_TREE = 8;
 
     const trunkGeo = new THREE.CylinderGeometry(0.16, 0.30, 1.0, 7);
@@ -938,25 +1044,32 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
 
   // =========================================================================
-  // 5. SLOVAK AVENUE STREETLIGHTS (InstancedMesh)
+  // 5. SLOVAK AVENUE STREETLIGHTS (Center-prioritized 520 InstancedMesh lamps!)
   // =========================================================================
   {
-    const lamps = [];
+    const lampCandidates = [];
     for (const rd of (osm.roads || [])) {
       const rt = rd.t || '';
-      if (!['primary', 'secondary', 'tertiary'].includes(rt)) continue;
-      const pts = subdividePolyline(rd.p || [], 42.0);
-      const off = rt === 'primary' ? 5.6 : 4.6;
-      for (let i = 0; i < pts.length - 1 && lamps.length < 320; i++) {
+      if (!['primary', 'secondary', 'tertiary', 'residential'].includes(rt)) continue;
+      if (rd.n && /hlavné námestie/i.test(rd.n)) continue; // Hand-crafted 3-globe flower lamps on Hlavné námestie!
+      const pts = subdividePolyline(rd.p || [], rt === 'residential' ? 48.0 : 38.0);
+      const off = rt === 'primary' ? 5.6 : rt === 'residential' ? 3.8 : 4.6;
+      for (let i = 0; i < pts.length - 1; i++) {
         const [x0, z0] = pts[i];
         const [x1, z1] = pts[i + 1];
-        if (Math.abs(x0) > 1800 || Math.abs(z0) > 1800) continue;
+        if (Math.abs(x0) > 1600 || Math.abs(z0) > 1600) continue;
+        if (Math.hypot(x0 + 325, z0 + 80) < 88) continue;
         const dx = x1 - x0, dz = z1 - z0;
         const ln = Math.max(1e-4, Math.hypot(dx, dz));
         const px = -dz / ln, pz = dx / ln;
-        lamps.push([x0 + px * off, z0 + pz * off, Math.atan2(-pz, px)]);
+        const lx = x0 + px * off;
+        const lz = z0 + pz * off;
+        if (pointHitsCarRoad(lx, lz, -1, 0.35)) continue;
+        lampCandidates.push([lx, lz, Math.atan2(-pz, px)]);
       }
     }
+    lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
+    const lamps = lampCandidates.slice(0, 520);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);
     poleGeo.translate(0, 3.8, 0);
     const poleInst = new THREE.InstancedMesh(poleGeo, mats.streetPole, lamps.length);
@@ -979,6 +1092,122 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     headInst.instanceMatrix.needsUpdate = true;
     cityRoot.add(poleInst);
     cityRoot.add(headInst);
+  }
+
+  // =========================================================================
+  // 6. PARKED SLOVAK CARS IN PARKING LOTS (Pošta Photo 7, Kaufland, Lidl, Billa, Sídlisko Západ — 2 draw calls!)
+  // =========================================================================
+  {
+    const parked = [];
+    const probeCar = new THREE.Vector3();
+    const addParkedRow = (cx, cz, rot, rows, cols, spX, spZ, skipMask = 0) => {
+      const c = Math.cos(rot), s = Math.sin(rot);
+      let idx = 0;
+      for (let r = 0; r < rows; r++) {
+        for (let k = 0; k < cols; k++) {
+          idx++;
+          if (((idx * 7 + skipMask) % 5) === 0) continue; // Realistic empty spaces
+          const lx = (k - (cols - 1) * 0.5) * spX;
+          const lz = (r - (rows - 1) * 0.5) * spZ;
+          const wx = cx + lx * c + lz * s;
+          const wz = cz - lx * s + lz * c;
+          if (pointHitsCarRoad(wx, wz, -1, 1.6)) continue;
+          probeCar.set(wx, 0, wz);
+          if (colliderGrid.resolve(probeCar, 2.2).hit) continue;
+          parked.push([wx, wz, rot + (r % 2 === 0 ? 0 : Math.PI)]);
+        }
+      }
+    };
+    addParkedRow(-441.5, -39.5, 0.6909, 2, 7, 3.4, 10.5, 1);   // Pošta #2198 parking lot (Photo 7!)
+    addParkedRow(-115.0, -45.0, 0.6900, 2, 10, 3.6, 12.0, 2);  // Kaufland parking lot
+    addParkedRow(-770.0, -250.0, 0.2500, 2, 8, 3.6, 11.5, 3);  // Lidl Sídlisko Západ
+    addParkedRow(55.0, 340.0, 0.4500, 2, 7, 3.6, 11.5, 4);     // Lidl East
+    addParkedRow(115.0, 270.0, 0.4500, 2, 7, 3.6, 11.5, 0);    // Billa
+
+    if (parked.length > 0) {
+      // Sculpted aerodynamic European sedan/hatchback side profile (sloped hood, raked windshield, curved roof & trunk!)
+      const carProf = new THREE.Shape();
+      carProf.moveTo(-2.12, 0.28);
+      carProf.lineTo(-2.05, 0.68);
+      carProf.lineTo(-1.35, 0.84);
+      carProf.lineTo(-0.72, 1.38);
+      carProf.lineTo(0.68, 1.40);
+      carProf.lineTo(1.38, 0.92);
+      carProf.lineTo(2.08, 0.82);
+      carProf.lineTo(2.14, 0.30);
+      carProf.closePath();
+      const bodyGeo = new THREE.ExtrudeGeometry(carProf, {
+        depth: 1.72,
+        bevelEnabled: true,
+        bevelThickness: 0.08,
+        bevelSize: 0.06,
+        bevelSegments: 2,
+      });
+      bodyGeo.translate(0, 0, -0.86);
+      bodyGeo.rotateY(Math.PI * 0.5);
+      const bodyMat = new THREE.MeshPhysicalMaterial({
+        roughness: 0.22,
+        metalness: 0.35,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.15,
+      });
+      const bodyInst = new THREE.InstancedMesh(bodyGeo, bodyMat, parked.length);
+      bodyInst.castShadow = true;
+      bodyInst.receiveShadow = true;
+
+      // Recessed dark tinted cabin glass band
+      const glassProf = new THREE.Shape();
+      glassProf.moveTo(-1.26, 0.84);
+      glassProf.lineTo(-0.68, 1.34);
+      glassProf.lineTo(0.64, 1.35);
+      glassProf.lineTo(1.28, 0.91);
+      glassProf.closePath();
+      const cabGeo = new THREE.ExtrudeGeometry(glassProf, { depth: 1.78, bevelEnabled: false });
+      cabGeo.translate(0, 0, -0.89);
+      cabGeo.rotateY(Math.PI * 0.5);
+      const cabInst = new THREE.InstancedMesh(cabGeo, mats.cathedralGlass, parked.length);
+
+      // 4 real rubber tires per parked car (single InstancedMesh!)
+      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
+      wheelGeo.rotateZ(Math.PI * 0.5);
+      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.85, metalness: 0.1 });
+      const wheelInst = new THREE.InstancedMesh(wheelGeo, wheelMat, parked.length * 4);
+      const wheelOffsets = [[-0.84, 0.32, 1.28], [0.84, 0.32, 1.28], [-0.84, 0.32, -1.26], [0.84, 0.32, -1.26]];
+
+      const dummy = new THREE.Object3D();
+      const wDummy = new THREE.Object3D();
+      const carColor = new THREE.Color();
+      const carPalette = [0xdce2e8, 0x262c34, 0x7c8694, 0xb8242c, 0x1e4b82, 0xc9b58c, 0x3b444f, 0xe8eaec, 0x2f5a44];
+      let wIdx = 0;
+      for (let i = 0; i < parked.length; i++) {
+        const [px, pz, rot] = parked[i];
+        const py = dem.heightAt(px, pz) + 0.12;
+        dummy.position.set(px, py, pz);
+        dummy.rotation.set(0, rot, 0);
+        dummy.scale.set(1, 1, 1);
+        dummy.updateMatrix();
+        bodyInst.setMatrixAt(i, dummy.matrix);
+        cabInst.setMatrixAt(i, dummy.matrix);
+        carColor.setHex(carPalette[i % carPalette.length]);
+        bodyInst.setColorAt(i, carColor);
+        const c = Math.cos(rot), s = Math.sin(rot);
+        for (const [wx, wy, wz] of wheelOffsets) {
+          wDummy.position.set(px + wx * c + wz * s, py + wy, pz - wx * s + wz * c);
+          wDummy.rotation.set(0, rot, 0);
+          wDummy.scale.set(1, 1, 1);
+          wDummy.updateMatrix();
+          wheelInst.setMatrixAt(wIdx++, wDummy.matrix);
+        }
+      }
+      bodyInst.instanceMatrix.needsUpdate = true;
+      cabInst.instanceMatrix.needsUpdate = true;
+      wheelInst.instanceMatrix.needsUpdate = true;
+      if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
+      cityRoot.add(bodyInst);
+      cityRoot.add(cabInst);
+      cityRoot.add(wheelInst);
+    }
   }
 
   scene.add(cityRoot);
