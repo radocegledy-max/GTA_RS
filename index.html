@@ -128,19 +128,28 @@
     </div>
   </div>
 
+  <!-- Time-Travel Simulation Banner (visible only when previewing a future/past date) -->
+  <div id="ad-time-preview-pill" class="ad-time-preview-pill hidden">
+    <span id="ad-time-preview-label">Náhľad 3D mesta k dátumu</span>
+    <button id="ad-time-preview-reset" type="button">Späť na dnešok</button>
+  </div>
+
   <!-- ==================== APPLE-HIG VIRTUAL AD & SIGNAGE STUDIO PANEL (B) ==================== -->
   <aside id="ad-studio-panel" class="ad-studio-panel hidden">
     <div class="ad-panel-head">
       <div>
         <h3>Reklamný priestor RS</h3>
-        <p>Upravuj nápisy na budovách a vkladaj 3D bannery</p>
+        <p>Nápisy, bannery, časové kampane & billing</p>
       </div>
       <button id="ad-btn-close" class="ad-icon-close" title="Zavrieť (B)">✕</button>
     </div>
 
     <div class="ad-panel-actions-top">
-      <button id="ad-btn-place" type="button" class="ad-btn-primary">＋ Umiestniť na budovu</button>
-      <button id="ad-btn-goto" type="button" class="ad-btn-ghost">Presunúť sa tam</button>
+      <button id="ad-btn-place" type="button" class="ad-btn-primary">＋ Na budovu</button>
+      <button id="ad-btn-goto" type="button" class="ad-btn-ghost">Presunúť sa</button>
+      <button id="ad-btn-billing" type="button" class="ad-btn-billing">
+        Billing <span id="ad-billing-badge" class="ad-badge hidden"></span>
+      </button>
     </div>
 
     <div class="ad-section-label">Reklamné plochy a budovy</div>
@@ -151,6 +160,63 @@
         <span>Zobraziť banner na budove</span>
         <input id="ad-enabled" type="checkbox" />
       </label>
+
+      <!-- ČASOVÝ RÁMEC & EXPIRÁCIA -->
+      <div class="ad-card-block">
+        <label class="ad-switch-row compact">
+          <span>Časovo obmedzená kampaň</span>
+          <input id="ad-sched-enabled" type="checkbox" />
+        </label>
+        <div class="ad-dur-row">
+          <button type="button" class="ad-dur-chip" data-dur="7d">7 dní</button>
+          <button type="button" class="ad-dur-chip" data-dur="1m">1 mes.</button>
+          <button type="button" class="ad-dur-chip" data-dur="3m">3 mes. −10%</button>
+          <button type="button" class="ad-dur-chip" data-dur="1y">1 rok −20%</button>
+          <button type="button" class="ad-dur-chip muted" data-dur="unlimited">∞</button>
+        </div>
+        <div id="ad-sched-dates" class="ad-date-grid hidden">
+          <div class="ad-field">
+            <label for="ad-start-date">Platnosť od</label>
+            <input id="ad-start-date" type="date" />
+          </div>
+          <div class="ad-field">
+            <label for="ad-end-date">Platnosť do</label>
+            <input id="ad-end-date" type="date" />
+          </div>
+        </div>
+        <div id="ad-sched-status" class="ad-sched-status st-disabled">Vypnutá</div>
+      </div>
+
+      <!-- KLIENT & RÝCHLA FAKTURÁCIA -->
+      <div class="ad-card-block">
+        <div class="ad-block-title">Inzerent & Fakturácia</div>
+        <div class="ad-color-row">
+          <div class="ad-field">
+            <label for="ad-client-name">Klient / Firma</label>
+            <input id="ad-client-name" type="text" placeholder="Napr. Lekáreň Margarétka s.r.o." />
+          </div>
+          <div class="ad-field">
+            <label for="ad-client-ico">IČO</label>
+            <input id="ad-client-ico" type="text" placeholder="53185757" />
+          </div>
+        </div>
+        <div class="ad-color-row">
+          <div class="ad-field">
+            <label for="ad-client-email">E-mail klienta</label>
+            <input id="ad-client-email" type="email" placeholder="klient@firma.sk" />
+          </div>
+          <div class="ad-field">
+            <label for="ad-custom-price">Vlastná cena €/mes</label>
+            <input id="ad-custom-price" type="number" min="0" step="5" placeholder="Podľa zóny" />
+          </div>
+        </div>
+        <div class="ad-field">
+          <label for="ad-client-address">Adresa klienta</label>
+          <input id="ad-client-address" type="text" placeholder="Hlavné námestie 1, 979 01 Rimavská Sobota" />
+        </div>
+        <div id="ad-price-summary" class="ad-price-box"></div>
+        <button id="ad-btn-invoice" type="button" class="ad-btn-success">Vystaviť faktúru pre túto plochu</button>
+      </div>
 
       <div class="ad-field">
         <label for="ad-label">Názov plochy</label>
@@ -236,6 +302,188 @@
       <input id="ad-import-file" type="file" accept="application/json" class="hidden" />
     </div>
   </aside>
+
+  <!-- ==================== APPLE-HIG BILLING & CAMPAIGN SCHEDULER MODAL ==================== -->
+  <div id="billing-modal" class="modal-backdrop hidden">
+    <div class="bill-modal-card">
+      <div class="bill-head">
+        <div>
+          <h2>Billing & Časový plánovač reklám RS</h2>
+          <p>Správa prenájmov 3D plôch, automatické expirácie, faktúry PDF a POHODA XML v2.0</p>
+        </div>
+        <div class="bill-head-right">
+          <div class="bill-time-sim">
+            <span>Náhľad 3D k dátumu:</span>
+            <input id="bill-preview-date" type="date" />
+            <button id="bill-preview-plus35" type="button" class="bill-mini-btn" title="Over ako zmizne mesačný banner po expirácii">+35 dní</button>
+            <button id="bill-preview-today" type="button" class="bill-mini-btn">Dnes</button>
+          </div>
+          <button id="bill-btn-close" type="button" class="ad-icon-close" title="Zavrieť (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="bill-kpis">
+        <div class="bill-kpi">
+          <span>Aktívne 3D bannery</span>
+          <strong id="bill-kpi-active">0</strong>
+        </div>
+        <div class="bill-kpi ok">
+          <span>Uhradené tržby (s DPH)</span>
+          <strong id="bill-kpi-paid">0,00 €</strong>
+        </div>
+        <div class="bill-kpi warn">
+          <span>Čaká na úhradu</span>
+          <strong id="bill-kpi-unpaid">0,00 € (0)</strong>
+        </div>
+        <div class="bill-kpi alert">
+          <span>Končí do 7 dní</span>
+          <strong id="bill-kpi-expiring">0</strong>
+        </div>
+      </div>
+
+      <div class="bill-tabs-bar">
+        <div class="bill-segmented">
+          <button type="button" class="bill-tab-btn active" data-tab="invoices">Faktúry & Platby</button>
+          <button type="button" class="bill-tab-btn" data-tab="campaigns">Kampane & Expirácie</button>
+          <button type="button" class="bill-tab-btn" data-tab="settings">Nastavenia & Cenník</button>
+        </div>
+        <div class="bill-export-bar">
+          <button id="bill-btn-pohoda-all" type="button" class="bill-mini-btn primary">Export POHODA XML</button>
+          <button id="bill-btn-csv" type="button" class="bill-mini-btn">Export CSV (Excel)</button>
+        </div>
+      </div>
+
+      <div class="bill-body">
+        <!-- TAB 1: INVOICES -->
+        <div id="bill-tab-invoices">
+          <table class="bill-table">
+            <thead>
+              <tr>
+                <th>Číslo FA / VS</th>
+                <th>Inzerent</th>
+                <th>Reklamná plocha & Obdobie</th>
+                <th class="num">Suma s DPH</th>
+                <th>Stav & Splatnosť</th>
+                <th class="actions">Akcie</th>
+              </tr>
+            </thead>
+            <tbody id="bill-invoices-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 2: CAMPAIGNS & EXPIRATIONS -->
+        <div id="bill-tab-campaigns" class="hidden">
+          <table class="bill-table">
+            <thead>
+              <tr>
+                <th>Budova / Zóna</th>
+                <th>Klient</th>
+                <th>Obdobie</th>
+                <th>Stav v 3D meste</th>
+                <th class="num">Cena s DPH</th>
+                <th class="actions">Akcie</th>
+              </tr>
+            </thead>
+            <tbody id="bill-campaigns-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- TAB 3: SETTINGS & PRICING (pre-filled from Adam!) -->
+        <div id="bill-tab-settings" class="hidden">
+          <div class="bill-settings-grid">
+            <div class="bill-settings-card">
+              <h4>Dodávateľ (Fakturujúca firma z holdingu)</h4>
+              <div class="ad-field">
+                <label for="bill-supplier-preset">Rýchly výber firmy</label>
+                <select id="bill-supplier-preset"></select>
+              </div>
+              <div class="ad-field">
+                <label for="bill-sup-name">Obchodné meno</label>
+                <input id="bill-sup-name" type="text" />
+              </div>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-sup-ico">IČO</label>
+                  <input id="bill-sup-ico" type="text" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-sup-dic">DIČ</label>
+                  <input id="bill-sup-dic" type="text" />
+                </div>
+              </div>
+              <div class="ad-field">
+                <label for="bill-sup-icdph">IČ DPH</label>
+                <input id="bill-sup-icdph" type="text" />
+              </div>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-sup-street">Ulica</label>
+                  <input id="bill-sup-street" type="text" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-sup-city">PSČ a Mesto</label>
+                  <input id="bill-sup-city" type="text" />
+                </div>
+              </div>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-sup-iban">IBAN</label>
+                  <input id="bill-sup-iban" type="text" placeholder="SK00 0000 0000 0000 0000 0000" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-sup-bic">SWIFT / BIC</label>
+                  <input id="bill-sup-bic" type="text" placeholder="GIBASKBX" />
+                </div>
+              </div>
+            </div>
+
+            <div class="bill-settings-card">
+              <h4>Cenník zón (bez DPH / mesiac) & Pravidlá</h4>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-tier-a">Zóna A — Hlavné nám. (€)</label>
+                  <input id="bill-tier-a" type="number" min="0" step="10" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-tier-b">Zóna B — Obchod / Kultúra (€)</label>
+                  <input id="bill-tier-b" type="number" min="0" step="10" />
+                </div>
+              </div>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-tier-c">Zóna C — Vlastná budova (€)</label>
+                  <input id="bill-tier-c" type="number" min="0" step="5" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-led-fee">Nočné LED podsvietenie (€)</label>
+                  <input id="bill-led-fee" type="number" min="0" step="5" />
+                </div>
+              </div>
+              <div class="ad-color-row">
+                <div class="ad-field">
+                  <label for="bill-vat-rate">Sadzba DPH (%)</label>
+                  <input id="bill-vat-rate" type="number" min="0" max="30" step="1" />
+                </div>
+                <div class="ad-field">
+                  <label for="bill-due-days">Splatnosť (dní)</label>
+                  <input id="bill-due-days" type="number" min="1" max="90" step="1" />
+                </div>
+              </div>
+              <div class="ad-field">
+                <label for="bill-prefix">Prefix číslovania faktúr</label>
+                <input id="bill-prefix" type="text" placeholder="2026" />
+              </div>
+              <label class="ad-switch-row">
+                <span>Prísny režim: zobraziť banner až po úhrade FA</span>
+                <input id="bill-require-paid" type="checkbox" />
+              </label>
+              <button id="bill-btn-save-settings" type="button" class="ad-btn-primary" style="margin-top:6px;">Uložiť nastavenia & cenník</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- ==================== FULL-SCREEN RIMAVSKÁ SOBOTA MAP & FAST TRAVEL (M) ==================== -->
   <div id="map-modal" class="modal-backdrop hidden">

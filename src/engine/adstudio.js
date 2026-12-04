@@ -9,6 +9,14 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import {
+  createBillingManager,
+  todayIso,
+  addDaysIso,
+  addMonthsIso,
+  formatSkDate,
+  formatEur,
+} from './billing.js';
 
 const STORAGE_KEY = 'gta_rs_adstudio_v1';
 
@@ -20,6 +28,22 @@ const COLOR_PRESETS = [
   { name: 'Akcia Červená', bg: '#dc2626', fg: '#ffffff' },
   { name: 'Biela Minimal', bg: '#f8fafc', fg: '#0f172a' },
 ];
+
+function defaultScheduleFields(tier = 'A') {
+  return {
+    tier,
+    scheduleEnabled: false,
+    startDate: '',
+    endDate: '',
+    clientName: '',
+    clientIco: '',
+    clientDic: '',
+    clientIcDph: '',
+    clientAddress: '',
+    clientEmail: '',
+    customMonthlyPrice: 0,
+  };
+}
 
 // 10 Prime Real Rimavská Sobota Building Slots (verified exact world XZ +0.25m outside facade, elevation Y, outward rotY)
 const DEFAULT_SLOTS = [
@@ -35,6 +59,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Hlavné námestie 1 • Rimavská Sobota • rsnet.sk',
     bg: '#1d4ed8', fg: '#ffffff', glow: true,
     imageData: '', url: 'https://rsnet.sk',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'cierny_orol',
@@ -48,6 +73,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Hlavné námestie 19 • Rezervácie & Eventy',
     bg: '#111827', fg: '#facc15', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'lacubana',
@@ -61,6 +87,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Letná terasa • Hlavné námestie RS',
     bg: '#b45309', fg: '#fef3c7', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'slsp',
@@ -74,6 +101,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Váš partner pre zdravie • Rimavská Sobota',
     bg: '#15803d', fg: '#ffffff', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'radnica',
@@ -87,6 +115,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Kultúrne leto na Hlavnom námestí',
     bg: '#172030', fg: '#f8fafc', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'tatra',
@@ -100,6 +129,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Centrum Rimavskej Soboty',
     bg: '#111827', fg: '#facc15', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('A'),
   },
   {
     id: 'dom_kultury',
@@ -113,6 +143,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Koncerty • Divadlo • Kino • Rimavská Sobota',
     bg: '#0f172a', fg: '#38bdf8', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('B'),
   },
   {
     id: 'posta',
@@ -126,6 +157,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Centrálne parkovisko pri Pošte • Kontaktujte nás',
     bg: '#facc15', fg: '#1e3a8a', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('B'),
   },
   {
     id: 'kaufland',
@@ -139,6 +171,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Obchodná zóna Rimavská Sobota',
     bg: '#dc2626', fg: '#ffffff', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('B'),
   },
   {
     id: 'muzeum',
@@ -152,6 +185,7 @@ const DEFAULT_SLOTS = [
     subtitle: 'Aktuálne výstavy • Námestie M. Tompu',
     bg: '#1e293b', fg: '#f8fafc', glow: true,
     imageData: '', url: '',
+    ...defaultScheduleFields('B'),
   },
 ];
 
@@ -261,17 +295,46 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const btnDelete = document.getElementById('ad-btn-delete');
   const presetsWrap = document.getElementById('ad-color-presets');
 
+  // Schedule & Client Billing DOM refs
+  const inpSchedEnabled = document.getElementById('ad-sched-enabled');
+  const grpSchedDates = document.getElementById('ad-sched-dates');
+  const inpStartDate = document.getElementById('ad-start-date');
+  const inpEndDate = document.getElementById('ad-end-date');
+  const elSchedStatus = document.getElementById('ad-sched-status');
+  const inpClientName = document.getElementById('ad-client-name');
+  const inpClientIco = document.getElementById('ad-client-ico');
+  const inpClientEmail = document.getElementById('ad-client-email');
+  const inpClientAddress = document.getElementById('ad-client-address');
+  const inpCustomPrice = document.getElementById('ad-custom-price');
+  const elPriceSummary = document.getElementById('ad-price-summary');
+
   function getSelected() {
     return slots.find((s) => s.id === selectedId) || slots[0];
   }
 
   function saveLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 1, slots }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, slots }));
     } catch {
       // Ignore quota exceeded gracefully
     }
   }
+
+  const billing = createBillingManager({
+    getSlots: () => slots,
+    onSelectSlot: (slotId) => {
+      selectedId = slotId;
+      setOpen(true);
+      syncFormFromSelected();
+      renderSlotList();
+    },
+    onSlotsChanged: () => {
+      rebuildAll();
+      syncFormFromSelected();
+      saveLocal();
+    },
+    onToast,
+  });
 
   function mergeLoadedSlots(loadedSlots) {
     if (!Array.isArray(loadedSlots)) return;
@@ -281,7 +344,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       if (byId.has(item.id)) {
         byId.set(item.id, { ...byId.get(item.id), ...item });
       } else {
-        byId.set(item.id, { ...item, builtin: false });
+        byId.set(item.id, { ...defaultScheduleFields('C'), ...item, builtin: false });
       }
     }
     slots = Array.from(byId.values());
@@ -301,7 +364,10 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       meshMap.delete(slot.id);
     }
 
-    if (!slot.enabled) return;
+    // Automatic time-frame & billing visibility gate!
+    // Expired, not-yet-started, disabled, or unpaid-gated banners are automatically removed from the 3D building.
+    const status = billing.evaluateSlot(slot);
+    if (!status.visible) return;
 
     const grp = new THREE.Group();
     const baseY = dem.heightAt(slot.x, slot.z);
@@ -367,23 +433,58 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   function rebuildAll() {
     for (const s of slots) rebuildSlotMesh(s);
     renderSlotList();
+    billing.renderModal();
   }
 
   function renderSlotList() {
     if (!slotListEl) return;
     slotListEl.innerHTML = '';
     for (const s of slots) {
+      const st = billing.evaluateSlot(s);
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `ad-slot-item${s.id === selectedId ? ' active' : ''}${s.enabled ? ' on' : ''}`;
-      const badge = s.enabled ? '<span class="ad-dot on"></span>' : '<span class="ad-dot"></span>';
-      btn.innerHTML = `${badge}<span class="ad-slot-name">${s.label}</span>`;
+      btn.className = `ad-slot-item${s.id === selectedId ? ' active' : ''}${st.visible ? ' on' : ''}`;
+      const dotCls =
+        st.state === 'active' || st.state === 'always'
+          ? 'on'
+          : st.state === 'expiring'
+          ? 'warn'
+          : st.state === 'scheduled'
+          ? 'sched'
+          : st.state === 'expired' || st.state === 'unpaid'
+          ? 'exp'
+          : '';
+      const tagHtml = st.shortLabel ? `<span class="ad-slot-tag ${dotCls}">${st.shortLabel}</span>` : '';
+      btn.innerHTML = `<span class="ad-dot ${dotCls}"></span><span class="ad-slot-name">${s.label}</span>${tagHtml}`;
       btn.addEventListener('click', () => {
         selectedId = s.id;
         syncFormFromSelected();
         renderSlotList();
       });
       slotListEl.appendChild(btn);
+    }
+  }
+
+  function updateScheduleAndPriceUI(s) {
+    if (!s) return;
+    const st = billing.evaluateSlot(s);
+    if (elSchedStatus) {
+      elSchedStatus.textContent = st.label;
+      elSchedStatus.className = `ad-sched-status st-${st.state}`;
+    }
+    if (elPriceSummary) {
+      const pr = billing.calculatePrice(s);
+      const discText = pr.discountPct ? ` • zľava −${pr.discountPct} %` : '';
+      const ledText = pr.ledMonthly > 0 ? ` (vr. LED +${pr.ledMonthly} €)` : '';
+      elPriceSummary.innerHTML = `
+        <div class="ad-price-top">
+          <span>${pr.zone.name} • ${pr.days} dní${discText}</span>
+          <strong>${formatEur(pr.gross)} s DPH</strong>
+        </div>
+        <div class="ad-price-sub">
+          Základ ${formatEur(pr.net)} + DPH ${pr.vatRate} % (${formatEur(pr.vat)}) • ${formatEur(pr.totalMonthly)}/mes${ledText}
+        </div>
+      `;
     }
   }
 
@@ -409,6 +510,18 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     valH.textContent = `${Number(inpH.value).toFixed(1)} m`;
     valY.textContent = `${Number(inpY.value).toFixed(1)} m`;
     btnDelete.classList.toggle('hidden', !!s.builtin);
+
+    // Schedule & Client fields
+    if (inpSchedEnabled) inpSchedEnabled.checked = !!s.scheduleEnabled;
+    grpSchedDates?.classList.toggle('hidden', !s.scheduleEnabled);
+    if (inpStartDate) inpStartDate.value = s.startDate || todayIso();
+    if (inpEndDate) inpEndDate.value = s.endDate || addMonthsIso(s.startDate || todayIso(), 1);
+    if (inpClientName) inpClientName.value = s.clientName || '';
+    if (inpClientIco) inpClientIco.value = s.clientIco || '';
+    if (inpClientEmail) inpClientEmail.value = s.clientEmail || '';
+    if (inpClientAddress) inpClientAddress.value = s.clientAddress || '';
+    if (inpCustomPrice) inpCustomPrice.value = s.customMonthlyPrice > 0 ? String(s.customMonthlyPrice) : '';
+    updateScheduleAndPriceUI(s);
   }
 
   function applyFormChange(autoEnable = false) {
@@ -440,8 +553,29 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     valH.textContent = `${s.h.toFixed(1)} m`;
     valY.textContent = `${s.yOff.toFixed(1)} m`;
 
+    // Schedule & Client fields
+    if (inpSchedEnabled) {
+      s.scheduleEnabled = inpSchedEnabled.checked;
+      grpSchedDates?.classList.toggle('hidden', !s.scheduleEnabled);
+      if (s.scheduleEnabled) {
+        s.startDate = inpStartDate?.value || s.startDate || todayIso();
+        s.endDate = inpEndDate?.value || s.endDate || addMonthsIso(s.startDate, 1);
+        if (s.endDate < s.startDate) {
+          s.endDate = addDaysIso(s.startDate, 1);
+          if (inpEndDate) inpEndDate.value = s.endDate;
+        }
+      }
+    }
+    if (inpClientName) s.clientName = inpClientName.value;
+    if (inpClientIco) s.clientIco = inpClientIco.value;
+    if (inpClientEmail) s.clientEmail = inpClientEmail.value;
+    if (inpClientAddress) s.clientAddress = inpClientAddress.value;
+    if (inpCustomPrice) s.customMonthlyPrice = Math.max(0, parseFloat(inpCustomPrice.value) || 0);
+
     rebuildSlotMesh(s);
     renderSlotList();
+    updateScheduleAndPriceUI(s);
+    billing.renderModal();
     saveLocal();
   }
 
@@ -509,6 +643,72 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   inpH?.addEventListener('input', () => applyFormChange(true));
   inpY?.addEventListener('input', () => applyFormChange(true));
 
+  // Schedule & Client billing listeners
+  inpSchedEnabled?.addEventListener('change', () => {
+    const s = getSelected();
+    if (s && inpSchedEnabled.checked) {
+      if (!s.startDate) s.startDate = todayIso();
+      if (!s.endDate || s.endDate < s.startDate) s.endDate = addMonthsIso(s.startDate, 1);
+      if (inpStartDate) inpStartDate.value = s.startDate;
+      if (inpEndDate) inpEndDate.value = s.endDate;
+    }
+    applyFormChange(false);
+  });
+  inpStartDate?.addEventListener('change', () => applyFormChange(false));
+  inpEndDate?.addEventListener('change', () => applyFormChange(false));
+  inpClientName?.addEventListener('input', () => applyFormChange(false));
+  inpClientIco?.addEventListener('input', () => applyFormChange(false));
+  inpClientEmail?.addEventListener('input', () => applyFormChange(false));
+  inpClientAddress?.addEventListener('input', () => applyFormChange(false));
+  inpCustomPrice?.addEventListener('input', () => applyFormChange(false));
+
+  // Quick duration preset buttons (7 dní, 1 mes., 3 mes., 1 rok, Bez limitu)
+  document.querySelectorAll('.ad-dur-chip').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const s = getSelected();
+      if (!s) return;
+      const mode = btn.dataset.dur;
+      const start = todayIso();
+      if (mode === 'unlimited') {
+        s.scheduleEnabled = false;
+      } else {
+        s.enabled = true;
+        s.scheduleEnabled = true;
+        s.startDate = start;
+        if (mode === '7d') s.endDate = addDaysIso(start, 7);
+        else if (mode === '1m') s.endDate = addMonthsIso(start, 1);
+        else if (mode === '3m') s.endDate = addMonthsIso(start, 3);
+        else if (mode === '1y') s.endDate = addMonthsIso(start, 12);
+      }
+      syncFormFromSelected();
+      rebuildSlotMesh(s);
+      renderSlotList();
+      billing.renderModal();
+      saveLocal();
+      onToast?.(
+        mode === 'unlimited'
+          ? 'Časový limit odstránený (banner svieti trvalo)'
+          : `Časový rámec nastavený: ${formatSkDate(s.startDate)} – ${formatSkDate(s.endDate)}`
+      );
+    });
+  });
+
+  // 1-click Create Invoice directly from the banner editor
+  document.getElementById('ad-btn-invoice')?.addEventListener('click', () => {
+    const s = getSelected();
+    if (!s) return;
+    const inv = billing.createInvoiceForSlot(s);
+    if (inv) {
+      syncFormFromSelected();
+      billing.setModalOpen(true, 'invoices');
+    }
+  });
+
+  // Open full Billing & Invoices modal
+  document.getElementById('ad-btn-billing')?.addEventListener('click', () => {
+    billing.setModalOpen(true, 'invoices');
+  });
+
   // Image file upload -> crisp auto-resized JPEG dataURL saved right into campaign!
   inpImgFile?.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -569,22 +769,29 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     selectedId = slots[0].id;
     syncFormFromSelected();
     renderSlotList();
+    billing.renderModal();
     saveLocal();
     onToast?.('Vlastný banner odstránený');
   });
 
-  // Export campaign JSON
+  // Export campaign + billing JSON
   document.getElementById('ad-btn-export')?.addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify({ version: 1, city: 'Rimavská Sobota', slots }, null, 2)], { type: 'application/json' });
+    const payload = {
+      version: 2,
+      city: 'Rimavská Sobota',
+      slots,
+      billing: billing.exportPayload(),
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'rimavska-sobota-reklamy.json';
     a.click();
     URL.revokeObjectURL(a.href);
-    onToast?.('Kampaň exportovaná do rimavska-sobota-reklamy.json');
+    onToast?.('Kampaň + faktúry exportované do rimavska-sobota-reklamy.json');
   });
 
-  // Import campaign JSON
+  // Import campaign + billing JSON
   const inpImport = document.getElementById('ad-import-file');
   document.getElementById('ad-btn-import')?.addEventListener('click', () => inpImport?.click());
   inpImport?.addEventListener('change', (e) => {
@@ -595,11 +802,12 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       try {
         const parsed = JSON.parse(String(reader.result));
         mergeLoadedSlots(parsed.slots || parsed);
+        if (parsed.billing) billing.importPayload(parsed.billing);
         selectedId = slots[0].id;
         rebuildAll();
         syncFormFromSelected();
         saveLocal();
-        onToast?.('Reklamná kampaň úspešne načítaná!');
+        onToast?.('Reklamná kampaň aj billing úspešne načítané!');
       } catch {
         onToast?.('Chybný JSON súbor kampane');
       }
@@ -614,9 +822,10 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     for (const s of slots) { s.enabled = false; rebuildSlotMesh(s); }
     slots = DEFAULT_SLOTS.map((s) => ({ ...s }));
     selectedId = slots[0].id;
+    billing.resetAll();
     rebuildAll();
     syncFormFromSelected();
-    onToast?.('Všetky reklamné plochy zresetované');
+    onToast?.('Všetky reklamné plochy aj billing zresetované');
   });
 
   document.getElementById('ad-offer-close')?.addEventListener('click', () => {
@@ -653,6 +862,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
 
       const id = `custom_${Date.now()}`;
       const num = slots.filter((s) => !s.builtin).length + 1;
+      const start = todayIso();
       const newSlot = {
         id,
         label: `Vlastný banner #${num}`,
@@ -674,6 +884,10 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
         glow: true,
         imageData: '',
         url: '',
+        ...defaultScheduleFields('C'),
+        scheduleEnabled: true,
+        startDate: start,
+        endDate: addMonthsIso(start, 1),
       };
       slots.push(newSlot);
       selectedId = id;
@@ -681,8 +895,9 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       rebuildSlotMesh(newSlot);
       syncFormFromSelected();
       renderSlotList();
+      billing.renderModal();
       saveLocal();
-      onToast?.('Banner umiestnený na budovu! Uprav text alebo nahraj obrázok vpravo.');
+      onToast?.('Banner umiestnený na budovu (prednastavené na 1 mesiac)! Uprav text alebo vystav faktúru vpravo.');
       return true;
     }
 
@@ -703,7 +918,8 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
           // Show clean interactive sponsor offer card in play mode!
           if (offerCardEl) {
             offerTitleEl.textContent = slot.title || slot.label;
-            offerSubEl.textContent = slot.subtitle || slot.label;
+            const validNote = slot.scheduleEnabled && slot.endDate ? ` • Platí do ${formatSkDate(slot.endDate)}` : '';
+            offerSubEl.textContent = `${slot.subtitle || slot.label}${validNote}`;
             if (slot.url) {
               offerLinkEl.href = slot.url.startsWith('http') ? slot.url : `https://${slot.url}`;
               offerLinkEl.classList.remove('hidden');
@@ -725,6 +941,24 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       faceMat.emissiveIntensity = slot.glow ? (isNightMode ? 0.95 : 0.22) : 0.0;
     }
   }
+
+  // Automatic 60-second expiration & schedule activation watchdog
+  setInterval(() => {
+    let changed = false;
+    for (const s of slots) {
+      const shouldShow = billing.evaluateSlot(s).visible;
+      const isShown = meshMap.has(s.id);
+      if (shouldShow !== isShown) {
+        rebuildSlotMesh(s);
+        changed = true;
+      }
+    }
+    if (changed) {
+      renderSlotList();
+      syncFormFromSelected();
+      billing.renderModal();
+    }
+  }, 60000);
 
   // Boot: load optional public campaign (/data/rs-ads.json) then overlay user's localStorage edits
   (async () => {
@@ -758,6 +992,8 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     handleCanvasClick,
     setNight,
     getSlots: () => slots,
+    getVisibleBannerCount: () => meshMap.size,
+    billing,
     enableSlot: (id, patch = {}) => {
       const s = slots.find((x) => x.id === id);
       if (!s) return;
@@ -766,6 +1002,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       rebuildSlotMesh(s);
       syncFormFromSelected();
       renderSlotList();
+      billing.renderModal();
       saveLocal();
     },
   };

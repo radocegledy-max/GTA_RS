@@ -403,7 +403,11 @@ async function boot() {
       if (e.code === 'Enter' || e.code === 'Space') startGame();
       return;
     }
-    if (e.code === 'Escape' && adStudio.isPlacing()) {
+    if (e.code === 'Escape' && adStudio.billing.isModalOpen()) {
+      adStudio.billing.setModalOpen(false);
+    } else if (adStudio.billing.isModalOpen()) {
+      return;
+    } else if (e.code === 'Escape' && adStudio.isPlacing()) {
       adStudio.setPlacingMode(false);
     } else if (e.code === 'KeyB' || (e.code === 'Escape' && adStudio.isOpen())) {
       if (mapOpen) setMapOpen(false);
