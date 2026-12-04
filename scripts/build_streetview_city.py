@@ -27,13 +27,15 @@ CECO_DIR = os.path.join(SCRATCH, 'ceco_buildings')
 OSM_PATH = os.path.join(BASE, 'public/data/rimavska-sobota-osm.json')
 STYLES_PATH = os.path.join(BASE, 'public/data/rs-building-styles.json')
 
-# Trim pure yellow 2-story Hatvaniho mid-wing cleanly (no grey seam strip on left)
+# Keep perspective-rectified clean yellow 2-story Hatvaniho mid-wing (100% plumb windows, zero sky corners!)
 mid_raw = os.path.join(CECO_DIR, 'hatvaniho_mid_2story.jpg')
 if os.path.exists(mid_raw):
     im_m = Image.open(mid_raw).convert('RGB')
-    crop_m = im_m.crop((216, 72, 620, 578)).resize((512, 512), Image.Resampling.LANCZOS)
-    crop_m = ImageEnhance.Brightness(crop_m).enhance(1.04)
-    crop_m.save(os.path.join(BASE, 'public/textures/T_Hero_Hatvaniho_Mid.jpg'), 'JPEG', quality=88, optimize=True)
+    wm, hm = im_m.size
+    quad_m = (wm * 0.11, hm * 0.07, wm * 0.03, hm * 0.96, wm * 0.97, hm * 0.96, wm * 0.89, hm * 0.07)
+    rect_m = im_m.transform((512, 512), Image.Transform.QUAD, quad_m, resample=Image.Resampling.BICUBIC)
+    rect_m = ImageEnhance.Brightness(rect_m).enhance(1.03)
+    rect_m.save(os.path.join(BASE, 'public/textures/T_Hero_Hatvaniho_Mid.jpg'), 'JPEG', quality=90, optimize=True)
 
 with open(OSM_PATH) as f:
     osm = json.load(f)
@@ -42,8 +44,9 @@ with open(STYLES_PATH) as f:
 with open(SCAN_PATH) as f:
     scan_db = json.load(f)
 
+# Exact 13 custom 3D landmarks (un-skipped #2189 Záložňa & #2191 so SW Hlavné námestie has ZERO gap!)
 LANDMARK_SKIP_IDS = {
-    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2189, 2191,
+    2046, 2099, 2133, 2165, 2166, 2168, 2182,
     2351, 3055, 3213, 3868, 3897, 4049,
 }
 
@@ -54,9 +57,24 @@ KEEP_BESPOKE_WALLS = {
     'garageWall',
 }
 
-HERO_HLAVNE_WHITELIST = {
-    1999, 2176, 2177, 2178, 2179, 2180, 2181, 2185, 2186, 2187,
-    2094, 2188, 2190, 2020, 2167, 2171, 2172, 2174, 2183, 4496,
+# Exact hand-measured single-building 400x400 Street View quads [TL, TR, BR, BL]
+# ZERO neighboring buildings, ZERO sky, ZERO cars, 100% plumb vertical rectification!
+MANUAL_HERO_CROPS = {
+    1999: [(18, 42),   (382, 42),  (382, 316), (18, 316)],   # Mestský úrad Rimavská Sobota
+    2020: [(22, 106),  (322, 118), (322, 305), (16, 314)],   # KVETY • VIRÁG
+    2094: [(20, 56),   (344, 82),  (350, 302), (10, 328)],   # Style (classicist green)
+    2167: [(24, 52),   (376, 130), (376, 286), (24, 312)],   # ČSOB
+    2169: [(24, 28),   (384, 56),  (384, 296), (24, 312)],   # Knižnica Mateja Hrebendu
+    2171: [(54, 134),  (376, 90),  (376, 306), (54, 304)],   # Medtex Fashion
+    2174: [(72, 115),  (364, 98),  (364, 304), (72, 302)],   # Teta Drogéria
+    2177: [(16, 102),  (388, 74),  (388, 306), (16, 308)],   # 3D Optik / Dom Oka
+    2179: [(198, 70),  (394, 18),  (394, 316), (198, 302)],  # Oranžový meštiansky dom (excl. #2177)
+    2181: [(84, 82),   (392, 22),  (392, 316), (84, 302)],   # Mestská galéria (excl. #2179)
+    2185: [(70, 24),   (314, 68),  (314, 300), (70, 308)],   # FOKUS Optik
+    2188: [(4, 28),    (254, 102), (254, 308), (4, 328)],    # Family Café s balkónom (excl. #2189)
+    2189: [(10, 56),   (236, 104), (236, 300), (10, 316)],   # ZÁLOŽŇA (excl. #2191 & auto)
+    2190: [(18, 98),   (202, 124), (202, 302), (18, 300)],   # KNÍHKUPECTVO / KÖNYVESBOLT (excl. #2188)
+    2191: [(10, 40),   (234, 108), (234, 310), (10, 336)],   # Meštiansky dom pri Čiernom orle (excl. orol)
 }
 
 CAT_TO_SV_MAT = {
@@ -109,7 +127,7 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
         for y in range(0, 62):
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
-            is_sky = (b > r + 12 and b > g + 2 and lum > 100) or (lum > 215 and abs(r-g) < 16 and abs(g-b) < 22)
+            is_sky = (b > r + 10 and b > g + 1 and lum > 95) or (lum > 212 and abs(r-g) < 16 and abs(g-b) < 22)
             if is_sky:
                 ys = y + 1
             else:
@@ -122,11 +140,6 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     mid_med = statistics.median(sky_cols[28:48])
     right_med = statistics.median(sky_cols[-20:])
     roof_y = int(statistics.median(sky_cols))
-    max_sky = max(sky_cols)
-    min_sky = min(sky_cols)
-    v_notch = max_sky - min_sky
-    slope = abs(right_med - left_med) / 56.0
-    nonlinearity = abs(mid_med - 0.5 * (left_med + right_med))
 
     detected_roof = None
     if 6 <= roof_y <= 50 and top_sky_cols >= 24:
@@ -154,7 +167,7 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
 
     est_h = None
     pdist = info.get('pdist', 0.0)
-    if cat in ('house', 'commercial') and 10 <= roof_y <= 56 and top_sky_cols >= 28 and 6.0 <= pdist <= 30.0:
+    if cat in ('house', 'commercial') and 10 <= roof_y <= 56 and top_sky_cols >= 28 and 6.0 <= pdist <= 28.0:
         elev_deg = (50.0 - roof_y) * 0.65
         total_h = 2.2 + pdist * math.tan(math.radians(elev_deg))
         wall_h = total_h - (1.8 if cat == 'house' else 0.8)
@@ -165,36 +178,35 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
                 est_h = 5.9
         elif cat == 'commercial':
             if wall_h < 5.4:
-                est_h = 4.5
+                est_h = 4.6
             elif wall_h <= 8.8:
-                est_h = 7.2
+                est_h = 7.0
 
-    y0 = max(6, min(48, roof_y + 5))
-    y1 = 74
+    # Strict sky + blue-cast + foliage + sunlit olive grass filtering so buildings NEVER turn sky-blue or lawn-green!
+    y0 = max(8, min(48, roof_y + 6))
+    y1 = 70
     wall_px, vivid_px = [], []
-    green_tree_cnt = total_cnt = 0
     for y in range(y0, y1):
-        for x in range(14, 86):
-            total_cnt += 1
+        for x in range(18, 82):
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
             mx = max(r, g, b); mn = min(r, g, b)
             sat = (mx - mn) / mx if mx > 0 else 0.0
-            if b > r + 20 and lum > 145:
+            # Reject sky & blue ambient shadows
+            if b > r + 8 or (b > g + 4 and b > r + 4):
                 continue
-            is_dark_tree = (g > r + 5 and g > b + 6 and lum < 155)
-            is_olive_tree = (g > r + 8 and g > b + 22 and lum < 168 and b < 110)
-            if is_dark_tree or is_olive_tree:
-                green_tree_cnt += 1
+            # Reject dark foliage & olive grass lawns
+            if (g > r + 3 and g > b + 7) or (g > b + 16 and abs(r - g) < 16):
                 continue
-            if lum < 55 or lum > 246:
+            if lum < 62 or lum > 246:
                 continue
             wall_px.append((r, g, b, lum, sat))
-            if sat >= 0.20 and 95 <= lum <= 238:
+            if sat >= 0.20 and 100 <= lum <= 238 and b <= r:
                 vivid_px.append((r, g, b))
 
-    if len(wall_px) < 50:
-        return None, None, est_h, detected_roof
+    manual_quad = MANUAL_HERO_CROPS.get(idx)
+    if pdist > 28.0 or len(wall_px) < 85:
+        return None, manual_quad, est_h, detected_roof
 
     bins = {}
     for r, g, b, lum, sat in wall_px:
@@ -210,7 +222,7 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     db = int(statistics.median(v[2] for v in cluster))
 
     dsat = (max(dr, dg, db) - min(dr, dg, db)) / max(1, max(dr, dg, db))
-    if len(vivid_px) >= max(35, len(wall_px) * (0.09 if cat in ('tower', 'cinziak') else 0.16)):
+    if len(vivid_px) >= max(35, len(wall_px) * (0.10 if cat in ('tower', 'cinziak') else 0.18)):
         vbins = {}
         for r, g, b in vivid_px:
             k = (r // 20, g // 20, b // 20)
@@ -220,14 +232,14 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
         ar = int(statistics.median(v[0] for v in vc))
         ag = int(statistics.median(v[1] for v in vc))
         ab = int(statistics.median(v[2] for v in vc))
-        blend = 0.58 if (cat in ('tower', 'cinziak') and dsat < 0.14) else (0.42 if dsat < 0.14 else 0.22)
+        blend = 0.56 if (cat in ('tower', 'cinziak') and dsat < 0.14) else (0.38 if dsat < 0.14 else 0.20)
         dr = int(dr * (1 - blend) + ar * blend)
         dg = int(dg * (1 - blend) + ag * blend)
         db = int(db * (1 - blend) + ab * blend)
 
     lum = 0.299*dr + 0.587*dg + 0.114*db
-    if lum < 194:
-        gain = min(2.35, 198.0 / max(42.0, lum))
+    if lum < 196:
+        gain = min(2.30, 200.0 / max(45.0, lum))
         dr = min(246, int(dr * gain)); dg = min(246, int(dg * gain)); db = min(246, int(db * gain))
     elif lum > 240:
         gain = 240.0 / lum
@@ -235,74 +247,24 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     mean_c = (dr + dg + db) / 3.0
     max_c = max(dr, dg, db); min_c = min(dr, dg, db)
     sat_now = (max_c - min_c) / max(1.0, float(max_c))
-    sat_scale = (0.34 / sat_now) if sat_now > 0.34 else 1.05
-    dr = max(135, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
-    dg = max(135, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
-    db = max(135, min(248, int(mean_c + (db - mean_c) * sat_scale)))
-    if dg > dr + 6 and dg > db + 14:
-        dg = int(0.55 * dg + 0.45 * max(dr, db))
+    sat_scale = (0.32 / sat_now) if sat_now > 0.32 else 1.04
+    dr = max(145, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
+    dg = max(145, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
+    db = max(145, min(248, int(mean_c + (db - mean_c) * sat_scale)))
+
+    # Post-clamp: eliminate any remaining sky-blue tint (cap db) & olive-green tint across ALL residential/commercial/historic facades!
+    if cat in ('house', 'commercial', 'industrial', 'historic'):
+        if db > dr + 6 or db > dg + 4:
+            db = min(dr + 4, dg + 2)
+        if dg > db + 14 and abs(dr - dg) < 20:
+            # Pull muddy olive toward warm cream/sand Slovak plaster
+            base_w = int((dr + dg) * 0.52)
+            dr = min(246, int(base_w + 10))
+            dg = min(242, int(base_w + 4))
+            db = max(175, int(base_w - 14))
+
     hex_col = f'#{dr:02x}{dg:02x}{db:02x}'
-
-    tree_frac = green_tree_cnt / max(1, total_cnt)
-    top_mean = ImageStat.Stat(im.crop((40, 0, 360, 72))).mean
-    top_lum = 0.299*top_mean[0] + 0.587*top_mean[1] + 0.114*top_mean[2]
-    is_indoor = (top_sky_cols == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
-    is_hero = (idx in HERO_HLAVNE_WHITELIST)
-
-    if not is_hero:
-        if (
-            is_indoor
-            or top_sky_cols < 18
-            or tree_frac > 0.16
-            or slope > 0.16
-            or nonlinearity > 7.2
-            or v_notch > 30
-            or max_sky > 48
-        ):
-            return hex_col, None, est_h, detected_roof
-
-    xL, xR = (26.0 if is_hero else 34.0), (374.0 if is_hero else 366.0)
-    yTL = max(16.0, min(182.0, left_med * 4.0 + (8.0 if is_hero else 12.0)))
-    yTR = max(16.0, min(182.0, right_med * 4.0 + (8.0 if is_hero else 12.0)))
-    if is_hero and top_sky_cols < 12:
-        yTL, yTR = 18.0, 18.0
-    else:
-        yMid = mid_med * 4.0 + 8.0
-        if yMid > 0.5 * (yTL + yTR):
-            shift = yMid - 0.5 * (yTL + yTR)
-            yTL += shift
-            yTR += shift
-    base_bot = 304.0
-    dTop = (yTR - yTL)
-    yBL = min(306.0, max(yTL + 108.0, base_bot + dTop * 0.28))
-    yBR = min(306.0, max(yTR + 108.0, base_bot - dTop * 0.28))
-    if (yBL - yTL) < 105.0 or (yBR - yTR) < 105.0:
-        return hex_col, None, est_h, detected_roof
-
-    quad = [(xL, yTL), (xR, yTR), (xR, yBR), (xL, yBL)]
-
-    if not is_hero:
-        coeffs = solve_perspective_coeffs([(0.0, 0.0), (96.0, 0.0), (96.0, 72.0), (0.0, 72.0)], quad)
-        if coeffs:
-            test_crop = im.transform((96, 72), Image.Transform.PERSPECTIVE, coeffs, Image.Resampling.BILINEAR).convert('L')
-            tpx = test_crop.load()
-            straight_cnt = tilted_cnt = tot_cnt = 0
-            for yy in range(4, 68):
-                for xx in range(4, 92):
-                    gx = (tpx[xx+1, yy-1] + 2*tpx[xx+1, yy] + tpx[xx+1, yy+1]) - (tpx[xx-1, yy-1] + 2*tpx[xx-1, yy] + tpx[xx-1, yy+1])
-                    gy = (tpx[xx-1, yy+1] + 2*tpx[xx, yy+1] + tpx[xx+1, yy+1]) - (tpx[xx-1, yy-1] + 2*tpx[xx, yy-1] + tpx[xx+1, yy-1])
-                    if gx*gx + gy*gy > 5000:
-                        ang = abs(math.degrees(math.atan2(gy, gx))) % 90.0
-                        dev = min(ang, 90.0 - ang)
-                        tot_cnt += 1
-                        if dev <= 6.0:
-                            straight_cnt += 1
-                        elif 10.0 <= dev <= 30.0:
-                            tilted_cnt += 1
-            if tot_cnt < 25 or ((tilted_cnt / tot_cnt) > 0.44 and (straight_cnt / tot_cnt) < 0.28):
-                return hex_col, None, est_h, detected_roof
-
-    return hex_col, quad, est_h, detected_roof
+    return hex_col, manual_quad, est_h, detected_roof
 
 centroids = []
 areas = []
@@ -323,42 +285,30 @@ for sidx, info in scan_db.items():
     if idx >= len(styles) or idx in LANDMARK_SKIP_IDS:
         continue
     cat, wall, roof, pitched, h = styles[idx][:5]
-    if cat == 'skip':
+    if idx in (2189, 2191):
+        cat = 'historic'
+    elif cat == 'skip':
         continue
     jpg_path = os.path.join(CACHE_DIR, f'bld_{idx}.jpg')
     if not os.path.exists(jpg_path):
         continue
-    hex_col, quad, est_h, det_roof = analyze_streetview_photo(jpg_path, idx, cat, info)
+    hex_col, manual_quad, est_h, det_roof = analyze_streetview_photo(jpg_path, idx, cat, info)
     cx, cz = centroids[idx]
     if est_h is not None:
         direct_heights[idx] = (cx, cz, cat, est_h)
     if det_roof is not None:
         direct_roofs[idx] = det_roof
-    if not hex_col:
-        continue
-    direct_colors[idx] = (cx, cz, cat, hex_col)
+    if hex_col:
+        direct_colors[idx] = (cx, cz, cat, hex_col)
 
-    is_hero = (idx in HERO_HLAVNE_WHITELIST)
-    if (
-        quad is not None
-        and wall not in KEEP_BESPOKE_WALLS
-        and (is_hero or (cat in ('historic', 'commercial', 'house') and h <= 11.5 and info.get('perp', 0) >= 0.75 and 5.5 <= info.get('pdist', 0) <= 44.0))
-    ):
-        d_center = math.hypot(cx + 335.0, cz + 80.0)
-        hero_bonus = 10.0 if is_hero else 0.0
-        ring_bonus = 2.4 if d_center < 150.0 else (1.1 if d_center < 520.0 else 0.2)
-        cat_bonus = {'historic': 1.6, 'commercial': 1.35, 'house': 0.55}.get(cat, 0.2)
-        prox_bonus = max(0.0, 1.0 - d_center / 1500.0) * 0.85
-        score = hero_bonus + ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.6 - info.get('green', 0) * 1.8
+    if manual_quad is not None:
         pdist = info.get('pdist', 15.0)
-        tile_span_m = round(max(7.5, min(22.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.82)), 1)
-        photo_candidates.append((score, idx, jpg_path, quad, info['nx'], info['nz'], tile_span_m, cat))
+        tile_span_m = round(max(8.0, min(20.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.72)), 1)
+        photo_candidates.append((idx, jpg_path, manual_quad, info['nx'], info['nz'], tile_span_m))
 
-photo_candidates.sort(reverse=True)
-MAX_ATLASES = 10
-selected = photo_candidates[: MAX_ATLASES * 64]
-num_atlases = max(6, math.ceil(len(selected) / 64))
-print(f'Packing {len(selected)} REAL April 2024 Street View facades into {num_atlases} atlases...', flush=True)
+photo_candidates.sort(key=lambda x: x[0])
+num_atlases = max(1, math.ceil(len(photo_candidates) / 64))
+print(f'Packing {len(photo_candidates)} SINGLE-BUILDING RECTIFIED hero facades into {num_atlases} atlas...', flush=True)
 
 for a_i in range(16):
     p_old = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_i}.jpg')
@@ -366,14 +316,12 @@ for a_i in range(16):
         os.remove(p_old)
 
 atlas_map = {}
-cat_packed = {}
-total_kb = 0
 dst_quad = [(0.0, 0.0), (256.0, 0.0), (256.0, 256.0), (0.0, 256.0)]
 
 for a_idx in range(num_atlases):
-    chunk = selected[a_idx * 64 : (a_idx + 1) * 64]
-    atlas = Image.new('RGB', (2048, 2048), (206, 204, 198))
-    for slot, (sc, idx, jpg_path, src_quad, nx, nz, span_m, cat) in enumerate(chunk):
+    chunk = photo_candidates[a_idx * 64 : (a_idx + 1) * 64]
+    atlas = Image.new('RGB', (2048, 2048), (222, 218, 210))
+    for slot, (idx, jpg_path, src_quad, nx, nz, span_m) in enumerate(chunk):
         col = slot % 8
         row = slot // 8
         im = Image.open(jpg_path).convert('RGB')
@@ -384,19 +332,16 @@ for a_idx in range(num_atlases):
             crop = im.crop((32, int(src_quad[0][1]), 368, int(src_quad[3][1]))).resize((256, 256), Image.Resampling.LANCZOS)
         st_m = ImageStat.Stat(crop).mean
         cur_lum = 0.299*st_m[0] + 0.587*st_m[1] + 0.114*st_m[2]
-        if 45 < cur_lum < 156:
-            gain = min(1.34, 160.0 / cur_lum)
+        if 45 < cur_lum < 164:
+            gain = min(1.36, 168.0 / cur_lum)
             crop = ImageEnhance.Brightness(crop).enhance(gain)
         crop = ImageEnhance.Contrast(crop).enhance(1.04)
-        crop = ImageEnhance.Color(crop).enhance(1.06)
+        crop = ImageEnhance.Color(crop).enhance(1.05)
         atlas.paste(crop, (col * 256, row * 256))
         atlas_map[idx] = [a_idx, col, row, nx, nz, span_m]
-        cat_packed[cat] = cat_packed.get(cat, 0) + 1
     out_atlas = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_idx}.jpg')
-    atlas.save(out_atlas, 'JPEG', quality=84, optimize=True)
-    total_kb += os.path.getsize(out_atlas) // 1024
-
-print(f'Saved {num_atlases} rectified atlases ({total_kb/1024:.2f} MB). Packed: {cat_packed}', flush=True)
+    atlas.save(out_atlas, 'JPEG', quality=88, optimize=True)
+    print(f'Saved {out_atlas} ({os.path.getsize(out_atlas)//1024} KB)', flush=True)
 
 color_grid = {}
 for idx, (cx, cz, cat, hx) in direct_colors.items():
@@ -409,13 +354,19 @@ for idx, (cx, cz, cat, eh) in direct_heights.items():
 
 def hex_jitter(hx, idx):
     r = int(hx[1:3], 16); g = int(hx[3:5], 16); b = int(hx[5:7], 16)
-    d = ((idx * 37) % 15) - 7
-    return f'#{max(130,min(248,r+d)):02x}{max(130,min(248,g+d)):02x}{max(130,min(248,b+d)):02x}'
+    d = ((idx * 37) % 13) - 6
+    r = max(145, min(248, r + d))
+    g = max(145, min(248, g + d))
+    b = max(145, min(248, b + d))
+    if g > b + 16 and abs(r - g) < 20:
+        g = min(244, int((r + g) * 0.50))
+        r = min(248, g + 8)
+    return f'#{r:02x}{g:02x}{b:02x}'
 
 CIVIC_KEYWORDS = ('gymnáz', 'gymnaz', 'škola', 'skola', 'akadém', 'akadem', 'nemocnic', 'poliklinik', 'úrad', 'urad', 'súd', 'sud', 'internát', 'kasár')
 
 upgraded = []
-direct_used = propagated_used = atlas_used = canopy_cnt = skipped_noise = one_story_cnt = civic_fixed = 0
+direct_used = propagated_used = atlas_used = canopy_cnt = skipped_noise = one_story_cnt = civic_fixed = giant_fixed = 0
 
 for idx, entry in enumerate(styles):
     cat, wall, roof, pitched, h = entry[:5]
@@ -423,9 +374,10 @@ for idx, entry in enumerate(styles):
     btype = (b.get('t') or '').lower()
     bname = (b.get('n') or '').lower()
     area = areas[idx]
+    cx, cz = centroids[idx]
+    d_center = math.hypot(cx + 335.0, cz + 80.0)
 
-    # 1. Custom 1:1 Landmarks & Ceco's buildings ALWAYS skipped in generic city builder!
-    if idx in LANDMARK_SKIP_IDS or cat == 'skip':
+    if idx in LANDMARK_SKIP_IDS:
         upgraded.append(['skip', wall, roof, 0, 0])
         continue
     if btype == 'bridge':
@@ -440,10 +392,19 @@ for idx, entry in enumerate(styles):
         upgraded.append(['skip', wall, roof, 0, 0])
         skipped_noise += 1
         continue
-    if area < 32.0 and cat not in ('garage',):
+
+    # Explicitly restore #2189 (ZÁLOŽŇA) and #2191 (SW row next to Čierny orol) + fix #2184 (2-story townhouse behind Hatvániho 2)!
+    if idx == 2189:
+        cat, wall, roof, pitched, h = 'historic', 'svHistoric', 'roofBrownTile', 1, 8.6
+    elif idx == 2191:
+        cat, wall, roof, pitched, h = 'historic', 'svHistoric', 'roofBrownTile', 1, 8.4
+    elif idx == 2184:
+        upgraded.append(['historic', 'svHistoric', 'roofBrownTile', 1, 8.0, '#c8cacf'])
+        continue
+    elif area < 32.0 and cat not in ('garage',):
         cat = 'garage'; wall = 'garageWall'; roof = 'roofBitumen'; pitched = 0; h = 2.8
 
-    # 2. Schools, Gymnasiums, Hospitals & Civic buildings -> Authentic 2-3 story plastered civic buildings w/ terracotta roofs!
+    # Schools, Gymnasiums, Hospitals & Civic buildings -> Authentic 2-3 story plastered civic buildings w/ terracotta roofs
     if btype in ('school', 'hospital', 'public') or any(k in bname for k in CIVIC_KEYWORDS):
         cat = 'historic'
         wall = 'svHistoric'
@@ -452,31 +413,51 @@ for idx, entry in enumerate(styles):
         h = 10.6 if area > 800 else 8.4
         civic_fixed += 1
 
-    # 3. Eliminate ugly 2-story dark-blue corrugated 'commercial' boxes!
+    # Giant > 280m² buildings NEVER classified as 'house' (reclassify to industrial/agricultural hall or commercial)
+    elif cat == 'house' and area > 280.0:
+        giant_fixed += 1
+        if area > 500.0 or (cx > 500 and cz > 500) or (cx < -1100):
+            cat = 'industrial'
+            wall = 'industrialWall'
+            roof = direct_roofs.get(idx, 'roofTerra' if (idx % 3 == 0) else 'roofSlate')
+            pitched = 1
+            h = 5.8
+            upgraded.append([cat, wall, roof, pitched, h])
+            continue
+        else:
+            cat = 'commercial'
+            wall = 'svCommercial'
+            roof = 'roofTerra' if idx in direct_roofs and 'Terra' in direct_roofs[idx] else 'roofFlatWhite'
+            pitched = 1 if roof != 'roofFlatWhite' else 0
+            h = 6.0
+
     elif cat == 'commercial' and wall not in KEEP_BESPOKE_WALLS:
         wall = 'svCommercial'
         if idx in direct_heights and direct_heights[idx][2] == 'commercial':
             h = direct_heights[idx][3]
         elif area < 420 and (b.get('h') or 7.2) <= 7.5:
-            h = 4.6  # Realistic 1-story shop / service building in RS!
+            h = 4.6
         else:
             h = 6.2
         roof = 'roofFlatWhite' if (idx % 2 == 0) else 'roofBitumen'
         pitched = 0
 
-    # 4. Industrial halls / workshops -> realistic 1-story (5.5m) halls w/ low-slope pitched roof!
     elif cat == 'industrial':
         h = 5.6
         pitched = 1
-        roof = 'roofSlate' if (idx % 2 == 0) else 'roofFlatWhite'
+        roof = direct_roofs.get(idx, 'roofSlate' if (idx % 2 == 0) else 'roofFlatWhite')
 
-    # 5. Family houses -> Street-View calibrated 1-story bungalows vs 2-story houses
     elif cat == 'house':
-        if idx in direct_heights and direct_heights[idx][2] == 'house':
+        # Downtown buildings near Hlavné námestie >= 120m² are 2-story historic townhouses, NEVER crushed to 3.8m!
+        if d_center < 195.0 and area >= 120.0:
+            cat = 'historic'
+            wall = 'svHistoric'
+            h = 7.0
+            pitched = 1
+        elif idx in direct_heights and direct_heights[idx][2] == 'house':
             h = direct_heights[idx][3]
             if h < 4.5: one_story_cnt += 1
         else:
-            cx, cz = centroids[idx]
             gx, gz = int(cx // 70), int(cz // 70)
             nbr_hs = []
             for ox in (-1, 0, 1):
@@ -508,7 +489,6 @@ for idx, entry in enumerate(styles):
         tint_hex = direct_colors[idx][3]
         direct_used += 1
     else:
-        cx, cz = centroids[idx]
         gx, gz = int(cx // 60), int(cz // 60)
         best_d = 125.0
         best_hx = None
@@ -524,27 +504,26 @@ for idx, entry in enumerate(styles):
         if best_hx:
             tint_hex = hex_jitter(best_hx, idx)
             propagated_used += 1
-        elif cat == 'commercial':
-            # Clean warm white/sand modern commercial plaster default (never blue tin!)
-            palette = ['#f4f1ea', '#ebeef2', '#f5ebd8', '#e9ece8']
+        else:
+            # Crisp neutral Slovak pastel plaster fallback (ZERO blue, ZERO green!)
+            palette = ['#f2eee6', '#eceef0', '#f4ead8', '#ebe9e4', '#e8dfd4']
             tint_hex = palette[idx % len(palette)]
 
-    if tint_hex:
-        sv_wall = CAT_TO_SV_MAT[cat]
-        if idx in atlas_map:
-            upgraded.append([cat, sv_wall, roof, pitched, h, tint_hex, atlas_map[idx]])
-            atlas_used += 1
-        else:
-            upgraded.append([cat, sv_wall, roof, pitched, h, tint_hex])
+    sv_wall = CAT_TO_SV_MAT[cat]
+    if idx in atlas_map:
+        upgraded.append([cat, sv_wall, roof, pitched, h, tint_hex, atlas_map[idx]])
+        atlas_used += 1
     else:
-        upgraded.append([cat, wall, roof, pitched, h])
+        upgraded.append([cat, sv_wall, roof, pitched, h, tint_hex])
 
 with open(STYLES_PATH, 'w') as f:
     json.dump(upgraded, f, separators=(',', ':'))
 
 print(f'DONE! Wrote {STYLES_PATH} ({os.path.getsize(STYLES_PATH)//1024} KB):', flush=True)
-print(f'  REAL April 2024 Street View facades : {atlas_used} buildings ({num_atlases} atlases)', flush=True)
+print(f'  Clean single-building hero facades  : {atlas_used}', flush=True)
+print(f'  Giant >280m² houses reclassified    : {giant_fixed}', flush=True)
 print(f'  Civic schools/hospitals fixed       : {civic_fixed}', flush=True)
 print(f'  Open canopies (Bus Station / gas)   : {canopy_cnt}', flush=True)
 print(f'  Calibrated 1-story bungalows        : {one_story_cnt}', flush=True)
 print(f'  Direct + Propagated SV colored blds : {direct_used} + {propagated_used}', flush=True)
+

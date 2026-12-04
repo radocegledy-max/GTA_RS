@@ -267,7 +267,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}?v=16`);
+    const t = loader.load(`/textures/${file}?v=17`);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -396,20 +396,22 @@ export function createMaterialLibrary(renderer) {
             `#include <map_fragment>
             #ifdef USE_MAP
               vec3 dCol = texture2D(uDetailMap, vMapUv * uDetailTile).rgb;
-              // Soften dark stringy grass shadows into clean, sunlit trimmed park lawn
-              vec3 softGrass = mix(vec3(0.42, 0.56, 0.29), dCol * vec3(1.08, 1.16, 0.94), 0.52);
+              vec3 softGrass = mix(vec3(0.15, 0.28, 0.07), dCol * vec3(0.95, 1.05, 0.80), 0.45);
               float dLum = dot(softGrass, vec3(0.299, 0.587, 0.114));
               float satLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-              // Neutralize cool blue winter/spring satellite shadow cast so lawns NEVER look blue-grey!
-              vec3 warmSat = vec3(diffuseColor.r * 1.05, diffuseColor.g * 1.09, min(diffuseColor.b, diffuseColor.g * 0.91));
-              float brightPaving = smoothstep(0.52, 0.70, satLum);
-              vec3 lushMeadow = mix(warmSat * (0.86 + dLum * 0.34), softGrass, 0.50);
-              vec3 crispPaving = warmSat * (0.90 + dLum * 0.20);
-              diffuseColor.rgb = mix(lushMeadow, crispPaving, brightPaving);
+              float cMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
+              float cMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
+              float chroma = cMax - cMin;
+              float isPaving = smoothstep(0.18, 0.29, satLum) * (1.0 - smoothstep(0.06, 0.14, chroma));
+              vec3 warmGrassSat = vec3(diffuseColor.r * 1.02, diffuseColor.g * 1.12, min(diffuseColor.b, diffuseColor.g * 0.85));
+              vec3 lushMeadow = mix(warmGrassSat * (0.85 + dLum * 0.40), softGrass, 0.48);
+              float pavingGrain = 0.94 + 0.12 * fract(sin(dot(floor(vMapUv * 2400.0), vec2(12.9898, 78.233))) * 43758.5453);
+              vec3 crispPaving = vec3(satLum * 1.08, satLum * 1.07, satLum * 1.05) * pavingGrain;
+              diffuseColor.rgb = mix(lushMeadow, crispPaving, isPaving);
             #endif`
           );
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV3';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV4';
       return m;
     })(),
     parkingLot: (() => {
@@ -880,8 +882,8 @@ export function createMaterialLibrary(renderer) {
       m.vertexColors = true;
       return m;
     })(),
-    // Real Perspective-Rectified April 2024 Google Street View City-Wide Atlases (6 x 64 = up to 384 zero-tilt facades!)
-    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => {
+    // Real Perspective-Rectified April 2024 Google Street View City-Wide Atlas (15 clean single-building hero facades)
+    ...Object.fromEntries(Array.from({ length: 1 }, (_, i) => {
       const t = loadTex(`T_RS_SV_Atlas_${i}.jpg`, true, 1, 1);
       t.wrapS = THREE.ClampToEdgeWrapping;
       t.wrapT = THREE.ClampToEdgeWrapping;

@@ -793,20 +793,20 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     co.position.set(cox, coy, coz);
     co.rotation.y = coRotY;
 
-    // 1) Main Front Wing facing Hlavné námestie (+X local — 38m wide, 11.2m deep, 9.8m tall, REAL PHOTO front facade!)
+    // 1) Main Front Wing facing Hlavné námestie (+X local — z=-21.5..+10.7 so SE party wall at (-389.0, -71.5) meets #2191 FLUSH with 0.0m gap!)
     const frontMat = mats.ciernyOrolWall.clone();
     frontMat.map = mats.ciernyOrolWall.map.clone();
-    frontMat.map.repeat.set(3.2, 1.0);
+    frontMat.map.repeat.set(2.8, 1.0);
     frontMat.map.needsUpdate = true;
-    addBox(co, frontMat, 14.2, 4.9, -2.5, 11.2, 9.8, 38.0);
+    addBox(co, frontMat, 14.2, 4.9, -5.4, 11.2, 9.8, 32.2);
     // Real April 2024 photographed Čierny orol front elevation panel on +X face (exact Corinthian capitals, rustication & lettering!)
-    const coPhotoFront = new THREE.Mesh(new THREE.PlaneGeometry(37.6, 9.6), mats.heroCiernyOrolFront);
-    coPhotoFront.position.set(19.86, 4.9, -2.5);
+    const coPhotoFront = new THREE.Mesh(new THREE.PlaneGeometry(31.8, 9.6), mats.heroCiernyOrolFront);
+    coPhotoFront.position.set(19.86, 4.9, -5.4);
     coPhotoFront.rotation.y = Math.PI * 0.5;
     co.add(coPhotoFront);
-    addBox(co, mats.churchWhite, 14.2, 9.95, -2.5, 11.8, 0.45, 38.6);
-    const frontRoof = makeGableRoof(11.4, 38.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
-    frontRoof.position.set(14.2, 10.1, -2.5);
+    addBox(co, mats.churchWhite, 14.2, 9.95, -5.4, 11.8, 0.45, 32.8);
+    const frontRoof = makeGableRoof(11.4, 32.4, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    frontRoof.position.set(14.2, 10.1, -5.4);
     co.add(frontRoof);
 
     // Wide low triangular pediment w/ black eagle emblem on Hlavné námestie (+X local, Photo 2!)
@@ -814,10 +814,10 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     pedTri.moveTo(-9.4, 0); pedTri.lineTo(9.4, 0); pedTri.lineTo(0, 2.35); pedTri.closePath();
     const pedGeo = new THREE.ExtrudeGeometry(pedTri, { depth: 0.65, bevelEnabled: false });
     const ped = new THREE.Mesh(pedGeo, mats.churchWhite);
-    ped.position.set(19.65, 10.05, -2.5);
+    ped.position.set(19.65, 10.05, -5.4);
     ped.rotation.y = Math.PI * 0.5;
     co.add(ped);
-    addBox(co, mats.anthraciteMetal, 20.32, 10.95, -2.5, 0.14, 0.72, 1.85, false);
+    addBox(co, mats.anthraciteMetal, 20.32, 10.95, -5.4, 0.14, 0.72, 1.85, false);
 
     // 2) NW Wing along Jánošíkova street (-Z local, Photo 5 — recessed 0.25m inside front/rear wings for zero z-fighting!)
     const janoMat = mats.ciernyOrolWall.clone();
@@ -849,29 +849,29 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     co.add(janoPed);
 
     // 3) Rear SW Wing facing Pošta parking lot (-X local, Photo 7 — silver-grey 2-story arched facade + bright terracotta hipped roof!)
-    addBox(co, frontMat, -14.2, 4.9, -2.5, 11.2, 9.8, 38.0);
-    addBox(co, mats.churchWhite, -14.2, 9.95, -2.5, 11.8, 0.45, 38.6);
-    const rearRoof = makeGableRoof(11.4, 38.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
-    rearRoof.position.set(-14.2, 10.1, -2.5);
+    addBox(co, frontMat, -14.2, 4.9, -5.4, 11.2, 9.8, 32.2);
+    addBox(co, mats.churchWhite, -14.2, 9.95, -5.4, 11.8, 0.45, 32.8);
+    const rearRoof = makeGableRoof(11.4, 32.4, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    rearRoof.position.set(-14.2, 10.1, -5.4);
     co.add(rearRoof);
 
     // 4) SE closing wing + Inner Courtyard yellow plaster wall tucked cleanly INSIDE the silver-grey wings!
-    addBox(co, mats.ciernyOrolWall, 0.0, 4.9, 11.2, 22.0, 9.6, 10.4);
-    addBox(co, mats.churchWhite, 0.0, 9.85, 11.2, 22.6, 0.45, 10.8);
-    const seRoof = makeGableRoof(10.6, 22.2, 3.4, mats.roofChurchTerra, mats.churchWhite, 0.45);
-    seRoof.position.set(0.0, 10.0, 11.2);
+    addBox(co, mats.ciernyOrolWall, 0.0, 4.9, 6.2, 22.0, 9.6, 9.4);
+    addBox(co, mats.churchWhite, 0.0, 9.85, 6.2, 22.6, 0.45, 9.8);
+    const seRoof = makeGableRoof(9.6, 22.2, 3.4, mats.roofChurchTerra, mats.churchWhite, 0.45);
+    seRoof.position.set(0.0, 10.0, 6.2);
     seRoof.rotation.y = Math.PI * 0.5;
     co.add(seRoof);
-    addBox(co, mats.hist1, 0.0, 4.0, -2.0, 17.0, 8.0, 16.0);
-    addBox(co, mats.roofFlatWhite, 0.0, 8.15, -2.0, 17.4, 0.35, 16.4);
+    addBox(co, mats.hist1, 0.0, 4.0, -5.4, 17.0, 8.0, 14.0);
+    addBox(co, mats.roofFlatWhite, 0.0, 8.15, -5.4, 17.4, 0.35, 14.4);
     // Warm stone-paved inner courtyard ground so courtyard never shows raw grass!
-    addBox(co, mats.sidewalk, 0.0, 0.14, -2.2, 26.0, 0.24, 24.0, false);
+    addBox(co, mats.sidewalk, 0.0, 0.14, -5.4, 26.0, 0.24, 21.0, false);
 
     root.add(co);
     // Exact rotated collider aligned with centered U-block, keeping BOTH Hlavné námestie & Jánošíkova 100% drivable!
-    const ccx = cox + (-2.5) * Math.sin(coRotY);
-    const ccz = coz + (-2.5) * Math.cos(coRotY);
-    colliders.push({ type: 'obox', cx: ccx, cz: ccz, hw: 19.6, hd: 19.0, rotY: coRotY });
+    const ccx = cox + (-5.4) * Math.sin(coRotY);
+    const ccz = coz + (-5.4) * Math.cos(coRotY);
+    colliders.push({ type: 'obox', cx: ccx, cz: ccz, hw: 19.6, hd: 16.2, rotY: coRotY });
   }
 
   // =========================================================================
@@ -1221,7 +1221,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       root.add(lg);
     }
 
-    // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl Západ/East, Billa, Tesco — exact OSM outward normals!)
+    // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl, Billa, Tesco + COOP Jednota, Gymnázium, Župný dom, Polícia, Zimný štadión, Plaváreň, OC — exact OSM outward normals!)
     const brandSigns = [
       { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.5, z: -11.9, rot: -2.428, y: 6.2, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
       { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.4, z: -7.3, rot: -2.399, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
@@ -1229,6 +1229,15 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       { text: 'LIDL', sub: 'Rimavská Sobota', x: 40.5, z: 342.1, rot: 2.624, y: 4.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
       { text: 'BILLA', sub: 'Supermarket', x: 105.6, z: 324.5, rot: -0.519, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
       { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.9, z: -363.6, rot: -0.467, y: 5.2, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
+      { text: 'COOP JEDNOTA', sub: 'Supermarket • P. Hostinského', x: -114.5, z: 467.0, rot: 0.966, y: 3.6, bg: '#15803d', fg: '#ffffff', w: 7.2, h: 1.15 },
+      { text: 'GYMNÁZIUM IVANA KRASKA', sub: 'Obchodná akadémia • P. Hostinského', x: -43.5, z: 554.8, rot: 1.149, y: 8.2, bg: '#1e293b', fg: '#f8fafc', w: 11.8, h: 1.45 },
+      { text: 'ŽUPNÝ DOM', sub: 'Námestie Mihálya Tompu', x: 42.0, z: -154.3, rot: -0.800, y: 9.2, bg: '#1e293b', fg: '#facc15', w: 7.6, h: 1.25 },
+      { text: 'DAŇOVÝ ÚRAD', sub: 'Rimavská Sobota', x: 33.1, z: -14.3, rot: -0.879, y: 8.4, bg: '#172554', fg: '#ffffff', w: 7.4, h: 1.2 },
+      { text: 'POLÍCIA', sub: 'Okresné riaditeľstvo PZ', x: -16.8, z: 257.9, rot: 1.130, y: 9.8, bg: '#1e3a8a', fg: '#facc15', w: 7.0, h: 1.3 },
+      { text: 'ZIMNÝ ŠTADIÓN', sub: 'Rimavská Sobota', x: -1429.1, z: -37.6, rot: 0.842, y: 5.0, bg: '#0f172a', fg: '#38bdf8', w: 10.5, h: 1.65 },
+      { text: 'MESTSKÁ PLAVÁREŇ', sub: 'Relax & Plávanie', x: -1263.1, z: -29.4, rot: -0.476, y: 5.0, bg: '#0284c7', fg: '#ffffff', w: 9.6, h: 1.55 },
+      { text: 'OC SPEKTRUM', sub: 'Nákupné centrum • JYSK', x: -189.5, z: 964.4, rot: -0.435, y: 5.0, bg: '#111827', fg: '#facc15', w: 10.8, h: 1.75 },
+      { text: 'OC GALÉRIA KOMÍN', sub: 'Nákupné centrum', x: -1362.4, z: -592.6, rot: 2.516, y: 5.0, bg: '#1e293b', fg: '#f8fafc', w: 10.8, h: 1.75 },
     ];
     for (const bs of brandSigns) {
       const sign = makeSignboard(bs.text, bs.sub, bs.bg, bs.fg, bs.w, bs.h);
@@ -1768,14 +1777,8 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
         addBox(stk, mats.glassCurtain, wx, 2.15, 8.91, 2.15, 1.45, 0.06, false);
       }
 
-      // Prefab grey concrete panel fence along NW & SW perimeter leaving wide open gate for cars!
-      const fMat = mats.concreteFence.clone();
-      fMat.map = mats.concreteFence.map.clone();
-      fMat.map.repeat.set(6.0, 1.0);
-      fMat.map.needsUpdate = true;
-      addBox(stk, fMat, -24.8, 1.15, 14.2, 0.18, 2.1, 11.5);
-      addBox(stk, fMat, -16.5, 1.25, 32.0, 16.8, 2.1, 0.18);
-      addBox(stk, fMat,  13.5, 1.25, 32.0, 19.0, 2.1, 0.18);
+      // Open concrete forecourt with only a low 0.32m parking curb on the NW edge (no perimeter fence — verified 1:1!)
+      addBox(stk, mats.stonePlinth, -22.2, 0.22, 16.5, 0.35, 0.32, 14.0);
 
       // Ornamental green bushes along the NE Školská verge in front of the giant S T K letters (exact skolska_stk_3!)
       const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4d7c38, roughness: 0.88 });

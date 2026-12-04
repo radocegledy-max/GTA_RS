@@ -450,14 +450,38 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. ALL 5,664 REAL OSM BUILDINGS — Satellite-Orthophoto + Street View Verified!
   // =========================================================================
   const HARD_SKIP_BUILDINGS = new Set([
-    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2189, 2191, 2351, 3055, 3213, 3868, 3897, 4049,
+    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2351, 3055, 3213, 3868, 3897, 4049,
   ]);
+  const simplifyCollinearPoly = (ring, cosMin = 0.996) => {
+    if (ring.length <= 4) return ring;
+    let cur = ring.slice();
+    let changed = true;
+    while (changed && cur.length > 4) {
+      changed = false;
+      const nextRing = [];
+      const n = cur.length;
+      for (let i = 0; i < n; i++) {
+        const prev = cur[(i - 1 + n) % n];
+        const p = cur[i];
+        const next = cur[(i + 1) % n];
+        const d0x = p[0] - prev[0], d0z = p[1] - prev[1];
+        const d1x = next[0] - p[0], d1z = next[1] - p[1];
+        const l0 = Math.hypot(d0x, d0z), l1 = Math.hypot(d1x, d1z);
+        if (l0 < 0.05 || l1 < 0.05) { changed = true; continue; }
+        const dot = (d0x * d1x + d0z * d1z) / (l0 * l1);
+        if (dot > cosMin) { changed = true; continue; }
+        nextRing.push(p);
+      }
+      if (nextRing.length >= 3) cur = nextRing;
+      else break;
+    }
+    return cur;
+  };
   const bldBuilder = new BucketBuilder();
   const svTmpColor = new THREE.Color();
   const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'histWhite', 'hist4'];
   const panStyles = ['panelakPink', 'panelakWarm', 'panelakOrange', 'panelakSage', 'panelakA'];
   const buildings = osm.buildings || [];
-  const fenceTasks = [];
 
   for (let idx = 0; idx < buildings.length; idx++) {
     if (HARD_SKIP_BUILDINGS.has(idx)) continue;
@@ -472,6 +496,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
     if (pts.length < 3) continue;
     if (polySignedAreaXZ(pts) > 0) pts = pts.slice().reverse();
+    pts = simplifyCollinearPoly(pts, 0.999);
 
     let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
     let cx = 0, cz = 0;
@@ -580,6 +605,27 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const yPlinth = maxY + plinthH;
     const yTop = maxY + Math.max(cat === 'garage' ? 2.6 : 3.6, h);
 
+    let heroEdgeIdx = -1;
+    if (svAtlas && cat === 'historic') {
+      let heroBestScore = -1e9;
+      for (let j = 0; j < pts.length; j++) {
+        const [x0, z0] = pts[j];
+        const [x1, z1] = pts[(j + 1) % pts.length];
+        const dx = x1 - x0;
+        const dz = z1 - z0;
+        const seg = Math.hypot(dx, dz);
+        if (seg < 4.0) continue;
+        const nx = -dz / seg;
+        const nz = dx / seg;
+        const dSq = Math.hypot((x0 + x1) * 0.5 + 327, (z0 + z1) * 0.5 + 86);
+        const score = seg - 0.02 * dSq;
+        if ((nx * svAtlas[3] + nz * svAtlas[4]) > 0.52 && score > heroBestScore) {
+          heroBestScore = score;
+          heroEdgeIdx = j;
+        }
+      }
+    }
+
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
       const [x0, z0] = pts[i];
@@ -608,12 +654,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
       else vTop = Math.max(0.5, wallH / 9.8);
 
-      const useHeroPhoto = (
-        svAtlas
-        && cat === 'historic'
-        && seg >= 3.0
-        && (outN[0] * svAtlas[3] + outN[2] * svAtlas[4]) > 0.52
-      );
+      const useHeroPhoto = (i === heroEdgeIdx);
       if (useHeroPhoto) {
         const aKey = `svAtlas${svAtlas[0]}`;
         const pad = 0.0025;
@@ -621,20 +662,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const au1 = (svAtlas[1] + 1) / 8 - pad;
         const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
         const av1 = 1.0 - svAtlas[2] / 8 - pad;
-        const spanM = svAtlas[5] || 14.0;
-        const nTiles = (cat === 'historic' && seg <= spanM * 1.85) ? 1 : Math.max(1, Math.min(8, Math.round(seg / spanM)));
-        for (let t = 0; t < nTiles; t++) {
-          const f0 = t / nTiles;
-          const f1 = (t + 1) / nTiles;
-          const sx0 = x0 + dx * f0, sz0 = z0 + dz * f0;
-          const sx1 = x0 + dx * f1, sz1 = z0 + dz * f1;
-          bldBuilder.addQuad(
-            aKey,
-            [sx0, yPlinth, sz0], [sx1, yPlinth, sz1], [sx1, yTop, sz1], [sx0, yTop, sz0],
-            [au0, av0], [au1, av0], [au1, av1], [au0, av1],
-            outN
-          );
-        }
+        bldBuilder.addQuad(
+          aKey,
+          [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
+          [au0, av0], [au1, av0], [au1, av1], [au0, av1],
+          outN
+        );
       } else {
         const isSinglePhoto = (wallKey === 'laCubanaWall');
         bldBuilder.addQuad(
@@ -647,12 +680,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           outN,
           wallRgb
         );
-      }
-
-      // Queue road-facing street fence candidates for detached houses & industrial compounds
-      if ((cat === 'house' && seg >= 7.5 && Math.hypot(cx + 325, cz + 80) > 165)
-          || ((cat === 'industrial' || (cat === 'commercial' && Math.hypot(cx + 325, cz + 80) > 320)) && seg >= 14.0)) {
-        fenceTasks.push({ x0, z0, x1, z1, seg, outN, cat });
       }
     }
 
@@ -832,55 +859,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           [0, 1, 0]
         );
       }
-    }
-  }
-
-  // Build authentic Slovak front street fences (houseFence for suburban houses, concreteFence for industrial compounds)
-  // Verified against both carSegGrid and building colliderGrid so ZERO roads, sidewalks, or driveways are ever blocked!
-  {
-    const fProbe = new THREE.Vector3();
-    let fenceCount = 0;
-    for (let i = 0; i < fenceTasks.length && fenceCount < 1400; i++) {
-      const ft = fenceTasks[i];
-      const setBack = ft.cat === 'house' ? 3.8 : 6.2;
-      const fx0 = ft.x0 + ft.outN[0] * setBack;
-      const fz0 = ft.z0 + ft.outN[2] * setBack;
-      const fx1 = ft.x1 + ft.outN[0] * setBack;
-      const fz1 = ft.z1 + ft.outN[2] * setBack;
-      const mx = (fx0 + fx1) * 0.5;
-      const mz = (fz0 + fz1) * 0.5;
-      // Only place along actual road-facing edges (5.2m..14.5m from road centerline), completely clear of road/sidewalk & neighbor buildings!
-      const rdDist = nearestCarRoadDist(mx, mz);
-      if (rdDist < 5.3 || rdDist > 14.5) continue;
-      if (pointHitsCarRoad(fx0, fz0, -1, 2.2) || pointHitsCarRoad(fx1, fz1, -1, 2.2) || pointHitsCarRoad(mx, mz, -1, 2.2)) continue;
-      fProbe.set(mx, 0, mz);
-      if (colliderGrid.resolve(fProbe, 1.8).hit) continue;
-      fProbe.set(fx0, 0, fz0);
-      if (colliderGrid.resolve(fProbe, 1.4).hit) continue;
-      fProbe.set(fx1, 0, fz1);
-      if (colliderGrid.resolve(fProbe, 1.4).hit) continue;
-
-      const fMatKey = ft.cat === 'house' ? 'houseFence' : 'concreteFence';
-      const fH = ft.cat === 'house' ? 1.42 : 1.92;
-      const tileW = ft.cat === 'house' ? 2.8 : 2.6;
-      // Leave a realistic open vehicle gate gap on wide industrial/commercial frontages!
-      const spans = ft.seg > 18.0 ? [[0.0, 0.38], [0.62, 1.0]] : [[0.0, 1.0]];
-      for (const [s0, s1] of spans) {
-        const ax = fx0 + (fx1 - fx0) * s0, az = fz0 + (fz1 - fz0) * s0;
-        const bx = fx0 + (fx1 - fx0) * s1, bz = fz0 + (fz1 - fz0) * s1;
-        const subLen = ft.seg * (s1 - s0);
-        const ya = dem.heightAt(ax, az) - 0.15;
-        const yb = dem.heightAt(bx, bz) - 0.15;
-        const yaT = dem.heightAt(ax, az) + fH;
-        const ybT = dem.heightAt(bx, bz) + fH;
-        bldBuilder.addQuad(
-          fMatKey,
-          [ax, ya, az], [bx, yb, bz], [bx, ybT, bz], [ax, yaT, az],
-          [0, 0], [subLen / tileW, 0], [subLen / tileW, 1], [0, 1],
-          ft.outN
-        );
-      }
-      fenceCount++;
     }
   }
 
@@ -1164,10 +1142,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [-745.0, -142.0, 44.0, 40.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ West tower entrance pad
       [-695.0, -68.0, 44.0, 36.0, 0.2200, 'sidewalk', 6.5],        // Sídlisko Západ South courtyard apron
       [-340.0, 340.0, 52.0, 42.0, 0.1500, 'sidewalk', 6.5],        // Sídlisko Rimava courtyard plaza
-      [-97.0, 434.5, 32.0, 13.0, 0.9650, 'sidewalk', 5.5],         // Teátrium & Správcovia (P. Hostinského 2593) front paver plaza!
+      [-92.5, 427.5, 16.5, 11.5, 0.9630, 'sidewalk', 5.5],         // Teátrium (P. Hostinského 2593) front paver plaza — leaves green lawn under Správcovia!
       [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5],      // Teátrium NNE customer parking lot!
-      [861.5, 941.0, 48.0, 28.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) poured-concrete forecourt!
+      [857.0, 930.0, 62.0, 48.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) poured-concrete forecourt!
       [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5],        // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
+      [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0],      // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
@@ -1222,6 +1201,39 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     ];
     const cityTreeCandidates = [];
     const probeVec = new THREE.Vector3();
+    const waterAreaBoxes = [];
+    for (const wa of (osm.waterAreas || [])) {
+      const pts = wa.p || [];
+      if (pts.length < 3) continue;
+      let minx = Infinity, maxx = -Infinity, minz = Infinity, maxz = -Infinity;
+      for (const p of pts) {
+        if (p[0] < minx) minx = p[0];
+        if (p[0] > maxx) maxx = p[0];
+        if (p[1] < minz) minz = p[1];
+        if (p[1] > maxz) maxz = p[1];
+      }
+      waterAreaBoxes.push([minx, maxx, minz, maxz]);
+    }
+    const pointHitsWater = (x, z, pad = 9.0) => {
+      for (const ww of (osm.waterways || [])) {
+        const pts = ww.p || [];
+        const th = (ww.w || 10) * 0.5 + pad;
+        const thSq = th * th;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const ax = pts[i][0], az = pts[i][1];
+          const bx = pts[i + 1][0], bz = pts[i + 1][1];
+          const dx = bx - ax, dz = bz - az;
+          const l2 = dx * dx + dz * dz || 1e-6;
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2));
+          const px = ax + dx * t, pz = az + dz * t;
+          if ((x - px) * (x - px) + (z - pz) * (z - pz) < thSq) return true;
+        }
+      }
+      for (const [minx, maxx, minz, maxz] of waterAreaBoxes) {
+        if (x >= minx - pad && x <= maxx + pad && z >= minz - pad && z <= maxz + pad) return true;
+      }
+      return false;
+    };
 
     // Trees across all 177 real OSM parks (excluding central church & fountain promenade!)
     for (const pk of (osm.parks || [])) {
@@ -1245,24 +1257,33 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const t = rand();
         const tx = p1[0] * t + p2[0] * (1 - t) + (rand() - 0.5) * 6;
         const tz = p1[1] * t + p2[1] * (1 - t) + (rand() - 0.5) * 6;
-        if (pointHitsCarRoad(tx, tz, -1, 1.5)) continue;
+        if (pointHitsWater(tx, tz, 8.5) || pointHitsCarRoad(tx, tz, -1, 1.5)) continue;
         if (Math.hypot(tx + 95, tz - 433) < 24) continue;
         cityTreeCandidates.push([tx, tz, 7.2 + rand() * 4.8]);
       }
     }
-    // Trees along River Rimava banks
+    // Trees along River Rimava dry banks (perpendicular bank normal, never inside channel or waterAreas!)
     for (const ww of (osm.waterways || [])) {
       const pts = subdividePolyline(ww.p || [], 28.0);
-      for (let i = 0; i < pts.length; i += 2) {
+      const bankDist = (ww.w || 10) * 0.5 + 11.5;
+      for (let i = 0; i < pts.length - 1; i += 2) {
         const [px, pz] = pts[i];
+        const [nx0, nz0] = pts[i + 1];
         if (Math.abs(px) > 1850 || Math.abs(pz) > 1850) continue;
+        const ddx = nx0 - px, ddz = nz0 - pz;
+        const l = Math.hypot(ddx, ddz) || 1;
         const s = i % 4 === 0 ? 1 : -1;
-        cityTreeCandidates.push([px + s * 11 + (rand() - 0.5) * 4, pz + s * 9 + (rand() - 0.5) * 4, 8.2 + rand() * 4.5]);
+        const off = (bankDist + rand() * 5.0) * s;
+        const tx = px + (-ddz / l) * off;
+        const tz = pz + (ddx / l) * off;
+        if (pointHitsWater(tx, tz, 8.0) || pointHitsCarRoad(tx, tz, -1, 2.0)) continue;
+        cityTreeCandidates.push([tx, tz, 8.2 + rand() * 4.5]);
       }
     }
     // Lush street-avenue trees across Sídlisko Západ, Jánošíkova, Rimava, Tomašová & boulevards!
     for (let rIdx = 0; rIdx < (osm.roads || []).length; rIdx++) {
       const rd = osm.roads[rIdx];
+      if (rd.bridge) continue;
       if (!['primary', 'secondary', 'tertiary', 'residential'].includes(rd.t)) continue;
       const pts = subdividePolyline(rd.p || [], 24.0);
       for (let i = 1; i < pts.length - 1; i += 2) {
@@ -1277,7 +1298,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           const off = (rd.t === 'primary' || rd.t === 'secondary' ? 9.2 : 7.6) * side;
           const tx = px + (-ddz / l) * off;
           const tz = pz + (ddx / l) * off;
-          if (pointHitsCarRoad(tx, tz, -1, 1.8)) continue;
+          if (pointHitsWater(tx, tz, 8.5) || pointHitsCarRoad(tx, tz, -1, 1.8)) continue;
           // Keep Ceco's building frontages & forecourts 100% unobstructed (matching Street View!)
           if (Math.hypot(tx + 96, tz - 434) < 26) continue;
           if (Math.hypot(tx + 416, tz + 123) < 22) continue;
@@ -1300,7 +1321,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const tx = x0 + rand() * (x1 - x0);
         const tz = z0 + rand() * (z1 - z0);
         if (Math.hypot(tx + 325, tz + 80) < 95) continue;
-        if (pointHitsCarRoad(tx, tz, -1, 2.5)) continue;
+        if (pointHitsWater(tx, tz, 8.5) || pointHitsCarRoad(tx, tz, -1, 2.5)) continue;
         probeVec.set(tx, 0, tz);
         if (colliderGrid.resolve(probeVec, 3.6).hit) continue;
         cityTreeCandidates.push([tx, tz, 7.6 + rand() * 5.0]);
