@@ -489,14 +489,20 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     roof.position.y = 10.6;
     gm.add(roof);
 
-    // Classicist 4-column portico on the NE plaza facade (+X local)
+    // Classicist 4-column portico + full 2-story historic window bays along NE plaza facade (+X local)
     for (let i = 0; i < 4; i++) {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.42, 9.2, 14), mats.churchWhite);
       col.position.set(9.1, 5.4, -4.5 + i * 3.0);
       col.castShadow = true;
       gm.add(col);
     }
-    const sign = makeSignboard('GEMERSKO-MALOHONTSKÉ MÚZEUM', 'Námestie M. Tompu • Rimavská Sobota', '#1e293b', '#f8fafc', 10.0, 1.35);
+    for (const wz of [-22, -18, -14, -10, 10, 14, 18, 22]) {
+      for (const wy of [3.2, 7.2]) {
+        addBox(gm, mats.churchWhite, 8.55, wy, wz, 0.16, 2.35, 1.48, false);
+        addBox(gm, mats.cathedralGlass, 8.62, wy, wz, 0.12, 1.95, 1.12, false);
+      }
+    }
+    const sign = makeSignboard('GEMERSKO-MALOHONTSKÉ MÚZEUM', 'Námestie M. Tompu • Rimavská Sobota', '#1e293b', '#f8fafc', 12.4, 1.42);
     sign.position.set(9.2, 10.9, 0);
     sign.rotation.y = Math.PI * 0.5;
     gm.add(sign);
@@ -969,20 +975,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     kv.add(kvSign);
     root.add(kv);
 
-    // 3) #2188 Six pitched attic dormers (6 vikierov) on the SW row townhouse!
-    const dormGrp = new THREE.Group();
-    const dmx = -373.4, dmz = -51.6;
-    dormGrp.position.set(dmx, dem.heightAt(dmx, dmz), dmz);
-    dormGrp.rotation.y = 0.68;
-    for (let i = 0; i < 6; i++) {
-      const lx = -6.25 + i * 2.5;
-      addBox(dormGrp, mats.churchWhite, lx, 8.9, -0.5, 1.35, 1.5, 1.6, false);
-      addBox(dormGrp, mats.cathedralGlass, lx, 8.85, 0.32, 0.88, 1.05, 0.08, false);
-      const dRoof = makeGableRoof(1.55, 1.9, 0.85, mats.roofBrownTile, mats.churchWhite, 0.12);
-      dRoof.position.set(lx, 9.65, -0.5);
-      dormGrp.add(dRoof);
-    }
-    root.add(dormGrp);
+    // 3) #2188 now uses its real April 2024 Google Street View photographic facade (Family Café & Záložňa)!
 
     // 4) Iconic tall organic spruce tree (smrek) on Hlavné námestie + tall spruces lining 4 Jánošíkova (Photo 4 & 6!)
     const spruceMat = mats.treeLeafCard.clone();

@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v8 Google Street View West Corner & Citywide Detail)
-const CACHE_NAME = 'gta-rs-3d-v8';
+// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v9 City-Wide 2024-04 Google Street View Edition)
+const CACHE_NAME = 'gta-rs-3d-v9';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',

@@ -19,13 +19,13 @@ class BucketBuilder {
   _get(key) {
     let b = this.buckets.get(key);
     if (!b) {
-      b = { pos: [], nrm: [], uv: [], idx: [] };
+      b = { pos: [], nrm: [], uv: [], col: [], idx: [], hasCol: false };
       this.buckets.set(key, b);
     }
     return b;
   }
 
-  addTri(key, a, b, c, uva, uvb, uvc, desiredN) {
+  addTri(key, a, b, c, uva, uvb, uvc, desiredN, rgb = null) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy;
@@ -49,12 +49,18 @@ class BucketBuilder {
     bucket.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     bucket.nrm.push(useN[0], useN[1], useN[2], useN[0], useN[1], useN[2], useN[0], useN[1], useN[2]);
     bucket.uv.push(uva[0], uva[1], uvb[0], uvb[1], uvc[0], uvc[1]);
+    if (rgb) {
+      bucket.hasCol = true;
+      bucket.col.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
+    } else {
+      bucket.col.push(1, 1, 1, 1, 1, 1, 1, 1, 1);
+    }
     bucket.idx.push(base, base + 1, base + 2);
   }
 
-  addQuad(key, p0, p1, p2, p3, uv0, uv1, uv2, uv3, desiredN) {
-    this.addTri(key, p0, p1, p2, uv0, uv1, uv2, desiredN);
-    this.addTri(key, p0, p2, p3, uv0, uv2, uv3, desiredN);
+  addQuad(key, p0, p1, p2, p3, uv0, uv1, uv2, uv3, desiredN, rgb = null) {
+    this.addTri(key, p0, p1, p2, uv0, uv1, uv2, desiredN, rgb);
+    this.addTri(key, p0, p2, p3, uv0, uv2, uv3, desiredN, rgb);
   }
 
   buildMeshes(matMap, castShadow = true, receiveShadow = true) {
@@ -67,6 +73,9 @@ class BucketBuilder {
       geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
       geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+      if (b.hasCol || mat.vertexColors) {
+        geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+      }
       geo.setIndex(b.idx);
       const mesh = new THREE.Mesh(geo, mat);
       mesh.castShadow = castShadow;
@@ -344,6 +353,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   //    match real Rimavská Sobota 1:1 (zero historic <-> činžiak mix-ups!).
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  const svTmpColor = new THREE.Color();
   const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'histWhite', 'hist4'];
   const panStyles = ['panelakPink', 'panelakWarm', 'panelakOrange', 'panelakSage', 'panelakA'];
   const buildings = osm.buildings || [];
@@ -382,6 +392,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     let pitched = true;
     let h = Number(bld.h) || 7.0;
     let uvM = 10.5;
+    let wallRgb = null;
+    let svAtlas = null;
 
     if (st && st.length >= 5) {
       cat = st[0];
@@ -389,6 +401,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       roofKey = mats[st[2]] ? st[2] : 'roofTerra';
       pitched = Boolean(st[3]);
       h = Number(st[4]) || h;
+      if (st[5] && typeof st[5] === 'string' && st[5].startsWith('#')) {
+        svTmpColor.set(st[5]);
+        wallRgb = [svTmpColor.r, svTmpColor.g, svTmpColor.b];
+      }
+      if (st[6] && Array.isArray(st[6]) && st[6].length >= 5) {
+        svAtlas = st[6]; // [atlasIdx, col, row, svNx, svNz]
+      }
       if (cat === 'historic') uvM = 11.0;
       else if (cat === 'cinziak') uvM = 14.0;
       else if (cat === 'tower') uvM = 15.0;
@@ -449,12 +468,35 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
       else vTop = Math.max(0.5, wallH / 9.8);
 
-      bldBuilder.addQuad(
-        wallKey,
-        [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
-        [u0, 0], [u1, 0], [u1, vTop], [u0, vTop],
-        outN
+      // Apply real April 2024 Google Street View photographic hero facade ONLY on the verified street-facing wall!
+      const useHeroPhoto = (
+        svAtlas
+        && seg >= 4.5
+        && (outN[0] * svAtlas[3] + outN[2] * svAtlas[4]) > 0.72
       );
+      if (useHeroPhoto) {
+        const aKey = svAtlas[0] === 0 ? 'svAtlas0' : 'svAtlas1';
+        const pad = 0.0025;
+        const au0 = svAtlas[1] / 8 + pad;
+        const au1 = (svAtlas[1] + 1) / 8 - pad;
+        // Three.js TextureLoader sets flipY=true, so row 0 (top of JPEG) maps to v=[7/8, 1]
+        const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
+        const av1 = 1.0 - svAtlas[2] / 8 - pad;
+        bldBuilder.addQuad(
+          aKey,
+          [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
+          [au0, av0], [au1, av0], [au1, av1], [au0, av1],
+          outN
+        );
+      } else {
+        bldBuilder.addQuad(
+          wallKey,
+          [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
+          [u0, 0], [u1, 0], [u1, vTop], [u0, vTop],
+          outN,
+          wallRgb
+        );
+      }
     }
 
     if (pitched && pts.length <= 16) {

@@ -380,7 +380,7 @@ export function createMaterialLibrary(renderer) {
         metalness: 0.0,
         color: 0xdce4d8,
       });
-      // Inject crisp world-tiled micro-detail albedo onto the 4000m satellite orthophoto so ground NEVER looks like blurry pixels!
+      // Inject crisp world-tiled micro-detail meadow grass onto the satellite orthophoto + warm early-spring grey/blue shadows into natural sunlit lawns!
       m.onBeforeCompile = (shader) => {
         shader.uniforms.uDetailMap = { value: detailColorTex };
         shader.uniforms.uDetailTile = { value: 280.0 };
@@ -397,15 +397,18 @@ export function createMaterialLibrary(renderer) {
             #ifdef USE_MAP
               vec3 dCol = texture2D(uDetailMap, vMapUv * uDetailTile).rgb;
               float dLum = dot(dCol, vec3(0.299, 0.587, 0.114));
-              // Detect green/lawn vs concrete/earth pixels on the orthophoto for smart natural sharpening!
-              float isGreen = smoothstep(0.01, 0.08, diffuseColor.g - max(diffuseColor.r, diffuseColor.b) * 0.90);
-              vec3 crispGrass = mix(diffuseColor.rgb * (0.76 + dLum * 0.55), dCol * 1.05, 0.42);
-              vec3 crispEarth = diffuseColor.rgb * (0.82 + dLum * 0.42);
-              diffuseColor.rgb = mix(crispEarth, crispGrass, isGreen);
+              float satLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+              // Neutralize cool blue winter/spring satellite shadow cast so lawns NEVER look blue-grey!
+              vec3 warmSat = vec3(diffuseColor.r * 1.04, diffuseColor.g * 1.08, min(diffuseColor.b, diffuseColor.g * 0.92));
+              // Blend lush tiled meadow grass naturally over non-bright-concrete terrain areas
+              float brightPaving = smoothstep(0.54, 0.72, satLum);
+              vec3 lushMeadow = mix(warmSat * (0.78 + dLum * 0.55), dCol * vec3(0.96, 1.08, 0.86), 0.68);
+              vec3 crispPaving = warmSat * (0.86 + dLum * 0.30);
+              diffuseColor.rgb = mix(lushMeadow, crispPaving, brightPaving);
             #endif`
           );
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV1';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV2';
       return m;
     })(),
     parkingLot: (() => {
@@ -750,6 +753,46 @@ export function createMaterialLibrary(renderer) {
     panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0x99c6dc, nScale: 0.60 }),
     panelakPink: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf08ab0, nScale: 0.60 }),
     panelakOrange: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf2a858, nScale: 0.60 }),
+
+    // Per-Building Real April 2024 Google Street View Colored PBR Facades (vertexColors: true, ZERO extra draw calls!)
+    svHistoric: (() => {
+      const m = makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 });
+      m.vertexColors = true;
+      return m;
+    })(),
+    svCinziak: (() => {
+      const m = makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xffffff, nScale: 0.50 });
+      m.vertexColors = true;
+      return m;
+    })(),
+    svPanelak: (() => {
+      const m = makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xffffff, nScale: 0.58 });
+      m.vertexColors = true;
+      return m;
+    })(),
+    svHouse: (() => {
+      const m = makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 });
+      m.vertexColors = true;
+      return m;
+    })(),
+    svCommercial: (() => {
+      const m = makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.54, metalness: 0.10, color: 0xffffff });
+      m.vertexColors = true;
+      return m;
+    })(),
+    // Real April 2024 Google Street View Photographic Hero Facade Atlases (128 unobstructed street fronts in 2 draw calls!)
+    svAtlas0: (() => {
+      const t = loadTex('T_RS_SV_Atlas_0.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.02, color: 0xffffff });
+    })(),
+    svAtlas1: (() => {
+      const t = loadTex('T_RS_SV_Atlas_1.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.02, color: 0xffffff });
+    })(),
 
     // Suburban Slovak Rodinné Domy (clean dedicated 1-2 story family house facade — NEVER downtown palaces!)
     familyCream: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 }),
