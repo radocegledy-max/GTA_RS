@@ -287,7 +287,7 @@ export class SpatialCollisionGrid {
   }
 }
 
-export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = []) {
+export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildingStyles = null) {
   const cityRoot = new THREE.Group();
   cityRoot.name = 'RS_City_Root';
   const colliderGrid = new SpatialCollisionGrid(24);
@@ -338,22 +338,21 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
 
   // =========================================================================
-  // 2. ALL 5,664 REAL OSM BUILDINGS (keeps real Mestský úrad, Čierny orol, Tatra & Knižnica courtyards!)
+  // 2. ALL 5,664 REAL OSM BUILDINGS — Satellite-Orthophoto + OSM Verified!
+  //    Uses precomputed rs-building-styles.json so historic townhouses, 4-5 story
+  //    činžiaky, 12-story tower paneláky, family houses, supermarkets & garages
+  //    match real Rimavská Sobota 1:1 (zero historic <-> činžiak mix-ups!).
   // =========================================================================
-  const heroZones = [
-    [-324.0, -102.0, 22.0], // Kostol sv. Jána Krstiteľa (custom SW->NE landmark)
-    [-362.7, -14.8, 19.0],  // Reformovaný kostol (custom diagonal landmark)
-    [-255.0, 232.0, 22.0],  // Gemersko-malohontské múzeum
-    [-165.3, 102.0, 26.0],  // Dom Kultúry
-  ];
-
   const bldBuilder = new BucketBuilder();
-  const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'hist2', 'hist4'];
-  const panStyles = ['panelakA', 'panelakWarm', 'panelakSage'];
+  const histStyles = ['hist1', 'hist2', 'hist3', 'hist5', 'histWhite', 'hist4'];
+  const panStyles = ['panelakPink', 'panelakWarm', 'panelakOrange', 'panelakSage', 'panelakA'];
   const buildings = osm.buildings || [];
 
   for (let idx = 0; idx < buildings.length; idx++) {
     const bld = buildings[idx];
+    const st = buildingStyles && buildingStyles[idx];
+    if (st && st[0] === 'skip') continue;
+
     let pts = bld.p || [];
     if (pts.length < 3) continue;
     if (Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]) < 0.01) {
@@ -374,60 +373,41 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     cx /= pts.length;
     cz /= pts.length;
     if (Math.abs(cx) > 1950 || Math.abs(cz) > 1950) continue;
-    if (heroZones.some(([hx, hz, hr]) => Math.hypot(cx - hx, cz - hz) < hr)) continue;
 
     colliderGrid.addPolygon(pts);
 
-    const hRaw = Number(bld.h) || 7.0;
-    const btype = (bld.t || '').toLowerCase();
-    const bname = (bld.n || '').toLowerCase();
-    const distCenter = Math.hypot(cx + 327, cz + 86);
+    let cat = 'house';
+    let wallKey = 'familyCream';
+    let roofKey = 'roofTerra';
+    let pitched = true;
+    let h = Number(bld.h) || 7.0;
+    let uvM = 10.5;
 
-    let wallKey, roofKey, pitched = false, uvM = 10.5, h = hRaw;
-    if (distCenter < 245 && !/kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)) {
-      // Historic Rimavská Sobota old town core (Hlavné námestie + surrounding streets):
-      // Authentic 1-to-3 story Gemer classicist/baroque townhouses — ZERO giant Soviet paneláky!
-      if (/mestsk|úrad|radnica|knižnica/.test(bname)) {
-        wallKey = 'hist2'; // Warm classicist cream (Mestský úrad / Knižnica Mateja Hrebendu)
-        h = 9.2;
-      } else if (/tatra|fara/.test(bname)) {
-        wallKey = 'hist1'; // Classicist butter-yellow (Hotel Tatra / Katolícka fara)
-        h = 9.4;
-      } else {
-        wallKey = histStyles[idx % histStyles.length];
-        // Respect real OSM heights: 1-story pavilions stay 1-story (~4.2m), 2-story townhouses stay 2-story (7.0-8.4m)!
-        if (hRaw < 4.5) h = 4.2;
-        else h = Math.min(10.2, Math.max(6.8, hRaw * 1.06));
-      }
-      roofKey = 'roofTerra';
-      pitched = true;
-      uvM = 11.0;
-    } else if (
-      ['commercial', 'retail', 'supermarket', 'industrial', 'warehouse'].includes(btype) ||
-      /kaufland|tesco|jysk|billa|lidl|hypernova/.test(bname)
-    ) {
-      wallKey = /kaufland|tesco|billa/.test(bname) ? 'commercialRetail' : 'commercial';
-      roofKey = 'roofBitumen';
-      h = Math.min(12.0, Math.max(4.5, hRaw));
-      uvM = 10.0;
-    } else if (btype === 'apartments' || hRaw >= 13.5) {
-      wallKey = panStyles[idx % 3];
-      roofKey = 'roofBitumen';
-      // Realistic Slovak panelák heights (4-8 stories = 13..22m, no 38m Manhattan towers!)
-      h = Math.min(22.0, Math.max(12.5, hRaw * 0.72));
-      uvM = 15.0;
-    } else if (distCenter < 440) {
-      wallKey = histStyles[idx % histStyles.length];
-      roofKey = 'roofTerra';
-      pitched = true;
-      h = Math.min(10.5, Math.max(5.5, hRaw));
-      uvM = 11.2;
+    if (st && st.length >= 5) {
+      cat = st[0];
+      wallKey = mats[st[1]] ? st[1] : 'familyCream';
+      roofKey = mats[st[2]] ? st[2] : 'roofTerra';
+      pitched = Boolean(st[3]);
+      h = Number(st[4]) || h;
+      if (cat === 'historic') uvM = 11.0;
+      else if (cat === 'cinziak') uvM = 14.0;
+      else if (cat === 'tower') uvM = 15.0;
+      else if (cat === 'garage') uvM = 4.2;
+      else if (cat === 'house') uvM = 9.8;
+      else uvM = 11.0;
     } else {
-      wallKey = idx % 2 === 0 ? 'houseA' : 'houseB';
-      roofKey = idx % 3 === 0 ? 'roofSlate' : 'roofTerra';
-      pitched = true;
-      h = Math.min(9.5, Math.max(4.2, hRaw));
-      uvM = 10.2;
+      // Safe fallback if rs-building-styles.json is absent
+      const btype = (bld.t || '').toLowerCase();
+      const distCenter = Math.hypot(cx + 315, cz + 75);
+      if (btype === 'garage') {
+        cat = 'garage'; wallKey = 'garageWall'; roofKey = 'roofBitumen'; pitched = false; h = 2.9; uvM = 4.2;
+      } else if (h >= 12.0 || btype === 'apartments') {
+        cat = 'cinziak'; wallKey = panStyles[idx % panStyles.length]; roofKey = 'roofBitumen'; pitched = false; uvM = 14.5;
+      } else if (distCenter < 118) {
+        cat = 'historic'; wallKey = histStyles[idx % histStyles.length]; roofKey = 'roofTerra'; pitched = true; uvM = 11.0;
+      } else {
+        cat = 'house'; wallKey = 'familyCream'; roofKey = 'roofTerra'; pitched = true; h = Math.min(6.8, h); uvM = 9.8;
+      }
     }
 
     let minY = Infinity, maxY = -Infinity;
@@ -437,9 +417,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (gy > maxY) maxY = gy;
     }
     const yBase = minY - 2.5;
-    // Clean realistic 0.30m limestone skirting so ground-floor shopfronts & doors sit naturally on the sidewalk!
-    const yPlinth = maxY + 0.30;
-    const yTop = maxY + Math.max(3.6, h);
+    const plinthH = cat === 'garage' ? 0.14 : 0.30;
+    const yPlinth = maxY + plinthH;
+    const yTop = maxY + Math.max(cat === 'garage' ? 2.6 : 3.6, h);
 
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
@@ -460,11 +440,15 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         [u0, 0], [u1, 0], [u1, 0.25], [u0, 0.25],
         outN
       );
-      // Clean 1:1 vertical mapping on 2-story historic townhouses so windows & doors are never squashed or repeated!
       const wallH = yTop - yPlinth;
-      const vTop = wallKey.startsWith('hist')
-        ? (wallH < 5.0 ? 0.52 : 1.0)
-        : wallH / uvM;
+      let vTop;
+      if (cat === 'garage') vTop = 1.0;
+      else if (cat === 'historic') vTop = wallH < 5.0 ? 0.52 : 1.0;
+      else if (cat === 'house') vTop = wallH < 4.7 ? 0.52 : 1.0;
+      else if (cat === 'cinziak') vTop = Math.max(0.55, wallH / 16.5);
+      else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
+      else vTop = Math.max(0.5, wallH / 9.8);
+
       bldBuilder.addQuad(
         wallKey,
         [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
@@ -473,19 +457,74 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       );
     }
 
-    if (pitched && pts.length <= 12) {
-      const ridgeH = Math.min(4.2, Math.max(2.0, h * 0.30));
-      const peak = [cx, yTop + ridgeH, cz];
+    if (pitched && pts.length <= 16) {
+      // Find longest principal axis for realistic hipped horizontal-ridge roofs (no circus-tent pyramids on long blocks!)
+      let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i];
         const [x1, z1] = pts[(i + 1) % pts.length];
-        const seg = Math.hypot(x1 - x0, z1 - z0);
-        bldBuilder.addTri(
-          roofKey,
-          [x0, yTop, z0], [x1, yTop, z1], peak,
-          [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2],
-          [0, 1, 0]
-        );
+        const l = Math.hypot(x1 - x0, z1 - z0);
+        if (l > bestLen) { bestLen = l; ux = (x1 - x0) / l; uz = (z1 - z0) / l; }
+      }
+      const vx = -uz, vz = ux;
+      let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+      for (const [px, pz] of pts) {
+        const u = px * ux + pz * uz;
+        const v = px * vx + pz * vz;
+        if (u < minU) minU = u; if (u > maxU) maxU = u;
+        if (v < minV) minV = v; if (v > maxV) maxV = v;
+      }
+      const spanU = maxU - minU;
+      const spanV = maxV - minV;
+      const midV = 0.5 * (minV + maxV);
+      const ridgeH = Math.min(3.8, Math.max(1.7, spanV * 0.24));
+      const useRidge = spanU > spanV * 1.35 && pts.length <= 12;
+
+      if (useRidge) {
+        const inset = Math.min(spanV * 0.45, spanU * 0.32);
+        const uA = minU + inset;
+        const uB = maxU - inset;
+        const rA = [uA * ux + midV * vx, yTop + ridgeH, uA * uz + midV * vz];
+        const rB = [uB * ux + midV * vx, yTop + ridgeH, uB * uz + midV * vz];
+        const dU = Math.max(0.1, uB - uA);
+        for (let i = 0; i < pts.length; i++) {
+          const [x0, z0] = pts[i];
+          const [x1, z1] = pts[(i + 1) % pts.length];
+          const seg = Math.hypot(x1 - x0, z1 - z0);
+          const t0 = Math.max(0, Math.min(1, ((x0 * ux + z0 * uz) - uA) / dU));
+          const t1 = Math.max(0, Math.min(1, ((x1 * ux + z1 * uz) - uA) / dU));
+          const pR0 = [rA[0] + (rB[0] - rA[0]) * t0, yTop + ridgeH, rA[2] + (rB[2] - rA[2]) * t0];
+          const pR1 = [rA[0] + (rB[0] - rA[0]) * t1, yTop + ridgeH, rA[2] + (rB[2] - rA[2]) * t1];
+          const rDist = Math.hypot(pR1[0] - pR0[0], pR1[2] - pR0[2]);
+          if (rDist < 0.25) {
+            bldBuilder.addTri(
+              roofKey,
+              [x0, yTop, z0], [x1, yTop, z1], pR0,
+              [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2],
+              [0, 1, 0]
+            );
+          } else {
+            bldBuilder.addQuad(
+              roofKey,
+              [x0, yTop, z0], [x1, yTop, z1], pR1, pR0,
+              [0, 0], [seg / 3.2, 0], [seg / 3.2, spanV / 4.2], [0, spanV / 4.2],
+              [0, 1, 0]
+            );
+          }
+        }
+      } else {
+        const peak = [cx, yTop + ridgeH, cz];
+        for (let i = 0; i < pts.length; i++) {
+          const [x0, z0] = pts[i];
+          const [x1, z1] = pts[(i + 1) % pts.length];
+          const seg = Math.hypot(x1 - x0, z1 - z0);
+          bldBuilder.addTri(
+            roofKey,
+            [x0, yTop, z0], [x1, yTop, z1], peak,
+            [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2],
+            [0, 1, 0]
+          );
+        }
       }
     } else {
       const tris = triangulatePolyXZ(pts);
@@ -661,8 +700,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const rd = allRoads[rIdx];
     const rt = rd.t || '';
     const pts = rd.p || [];
-    const [key, w, sw, yOff, isCarRoad] = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
-    addStreet(pts, w, key, sw, 11.0, yOff, rIdx, !isCarRoad);
+    const [baseKey, w, sw, yOff, isCarRoad] = roadCfg[rt] || ['roadPlain', 4.6, false, 0.160, true];
+    // Iconic Hlavné námestie perimeter street: dark granite cobbles with light-grey transverse bands!
+    const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
+    const key = isHlavneStreet ? 'hlavneRoadGranite' : baseKey;
+    const uvLen = isHlavneStreet ? 10.0 : 11.0;
+    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad);
 
     if (rd.n && pts.length >= 2) {
       const mid = pts[Math.floor(pts.length / 2)];
@@ -676,7 +719,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
 
-  // Exact 40-degree rotated diamond cobblestone surface of Rimavská Sobota's Hlavné námestie!
+  // Exact 40-degree rotated diamond LIGHT-GREY GRANITE surface of Rimavská Sobota's Hlavné námestie!
   {
     const segs = 12;
     for (let iu = 0; iu < segs; iu++) {
@@ -691,10 +734,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const p01 = pt(iu / segs, (iv + 1) / segs);
         const p11 = pt((iu + 1) / segs, (iv + 1) / segs);
         roadBuilder.addQuad(
-          'cobble',
+          'hlavnePlazaGranite',
           p00, p01, p11, p10,
-          [p00[0] / 4.2, p00[2] / 4.2], [p01[0] / 4.2, p01[2] / 4.2],
-          [p11[0] / 4.2, p11[2] / 4.2], [p10[0] / 4.2, p10[2] / 4.2],
+          [iu * 1.0, iv * 1.0], [iu * 1.0, (iv + 1) * 1.0],
+          [(iu + 1) * 1.0, (iv + 1) * 1.0], [(iu + 1) * 1.0, iv * 1.0],
           [0, 1, 0]
         );
       }
@@ -743,7 +786,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   cityRoot.add(roadBuilder.buildMeshes(mats, false, true));
 
   // =========================================================================
-  // 4. PHOTOREALISTIC BRANCHING LINDEN TREES (aligned to the real 15 Hlavné námestie park lawns!)
+  // 4. PHOTOREALISTIC TREES (compact 4.5-5.5m globular ornamental trees on Hlavné námestie!)
   // =========================================================================
   {
     let seed = 4201;
@@ -753,16 +796,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     };
 
     const treePts = [];
-    // Real diagonal avenues of linden trees matching Rimavská Sobota's 15 Hlavné námestie lawns!
+    // Exact compact globular ornamental maple/catalpa tree clusters matching Ceco's drone photo!
     const plazaTrees = [
-      // NW side lawns
-      [-376, -106, 9.6], [-362, -116, 10.2], [-348, -127, 9.8], [-334, -139, 9.5], [-320, -137, 9.4],
-      // SW side lawns
-      [-378, -93, 9.4], [-352, -66, 9.6], [-340, -53, 9.4],
+      // NW side lawns (lush round green clusters framing the corner!)
+      [-378, -104, 5.6], [-372, -109, 5.4], [-366, -114, 5.8], [-359, -119, 5.5], [-352, -125, 5.8],
+      [-344, -131, 5.6], [-335, -138, 6.0], [-324, -138, 5.6], [-363, -108, 5.2], [-371, -101, 5.2],
+      // SW side lawns (compact globular clusters along the striped granite street, keeping spawn camera 100% clear!)
+      [-377, -92, 5.4], [-370, -85, 5.2], [-354, -67, 5.6], [-348, -60, 5.4],
+      [-342, -54, 5.6], [-345, -67, 5.2], [-352, -74, 5.2],
       // SE side lawns
-      [-310, -38, 9.2], [-300, -49, 9.5], [-289, -59, 9.4], [-275, -69, 9.6], [-275, -83, 9.8],
+      [-310, -38, 5.6], [-302, -46, 5.8], [-294, -54, 5.5], [-286, -62, 5.6], [-276, -70, 5.8], [-276, -83, 5.8],
       // NE side behind church
-      [-289, -98, 10.0], [-292, -112, 9.6], [-329, -73, 8.8],
+      [-289, -98, 6.0], [-292, -112, 5.8], [-298, -124, 5.6],
     ];
     for (const t of plazaTrees) treePts.push(t);
 

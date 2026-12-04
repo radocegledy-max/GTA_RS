@@ -1,10 +1,11 @@
-// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v6 Exact Polygon Collision + Real RS Landmarks)
-const CACHE_NAME = 'gta-rs-3d-v6';
+// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v7 Drone-Photo Accurate Hlavné námestie)
+const CACHE_NAME = 'gta-rs-3d-v7';
 const PRECACHE = [
   '/',
   '/manifest.webmanifest',
   '/data/rimavska-sobota-osm.json',
   '/data/rimavska-sobota-dem.json',
+  '/data/rs-building-styles.json',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/apple-touch-icon.png',

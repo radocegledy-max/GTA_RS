@@ -24,12 +24,12 @@ function worldToLatLon(x, z) {
 }
 
 const FAST_TRAVEL_POIS = [
-  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa & fontána', x: -337, z: -68 },
-  { name: 'Čierny orol & Reformovaný kostol', sub: 'Historické centrum', x: -378, z: -48 },
-  { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu', x: -255, z: 205 },
-  { name: 'Dom Kultúry', sub: 'Centrum kultúry', x: -165, z: 72 },
-  { name: 'Sídlisko Západ', sub: 'Paneláky & sídlisko', x: -720, z: -120 },
-  { name: 'Kaufland / Tesco zóna', sub: 'Obchodné centrá', x: 340, z: 180 },
+  { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa, Sklenený pavilón & fontána', x: -337, z: -68 },
+  { name: 'Čierny orol & Reformovaný kostol', sub: 'Historické centrum & Hekschov roh', x: -378, z: -48 },
+  { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu & Nový župný dom', x: -12, z: -152 },
+  { name: 'Dom Kultúry & Kaufland', sub: 'Centrum kultúry', x: -135, z: 54 },
+  { name: 'Sídlisko Západ', sub: 'Farebné 12-posch. paneláky & Evanjelický kostol', x: -640, z: -170 },
+  { name: 'Lidl / Billa / Rimava', sub: 'Obchodné centrá & sídlisko Rimava', x: 60, z: 270 },
   { name: 'Rieka Rimava', sub: 'Nábrežie & most', x: 310, z: -260 },
   { name: 'Cyklotrasa Kurinec', sub: 'Južný výjazd z mesta', x: -120, z: 760 },
 ];
@@ -89,12 +89,13 @@ async function boot() {
   const mats = createMaterialLibrary(renderer);
   const sound = new SoundEngine();
 
-  // Load real Rimavská Sobota OSM + DEM + all 5 AAA high-poly GLB models in parallel!
+  // Load real Rimavská Sobota OSM + DEM + satellite-verified building styles + all 5 AAA high-poly GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
-  const [osm, demJson, gltfAssets] = await Promise.all([
+  const [osm, demJson, buildingStyles, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json').then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json').then((r) => r.json()),
+    fetch('/data/rs-building-styles.json').then((r) => r.json()).catch(() => null),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
     }),
@@ -102,7 +103,7 @@ async function boot() {
 
   const dem = new DemField(demJson);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats);
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders);
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildingStyles);
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image

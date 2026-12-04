@@ -300,6 +300,74 @@ export function createMaterialLibrary(renderer) {
   orthoTex.wrapS = THREE.ClampToEdgeWrapping;
   orthoTex.wrapT = THREE.ClampToEdgeWrapping;
 
+  // Authentic Rimavská Sobota Hlavné námestie Paving Textures (directly matched to drone photo!)
+  // 1) Perimeter street: dark-grey granite cobbles with crisp light-grey transverse stone bands every ~5m
+  const makeStripedGraniteRoadTex = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#5e646c';
+    ctx.fillRect(0, 0, 512, 512);
+    // Subtle granite cobble mosaic grain
+    for (let y = 0; y < 512; y += 8) {
+      const off = (y % 16 === 0) ? 0 : 8;
+      for (let x = -8; x < 512; x += 16) {
+        const v = 82 + (((x * 37 + y * 17) & 31) - 15);
+        ctx.fillStyle = `rgb(${v},${v + 3},${v + 7})`;
+        ctx.fillRect(x + off, y, 14, 6);
+      }
+    }
+    // Iconic light-grey granite transverse bands crossing the street (exact Hlavné námestie signature!)
+    for (const bandY of [64, 320]) {
+      ctx.fillStyle = '#c5cbd2';
+      ctx.fillRect(0, bandY, 512, 46);
+      ctx.fillStyle = '#aeb5be';
+      for (let x = 0; x < 512; x += 32) ctx.fillRect(x, bandY, 2, 46);
+      ctx.fillStyle = '#737982';
+      ctx.fillRect(0, bandY, 512, 3);
+      ctx.fillRect(0, bandY + 43, 512, 3);
+    }
+    // Clean granite curb border strips on left & right edges
+    ctx.fillStyle = '#bcc2ca';
+    ctx.fillRect(0, 0, 18, 512);
+    ctx.fillRect(494, 0, 18, 512);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = maxAniso;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
+  // 2) Interior Hlavné námestie plaza: bright light-grey granite paving with clean geometric darker-grey squares!
+  const makeHlavnePlazaTex = () => {
+    const cv = document.createElement('canvas');
+    cv.width = 512; cv.height = 512;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#c4c9cf';
+    ctx.fillRect(0, 0, 512, 512);
+    // Fine granite slab tile grid
+    for (let y = 0; y < 512; y += 16) {
+      for (let x = 0; x < 512; x += 16) {
+        const v = 190 + (((x * 19 + y * 31) & 15) - 7);
+        ctx.fillStyle = `rgb(${v},${v + 2},${v + 4})`;
+        ctx.fillRect(x + 1, y + 1, 14, 14);
+      }
+    }
+    // Subtle geometric darker granite frame pattern matching Hlavné námestie's real paving grid
+    ctx.strokeStyle = 'rgba(116, 124, 134, 0.55)';
+    ctx.lineWidth = 22;
+    ctx.strokeRect(24, 24, 464, 464);
+    ctx.lineWidth = 10;
+    ctx.strokeRect(128, 128, 256, 256);
+    const t = new THREE.CanvasTexture(cv);
+    t.wrapS = THREE.RepeatWrapping;
+    t.wrapT = THREE.RepeatWrapping;
+    t.anisotropy = maxAniso;
+    t.colorSpace = THREE.SRGBColorSpace;
+    return t;
+  };
+
   const mats = {
     terrainOrtho: new THREE.MeshStandardMaterial({
       map: orthoTex,
@@ -308,21 +376,35 @@ export function createMaterialLibrary(renderer) {
       color: 0xdce4d8,
     }),
     grass: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.95, color: 0xb6cf98, nScale: 0.7 }),
-    parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0xa4cb80, nScale: 0.6 }),
+    parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0x9ac472, nScale: 0.55 }),
     roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6 }),
     roadPlain: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xb6bcc4, nScale: 0.6 }),
-    sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xcac6be, nScale: 0.7 }),
-    cobble: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.82, color: 0xc6beb2, nScale: 0.9 }),
+    hlavneRoadGranite: new THREE.MeshStandardMaterial({
+      map: makeStripedGraniteRoadTex(),
+      roughness: 0.82,
+      metalness: 0.04,
+      color: 0xffffff,
+    }),
+    hlavnePlazaGranite: new THREE.MeshStandardMaterial({
+      map: makeHlavnePlazaTex(),
+      roughness: 0.86,
+      metalness: 0.02,
+      color: 0xffffff,
+    }),
+    sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xd2d4d8, nScale: 0.55 }),
+    cobble: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.84, color: 0xc8ccd2, nScale: 0.65 }),
     cycleway: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.5 }),
     railBallast: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9 }),
 
-    // Dedicated smooth Baroque Church Plaster — authentic restored Rimavská Sobota warm ivory-cream!
-    churchPlaster: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xf4ecd4, nScale: 0.45 }),
-    churchWhite: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.76, color: 0xf4f1e8, nScale: 0.35 }),
+    // Dedicated smooth Baroque Church Plaster — authentic Rimavská Sobota warm peach-cream & crisp white trim!
+    churchPlaster: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xf4e4cb, nScale: 0.42 }),
+    churchWhite: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.76, color: 0xf6f4ee, nScale: 0.30 }),
     museumOchre: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xe6cb94, nScale: 0.45 }),
     modernTrav: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.82, color: 0xc8c4ba, nScale: 0.4 }),
     stonePlinth: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0xb6b0a4, nScale: 0.45 }),
     copperPatina: new THREE.MeshStandardMaterial({ color: 0x3b8672, roughness: 0.36, metalness: 0.55, envMapIntensity: 1.0 }),
+    darkSpireMetal: new THREE.MeshStandardMaterial({ color: 0x1d2128, roughness: 0.34, metalness: 0.62, envMapIntensity: 1.1 }),
+    burgundyRoof: new THREE.MeshStandardMaterial({ color: 0x8f2d38, roughness: 0.44, metalness: 0.25, envMapIntensity: 0.9 }),
     goldCross: new THREE.MeshStandardMaterial({ color: 0xe6b830, roughness: 0.20, metalness: 0.90, envMapIntensity: 1.2 }),
     darkOak: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.76, color: 0x5c381f }),
     cathedralGlass: new THREE.MeshPhysicalMaterial({
@@ -334,29 +416,115 @@ export function createMaterialLibrary(renderer) {
       envMapIntensity: 1.4,
     }),
 
-    // Roofs
-    roofTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0xd9876e, nScale: 0.85 }),
-    roofChurchTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0xc95534, nScale: 0.80 }),
+    // Roofs (exact satellite-matched palette for Rimavská Sobota!)
+    roofTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0xe57c54, nScale: 0.80 }),
+    roofChurchTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.70, color: 0xe86838, nScale: 0.78 }),
+    roofBrownTile: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x7c5042, nScale: 0.76 }),
     roofSlate: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0x4b525c, nScale: 0.65 }),
-    roofBitumen: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.88, color: 0x565b64, nScale: 0.4 }),
+    roofBitumen: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0x484d55, nScale: 0.35 }),
+    roofFlatWhite: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.86, color: 0xd8dce0, nScale: 0.25 }),
 
-    // 5 Authentic Rimavská Sobota / Gemer 2-Story Townhouse Facades (EACH with its OWN matching normal map!)
+    // 6 Authentic Rimavská Sobota / Gemer 2-Story Townhouse Facades (EACH with its OWN matching normal map!)
     hist1: makeStd('T_RS_Gemer_Yellow.jpg', 'T_RS_Gemer_Yellow_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
     hist2: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
     hist3: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
     hist4: makeStd('T_RS_Gemer_Peach.jpg', 'T_RS_Gemer_Peach_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
     hist5: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.84, color: 0xf6dcd0, nScale: 0.45 }),
+    histWhite: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.82, color: 0xf4f6f8, nScale: 0.42 }),
 
-    // Paneláky (Sídlisko Západ / Rimava)
-    panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.86, color: 0xd8d7d0, nScale: 0.65 }),
-    panelakWarm: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xe6d2b2, nScale: 0.65 }),
-    panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xc5dac5, nScale: 0.65 }),
+    // 4-to-5 Story Renovated Slovak Činžiaky / Bytovky (dedicated balcony/loggia facade!)
+    cinziakWhite: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xf6f7f9, nScale: 0.50 }),
+    cinziakWarm: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xf7e4c4, nScale: 0.50 }),
+    cinziakBlue: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xa4c2d4, nScale: 0.50 }),
 
-    // Commercial & Residential Houses (matching normal maps, zero cross-texture seams!)
+    // Renovated Colorful Rimavská Sobota 10-12 Story Tower Paneláky (Sídlisko Západ / Rimava — exact drone photo colors!)
+    panelakA: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.84, color: 0xeef1f4, nScale: 0.60 }),
+    panelakWarm: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf7cf66, nScale: 0.60 }),
+    panelakSage: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0x99c6dc, nScale: 0.60 }),
+    panelakPink: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf08ab0, nScale: 0.60 }),
+    panelakOrange: makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xf2a858, nScale: 0.60 }),
+
+    // Suburban Slovak Rodinné Domy (clean dedicated 1-2 story family house facade — NEVER downtown palaces!)
+    familyCream: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 }),
+    familyPeach: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xf8e2d0, nScale: 0.42 }),
+    familyWarm: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xf6ecc8, nScale: 0.42 }),
+    familyGrey: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xe6eaee, nScale: 0.42 }),
+    houseA: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.86, color: 0xf4f0e8, nScale: 0.40 }),
+    houseB: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.86, color: 0xeee5d8, nScale: 0.40 }),
+
+    // Commercial, Modern Offices, Supermarkets, Garages & Industrial
     commercial: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.50, metalness: 0.14, color: 0xdce2e8 }),
+    commercialWhite: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.56, metalness: 0.08, color: 0xf0f2f4 }),
     commercialRetail: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.54, metalness: 0.10, color: 0xdc7870 }),
-    houseA: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.86, color: 0xf4f0e8, nScale: 0.40 }),
-    houseB: makeStd('T_RS_Gemer_Sage.jpg', 'T_RS_Gemer_Sage_N.jpg', { roughness: 0.86, color: 0xeee5d8, nScale: 0.40 }),
+    retailKaufland: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xdf5850 }),
+    retailLidl: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xe8ecf2 }),
+    retailBilla: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xf4d858 }),
+    retailTesco: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xdce4f0 }),
+    glassOffice: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.24, metalness: 0.32, color: 0xb6cad8, envMapIntensity: 1.2 }),
+    glassCurtain: new THREE.MeshPhysicalMaterial({
+      color: 0x7cb0cc,
+      roughness: 0.08,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      transparent: true,
+      opacity: 0.72,
+      envMapIntensity: 1.5,
+    }),
+    anthraciteMetal: new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.0 }),
+    pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32, envMapIntensity: 1.0 }),
+    telekomMagenta: new THREE.MeshStandardMaterial({ color: 0xd8006c, roughness: 0.42, metalness: 0.05 }),
+    cafeGreenAwning: new THREE.MeshStandardMaterial({ color: 0x266b46, roughness: 0.72, metalness: 0.04 }),
+    warmInteriorGlow: new THREE.MeshStandardMaterial({
+      color: 0xfaf0d8,
+      emissive: new THREE.Color(0xffdfa6),
+      emissiveIntensity: 0.42,
+      roughness: 0.65,
+    }),
+    garageWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#d4d1c9';
+      ctx.fillRect(0, 0, 256, 256);
+      // Clean concrete/plaster surround + realistic sectional steel garage door
+      ctx.fillStyle = '#5c646e';
+      ctx.fillRect(36, 48, 184, 208);
+      ctx.fillStyle = '#737c86';
+      for (let y = 56; y < 252; y += 26) {
+        ctx.fillRect(42, y, 172, 22);
+      }
+      ctx.fillStyle = '#3c424a';
+      ctx.fillRect(118, 170, 20, 6);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.86, metalness: 0.08 });
+    })(),
+    industrialWall: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 256; cv.height = 256;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#bcc3ca';
+      ctx.fillRect(0, 0, 256, 256);
+      // Subtle vertical corrugated metal warehouse panels + high clerestory window strip
+      for (let x = 0; x < 256; x += 8) {
+        ctx.fillStyle = x % 16 === 0 ? '#aeb6be' : '#c6cdd4';
+        ctx.fillRect(x, 0, 4, 256);
+      }
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(0, 42, 256, 36);
+      ctx.fillStyle = '#94a3b8';
+      for (let x = 0; x < 256; x += 32) ctx.fillRect(x, 42, 3, 36);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping;
+      t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.28 });
+    })(),
 
     // Photorealistic Alpha-Cutout Linden Tree Foliage & Bark!
     treeBark: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.94, color: 0x9c8b7a }),
