@@ -721,12 +721,108 @@ export function createMaterialLibrary(renderer) {
       return m;
     })(),
     svCinziak: (() => {
-      const m = makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xffffff, nScale: 0.50 });
+      // Bright sunlit high-key Slovak renovated činžiak/bytovka base (clean white plaster + PVC frames + glass loggias!)
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#f2f3f4';
+      ctx.fillRect(0, 0, 512, 512);
+      // Subtle insulated facade horizontal floor bands
+      ctx.fillStyle = '#e6e8eb';
+      for (let y = 0; y < 512; y += 128) ctx.fillRect(0, y, 512, 16);
+      // Crisp vertical thermal-panel seam accents
+      ctx.fillStyle = '#dfe3e8';
+      ctx.fillRect(240, 0, 32, 512);
+      // 4 floors x 4 bays of realistic Slovak white PVC windows & recessed balcony loggias
+      for (let row = 0; row < 4; row++) {
+        const wy = row * 128 + 26;
+        for (let col = 0; col < 4; col++) {
+          const wx = col * 128 + 18;
+          const isLoggia = (col === 1 || col === 2);
+          if (isLoggia) {
+            // Recessed shaded loggia with crisp white railing & glass doors
+            ctx.fillStyle = '#c4cbd4';
+            ctx.fillRect(wx - 4, wy - 4, 100, 96);
+            ctx.fillStyle = '#334658';
+            ctx.fillRect(wx + 6, wy + 2, 80, 56);
+            ctx.fillStyle = '#7ea0be';
+            ctx.fillRect(wx + 10, wy + 6, 32, 46);
+            ctx.fillRect(wx + 48, wy + 6, 32, 46);
+            // Crisp white balcony railing panel
+            ctx.fillStyle = '#f6f7f8';
+            ctx.fillRect(wx - 4, wy + 54, 100, 38);
+            ctx.strokeStyle = '#9aa4b0';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(wx - 4, wy + 54, 100, 38);
+          } else {
+            // Double white PVC apartment window with reflective blue-grey panes
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(wx, wy, 92, 62);
+            ctx.fillStyle = '#394f64';
+            ctx.fillRect(wx + 5, wy + 5, 38, 52);
+            ctx.fillRect(wx + 49, wy + 5, 38, 52);
+            ctx.fillStyle = '#7fa2bf';
+            ctx.fillRect(wx + 7, wy + 7, 34, 20);
+            ctx.fillRect(wx + 51, wy + 7, 34, 20);
+            ctx.fillStyle = '#cfd5dc';
+            ctx.fillRect(wx - 3, wy + 62, 98, 5);
+          }
+        }
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.78, metalness: 0.04, color: 0xffffff });
       m.vertexColors = true;
       return m;
     })(),
     svPanelak: (() => {
-      const m = makeStd('T_RS_Panelak_Facade.jpg', 'T_RS_Panelak_Facade_N.jpg', { roughness: 0.82, color: 0xffffff, nScale: 0.58 });
+      // Bright sunlit high-key 12-story Slovak Vežiak / Panelák (Sídlisko Západ / Malohontská authentic white+colored accent loggias!)
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Crisp bright white base walls + subtle vertical colored accent pilasters (tinted by real SV color!)
+      ctx.fillStyle = '#f4f5f6';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#dfe5ea';
+      ctx.fillRect(0, 0, 36, 512);
+      ctx.fillRect(476, 0, 36, 512);
+      for (let row = 0; row < 5; row++) {
+        const wy = row * 102 + 16;
+        // Concrete floor slab shadow line
+        ctx.fillStyle = '#d4dae0';
+        ctx.fillRect(0, row * 102, 512, 8);
+        // Wide central loggia bay + flanking double PVC windows (exact bld_1205.jpg silhouette!)
+        for (const wx of [48, 368]) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(wx, wy + 6, 94, 54);
+          ctx.fillStyle = '#364d63';
+          ctx.fillRect(wx + 5, wy + 11, 39, 44);
+          ctx.fillRect(wx + 50, wy + 11, 39, 44);
+          ctx.fillStyle = '#89acc8';
+          ctx.fillRect(wx + 7, wy + 13, 35, 16);
+          ctx.fillRect(wx + 52, wy + 13, 35, 16);
+        }
+        // Central continuous balcony loggia (x=156..356)
+        ctx.fillStyle = '#bac3cd';
+        ctx.fillRect(156, wy, 200, 82);
+        ctx.fillStyle = '#314456';
+        for (let bx = 166; bx < 346; bx += 46) {
+          ctx.fillRect(bx, wy + 6, 38, 42);
+          ctx.fillStyle = '#7fa2bf';
+          ctx.fillRect(bx + 3, wy + 9, 32, 16);
+          ctx.fillStyle = '#314456';
+        }
+        // Crisp dark-tinted glass + white balcony balustrade
+        ctx.fillStyle = '#eef1f4';
+        ctx.fillRect(156, wy + 46, 200, 34);
+        ctx.fillStyle = '#475569';
+        for (let bx = 160; bx < 352; bx += 48) ctx.fillRect(bx, wy + 50, 42, 24);
+      }
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
+      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
+      const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.78, metalness: 0.05, color: 0xffffff });
       m.vertexColors = true;
       return m;
     })(),
@@ -740,8 +836,8 @@ export function createMaterialLibrary(renderer) {
       m.vertexColors = true;
       return m;
     })(),
-    // Real April 2024 Google Street View Photographic City-Wide Atlases (16 x 64 = 1,024 real photographed Rimavská Sobota buildings!)
-    ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => {
+    // Real Perspective-Rectified April 2024 Google Street View City-Wide Atlases (6 x 64 = up to 384 zero-tilt facades!)
+    ...Object.fromEntries(Array.from({ length: 6 }, (_, i) => {
       const t = loadTex(`T_RS_SV_Atlas_${i}.jpg`, true, 1, 1);
       t.wrapS = THREE.ClampToEdgeWrapping;
       t.wrapT = THREE.ClampToEdgeWrapping;

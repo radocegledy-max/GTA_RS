@@ -867,6 +867,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [115.0, 270.0, 52.0, 34.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot
       [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5],         // Dom Kultúry forecourt plaza
       [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5],        // Námestie M. Tompu plaza
+      [-665.0, -110.0, 48.0, 44.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ tower courtyard concrete apron
+      [-745.0, -142.0, 44.0, 40.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ West tower entrance pad
+      [-695.0, -68.0, 44.0, 36.0, 0.2200, 'sidewalk', 6.5],        // Sídlisko Západ South courtyard apron
+      [-340.0, 340.0, 52.0, 42.0, 0.1500, 'sidewalk', 6.5],        // Sídlisko Rimava courtyard plaza
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);

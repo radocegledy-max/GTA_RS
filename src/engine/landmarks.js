@@ -1082,33 +1082,62 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       root.add(bol);
     }
 
-    // 6) Ornate Black Cast-Iron 3-Globe Historic Streetlamps w/ Hanging Flower Baskets (Photos 1, 2 & 3!)
-    const flowerMat = new THREE.MeshStandardMaterial({ color: 0xc83248, roughness: 0.85 });
+    // 6) Ornate Black Cast-Iron 3-Globe Historic Streetlamps w/ Lush Geranium Flower Planters (Photos 1, 2 & 3!)
+    const flowerRedMat = new THREE.MeshStandardMaterial({ color: 0xd62839, roughness: 0.78 });
+    const flowerPinkMat = new THREE.MeshStandardMaterial({ color: 0xf472b6, roughness: 0.78 });
+    const planterGreenMat = new THREE.MeshStandardMaterial({ color: 0x2d6a32, roughness: 0.85 });
     for (const [lx, lz] of [[-386.5, -73.5], [-397.5, -86.5], [-391.0, -108.5], [-375.0, -61.5]]) {
       const ly = dem.heightAt(lx, lz) + 0.14;
       const lg = new THREE.Group();
       lg.position.set(lx, ly, lz);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 4.4, 10), mats.anthraciteMetal);
-      pole.position.y = 2.2;
+      const basePed = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.75, 10), mats.anthraciteMetal);
+      basePed.position.y = 0.38;
+      lg.add(basePed);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 4.35, 10), mats.anthraciteMetal);
+      pole.position.y = 2.25;
       lg.add(pole);
-      // Hanging red/green flower basket halfway up pole (exact Photo 3!)
-      const basket = new THREE.Mesh(new THREE.SphereGeometry(0.32, 8, 6), flowerMat);
-      basket.scale.set(1.2, 0.65, 1.2);
-      basket.position.y = 3.05;
-      lg.add(basket);
-      // 3-arm lantern crown
-      for (const ox of [-0.55, 0, 0.55]) {
-        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), mats.streetLampBulb);
-        lantern.position.set(ox, ox === 0 ? 4.65 : 4.35, 0);
+      // Wrought-iron hanging flower planter bowl + lush green foliage + multi-colored red/pink geranium clusters!
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.18, 0.24, 10), mats.anthraciteMetal);
+      bowl.position.y = 2.95;
+      lg.add(bowl);
+      for (let b = 0; b < 8; b++) {
+        const a = (b / 8) * Math.PI * 2;
+        const leaf = new THREE.Mesh(new THREE.DodecahedronGeometry(0.16, 0), planterGreenMat);
+        leaf.position.set(Math.cos(a) * 0.24, 3.12, Math.sin(a) * 0.24);
+        lg.add(leaf);
+        const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.09, 0), b % 2 === 0 ? flowerRedMat : flowerPinkMat);
+        bloom.position.set(Math.cos(a + 0.3) * 0.28, 3.22, Math.sin(a + 0.3) * 0.28);
+        lg.add(bloom);
+      }
+      // Curved wrought-iron cross-arm + 3 classic glass globe lanterns
+      addBox(lg, mats.anthraciteMetal, 0, 4.18, 0, 1.12, 0.06, 0.06, false);
+      for (const ox of [-0.52, 0, 0.52]) {
+        const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.20, 10, 8), mats.streetLampBulb);
+        lantern.position.set(ox, ox === 0 ? 4.62 : 4.36, 0);
         lg.add(lantern);
       }
       root.add(lg);
     }
+
+    // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl Západ/East, Billa, Tesco!)
+    const brandSigns = [
+      { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.3, z: -11.6, rot: 0.69, y: 9.8, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
+      { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.2, z: -7.0, rot: -0.90, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
+      { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.3, z: -268.6, rot: 0.25, y: 5.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
+      { text: 'LIDL', sub: 'Rimavská Sobota', x: 40.3, z: 342.4, rot: 2.0, y: 5.4, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
+      { text: 'BILLA', sub: 'Supermarket', x: 105.8, z: 324.2, rot: -2.0, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
+      { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.7, z: -363.9, rot: -1.35, y: 6.4, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
+    ];
+    for (const bs of brandSigns) {
+      const sign = makeSignboard(bs.text, bs.sub, bs.bg, bs.fg, bs.w, bs.h);
+      sign.position.set(bs.x, dem.heightAt(bs.x, bs.z) + bs.y, bs.z);
+      sign.rotation.y = bs.rot;
+      root.add(sign);
+    }
   }
 
   // =========================================================================
-  // 5. EXACT REAL BLUE CIRCULAR FOUNTAIN OF HLAVNÉ NÁMESTIE (-303.0, -84.0)
-  //    Verified directly from satellite orthophoto right SE of Kostol sv. Jána Krstiteľa!
+  // 5. SCULPTED DARK-GRANITE CENTRAL FOUNTAIN OF HLAVNÉ NÁMESTIE (-303.0, -84.0)
   // =========================================================================
   {
     const fx = -303.0;
@@ -1117,53 +1146,76 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     const fGrp = new THREE.Group();
     fGrp.position.set(fx, fy, fz);
 
-    const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(4.4, 4.6, 0.72, 28), mats.sidewalk);
-    basinOuter.position.y = 0.36;
+    const darkGranite = new THREE.MeshStandardMaterial({ color: 0x4b515a, roughness: 0.42, metalness: 0.14 });
+    const lightGranite = new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.50, metalness: 0.08 });
+
+    // Wide stepped granite curb & circular dark-granite basin wall
+    const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(4.95, 5.15, 0.22, 32), lightGranite);
+    stepBase.position.y = 0.11;
+    stepBase.receiveShadow = true;
+    fGrp.add(stepBase);
+
+    const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(4.45, 4.62, 0.72, 32), darkGranite);
+    basinOuter.position.y = 0.48;
     basinOuter.castShadow = true;
     basinOuter.receiveShadow = true;
     fGrp.add(basinOuter);
 
+    const copingRim = new THREE.Mesh(new THREE.TorusGeometry(4.36, 0.16, 10, 32), lightGranite);
+    copingRim.rotation.x = Math.PI * 0.5;
+    copingRim.position.y = 0.84;
+    fGrp.add(copingRim);
+
     const basinWater = new THREE.Mesh(
-      new THREE.CylinderGeometry(3.95, 3.95, 0.16, 28),
-      new THREE.MeshPhysicalMaterial({ color: 0x1e88a8, roughness: 0.06, clearcoat: 1.0, envMapIntensity: 1.3 })
+      new THREE.CylinderGeometry(4.15, 4.15, 0.14, 32),
+      new THREE.MeshPhysicalMaterial({ color: 0x1aa6c4, roughness: 0.05, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45 })
     );
-    basinWater.position.y = 0.68;
+    basinWater.position.y = 0.72;
     fGrp.add(basinWater);
 
+    // Sculpted dark-granite tiered bowls (replaces old beige mushroom!)
     const pedestalPts = [
-      new THREE.Vector2(1.2, 0.0),
-      new THREE.Vector2(0.85, 0.6),
-      new THREE.Vector2(0.55, 1.4),
-      new THREE.Vector2(1.65, 1.85),
-      new THREE.Vector2(1.55, 2.05),
-      new THREE.Vector2(0.45, 2.2),
-      new THREE.Vector2(0.32, 3.2),
-      new THREE.Vector2(0.85, 3.45),
-      new THREE.Vector2(0.18, 3.9),
+      new THREE.Vector2(1.05, 0.0),
+      new THREE.Vector2(0.72, 0.45),
+      new THREE.Vector2(0.42, 1.15),
+      new THREE.Vector2(1.68, 1.48),
+      new THREE.Vector2(1.72, 1.66),
+      new THREE.Vector2(1.52, 1.66),
+      new THREE.Vector2(0.38, 1.48),
+      new THREE.Vector2(0.32, 2.35),
+      new THREE.Vector2(0.95, 2.62),
+      new THREE.Vector2(0.98, 2.74),
+      new THREE.Vector2(0.24, 2.64),
+      new THREE.Vector2(0.14, 3.10),
     ];
-    const pedestal = new THREE.Mesh(new THREE.LatheGeometry(pedestalPts, 20), mats.churchWhite);
-    pedestal.position.y = 0.55;
+    const pedestal = new THREE.Mesh(new THREE.LatheGeometry(pedestalPts, 24), darkGranite);
+    pedestal.position.y = 0.58;
     pedestal.castShadow = true;
     fGrp.add(pedestal);
 
     const jetMat = new THREE.MeshStandardMaterial({
-      color: 0xd9f4ff,
+      color: 0xe6f8ff,
       roughness: 0.08,
-      metalness: 0.1,
+      metalness: 0.05,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.78,
     });
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.09, 1.85, 8), jetMat);
-      jet.position.set(Math.cos(a) * 0.8, 2.4, Math.sin(a) * 0.8);
-      jet.rotation.z = -Math.cos(a) * 0.35;
-      jet.rotation.x = Math.sin(a) * 0.35;
+    // Central vertical plume + 12 outer sparkling arching jets
+    const centerPlume = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.35, 10), jetMat);
+    centerPlume.position.y = 4.25;
+    fGrp.add(centerPlume);
+    animatedFountainJets.push({ mesh: centerPlume, phase: 0 });
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2;
+      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.075, 1.85, 8), jetMat);
+      jet.position.set(Math.cos(a) * 1.45, 2.05, Math.sin(a) * 1.45);
+      jet.rotation.z = -Math.cos(a) * 0.46;
+      jet.rotation.x = Math.sin(a) * 0.46;
       fGrp.add(jet);
-      animatedFountainJets.push({ mesh: jet, phase: i * 0.78 });
+      animatedFountainJets.push({ mesh: jet, phase: i * 0.52 });
     }
     root.add(fGrp);
-    colliders.push({ type: 'circle', x: fx, z: fz, r: 4.55 });
+    colliders.push({ type: 'circle', x: fx, z: fz, r: 4.85 });
 
     // Pomník Sándora Petőfiho — classic granite pedestal & bronze monument on Hlavné námestie park lawn!
     {

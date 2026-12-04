@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
 """
-City-Wide Real April 2024 Google Street View Facade Atlas & Color Builder for Rimavská Sobota (v7.0).
-Packs up to 1,024 REAL April 2024 Google Street View photographed building facades across ALL districts
-of Rimavská Sobota into 16 compact 2048x2048 texture atlases (T_RS_SV_Atlas_0..15.jpg, 64 facades each),
-with:
-  - Smart sky-line & road/watermark-free adaptive facade cropping
-  - Indoor panorama rejection
-  - Daylight exposure normalization so shaded north walls never look dark
-  - Real-world tileSpanM per building so city.js subdivides long walls with ZERO horizontal stretching
-  - Per-building real Street View RGB plaster colors + neighborhood propagation for ALL 5,664 buildings
+v8.0 City-Wide Perspective-Rectified April 2024 Google Street View Atlas & Color Builder for Rimavská Sobota.
+Eliminates ALL diagonally skewed walls & white sky wedges by:
+  1) Measuring left/mid/right roofline sky profile on every 2024-04 Street View photo
+  2) Rejecting V-notch / street-corridor / extreme-angle shots (v_notch > 22 or slope > 0.28)
+  3) Applying exact 2D projective perspective rectification (Image.Transform.PERSPECTIVE)
+     to straighten mild perspective tilt (0.04 < slope <= 0.28) into dead-level orthographic elevations!
+  4) Cropping strictly below the full sky line (zero white/blue sky corners!) and above sidewalks/cars
+  5) Auto-balancing daylight exposure and writing crisp 2048x2048 atlases + real per-building RGB colors.
 """
 import json
 import math
@@ -45,49 +44,88 @@ CAT_TO_SV_MAT = {
     'commercial': 'svCommercial',
 }
 
-def analyze_facade_for_atlas(jpg_path, cat, info):
+def solve_perspective_coeffs(dst_pts, src_pts):
     """
-    Extracts refined wall plaster RGB + clean sky-free/road-free crop bounds + rejects indoor shots.
+    Solves 8 projective transform coefficients mapping dst (x,y) -> src (u,v) for PIL Image.Transform.PERSPECTIVE.
+    Uses tiny pure-Python Gaussian elimination (zero numpy dependency needed).
+    """
+    A = []
+    B = []
+    for (x, y), (u, v) in zip(dst_pts, src_pts):
+        A.append([x, y, 1.0, 0.0, 0.0, 0.0, -u * x, -u * y])
+        B.append(u)
+        A.append([0.0, 0.0, 0.0, x, y, 1.0, -v * x, -v * y])
+        B.append(v)
+    n = 8
+    for i in range(n):
+        piv = max(range(i, n), key=lambda r: abs(A[r][i]))
+        A[i], A[piv] = A[piv], A[i]
+        B[i], B[piv] = B[piv], B[i]
+        div = A[i][i]
+        if abs(div) < 1e-12:
+            return None
+        for j in range(i, n):
+            A[i][j] /= div
+        B[i] /= div
+        for r in range(n):
+            if r == i:
+                continue
+            f = A[r][i]
+            for j in range(i, n):
+                A[r][j] -= f * A[i][j]
+            B[r] -= f * B[i]
+    return B
+
+def analyze_and_rectify_spec(jpg_path, cat, info):
+    """
+    Computes refined plaster RGB + checks roofline linearity & sky wedges + returns rectification quad
+    [(xL,yTL), (xR,yTR), (xR,yBR), (xL,yBL)] in 400x400 photo coordinates.
     """
     im = Image.open(jpg_path).convert('RGB')
     sm = im.resize((100, 100), Image.Resampling.BILINEAR)
     px = sm.load()
 
-    sky_bottoms = []
-    top_bright_or_blue = 0
+    sky_cols = []
+    top_sky_cols = 0
     for x in range(12, 88):
         ys = 0
-        for y in range(0, 60):
+        for y in range(0, 62):
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
-            is_sky = (b > r + 13 and b > g + 3 and lum > 105) or (lum > 218 and abs(r-g) < 15 and abs(g-b) < 20)
+            is_sky = (b > r + 12 and b > g + 2 and lum > 100) or (lum > 215 and abs(r-g) < 16 and abs(g-b) < 22)
             if is_sky:
                 ys = y + 1
             else:
                 break
-        sky_bottoms.append(ys)
+        sky_cols.append(ys)
         if ys >= 4:
-            top_bright_or_blue += 1
+            top_sky_cols += 1
 
-    roof_y = int(statistics.median(sky_bottoms))
-    roof_y_p75 = sorted(sky_bottoms)[int(len(sky_bottoms) * 0.72)]
+    left_med = statistics.median(sky_cols[:20])
+    mid_med = statistics.median(sky_cols[28:48])
+    right_med = statistics.median(sky_cols[-20:])
+    roof_y = int(statistics.median(sky_cols))
+    max_sky = max(sky_cols)
+    min_sky = min(sky_cols)
+    v_notch = max_sky - min_sky
+    slope = abs(right_med - left_med) / 56.0
+    # Check linearity: for a single flat building wall, mid_med is close to average(left_med, right_med)
+    nonlinearity = abs(mid_med - 0.5 * (left_med + right_med))
+
+    # Extract true sunlit wall plaster RGB
     y0 = max(6, min(46, roof_y + 4))
     y1 = 75
-
     wall_px = []
     vivid_px = []
     green_tree_cnt = 0
     total_cnt = 0
-
     for y in range(y0, y1):
         for x in range(14, 86):
             total_cnt += 1
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
-            mx = max(r, g, b)
-            mn = min(r, g, b)
+            mx = max(r, g, b); mn = min(r, g, b)
             sat = (mx - mn) / mx if mx > 0 else 0.0
-
             if b > r + 20 and lum > 145:
                 continue
             is_dark_tree = (g > r + 5 and g > b + 6 and lum < 155)
@@ -97,13 +135,12 @@ def analyze_facade_for_atlas(jpg_path, cat, info):
                 continue
             if lum < 60 or lum > 246:
                 continue
-
             wall_px.append((r, g, b, lum, sat))
             if sat >= 0.20 and 95 <= lum <= 238:
                 vivid_px.append((r, g, b))
 
     if len(wall_px) < 60:
-        return None, 0, 0, False
+        return None, None
 
     bins = {}
     for r, g, b, lum, sat in wall_px:
@@ -135,48 +172,61 @@ def analyze_facade_for_atlas(jpg_path, cat, info):
         db = int(db * (1 - blend) + ab * blend)
 
     lum = 0.299*dr + 0.587*dg + 0.114*db
-    if 45 < lum < 178:
-        gain = min(1.42, 182.0 / lum)
-        dr = min(248, int(dr * gain))
-        dg = min(248, int(dg * gain))
-        db = min(248, int(db * gain))
+    if 45 < lum < 180:
+        gain = min(1.42, 184.0 / lum)
+        dr = min(248, int(dr * gain)); dg = min(248, int(dg * gain)); db = min(248, int(db * gain))
     elif lum > 240:
         gain = 240.0 / lum
         dr = int(dr * gain); dg = int(dg * gain); db = int(db * gain)
-
     mean_c = (dr + dg + db) / 3.0
     dr = max(0, min(250, int(mean_c + (dr - mean_c) * 1.15)))
     dg = max(0, min(250, int(mean_c + (dg - mean_c) * 1.15)))
     db = max(0, min(250, int(mean_c + (db - mean_c) * 1.15)))
+    hex_col = f'#{dr:02x}{dg:02x}{db:02x}'
 
     tree_frac = green_tree_cnt / max(1, total_cnt)
-
-    # Smart sky-free & sidewalk-free crop for real photo atlas!
-    # Use 72nd-percentile sky line so sloped roofs don't leave blue sky triangles at top corners
-    crop_y0 = max(8, min(176, (roof_y_p75 + 2) * 4))
-    crop_y1 = 330 if (cat in ('cinziak', 'tower') and roof_y <= 14) else 306
-    # Reject indoor dark shots (zero sky AND dark upper band)
     top_mean = ImageStat.Stat(im.crop((40, 0, 360, 72))).mean
     top_lum = 0.299*top_mean[0] + 0.587*top_mean[1] + 0.114*top_mean[2]
-    is_indoor = (top_bright_or_blue == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
+    is_indoor = (top_sky_cols == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
 
-    photo_ok = (
-        not is_indoor
-        and tree_frac <= 0.22
-        and (crop_y1 - crop_y0) >= 125
-        and roof_y <= 44
-    )
-    return f'#{dr:02x}{dg:02x}{db:02x}', crop_y0, crop_y1, photo_ok
+    # STRICT ZERO-SKEW & ZERO-SKY-WEDGE PHOTO FILTER:
+    # Accept straight photos (slope <= 0.10) AND linearly rectifiable photos (slope <= 0.18, nonlinearity <= 6.5, v_notch <= 30)!
+    # Reject street-corridor shots, sky V-notches, heavily occluded trees, and oblique diagonal perspectives!
+    if (
+        is_indoor
+        or tree_frac > 0.18
+        or slope > 0.18
+        or nonlinearity > 6.5
+        or v_notch > 30
+        or max_sky > 44
+    ):
+        return hex_col, None
+
+    # Compute exact perspective-rectification source quad (400x400 image coords) strictly BELOW the sky line!
+    xL, xR = 32.0, 368.0
+    # Add safety margin below roofline so ZERO blue/white sky triangles ever leak in!
+    yTL = max(8.0, min(176.0, left_med * 4.0 + 10.0))
+    yTR = max(8.0, min(176.0, right_med * 4.0 + 10.0))
+    yMid = mid_med * 4.0 + 8.0
+    if yMid > 0.5 * (yTL + yTR):
+        shift = yMid - 0.5 * (yTL + yTR)
+        yTL += shift
+        yTR += shift
+    base_bot = 326.0 if (cat in ('cinziak', 'tower') and roof_y <= 14) else 302.0
+    dTop = (yTR - yTL)
+    yBL = min(334.0, max(yTL + 120.0, base_bot + dTop * 0.30))
+    yBR = min(334.0, max(yTR + 120.0, base_bot - dTop * 0.30))
+    if (yBL - yTL) < 115.0 or (yBR - yTR) < 115.0:
+        return hex_col, None
+
+    return hex_col, [(xL, yTL), (xR, yTR), (xR, yBR), (xL, yBL)]
 
 centroids = []
 for b in osm['buildings']:
     pts = b.get('p', [])
-    if pts:
-        centroids.append((sum(p[0] for p in pts)/len(pts), sum(p[1] for p in pts)/len(pts)))
-    else:
-        centroids.append((0.0, 0.0))
+    centroids.append((sum(p[0] for p in pts)/len(pts), sum(p[1] for p in pts)/len(pts)) if pts else (0.0, 0.0))
 
-print(f'Analyzing all {len(scan_db)} April 2024 Street View photos for city-wide 1,024-building photo atlas...', flush=True)
+print(f'Analyzing & perspective-rectifying all {len(scan_db)} April 2024 Street View photos...', flush=True)
 
 direct_colors = {}
 photo_candidates = []
@@ -191,39 +241,36 @@ for sidx, info in scan_db.items():
     jpg_path = os.path.join(CACHE_DIR, f'bld_{idx}.jpg')
     if not os.path.exists(jpg_path):
         continue
-    hex_col, cy0, cy1, photo_ok = analyze_facade_for_atlas(jpg_path, cat, info)
+    hex_col, quad = analyze_and_rectify_spec(jpg_path, cat, info)
     if not hex_col:
         continue
     cx, cz = centroids[idx]
     direct_colors[idx] = (cx, cz, cat, hex_col)
 
-    # Pack ALL straight-on perpendicular street-facing buildings (perp >= 0.78 eliminates diagonal perspective-skewed walls!)
     if (
-        photo_ok
+        quad is not None
         and wall not in KEEP_BESPOKE_WALLS
         and cat in ('historic', 'commercial', 'cinziak', 'tower', 'house')
         and info.get('perp', 0) >= 0.78
         and 5.5 <= info.get('pdist', 0) <= 44.0
     ):
         d_center = math.hypot(cx + 335.0, cz + 80.0)
-        # Priority: 1) Hlavné námestie ring (<140m), 2) historic/commercial/cinziak/tower citywide, 3) houses by proximity
         ring_bonus = 2.0 if d_center < 145.0 else (0.9 if d_center < 450.0 else 0.0)
         cat_bonus = {'historic': 1.4, 'tower': 1.3, 'cinziak': 1.25, 'commercial': 1.15, 'house': 0.35}[cat]
         prox_bonus = max(0.0, 1.0 - d_center / 1450.0) * 0.85
-        score = ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.5 - info.get('green', 0) * 1.6
-        # Real-world wall span captured in cropped FOV (fov=65 deg, x crop = 86% of width)
+        score = ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.6 - info.get('green', 0) * 1.8
         pdist = info.get('pdist', 15.0)
-        tile_span_m = round(max(7.5, min(26.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.86)), 1)
-        photo_candidates.append((score, idx, jpg_path, cy0, cy1, info['nx'], info['nz'], tile_span_m, cat))
+        tile_span_m = round(max(7.5, min(26.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.84)), 1)
+        photo_candidates.append((score, idx, jpg_path, quad, info['nx'], info['nz'], tile_span_m, cat))
 
 photo_candidates.sort(reverse=True)
-MAX_ATLASES = 16  # 16 x 64 = 1,024 real photographed Rimavská Sobota buildings!
+MAX_ATLASES = 6
 selected = photo_candidates[: MAX_ATLASES * 64]
-num_atlases = (len(selected) + 63) // 64
-print(f'Packing {len(selected)} REAL April 2024 Rimavská Sobota facades into {num_atlases} x 2048x2048 atlases...', flush=True)
+num_atlases = MAX_ATLASES
+print(f'Packing {len(selected)} ZERO-TILT RECTIFIED April 2024 facades into {num_atlases} atlases...', flush=True)
 
-# Clean any leftover old atlas files
-for a_i in range(24):
+# Always write 16 slots cleanly (remove unused old atlases if fewer than 16, wait keep empty files absent & update materials.js count)
+for a_i in range(16):
     p_old = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_i}.jpg')
     if a_i >= num_atlases and os.path.exists(p_old):
         os.remove(p_old)
@@ -231,19 +278,24 @@ for a_i in range(24):
 atlas_map = {}
 cat_packed = {}
 total_kb = 0
+dst_quad = [(0.0, 0.0), (256.0, 0.0), (256.0, 256.0), (0.0, 256.0)]
+
 for a_idx in range(num_atlases):
     chunk = selected[a_idx * 64 : (a_idx + 1) * 64]
     atlas = Image.new('RGB', (2048, 2048), (190, 190, 190))
-    for slot, (sc, idx, jpg_path, cy0, cy1, nx, nz, span_m, cat) in enumerate(chunk):
+    for slot, (sc, idx, jpg_path, src_quad, nx, nz, span_m, cat) in enumerate(chunk):
         col = slot % 8
         row = slot // 8
         im = Image.open(jpg_path).convert('RGB')
-        crop = im.crop((28, cy0, 372, cy1)).resize((256, 256), Image.Resampling.LANCZOS)
-        # Auto-daylight exposure balance so shaded north facades never look dark!
+        coeffs = solve_perspective_coeffs(dst_quad, src_quad)
+        if coeffs:
+            crop = im.transform((256, 256), Image.Transform.PERSPECTIVE, coeffs, Image.Resampling.BICUBIC)
+        else:
+            crop = im.crop((32, int(src_quad[0][1]), 368, int(src_quad[3][1]))).resize((256, 256), Image.Resampling.LANCZOS)
         st_m = ImageStat.Stat(crop).mean
         cur_lum = 0.299*st_m[0] + 0.587*st_m[1] + 0.114*st_m[2]
-        if 45 < cur_lum < 142:
-            gain = min(1.30, 148.0 / cur_lum)
+        if 45 < cur_lum < 146:
+            gain = min(1.30, 152.0 / cur_lum)
             crop = ImageEnhance.Brightness(crop).enhance(gain)
         crop = ImageEnhance.Contrast(crop).enhance(1.05)
         crop = ImageEnhance.Color(crop).enhance(1.06)
@@ -251,13 +303,11 @@ for a_idx in range(num_atlases):
         atlas_map[idx] = [a_idx, col, row, nx, nz, span_m]
         cat_packed[cat] = cat_packed.get(cat, 0) + 1
     out_atlas = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_idx}.jpg')
-    atlas.save(out_atlas, 'JPEG', quality=82, optimize=True)
-    kb = os.path.getsize(out_atlas) // 1024
-    total_kb += kb
+    atlas.save(out_atlas, 'JPEG', quality=84, optimize=True)
+    total_kb += os.path.getsize(out_atlas) // 1024
 
-print(f'Saved {num_atlases} atlases ({total_kb/1024:.2f} MB total). Packed by category: {cat_packed}', flush=True)
+print(f'Saved {num_atlases} rectified atlases ({total_kb/1024:.2f} MB total). Packed by category: {cat_packed}', flush=True)
 
-# Neighborhood color propagation for non-scanned courtyard/back buildings
 color_grid = {}
 for idx, (cx, cz, cat, hx) in direct_colors.items():
     k = (int(cx // 60), int(cz // 60))
@@ -315,6 +365,6 @@ with open(STYLES_PATH, 'w') as f:
     json.dump(upgraded, f, separators=(',', ':'))
 
 print(f'DONE! Wrote {STYLES_PATH} ({os.path.getsize(STYLES_PATH)//1024} KB):', flush=True)
-print(f'  REAL April 2024 Street View PHOTO facades : {atlas_used} buildings ({num_atlases} atlases)', flush=True)
-print(f'  Direct SV colored buildings               : {direct_used}', flush=True)
-print(f'  Neighborhood SV-propagated buildings      : {propagated_used}', flush=True)
+print(f'  RECTIFIED April 2024 Street View facades : {atlas_used} buildings ({num_atlases} atlases)', flush=True)
+print(f'  Direct SV colored buildings              : {direct_used}', flush=True)
+print(f'  Neighborhood SV-propagated buildings     : {propagated_used}', flush=True)

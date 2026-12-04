@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v10: 1,024 Real Street View Buildings + 1:1 Hekschov roh)
-const CACHE_NAME = 'gta-rs-3d-v10';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v11: Rectified Street View RS + Upgraded Paneláky, Fountain & Landmarks)
+const CACHE_NAME = 'gta-rs-3d-v11';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
