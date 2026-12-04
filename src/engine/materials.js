@@ -632,50 +632,10 @@ export function createMaterialLibrary(renderer) {
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.78 });
     })(),
 
-    laCubanaWall: (() => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = 512;
-      const ctx = cv.getContext('2d');
-      // Warm apricot-orange historic plaster (#e4a86e) — exact Photo 1 & 3!
-      ctx.fillStyle = '#e4a86e';
-      ctx.fillRect(0, 0, 512, 512);
-      // Decorative arched blind-arcade frieze (oblúčikový vlys) along top!
-      ctx.fillStyle = '#d18e52';
-      ctx.fillRect(0, 10, 512, 72);
-      for (let x = 22; x < 512; x += 42) {
-        ctx.fillStyle = '#b7743c';
-        ctx.beginPath(); ctx.arc(x, 38, 12, Math.PI, 0); ctx.lineTo(x + 12, 74); ctx.lineTo(x - 12, 74); ctx.closePath(); ctx.fill();
-      }
-      ctx.fillStyle = '#f2dfc8';
-      ctx.fillRect(0, 84, 512, 10);
-      // 3 white-framed historic 2nd-floor windows
-      for (const wx of [90, 256, 422]) {
-        ctx.fillStyle = '#f4ece2';
-        ctx.fillRect(wx - 36, 124, 72, 122);
-        ctx.fillStyle = '#2d3b48';
-        ctx.fillRect(wx - 28, 134, 56, 104);
-        ctx.fillStyle = '#f4ece2';
-        ctx.fillRect(wx - 2, 134, 4, 104);
-        ctx.fillRect(wx - 28, 168, 56, 4);
-      }
-      // Crisp "La Cubana • caffe & cocktail bar" wall lettering above ground floor!
-      ctx.fillStyle = '#332218';
-      ctx.font = 'italic bold 34px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('La Cubana', 256, 304);
-      ctx.font = '600 16px sans-serif';
-      ctx.fillText('caffe & cocktail bar', 256, 326);
-      // Ground-floor wooden cafe front & dark glass
-      ctx.fillStyle = '#4c3222';
-      ctx.fillRect(28, 348, 456, 164);
-      ctx.fillStyle = '#202a34';
-      ctx.fillRect(46, 364, 180, 128);
-      ctx.fillRect(284, 364, 180, 128);
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.80 });
-    })(),
+    laCubanaWall: makeStd('T_Hero_LaCubana.jpg', null, { roughness: 0.78, color: 0xffffff }),
+    heroHekschovFront: makeStd('T_Hero_Hekschov_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
+    heroHekschovSide: makeStd('T_Hero_Hekschov_Side.jpg', null, { roughness: 0.80, color: 0xffffff }),
+    heroCiernyOrolFront: makeStd('T_Hero_CiernyOrol_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
 
     postaWall: (() => {
       const cv = document.createElement('canvas');
@@ -780,19 +740,13 @@ export function createMaterialLibrary(renderer) {
       m.vertexColors = true;
       return m;
     })(),
-    // Real April 2024 Google Street View Photographic Hero Facade Atlases (128 unobstructed street fronts in 2 draw calls!)
-    svAtlas0: (() => {
-      const t = loadTex('T_RS_SV_Atlas_0.jpg', true, 1, 1);
+    // Real April 2024 Google Street View Photographic City-Wide Atlases (16 x 64 = 1,024 real photographed Rimavská Sobota buildings!)
+    ...Object.fromEntries(Array.from({ length: 16 }, (_, i) => {
+      const t = loadTex(`T_RS_SV_Atlas_${i}.jpg`, true, 1, 1);
       t.wrapS = THREE.ClampToEdgeWrapping;
       t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.02, color: 0xffffff });
-    })(),
-    svAtlas1: (() => {
-      const t = loadTex('T_RS_SV_Atlas_1.jpg', true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.82, metalness: 0.02, color: 0xffffff });
-    })(),
+      return [`svAtlas${i}`, new THREE.MeshStandardMaterial({ map: t, roughness: 0.80, metalness: 0.02, color: 0xffffff })];
+    })),
 
     // Suburban Slovak Rodinné Domy (clean dedicated 1-2 story family house facade — NEVER downtown palaces!)
     familyCream: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 }),

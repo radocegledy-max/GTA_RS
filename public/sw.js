@@ -1,21 +1,8 @@
-// GTA: Rimavská Sobota Edition 3D — Offline-First PWA Service Worker (v9 City-Wide 2024-04 Google Street View Edition)
-const CACHE_NAME = 'gta-rs-3d-v9';
-const PRECACHE = [
-  '/',
-  '/manifest.webmanifest',
-  '/data/rimavska-sobota-osm.json',
-  '/data/rimavska-sobota-dem.json',
-  '/data/rs-building-styles.json',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png',
-  '/icons/apple-touch-icon.png',
-  '/icons/icon.svg',
-];
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v10: 1,024 Real Street View Buildings + 1:1 Hekschov roh)
+const CACHE_NAME = 'gta-rs-3d-v10';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((c) => c.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
@@ -32,30 +19,16 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Network-first for HTML, cache-first for immutable Vite assets & OSM dataset
-  if (req.mode === 'navigate') {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-          return res;
-        })
-        .catch(() => caches.match('/'))
-    );
-    return;
-  }
-
+  // Network-First everywhere so updates & new Street View textures appear IMMEDIATELY on reload (cache used only offline!)
   event.respondWith(
-    caches.match(req).then((cached) => {
-      if (cached) return cached;
-      return fetch(req).then((res) => {
+    fetch(req)
+      .then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
         return res;
-      });
-    })
+      })
+      .catch(() => caches.match(req).then((c) => c || caches.match('/')))
   );
 });

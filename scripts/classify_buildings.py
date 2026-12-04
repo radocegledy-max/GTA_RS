@@ -136,9 +136,10 @@ EXACT_OVERRIDES = {
     2188: ('historic', 'hist5', 'roofBrownTile', 1, 8.0),         # 6-dormer classicist townhouse
     2189: ('skip', 'ciernyOrolWall', 'roofChurchTerra', 1, 9.6),  # Unified custom 3D Čierny orol palace!
     2191: ('skip', 'ciernyOrolWall', 'roofChurchTerra', 1, 9.6),  # Unified custom 3D Čierny orol palace!
-    # NW corner & row of Hlavné námestie (1:1 match to Google Street View 4/2024!)
-    3124: ('historic', 'hekschovWall', 'burgundyRoof', 1, 9.0),   # Hekschov roh — Telekom + yellow/white columns + Red Onion Dome!
-    2094: ('historic', 'laCubanaWall', 'roofChurchTerra', 1, 8.2),# La Cubana caffe & cocktail bar (apricot + arched frieze!)
+    # NW corner & row of Hlavné námestie (1:1 verified from Google Street View 4/2024!)
+    2182: ('skip', 'hekschovWall', 'roofChurchTerra', 0, 9.2),    # Ceco's building: Hekschov roh — Telekom + flush Red Onion Dome turret!
+    3124: ('historic', 'laCubanaWall', 'roofChurchTerra', 1, 8.6),# La Cubana caffe & cocktail bar (exact #3124 right next to Hekschov roh!)
+    2094: ('historic', 'hist3', 'roofChurchTerra', 1, 8.4),       # Mint-green classicist townhouse right of La Cubana (gets real SV photo!)
     2185: ('historic', 'histWhite', 'roofChurchTerra', 1, 7.8),   # Crisp white townhouse
     2186: ('historic', 'hist1', 'roofChurchTerra', 1, 7.8),       # Warm cream townhouse
     2187: ('historic', 'hist2', 'roofTerra', 1, 7.6),             # Classicist townhouse

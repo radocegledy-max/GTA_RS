@@ -468,31 +468,44 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
       else vTop = Math.max(0.5, wallH / 9.8);
 
-      // Apply real April 2024 Google Street View photographic hero facade ONLY on the verified street-facing wall!
+      // Apply real April 2024 Google Street View photographic facade on street-facing walls with anti-stretch sub-quad tiling!
       const useHeroPhoto = (
         svAtlas
-        && seg >= 4.5
-        && (outN[0] * svAtlas[3] + outN[2] * svAtlas[4]) > 0.72
+        && seg >= 3.0
+        && (outN[0] * svAtlas[3] + outN[2] * svAtlas[4]) > 0.52
       );
       if (useHeroPhoto) {
-        const aKey = svAtlas[0] === 0 ? 'svAtlas0' : 'svAtlas1';
+        const aKey = `svAtlas${svAtlas[0]}`;
         const pad = 0.0025;
         const au0 = svAtlas[1] / 8 + pad;
         const au1 = (svAtlas[1] + 1) / 8 - pad;
         // Three.js TextureLoader sets flipY=true, so row 0 (top of JPEG) maps to v=[7/8, 1]
         const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
         const av1 = 1.0 - svAtlas[2] / 8 - pad;
-        bldBuilder.addQuad(
-          aKey,
-          [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
-          [au0, av0], [au1, av0], [au1, av1], [au0, av1],
-          outN
-        );
+        const spanM = svAtlas[5] || 14.0;
+        const nTiles = Math.max(1, Math.min(8, Math.round(seg / spanM)));
+        for (let t = 0; t < nTiles; t++) {
+          const f0 = t / nTiles;
+          const f1 = (t + 1) / nTiles;
+          const sx0 = x0 + dx * f0, sz0 = z0 + dz * f0;
+          const sx1 = x0 + dx * f1, sz1 = z0 + dz * f1;
+          bldBuilder.addQuad(
+            aKey,
+            [sx0, yPlinth, sz0], [sx1, yPlinth, sz1], [sx1, yTop, sz1], [sx0, yTop, sz0],
+            [au0, av0], [au1, av0], [au1, av1], [au0, av1],
+            outN
+          );
+        }
       } else {
+        // For bespoke front-photo walls like laCubanaWall (#3124), map 0..1 cleanly on street-facing wall!
+        const isSinglePhoto = (wallKey === 'laCubanaWall');
         bldBuilder.addQuad(
           wallKey,
           [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
-          [u0, 0], [u1, 0], [u1, vTop], [u0, vTop],
+          isSinglePhoto ? [0, 0] : [u0, 0],
+          isSinglePhoto ? [1, 0] : [u1, 0],
+          isSinglePhoto ? [1, 1] : [u1, vTop],
+          isSinglePhoto ? [0, 1] : [u0, vTop],
           outN,
           wallRgb
         );

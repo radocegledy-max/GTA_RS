@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
 """
-Builds the Street-View-Enhanced Rimavská Sobota Building Styles & Photographic Hero Facade Atlases
-from the 1,730 cached April 2024 Google Street View photos (ZERO extra API calls!).
-
-Outputs:
-  - public/textures/T_RS_SV_Atlas_0.jpg (2048x2048, 64 clean unobstructed hero facades)
-  - public/textures/T_RS_SV_Atlas_1.jpg (2048x2048, 64 clean unobstructed hero facades)
-  - public/data/rs-building-styles.json (upgraded with real 2024-04 Street View hex tints + hero atlas UVs)
+City-Wide Real April 2024 Google Street View Facade Atlas & Color Builder for Rimavská Sobota (v7.0).
+Packs up to 1,024 REAL April 2024 Google Street View photographed building facades across ALL districts
+of Rimavská Sobota into 16 compact 2048x2048 texture atlases (T_RS_SV_Atlas_0..15.jpg, 64 facades each),
+with:
+  - Smart sky-line & road/watermark-free adaptive facade cropping
+  - Indoor panorama rejection
+  - Daylight exposure normalization so shaded north walls never look dark
+  - Real-world tileSpanM per building so city.js subdivides long walls with ZERO horizontal stretching
+  - Per-building real Street View RGB plaster colors + neighborhood propagation for ALL 5,664 buildings
 """
 import json
 import math
 import os
 import statistics
-from PIL import Image, ImageEnhance
+from PIL import Image, ImageEnhance, ImageStat
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRATCH = '/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/97663706-ca5d-4e55-80aa-3cd9c5bac5cd/scratch'
@@ -28,7 +30,6 @@ with open(STYLES_PATH) as f:
 with open(SCAN_PATH) as f:
     scan_db = json.load(f)
 
-# Hand-crafted Street View / supermarket / landmark materials that MUST keep their bespoke shaders
 KEEP_BESPOKE_WALLS = {
     'hekschovWall', 'laCubanaWall', 'postaWall', 'ciernyOrolWall',
     'slspStone', 'businessCenterWall', 'cinziakJanosikova',
@@ -44,32 +45,34 @@ CAT_TO_SV_MAT = {
     'commercial': 'svCommercial',
 }
 
-def extract_refined_color(jpg_path, cat):
+def analyze_facade_for_atlas(jpg_path, cat, info):
     """
-    Refined 2024-04 wall color extractor:
-    - Excludes sky, road, dark windows, and dark tree foliage
-    - PRESERVES vivid bright pastel/lime architectural paint (e.g. lime-green Západ towers!)
-    - Returns (hex_color, roof_y_px, wall_bottom_px, clean_wall_ok)
+    Extracts refined wall plaster RGB + clean sky-free/road-free crop bounds + rejects indoor shots.
     """
     im = Image.open(jpg_path).convert('RGB')
     sm = im.resize((100, 100), Image.Resampling.BILINEAR)
     px = sm.load()
 
     sky_bottoms = []
-    for x in range(16, 84):
+    top_bright_or_blue = 0
+    for x in range(12, 88):
         ys = 0
-        for y in range(0, 58):
+        for y in range(0, 60):
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
-            if (b > r + 14 and b > g + 4 and lum > 110) or (lum > 220 and abs(r-g) < 14 and abs(g-b) < 18):
+            is_sky = (b > r + 13 and b > g + 3 and lum > 105) or (lum > 218 and abs(r-g) < 15 and abs(g-b) < 20)
+            if is_sky:
                 ys = y + 1
             else:
                 break
         sky_bottoms.append(ys)
+        if ys >= 4:
+            top_bright_or_blue += 1
 
     roof_y = int(statistics.median(sky_bottoms))
-    y0 = max(6, min(40, roof_y + 4))
-    y1 = 76
+    roof_y_p75 = sorted(sky_bottoms)[int(len(sky_bottoms) * 0.72)]
+    y0 = max(6, min(46, roof_y + 4))
+    y1 = 75
 
     wall_px = []
     vivid_px = []
@@ -77,7 +80,7 @@ def extract_refined_color(jpg_path, cat):
     total_cnt = 0
 
     for y in range(y0, y1):
-        for x in range(16, 84):
+        for x in range(14, 86):
             total_cnt += 1
             r, g, b = px[x, y]
             lum = 0.299*r + 0.587*g + 0.114*b
@@ -87,23 +90,20 @@ def extract_refined_color(jpg_path, cat):
 
             if b > r + 20 and lum > 145:
                 continue
-            # Distinguish DARK/NATURAL TREE FOLIAGE (lum < 158 and G > R+6 and G > B+8)
-            # from BRIGHT ARCHITECTURAL LIME/MINT PAINT (lum >= 158 and G >= 175)!
             is_dark_tree = (g > r + 5 and g > b + 6 and lum < 155)
             is_olive_tree = (g > r + 8 and g > b + 22 and lum < 168 and b < 110)
             if is_dark_tree or is_olive_tree:
                 green_tree_cnt += 1
                 continue
-            if lum < 64 or lum > 246:
+            if lum < 60 or lum > 246:
                 continue
 
             wall_px.append((r, g, b, lum, sat))
-            # Capture vivid architectural paint including bright lime/mint/coral/blue/yellow!
             if sat >= 0.20 and 95 <= lum <= 238:
                 vivid_px.append((r, g, b))
 
-    if len(wall_px) < 70:
-        return None, roof_y * 4, 336, False
+    if len(wall_px) < 60:
+        return None, 0, 0, False
 
     bins = {}
     for r, g, b, lum, sat in wall_px:
@@ -118,7 +118,6 @@ def extract_refined_color(jpg_path, cat):
     dg = int(statistics.median(v[1] for v in cluster))
     db = int(statistics.median(v[2] for v in cluster))
 
-    # For renovated Slovak towers & činžiaky, preserve vivid colored stripes (lime green, coral, sky blue, ochre!)
     dsat = (max(dr, dg, db) - min(dr, dg, db)) / max(1, max(dr, dg, db))
     if len(vivid_px) >= max(35, len(wall_px) * (0.09 if cat in ('tower', 'cinziak') else 0.16)):
         vbins = {}
@@ -135,7 +134,6 @@ def extract_refined_color(jpg_path, cat):
         dg = int(dg * (1 - blend) + ag * blend)
         db = int(db * (1 - blend) + ab * blend)
 
-    # Gently lift slightly overcast/shadowed plaster & add subtle sunlit clarity for PBR multiply
     lum = 0.299*dr + 0.587*dg + 0.114*db
     if 45 < lum < 178:
         gain = min(1.42, 182.0 / lum)
@@ -146,23 +144,29 @@ def extract_refined_color(jpg_path, cat):
         gain = 240.0 / lum
         dr = int(dr * gain); dg = int(dg * gain); db = int(db * gain)
 
-    # Boost saturation slightly (+12%) so real pastel tones don't look grey against neutral PBR texture
     mean_c = (dr + dg + db) / 3.0
     dr = max(0, min(250, int(mean_c + (dr - mean_c) * 1.15)))
     dg = max(0, min(250, int(mean_c + (dg - mean_c) * 1.15)))
     db = max(0, min(250, int(mean_c + (db - mean_c) * 1.15)))
 
     tree_frac = green_tree_cnt / max(1, total_cnt)
-    # Clean crop box for hero photo atlas (strictly excluding sky at top and road/watermark at bottom!)
-    crop_y0 = max(12, min(140, (roof_y + 3) * 4))
-    crop_y1 = 308  # cleanly above curb, parked cars, pedestrians & Google watermark
-    clean_ok = (tree_frac < 0.075 and (crop_y1 - crop_y0) >= 165)
-    return f'#{dr:02x}{dg:02x}{db:02x}', crop_y0, crop_y1, clean_ok
 
-print(f'Refining colors & selecting clean hero facades from {len(scan_db)} April 2024 Street View photos...', flush=True)
+    # Smart sky-free & sidewalk-free crop for real photo atlas!
+    # Use 72nd-percentile sky line so sloped roofs don't leave blue sky triangles at top corners
+    crop_y0 = max(8, min(176, (roof_y_p75 + 2) * 4))
+    crop_y1 = 330 if (cat in ('cinziak', 'tower') and roof_y <= 14) else 306
+    # Reject indoor dark shots (zero sky AND dark upper band)
+    top_mean = ImageStat.Stat(im.crop((40, 0, 360, 72))).mean
+    top_lum = 0.299*top_mean[0] + 0.587*top_mean[1] + 0.114*top_mean[2]
+    is_indoor = (top_bright_or_blue == 0 and top_lum < 125 and cat in ('commercial', 'historic'))
 
-direct_colors = {}   # idx -> (cx, cz, cat, hex)
-hero_candidates = [] # (score, idx, jpg_path, crop_y0, crop_y1, nx, nz)
+    photo_ok = (
+        not is_indoor
+        and tree_frac <= 0.22
+        and (crop_y1 - crop_y0) >= 125
+        and roof_y <= 44
+    )
+    return f'#{dr:02x}{dg:02x}{db:02x}', crop_y0, crop_y1, photo_ok
 
 centroids = []
 for b in osm['buildings']:
@@ -171,6 +175,11 @@ for b in osm['buildings']:
         centroids.append((sum(p[0] for p in pts)/len(pts), sum(p[1] for p in pts)/len(pts)))
     else:
         centroids.append((0.0, 0.0))
+
+print(f'Analyzing all {len(scan_db)} April 2024 Street View photos for city-wide 1,024-building photo atlas...', flush=True)
+
+direct_colors = {}
+photo_candidates = []
 
 for sidx, info in scan_db.items():
     idx = int(sidx)
@@ -182,63 +191,73 @@ for sidx, info in scan_db.items():
     jpg_path = os.path.join(CACHE_DIR, f'bld_{idx}.jpg')
     if not os.path.exists(jpg_path):
         continue
-    hex_col, cy0, cy1, clean_ok = extract_refined_color(jpg_path, cat)
+    hex_col, cy0, cy1, photo_ok = analyze_facade_for_atlas(jpg_path, cat, info)
     if not hex_col:
         continue
     cx, cz = centroids[idx]
     direct_colors[idx] = (cx, cz, cat, hex_col)
 
-    # Strict hero photographic facade selection (perpendicular, outdoor, zero sky/trees blocking wall!)
+    # Pack ALL straight-on perpendicular street-facing buildings (perp >= 0.78 eliminates diagonal perspective-skewed walls!)
     if (
-        clean_ok
+        photo_ok
         and wall not in KEEP_BESPOKE_WALLS
-        and cat in ('historic', 'commercial', 'cinziak')
-        and info.get('perp', 0) >= 0.85
-        and info.get('sky', 1.0) <= 0.22
-        and 7.5 <= info.get('pdist', 0) <= 25.0
-        and info.get('seg', 0) >= 6.0
-        and info.get('roof_y', 99) <= 24
+        and cat in ('historic', 'commercial', 'cinziak', 'tower', 'house')
+        and info.get('perp', 0) >= 0.78
+        and 5.5 <= info.get('pdist', 0) <= 44.0
     ):
-        # Prioritize downtown Hlavné námestie, Jánošíkova, Hatvaniho, B. Bartóka, Daxnerova, Francisciho, Malohontská!
         d_center = math.hypot(cx + 335.0, cz + 80.0)
-        center_bonus = max(0.0, 1.0 - d_center / 750.0) * 0.75
-        cat_bonus = 0.50 if cat == 'historic' else (0.28 if cat == 'commercial' else 0.10)
-        score = info.get('clean', 0) + center_bonus + cat_bonus - info.get('sky', 0) * 0.8
-        hero_candidates.append((score, idx, jpg_path, cy0, cy1, info['nx'], info['nz']))
+        # Priority: 1) Hlavné námestie ring (<140m), 2) historic/commercial/cinziak/tower citywide, 3) houses by proximity
+        ring_bonus = 2.0 if d_center < 145.0 else (0.9 if d_center < 450.0 else 0.0)
+        cat_bonus = {'historic': 1.4, 'tower': 1.3, 'cinziak': 1.25, 'commercial': 1.15, 'house': 0.35}[cat]
+        prox_bonus = max(0.0, 1.0 - d_center / 1450.0) * 0.85
+        score = ring_bonus + cat_bonus + prox_bonus + info.get('perp', 0) * 0.5 - info.get('green', 0) * 1.6
+        # Real-world wall span captured in cropped FOV (fov=65 deg, x crop = 86% of width)
+        pdist = info.get('pdist', 15.0)
+        tile_span_m = round(max(7.5, min(26.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.86)), 1)
+        photo_candidates.append((score, idx, jpg_path, cy0, cy1, info['nx'], info['nz'], tile_span_m, cat))
 
-print(f'Directly colored from April 2024 Street View: {len(direct_colors)} buildings', flush=True)
+photo_candidates.sort(reverse=True)
+MAX_ATLASES = 16  # 16 x 64 = 1,024 real photographed Rimavská Sobota buildings!
+selected = photo_candidates[: MAX_ATLASES * 64]
+num_atlases = (len(selected) + 63) // 64
+print(f'Packing {len(selected)} REAL April 2024 Rimavská Sobota facades into {num_atlases} x 2048x2048 atlases...', flush=True)
 
-# Print tower colors to verify lime-green #1205 & sky-blue #2318!
-for idx, (_, _, cat, hx) in direct_colors.items():
-    if cat == 'tower':
-        print(f'  TOWER #{idx}: {hx}', flush=True)
+# Clean any leftover old atlas files
+for a_i in range(24):
+    p_old = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_i}.jpg')
+    if a_i >= num_atlases and os.path.exists(p_old):
+        os.remove(p_old)
 
-# Build 2 real photographic hero atlases (64 tiles each = 128 real Rimavská Sobota street fronts!)
-hero_candidates.sort(reverse=True)
-selected_heroes = hero_candidates[:128]
-print(f'Packing top {len(selected_heroes)} ultra-clean unobstructed April 2024 facades into 2x 2048x2048 atlases...', flush=True)
-
-atlas_map = {}  # idx -> [atlas_idx, col, row, nx, nz]
-for a_idx in range(2):
-    chunk = selected_heroes[a_idx * 64 : (a_idx + 1) * 64]
-    atlas = Image.new('RGB', (2048, 2048), (195, 195, 195))
-    for slot, (sc, idx, jpg_path, cy0, cy1, nx, nz) in enumerate(chunk):
+atlas_map = {}
+cat_packed = {}
+total_kb = 0
+for a_idx in range(num_atlases):
+    chunk = selected[a_idx * 64 : (a_idx + 1) * 64]
+    atlas = Image.new('RGB', (2048, 2048), (190, 190, 190))
+    for slot, (sc, idx, jpg_path, cy0, cy1, nx, nz, span_m, cat) in enumerate(chunk):
         col = slot % 8
         row = slot // 8
         im = Image.open(jpg_path).convert('RGB')
-        # Crop strictly to clean building wall (zero sky, zero road/watermark!)
-        crop = im.crop((32, cy0, 368, cy1)).resize((256, 256), Image.Resampling.LANCZOS)
-        # Subtle sunlit brightness & contrast polish to harmonize with 3D lighting
-        crop = ImageEnhance.Brightness(crop).enhance(1.12)
-        crop = ImageEnhance.Contrast(crop).enhance(1.06)
+        crop = im.crop((28, cy0, 372, cy1)).resize((256, 256), Image.Resampling.LANCZOS)
+        # Auto-daylight exposure balance so shaded north facades never look dark!
+        st_m = ImageStat.Stat(crop).mean
+        cur_lum = 0.299*st_m[0] + 0.587*st_m[1] + 0.114*st_m[2]
+        if 45 < cur_lum < 142:
+            gain = min(1.30, 148.0 / cur_lum)
+            crop = ImageEnhance.Brightness(crop).enhance(gain)
+        crop = ImageEnhance.Contrast(crop).enhance(1.05)
         crop = ImageEnhance.Color(crop).enhance(1.06)
         atlas.paste(crop, (col * 256, row * 256))
-        atlas_map[idx] = [a_idx, col, row, nx, nz]
+        atlas_map[idx] = [a_idx, col, row, nx, nz, span_m]
+        cat_packed[cat] = cat_packed.get(cat, 0) + 1
     out_atlas = os.path.join(BASE, f'public/textures/T_RS_SV_Atlas_{a_idx}.jpg')
-    atlas.save(out_atlas, 'JPEG', quality=88)
-    print(f'  Saved {out_atlas} ({os.path.getsize(out_atlas)//1024} KB, {len(chunk)} real facades)', flush=True)
+    atlas.save(out_atlas, 'JPEG', quality=82, optimize=True)
+    kb = os.path.getsize(out_atlas) // 1024
+    total_kb += kb
 
-# Spatial grid for fast neighborhood Street View color propagation to back-row / courtyard buildings!
+print(f'Saved {num_atlases} atlases ({total_kb/1024:.2f} MB total). Packed by category: {cat_packed}', flush=True)
+
+# Neighborhood color propagation for non-scanned courtyard/back buildings
 color_grid = {}
 for idx, (cx, cz, cat, hx) in direct_colors.items():
     k = (int(cx // 60), int(cz // 60))
@@ -247,10 +266,7 @@ for idx, (cx, cz, cat, hx) in direct_colors.items():
 def hex_jitter(hx, idx):
     r = int(hx[1:3], 16); g = int(hx[3:5], 16); b = int(hx[5:7], 16)
     d = ((idx * 37) % 15) - 7
-    r = max(40, min(246, r + d))
-    g = max(40, min(246, g + d))
-    b = max(40, min(246, b + d))
-    return f'#{r:02x}{g:02x}{b:02x}'
+    return f'#{max(40,min(246,r+d)):02x}{max(40,min(246,g+d)):02x}{max(40,min(246,b+d)):02x}'
 
 upgraded = []
 direct_used = 0
@@ -268,7 +284,6 @@ for idx, entry in enumerate(styles):
         tint_hex = direct_colors[idx][3]
         direct_used += 1
     else:
-        # Propagate real neighborhood April 2024 Street View color from nearest same-category scanned neighbor within 110m
         cx, cz = centroids[idx]
         gx, gz = int(cx // 60), int(cz // 60)
         best_d = 110.0
@@ -300,7 +315,6 @@ with open(STYLES_PATH, 'w') as f:
     json.dump(upgraded, f, separators=(',', ':'))
 
 print(f'DONE! Wrote {STYLES_PATH} ({os.path.getsize(STYLES_PATH)//1024} KB):', flush=True)
-print(f'  Direct 2024-04 Street View colored buildings : {direct_used}', flush=True)
-print(f'  Neighborhood SV-propagated buildings         : {propagated_used}', flush=True)
-print(f'  Real 2024-04 Street View Hero Photo facades  : {atlas_used}', flush=True)
-print(f'  Total buildings upgraded with Street View    : {direct_used + propagated_used} / {len(upgraded)}', flush=True)
+print(f'  REAL April 2024 Street View PHOTO facades : {atlas_used} buildings ({num_atlases} atlases)', flush=True)
+print(f'  Direct SV colored buildings               : {direct_used}', flush=True)
+print(f'  Neighborhood SV-propagated buildings      : {propagated_used}', flush=True)

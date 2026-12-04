@@ -709,22 +709,23 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     co.position.set(cox, coy, coz);
     co.rotation.y = coRotY;
 
-    // 1) Main Front Wing facing Hlavné námestie (+X local — 38m wide, 11.2m deep, 9.8m tall, silver-grey arched windows!)
+    // 1) Main Front Wing facing Hlavné námestie (+X local — 38m wide, 11.2m deep, 9.8m tall, REAL PHOTO front facade!)
     const frontMat = mats.ciernyOrolWall.clone();
     frontMat.map = mats.ciernyOrolWall.map.clone();
     frontMat.map.repeat.set(3.2, 1.0);
     frontMat.map.needsUpdate = true;
     addBox(co, frontMat, 14.2, 4.9, -2.5, 11.2, 9.8, 38.0);
+    // Real April 2024 photographed Čierny orol front elevation panel on +X face (exact Corinthian capitals, rustication & lettering!)
+    const coPhotoFront = new THREE.Mesh(new THREE.PlaneGeometry(37.6, 9.6), mats.heroCiernyOrolFront);
+    coPhotoFront.position.set(19.86, 4.9, -2.5);
+    coPhotoFront.rotation.y = Math.PI * 0.5;
+    co.add(coPhotoFront);
     addBox(co, mats.churchWhite, 14.2, 9.95, -2.5, 11.8, 0.45, 38.6);
     const frontRoof = makeGableRoof(11.4, 38.2, 3.8, mats.roofChurchTerra, mats.churchWhite, 0.45);
     frontRoof.position.set(14.2, 10.1, -2.5);
     co.add(frontRoof);
 
-    // Central 6-bay Corinthian pilaster risalit + wide low triangular pediment w/ black eagle on Hlavné námestie (+X local)
-    for (let i = 0; i < 6; i++) {
-      const pz = -11.5 + i * 3.6;
-      addBox(co, mats.churchWhite, 19.95, 7.2, pz, 0.34, 4.8, 0.42, false);
-    }
+    // Wide low triangular pediment w/ black eagle emblem on Hlavné námestie (+X local, Photo 2!)
     const pedTri = new THREE.Shape();
     pedTri.moveTo(-9.4, 0); pedTri.lineTo(9.4, 0); pedTri.lineTo(0, 2.35); pedTri.closePath();
     const pedGeo = new THREE.ExtrudeGeometry(pedTri, { depth: 0.65, bevelEnabled: false });
@@ -732,15 +733,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     ped.position.set(19.65, 10.05, -2.5);
     ped.rotation.y = Math.PI * 0.5;
     co.add(ped);
-    // Dark eagle relief emblem inside the triangular pediment (Photo 2!)
     addBox(co, mats.anthraciteMetal, 20.32, 10.95, -2.5, 0.14, 0.72, 1.85, false);
-    // Large arched central carriage portal + "REŠTAURÁCIA ČIERNY OROL • ÉTTEREM FEKETE SAS" signage!
-    addBox(co, mats.churchWhite, 19.90, 2.3, -0.5, 0.32, 4.4, 4.2, false);
-    addBox(co, mats.darkOak, 19.95, 2.1, -0.5, 0.34, 3.9, 3.3, false);
-    const coSign = makeSignboard('ČIERNY OROL  •  FEKETE SAS', 'Reštaurácia • Étterem • Hlavné námestie 19', '#c5c7cb', '#1f2937', 9.6, 0.96);
-    coSign.position.set(20.05, 4.65, -2.5);
-    coSign.rotation.y = Math.PI * 0.5;
-    co.add(coSign);
 
     // 2) NW Wing along Jánošíkova street (-Z local, Photo 5 — recessed 0.25m inside front/rear wings for zero z-fighting!)
     const janoMat = mats.ciernyOrolWall.clone();
@@ -851,99 +844,153 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
   }
 
   // =========================================================================
-  // 4E. GOOGLE STREET VIEW 4/2024 SIGNATURES ON HLAVNÉ NÁMESTIE & JÁNOŠÍKOVA
-  //     1) #3124 Hekschov roh — Round Corner Turret + Semicircular Wrought-Iron Balcony + Oculus + Red Onion Dome + Telekom "T"!
-  //     2) #2094 La Cubana — Outdoor wooden cafe terrace fence & cream umbrella canopy!
-  //     3) #2020 KVETY • VIRÁG green awning & shop sign + #2188 Six pitched attic dormers
-  //     4) Central organic spruce tree (smrek) + white rounded granite dome bollards + ornate 3-globe flower-basket lamps!
+  // 4E. CECO'S BUILDING — #2182 HEKSCHOV ROH (EXACT OSM CORNER -404.6, -106.7!)
+  //     Unified 1:1 Neoclassical Corner Palace directly opposite Čierny orol:
+  //     - Real high-res photographed Hlavné námestie front (Telekom + 4 fluted Corinthian columns + 3 arched windows)
+  //     - Flush integrated rounded SW corner turret (recessed corner door, curved black wrought-iron balcony,
+  //       ONE tall white balcony door, continuous wide white cornice, attic drum w/ circular oculus, copper-red onion dome & tall spire!)
+  //     - Real April 2024 Street View rusticated side wing running 39m NW down I. Hatvaniho + projecting "T" sign!
+  //     - Right next door at #3124: La Cubana caffe & cocktail bar w/ outdoor wooden terrace & cream canopy!
   // =========================================================================
   {
-    // 1) #3124 Iconic Red-Dome Corner Turret at EXACT street corner (-395.2, -113.4) — Photos 1, 2 & 3!
-    const tx = -395.2;
-    const tz = -113.4;
-    const ty = dem.heightAt(tx, tz);
-    const tur = new THREE.Group();
-    tur.position.set(tx, ty, tz);
+    const hek = new THREE.Group();
+    const hkx = -404.6;
+    const hkz = -106.7;
+    const hky = dem.heightAt(hkx, hkz);
+    const hkRotY = 0.619; // +X = NE toward La Cubana (#3124 at -395.2,-113.4), +Z = SE into Hlavné námestie, -Z = NW down I. Hatvaniho!
+    hek.position.set(hkx, hky, hkz);
+    hek.rotation.y = hkRotY;
 
-    // Cream-white ground corner cylinder + dark-brown plinth + Telekom magenta corner fascia
-    const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(2.15, 2.15, 4.1, 18), mats.churchWhite);
-    baseCyl.position.y = 2.05;
-    tur.add(baseCyl);
-    const teleBand = new THREE.Mesh(new THREE.CylinderGeometry(2.24, 2.24, 0.62, 18), mats.telekomMagenta);
-    teleBand.position.y = 3.55;
-    tur.add(teleBand);
-    // Projecting square magenta "T" blade sign facing Hlavné námestie (Photo 1 & 3!)
+    const yellowBayMat = new THREE.MeshStandardMaterial({ color: 0xe6d48e, roughness: 0.78 });
+    const creamGroundMat = new THREE.MeshStandardMaterial({ color: 0xebe8df, roughness: 0.82 });
+    const brownPlinthMat = new THREE.MeshStandardMaterial({ color: 0x5c3c31, roughness: 0.86 });
+
+    // 1) Main Building Body matching exact OSM #2182 footprint (11.6m wide on Hlavné námestie x 38.5m deep down I. Hatvaniho!)
+    //    Front block (11.6m x 14m, height 8.6m) + rear I. Hatvaniho wing (11.6m x 25m)
+    const sideMat = mats.heroHekschovSide.clone();
+    sideMat.map = mats.heroHekschovSide.map.clone();
+    sideMat.map.repeat.set(3.4, 1.0);
+    sideMat.map.needsUpdate = true;
+    addBox(hek, sideMat, 5.8, 4.3, -19.2, 11.5, 8.6, 38.4);
+
+    // Exact REAL PHOTOGRAPHED Hlavné námestie front facade (Telekom T·· + 4 Corinthian columns + 3 arched pediment windows!)
+    const frontPhoto = new THREE.Mesh(new THREE.PlaneGeometry(9.4, 8.55), mats.heroHekschovFront);
+    frontPhoto.position.set(6.95, 4.28, 0.06);
+    hek.add(frontPhoto);
+
+    // Wide continuous neoclassical white cornice & frieze wrapping both Hlavné námestie front AND I. Hatvaniho side
+    addBox(hek, mats.churchWhite, 5.8, 8.72, -19.2, 12.1, 0.42, 38.9);
+    // Authentic sloped red-terracotta mansard roof behind the white cornice (EXACT Photo 1 — NO yellow front triangle!)
+    const frontMansard = makeGableRoof(13.8, 11.4, 2.25, mats.roofChurchTerra, mats.roofChurchTerra, 0.15);
+    frontMansard.position.set(5.8, 8.92, -6.9);
+    frontMansard.rotation.y = Math.PI * 0.5;
+    hek.add(frontMansard);
+    const wingRoof = makeGableRoof(11.4, 26.2, 2.45, mats.roofChurchTerra, yellowBayMat, 0.25);
+    wingRoof.position.set(5.8, 8.92, -25.4);
+    hek.add(wingRoof);
+
+    // Projecting square magenta Telekom "T" blade sign on I. Hatvaniho corner (Photo 1 & 3!)
     const tSign = makeSignboard('T', '', '#d8006c', '#ffffff', 0.72, 0.72);
-    tSign.position.set(-2.35, 3.65, 0.4);
-    tSign.rotation.y = 0.7;
-    tur.add(tSign);
+    tSign.position.set(-0.38, 3.65, -2.6);
+    tSign.rotation.y = -Math.PI * 0.5;
+    hek.add(tSign);
 
-    // Semicircular curved black wrought-iron corner balcony at y=4.35m (EXACT Photo 1, 2 & 3!)
-    const balcFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.72, 2.55, 0.24, 20), mats.churchWhite);
-    balcFloor.position.y = 4.35;
+    // 2) FLUSH INTEGRATED ROUND CORNER TURRET fused into SW corner (local x=1.45, z=-1.45 — ZERO gap, ZERO pink ring!)
+    const tur = new THREE.Group();
+    tur.position.set(1.45, 0, -1.45);
+    // Ground floor: dark-brown plinth + cream-white cylinder + recessed dark corner entrance doorway under balcony!
+    const gPlinth = new THREE.Mesh(new THREE.CylinderGeometry(2.08, 2.12, 0.65, 22), brownPlinthMat);
+    gPlinth.position.y = 0.32;
+    tur.add(gPlinth);
+    const baseCyl = new THREE.Mesh(new THREE.CylinderGeometry(2.04, 2.06, 3.65, 22), creamGroundMat);
+    baseCyl.position.y = 2.45;
+    tur.add(baseCyl);
+    // Recessed corner doorway facing Hlavné námestie / intersection under balcony (Photo 1!)
+    const doorBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 2.85, 0.65), mats.darkOak);
+    doorBox.position.set(-0.45, 1.55, 1.72);
+    doorBox.rotation.y = -0.28;
+    tur.add(doorBox);
+
+    // Curved black wrought-iron corner balcony at y=4.32m (EXACT Photo 1 & 3!)
+    const balcFloor = new THREE.Mesh(new THREE.CylinderGeometry(2.58, 2.42, 0.24, 24), mats.churchWhite);
+    balcFloor.position.y = 4.32;
     tur.add(balcFloor);
-    const balcRail = new THREE.Mesh(new THREE.TorusGeometry(2.65, 0.055, 8, 22), mats.anthraciteMetal);
+    const balcRail = new THREE.Mesh(new THREE.TorusGeometry(2.52, 0.048, 8, 26), mats.anthraciteMetal);
     balcRail.rotation.x = Math.PI * 0.5;
-    balcRail.position.y = 5.25;
+    balcRail.position.y = 5.18;
     tur.add(balcRail);
-    for (let k = 0; k < 16; k++) {
-      const a = (k / 16) * Math.PI * 2;
-      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.88, 6), mats.anthraciteMetal);
-      post.position.set(Math.cos(a) * 2.65, 4.80, Math.sin(a) * 2.65);
+    for (let k = 0; k < 20; k++) {
+      const a = (k / 20) * Math.PI * 2;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.84, 6), mats.anthraciteMetal);
+      post.position.set(Math.cos(a) * 2.52, 4.76, Math.sin(a) * 2.52);
       tur.add(post);
     }
 
-    // Butter-yellow 2nd-floor cylindrical turret bay + attic drum w/ circular oculus window!
-    const yellowBayMat = new THREE.MeshStandardMaterial({ color: 0xebd994, roughness: 0.78 });
-    const bay = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 1.98, 4.7, 18), yellowBayMat);
-    bay.position.y = 6.75;
+    // 2nd floor butter-yellow turret bay (y=4.4..8.45m) with ONE tall white-framed balcony door (EXACT Photo 1!)
+    const bay = new THREE.Mesh(new THREE.CylinderGeometry(1.98, 1.98, 4.1, 22), yellowBayMat);
+    bay.position.y = 6.45;
     bay.castShadow = true;
     tur.add(bay);
-    for (let k = 0; k < 4; k++) {
-      const ang = -0.6 + k * 0.65;
-      addBox(tur, mats.churchWhite, Math.cos(ang) * 2.02, 6.5, Math.sin(ang) * 2.02, 0.92, 2.1, 0.14, false).rotation.y = -ang + Math.PI * 0.5;
-      addBox(tur, mats.cathedralGlass, Math.cos(ang) * 2.08, 6.5, Math.sin(ang) * 2.08, 0.72, 1.8, 0.10, false).rotation.y = -ang + Math.PI * 0.5;
-    }
-    const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.35, 2.15, 0.44, 18), mats.churchWhite);
-    collar.position.y = 9.25;
+    // Single tall white-framed balcony door facing SE toward Hlavné námestie (+Z / slight -X)
+    const bDoor = new THREE.Group();
+    bDoor.rotation.y = -0.30;
+    addBox(bDoor, mats.churchWhite, 0, 6.25, 1.96, 1.22, 2.85, 0.14, false);
+    addBox(bDoor, mats.cathedralGlass, 0, 6.25, 2.02, 0.92, 2.48, 0.08, false);
+    addBox(bDoor, mats.churchWhite, 0, 6.25, 2.06, 0.07, 2.48, 0.06, false);
+    addBox(bDoor, mats.churchWhite, 0, 6.90, 2.06, 0.94, 0.07, 0.06, false);
+    tur.add(bDoor);
+
+    // Wide projecting circular white cornice continuously aligned with the main facade cornice (y=8.55..9.0m!)
+    const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.38, 2.12, 0.48, 24), mats.churchWhite);
+    collar.position.y = 8.72;
     tur.add(collar);
-    // Attic drum with circular oculus window (exact Photo 1 & 3!)
-    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.85, 1.85, 18), yellowBayMat);
-    drum.position.y = 10.35;
+    // Short butter-yellow attic drum (y=8.95..10.55m) with ONE crisp circular oculus window facing Hlavné námestie!
+    const drum = new THREE.Mesh(new THREE.CylinderGeometry(1.74, 1.80, 1.62, 22), yellowBayMat);
+    drum.position.y = 9.75;
     drum.castShadow = true;
     tur.add(drum);
-    const oculusFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.08, 8, 16), mats.churchWhite);
-    oculusFrame.position.set(0.92, 10.45, 1.56);
-    oculusFrame.rotation.y = 0.55;
-    tur.add(oculusFrame);
-    const oculusGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.12, 14), mats.cathedralGlass);
-    oculusGlass.position.set(0.90, 10.45, 1.52);
+    const ocGrp = new THREE.Group();
+    ocGrp.rotation.y = -0.25;
+    const oculusFrame = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.085, 8, 18), mats.churchWhite);
+    oculusFrame.position.set(0, 9.78, 1.78);
+    ocGrp.add(oculusFrame);
+    const oculusGlass = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.37, 0.12, 16), mats.cathedralGlass);
+    oculusGlass.position.set(0, 9.78, 1.74);
     oculusGlass.rotation.x = Math.PI * 0.5;
-    oculusGlass.rotation.z = -0.55;
-    tur.add(oculusGlass);
+    ocGrp.add(oculusGlass);
+    tur.add(ocGrp);
+    const drumCap = new THREE.Mesh(new THREE.CylinderGeometry(1.94, 1.80, 0.24, 22), mats.churchWhite);
+    drumCap.position.y = 10.62;
+    tur.add(drumCap);
 
-    // Iconic burgundy-red onion dome cupola + tall slender finial spire!
+    // Authentic copper-red onion dome cupola + tall slender metal needle finial spire (Photo 1 & 3!)
     const domePts = [
-      new THREE.Vector2(1.98, 0.0), new THREE.Vector2(2.15, 0.65),
-      new THREE.Vector2(1.88, 1.55), new THREE.Vector2(1.15, 2.35),
-      new THREE.Vector2(0.45, 3.15), new THREE.Vector2(0.14, 4.15),
-      new THREE.Vector2(0.04, 5.65),
+      new THREE.Vector2(1.88, 0.0), new THREE.Vector2(2.02, 0.55),
+      new THREE.Vector2(1.76, 1.35), new THREE.Vector2(1.05, 2.05),
+      new THREE.Vector2(0.42, 2.75), new THREE.Vector2(0.12, 3.65),
+      new THREE.Vector2(0.035, 5.75),
     ];
-    const dome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 18), mats.burgundyRoof);
-    dome.position.y = 11.25;
+    const dome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 22), mats.burgundyRoof);
+    dome.position.y = 10.72;
     dome.castShadow = true;
     tur.add(dome);
-    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), mats.goldCross);
-    orb.position.y = 15.65;
+    const orb = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), mats.goldCross);
+    orb.position.y = 14.35;
     tur.add(orb);
-    root.add(tur);
+    hek.add(tur);
 
-    // 1B) #2094 La Cubana Outdoor Café Terrace & Cream Canopy (Photos 1 & 3!)
+    root.add(hek);
+    // Exact rotated collider matching #2182 OSM footprint (keeps Hlavné námestie & I. Hatvaniho 100% open!)
+    const hccx = hkx + 5.8 * Math.cos(hkRotY) + (-19.2) * Math.sin(hkRotY);
+    const hccz = hkz - 5.8 * Math.sin(hkRotY) + (-19.2) * Math.cos(hkRotY);
+    colliders.push({ type: 'obox', cx: hccx, cz: hccz, hw: 5.8, hd: 19.2, rotY: hkRotY });
+
+    // 1B) #3124 La Cubana Outdoor Café Terrace & Cream Canopy right next to Hekschov roh (Photos 1 & 3!)
     {
       const lc = new THREE.Group();
-      const lcx = -381.6, lcz = -119.5;
+      const lcx = -390.8, lcz = -115.6;
       lc.position.set(lcx, dem.heightAt(lcx, lcz), lcz);
-      lc.rotation.y = 0.64;
+      lc.rotation.y = 0.62;
       // Wooden slat outdoor terrace enclosure
       addBox(lc, mats.benchWood, 0, 0.55, 2.2, 7.6, 1.0, 0.12);
       addBox(lc, mats.benchWood, -3.75, 0.55, 1.1, 0.12, 1.0, 2.2);
