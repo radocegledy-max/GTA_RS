@@ -5,14 +5,25 @@ a vrstvy, do ktorých sa dá postupne dopĺňať nasnímaná (fotorealistická) 
 
 ## Čo to je a čo nie
 
-- **Je to** presná schéma mesta z otvorených dát: 5 648 budov, 124,8 km ciest, terén, voda, koľaje,
-  35 pamätníkov ako označené miesta. Tvar a poloha sedia, vzhľad je zámerne neutrálny.
-- **Nie je to** fotorealistická kópia. Fotorealizmus skutočného mesta sa nedá naprogramovať, dá sa
-  len nasnímať. Appka je postavená tak, aby sa nasnímané časti dali zapojiť bez zásahu do kódu
-  — pozri [docs/CAPTURE.md](docs/CAPTURE.md).
-- Čo je v základnej vrstve **odhad**, nie meranie: výšky 5 162 z 5 648 budov (OSM ich neuvádza),
-  tvary striech, šírky chodníkov (OSM chodníky v meste nemá), stromy (len orientačne v parkoch),
-  dlažba Hlavného námestia.
+Mesto je poskladané z otvorených štátnych dát, nie z odhadov:
+
+| vrstva | zdroj | presnosť |
+|---|---|---|
+| povrch zeme (snímka) | Ortofotomozaika SR | 25 cm na pixel v zastavanom území, 1 m mimo neho |
+| terén | laserové skenovanie, DMR 5.0 | mriežka 4 m, výšky na decimetre |
+| výšky a tvary striech | laserové skenovanie, DMP 1.0 | 1 m; zmerané pre 5 567 z 5 648 budov |
+| snímka striech | Ortofotomozaika SR | to isté ako povrch |
+| stromy | laserové skenovanie + farba zo snímky | 46 486 stromov, poloha a výška zmerané |
+| pôdorysy, ulice, názvy | OpenStreetMap | podľa mapy |
+
+**Čo skutočné nie je:** fasády. Letecká snímka ani laser ich nevidia, takže steny majú schematické
+okná a odhadnutú farbu omietky. Zo vzduchu mesto vyzerá ako skutočné; z chodníka je vidno, že
+fasády sú náhrada. Skutočné fasády sa dajú získať len nasnímaním z ulice
+— pozri [docs/CAPTURE.md](docs/CAPTURE.md).
+
+Ďalšie známe limity: snímka povrchu je z leta a obsahuje zaparkované autá a tiene z času snímania;
+vysoké budovy sú v nej mierne naklonené, takže snímka strechy na nich nesedí presne; laserový sken
+je z rokov 2017–2023, novšie stavby (81 budov) majú výšku odhadnutú.
 
 ## Ovládanie
 
@@ -34,7 +45,7 @@ Na mobile dotykové ovládanie. `?q=low|medium|high` vynúti kvalitu.
 
 | typ | čo to je |
 |---|---|
-| `base` | schematické mesto, generuje sa pri builde z `data/source/` |
+| `base` | mesto zo štátnych dát, generuje sa pri builde z `data/source/` |
 | `tiles3d` | fotogrametrický model (OGC 3D Tiles) |
 | `splat` | gaussian splat (`.ply`, `.spz`, `.sog`, `.ksplat`) |
 | `model` | jeden objekt GLB (socha, budova, čokoľvek) |
@@ -87,20 +98,34 @@ npm run build   # produkčný build do dist/
 
 Testy API proti databáze bežia, keď je nastavené `TEST_DATABASE_URL`.
 
+## Odkiaľ sú dáta a ako ich obnoviť
+
+Spracované podklady sú v `data/source/` a build z nich mesto skladá sám. Nástroje na ich
+opätovné stiahnutie sú v `tools/geodata/`:
+
+- `fetch_ortho.py` — dlaždice ortofotomozaiky (zrkadlo Freemap Slovakia),
+- `fetch_lidar.py` — výrez DMR 5.0 a DMP 1.0 z archívov ÚGKK. Archívy majú 150–190 GB; nástroj
+  z nich cez čiastočné sťahovanie vytiahne len dlaždice nad mestom (asi 200 MB na jeden model),
+- `process.py` — z toho vyrobí terén, strechy, stromy a textúry povrchu.
+
+Keď ÚGKK zverejní 2. cyklus skenovania pre lokalitu 47 (rozlíšenie 0,5 m), dá sa mesto
+prepočítať tým istým postupom.
+
 ## Stav
 
-Overené (testy alebo snímky z behu): kompilácia mesta, načítanie do 2 s, chôdza, jazda, kolízie,
-deň/súmrak/noc, reklamné plochy a meranie vrátane API proti PostgreSQL, všetky tri typy vrstiev
-na umelých dátach.
+Overené (testy alebo snímky z behu): stiahnutie a spracovanie dát, kompilácia mesta, načítanie
+do 3 s, chôdza, jazda, kolízie, deň/súmrak/noc, reklamné plochy a meranie vrátane API proti
+PostgreSQL, všetky tri typy vrstiev na umelých dátach.
 
-Neoverené alebo chýba: skutočný nasnímaný obsah (žiadny zatiaľ neexistuje), nástroj na zarovnanie
-záberu s mapou, výkon na reálnych telefónoch (testované len v softvérovom vykresľovaní), doprava
-a chodci, import výšok budov z LiDAR-u.
+Neoverené alebo chýba: skutočné fasády, výkon na reálnych telefónoch (testované len
+v softvérovom vykresľovaní), doprava a chodci, nástroj na zarovnanie nasnímaného záberu.
 
 ## Dáta a licencie
 
 - Mapové dáta © prispievatelia OpenStreetMap, licencia ODbL.
-- Terén: Mapzen Terrain Tiles (AWS Open Data).
+- Ortofotomozaika SR © GKÚ Bratislava, NLC, licencia CC BY 4.0.
+- DMR 5.0 a DMP 1.0 (letecké laserové skenovanie) © ÚGKK SR, licencia CC BY 4.0.
 - Postava `public/models/mannequin.glb` je ukážkový model z three.js (pôvod Mixamo). Je to
   dočasná figurína; pred komerčným spustením ju treba nahradiť vlastnou.
 - V repozitári nie je nič odvodené z Google Street View ani zo satelitných máp Google.
+  Podmienky Google Maps výslovne zakazujú z ich snímok čokoľvek odvodzovať alebo ukladať.

@@ -4,9 +4,11 @@
 import * as THREE from 'three';
 
 export const QUALITY = {
-  low: { pixelRatio: 1.25, shadowMap: 1024, shadowRange: 70, nearRadius: 300, far: 2600 },
-  medium: { pixelRatio: 1.5, shadowMap: 2048, shadowRange: 110, nearRadius: 420, far: 3600 },
-  high: { pixelRatio: 2, shadowMap: 4096, shadowRange: 150, nearRadius: 560, far: 5000 },
+  // orthoPx: ground image size per chunk (source is 1280 = 25 cm/px); groundStep: terrain grid (m);
+  // treeEvery: draw every n-th tree.
+  low: { pixelRatio: 1.25, shadowMap: 1024, shadowRange: 70, nearRadius: 300, far: 2600, orthoPx: 640, groundStep: 8, treeEvery: 2 },
+  medium: { pixelRatio: 1.5, shadowMap: 2048, shadowRange: 110, nearRadius: 420, far: 3600, orthoPx: 1024, groundStep: 4, treeEvery: 1 },
+  high: { pixelRatio: 2, shadowMap: 4096, shadowRange: 150, nearRadius: 560, far: 5000, orthoPx: 1280, groundStep: 4, treeEvery: 1 },
 };
 
 export function pickQuality() {

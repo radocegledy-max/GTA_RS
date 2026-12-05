@@ -1,7 +1,7 @@
 /**
- * Materials of the base (schematic) city. One material per layer name in the chunk files.
- * Surface detail is generated in the shader from world position, so the chunk files stay small
- * and no third-party imagery is needed.
+ * Materials of the base city.
+ *   ground / roofs   real imagery (state orthophoto) with a little grain so it holds up close
+ *   walls            schematic window grid: the scan and the orthophoto do not show facades
  */
 import * as THREE from 'three';
 
@@ -11,8 +11,7 @@ function noiseTexture() {
   let s = 1234567;
   const rand = () => ((s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296);
   for (let i = 0; i < size * size; i++) {
-    const v = Math.floor(rand() * 256);
-    data[i * 4] = v;
+    data[i * 4] = Math.floor(rand() * 256);
     data[i * 4 + 1] = Math.floor(rand() * 256);
     data[i * 4 + 2] = Math.floor(rand() * 256);
     data[i * 4 + 3] = 255;
@@ -27,47 +26,43 @@ function noiseTexture() {
 }
 
 /**
- * Patch a standard material with world-space surface detail.
- * @param {THREE.MeshStandardMaterial} mat
- * @param {{grain?:number, blotch?:number, joints?:number, stripes?:number}} o
- *   grain: fine noise strength, blotch: large-scale tone variation, joints: paving joint spacing (m),
- *   stripes: mowing stripe width (m)
+ * Fine world-space grain on top of the imagery. A 25 cm photo pixel is a blur at arm's length;
+ * the grain gives the eye something sharp to hold on to without inventing content.
  */
-function surface(mat, shared, o) {
+function grain(mat, shared, strength) {
   mat.onBeforeCompile = (shader) => {
     shader.uniforms.uNoise = shared.noise;
-    shader.uniforms.uUrban = shared.urban;
-    shader.uniforms.uSpan = shared.span;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nvarying vec3 vWorldPos;')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nuniform sampler2D uUrban;\nuniform float uSpan;\nvarying vec3 vWorldPos;')
+      .replace('#include <common>', '#include <common>\nuniform sampler2D uNoise;\nvarying vec3 vWorldPos;')
+      .replace(
+        '#include <map_fragment>',
+        `#ifdef USE_MAP
+        {
+          // Unsharp mask across mip levels: restores the local contrast the photo loses when stretched.
+          vec3 sharp = texture2D(map, vMapUv, -0.75).rgb;
+          vec3 soft = texture2D(map, vMapUv, 2.0).rgb;
+          diffuseColor.rgb *= clamp(sharp + (sharp - soft) * 0.55, 0.0, 1.0);
+        }
+        #endif`
+      )
       .replace(
         '#include <color_fragment>',
         `#include <color_fragment>
         {
           vec2 w = vWorldPos.xz;
-          float fine = texture2D(uNoise, w * 0.31).r - 0.5;
-          float mid = texture2D(uNoise, w * 0.043).g - 0.5;
-          float big = texture2D(uNoise, w * 0.0061).b - 0.5;
-          float tone = 1.0 + fine * ${(o.grain ?? 0).toFixed(3)} + (mid * 0.6 + big) * ${(o.blotch ?? 0).toFixed(3)};
-          ${o.joints ? `
-          vec2 j = abs(fract(w / ${o.joints.toFixed(3)}) - 0.5);
-          vec2 aa = fwidth(w / ${o.joints.toFixed(3)}) * 1.5;
-          float joint = 1.0 - min(smoothstep(0.5 - 0.03 - aa.x, 0.5 - 0.03 + aa.x, j.x) + smoothstep(0.5 - 0.03 - aa.y, 0.5 - 0.03 + aa.y, j.y), 1.0) * 0.22;
-          joint = mix(joint, 0.95, clamp(max(aa.x, aa.y) * 4.0, 0.0, 1.0));
-          tone *= joint;` : ''}
-          ${o.urban ? `
-          float built = smoothstep(0.16, 0.36, texture2D(uUrban, w / uSpan + 0.5).r + mid * 0.08);
-          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(${o.urban.join(', ')}), built);
-          tone = mix(tone, 1.0 + fine * 0.07 + big * 0.06, built);` : ''}
-          ${o.stripes ? `tone *= 1.0 + 0.05 * sign(sin(w.x * ${(Math.PI / o.stripes).toFixed(4)}));` : ''}
-          diffuseColor.rgb *= tone;
+          float micro = texture2D(uNoise, w * 2.9).b - 0.5;
+          float fine = texture2D(uNoise, w * 0.83).r - 0.5;
+          float mid = texture2D(uNoise, w * 0.117).g - 0.5;
+          float d = distance(vWorldPos, cameraPosition);
+          float tone = (fine * 0.6 + mid * 0.4) * (1.0 - smoothstep(25.0, 90.0, d)) + micro * 0.8 * (1.0 - smoothstep(4.0, 22.0, d));
+          diffuseColor.rgb *= 1.0 + tone * ${strength.toFixed(3)};
         }`
       );
   };
-  mat.customProgramCacheKey = () => `surface:${JSON.stringify(o)}`;
+  mat.customProgramCacheKey = () => `grain:${strength}`;
   return mat;
 }
 
@@ -118,40 +113,30 @@ function facade(mat, shared) {
 }
 
 export function createMaterials() {
-  const shared = { noise: { value: noiseTexture() }, night: { value: 0 }, urban: { value: null }, span: { value: 1 } };
+  const shared = { noise: { value: noiseTexture() }, night: { value: 0 } };
   const std = (color, roughness, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, metalness: 0, ...extra });
 
   const m = {
-    terrain: surface(std(0x6f8a4c, 0.95, { polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 4 }), shared, { grain: 0.22, blotch: 0.38, urban: [0.47, 0.45, 0.41] }),
-    road: surface(std(0x3a3c3f, 0.9), shared, { grain: 0.2, blotch: 0.16 }),
-    paved: surface(std(0xa39c90, 0.86), shared, { grain: 0.12, blotch: 0.1, joints: 0.5 }),
-    pavement: surface(std(0xaeaaa3, 0.88), shared, { grain: 0.12, blotch: 0.1, joints: 0.4 }),
-    kerb: std(0x8f8d88, 0.85),
-    marking: std(0xe9e7df, 0.7, { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }),
-    cycle: surface(std(0x8a4f43, 0.9), shared, { grain: 0.18, blotch: 0.12 }),
-    water: std(0x355f73, 0.08, { metalness: 0.2 }),
-    rail: surface(std(0x6a645d, 0.95), shared, { grain: 0.35, blotch: 0.1 }),
-    railMetal: std(0x8d9196, 0.35, { metalness: 0.9 }),
-    lawn: surface(std(0x5f8a3f, 0.95), shared, { grain: 0.25, blotch: 0.3 }),
-    pitch: surface(std(0x4f9244, 0.95), shared, { grain: 0.15, blotch: 0.08, stripes: 5 }),
     wall: facade(std(0xffffff, 0.88, { vertexColors: true }), shared),
-    roof: std(0xffffff, 0.82, { vertexColors: true }),
+    roofPlain: std(0xffffff, 0.82, { vertexColors: true }),
     far: std(0xffffff, 0.9, { vertexColors: true }),
-    farGround: std(0xffffff, 0.92, { vertexColors: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    trunk: std(0x4d3b2c, 0.95),
+    crown: std(0xffffff, 0.92, { vertexColors: true }),
   };
 
   return {
     byName: m,
+    /** Ground material showing one orthophoto texture. */
+    ground(map) {
+      // Diffuse only: the photo already contains whatever sheen the real surface had.
+      return grain(new THREE.MeshLambertMaterial({ map }), shared, 0.22);
+    },
+    /** Roof material: the same photo seen from above, on the scanned roof shape. */
+    roof(map) {
+      return grain(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }), shared, 0.1);
+    },
     setNight(v) {
       shared.night.value = v;
-    },
-    /** Built-up mask (Uint8, size x size) covering the whole world span. */
-    setUrbanMask(data, size, span) {
-      const tex = new THREE.DataTexture(data, size, size, THREE.RedFormat);
-      tex.magFilter = tex.minFilter = THREE.LinearFilter;
-      tex.needsUpdate = true;
-      shared.urban.value = tex;
-      shared.span.value = span;
     },
   };
 }

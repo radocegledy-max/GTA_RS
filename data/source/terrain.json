@@ -1,0 +1,9 @@
+{
+ "size": 1537,
+ "span": 6144,
+ "scale": 0.01,
+ "base": 251.85,
+ "vertical": "ETRS89 ellipsoidal height (EPSG:4937)",
+ "bridgeDecks": 9,
+ "source": "DMR 5.0 (c) \u00daGKK SR, CC BY 4.0"
+}

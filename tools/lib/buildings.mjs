@@ -3,13 +3,15 @@
  *
  * What is real and what is assumed (kept honest on purpose):
  *   - footprint position/shape ........ real (OpenStreetMap)
- *   - height ............................ real only where OSM has it; otherwise a per-type default
- *   - roof shape ........................ assumed from footprint + type unless OSM tags it
+ *   - height and roof shape ............ real where the state laser scan saw the building
+ *                                        (emitMeasured, 1 m roof raster); otherwise assumed from
+ *                                        the footprint and type (emitBuilding)
+ *   - roof imagery ..................... real (state orthophoto, mapped from above at runtime)
  *   - facade ............................ schematic window grid, NOT the real facade
- * Real heights and roof shapes come from LiDAR, real facades from capture (docs/CAPTURE.md).
+ * Real facades need street-level capture (docs/CAPTURE.md).
  */
-import { triangulate } from './mesh.mjs';
-import { toPath, intersection, toPolygons } from './clip.mjs';
+import { triangulate, subdivide } from './mesh.mjs';
+import { toPath, intersection, toPolygons, offsetPolys } from './clip.mjs';
 
 const FLAT_TYPES = new Set([
   'garage', 'garages', 'industrial', 'commercial', 'office', 'apartments', 'hangar', 'hospital', 'retail',
@@ -17,9 +19,11 @@ const FLAT_TYPES = new Set([
 ]);
 const NO_WINDOW_TYPES = new Set(['garage', 'garages', 'hangar', 'industrial', 'warehouse', 'farm_auxiliary', 'service', 'roof']);
 
+// Typical plaster tones of the region. Which house has which colour is NOT known: assigned by hash.
 const PLASTER = [
-  [0.86, 0.83, 0.76], [0.82, 0.78, 0.70], [0.88, 0.84, 0.73], [0.80, 0.77, 0.71],
-  [0.90, 0.88, 0.83], [0.85, 0.79, 0.69], [0.78, 0.74, 0.66], [0.87, 0.80, 0.72],
+  [0.74, 0.70, 0.60], [0.70, 0.64, 0.52], [0.78, 0.72, 0.56], [0.66, 0.63, 0.57],
+  [0.79, 0.77, 0.71], [0.74, 0.62, 0.48], [0.62, 0.60, 0.54], [0.72, 0.60, 0.50],
+  [0.68, 0.71, 0.62], [0.76, 0.68, 0.62], [0.60, 0.64, 0.66], [0.80, 0.74, 0.50],
 ];
 const ROOF_TILE = [[0.56, 0.27, 0.20], [0.52, 0.25, 0.19], [0.47, 0.25, 0.20], [0.42, 0.28, 0.24], [0.36, 0.34, 0.34]];
 const ROOF_FLAT = [[0.42, 0.43, 0.45], [0.36, 0.37, 0.38], [0.48, 0.48, 0.47]];
@@ -106,10 +110,10 @@ export function classify(b, ring, index) {
   }
   const r = hash(index);
   let wallColor = PLASTER[Math.floor(r * PLASTER.length)];
-  if (type === 'garage' || type === 'garages') wallColor = [0.74, 0.72, 0.68];
-  else if (type === 'industrial' || type === 'hangar' || type === 'warehouse') wallColor = [0.72, 0.74, 0.76];
-  else if (type === 'apartments') wallColor = [0.85, 0.84, 0.80];
-  else if (type === 'church') wallColor = [0.90, 0.86, 0.74];
+  if (type === 'garage' || type === 'garages') wallColor = [0.62, 0.60, 0.56];
+  else if (type === 'industrial' || type === 'hangar' || type === 'warehouse') wallColor = [0.62, 0.64, 0.66];
+  else if (type === 'apartments') wallColor = [[0.74, 0.74, 0.70], [0.70, 0.72, 0.74], [0.76, 0.72, 0.64], [0.68, 0.70, 0.66]][Math.floor(r * 4)];
+  else if (type === 'church') wallColor = [0.80, 0.76, 0.64];
   const r2 = hash(index * 7 + 3);
   const roofColor = ridge > 0 ? ROOF_TILE[Math.floor(r2 * ROOF_TILE.length)] : ROOF_FLAT[Math.floor(r2 * ROOF_FLAT.length)];
   return {
@@ -250,6 +254,95 @@ function roofSurface(mb, polys, heightAt, color, ox, oz, doubleSided) {
         const w = P.map((p) => mb.vertex(p[0] - ox, p[1] - 0.25, p[2] - oz, -nx, -ny, -nz, { color: col }));
         mb.tri(w[0], w[2], w[1]);
       }
+    }
+  }
+}
+
+/**
+ * Emit one building whose roof was measured by laser scanning.
+ * @param {object} out   { wall, roof, collision } builders; roof has uv (orthophoto mapping), wall as usual
+ * @param {number[][]} ring  cleaned footprint
+ * @param {object} cls   result of classify() (colours, windows)
+ * @param {Dem} dem
+ * @param {(x:number,z:number)=>number} roofAt  roof height above ground at a world point
+ * @param {{ox:number, oz:number, visual:boolean, eave:number, top:number, uvOf:(x:number,z:number)=>number[], maxEdge?:number}} o
+ */
+export function emitMeasured(out, ring, cls, dem, roofAt, { ox, oz, visual = true, eave, top, uvOf, maxEdge = 2 }) {
+  let ground = Infinity, sum = 0;
+  for (const p of ring) {
+    const y = dem.heightAt(p[0], p[1]);
+    if (y < ground) ground = y;
+    sum += y;
+  }
+  const floorY = sum / ring.length;
+  const baseY = ground - 0.4;
+  const surface = (x, z) => dem.heightAt(x, z) + roofAt(x, z);
+
+  if (visual && !cls.canopy) {
+    const color = [cls.wallColor[0], cls.wallColor[1], cls.wallColor[2], cls.windows ? 1 : 0];
+    for (let i = 0; i < ring.length; i++) {
+      const a = ring[i], b = ring[(i + 1) % ring.length];
+      const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (len < 0.05) continue;
+      const nx = (b[1] - a[1]) / len, nz = -(b[0] - a[0]) / len;
+      const wall = [eave, len];
+      const steps = Math.max(1, Math.ceil(len / maxEdge));
+      let pb = -1, pt = -1;
+      for (let s = 0; s <= steps; s++) {
+        const x = a[0] + ((b[0] - a[0]) * s) / steps, z = a[1] + ((b[1] - a[1]) * s) / steps;
+        const u = (len * s) / steps;
+        const topY = Math.max(baseY + 0.5, surface(x, z) - 0.03);
+        const vb = out.wall.vertex(x - ox, baseY, z - oz, nx, 0, nz, { uv: [u, baseY - floorY], color, wall });
+        const vt = out.wall.vertex(x - ox, topY, z - oz, nx, 0, nz, { uv: [u, topY - floorY], color, wall });
+        if (s > 0) {
+          out.wall.tri(pb, vt, vb);
+          out.wall.tri(pb, pt, vt);
+        }
+        pb = vb; pt = vt;
+      }
+    }
+  }
+
+  if (visual) {
+    // Roof = the scanned surface over the footprint, with a small overhang that also hides the wall tops.
+    const polys = toPolygons(offsetPolys([toPath(ring)], cls.canopy ? 0 : 0.3), 0.02);
+    for (const poly of polys) {
+      const soup = subdivide(triangulate(poly), maxEdge);
+      for (let i = 0; i < soup.length; i += 6) {
+        const v = [0, 0, 0];
+        for (let k = 0; k < 3; k++) {
+          const x = soup[i + k * 2], z = soup[i + k * 2 + 1];
+          const gx = surface(x + 0.5, z) - surface(x - 0.5, z);
+          const gz = surface(x, z + 0.5) - surface(x, z - 0.5);
+          const nl = Math.hypot(gx, 1, gz);
+          v[k] = out.roof.vertex(x - ox, surface(x, z), z - oz, -gx / nl, 1 / nl, -gz / nl, { uv: uvOf(x, z) });
+        }
+        const cross = (soup[i + 2] - soup[i]) * (soup[i + 5] - soup[i + 1]) - (soup[i + 3] - soup[i + 1]) * (soup[i + 4] - soup[i]);
+        if (cross < 0) out.roof.tri(v[0], v[1], v[2]);
+        else out.roof.tri(v[0], v[2], v[1]);
+      }
+    }
+  }
+
+  if (out.collision && !cls.canopy) {
+    const topY = floorY + top;
+    const base = out.collision.count;
+    for (const p of ring) {
+      out.collision.vertex(p[0] - ox, baseY - 2, p[1] - oz, 0, 1, 0);
+      out.collision.vertex(p[0] - ox, topY, p[1] - oz, 0, 1, 0);
+    }
+    const n = ring.length;
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      out.collision.tri(base + i * 2, base + j * 2 + 1, base + j * 2);
+      out.collision.tri(base + i * 2, base + i * 2 + 1, base + j * 2 + 1);
+    }
+    const soup = triangulate({ outer: ring, holes: [] });
+    for (let i = 0; i < soup.length; i += 6) {
+      const v = [0, 1, 2].map((k) => out.collision.vertex(soup[i + k * 2] - ox, topY, soup[i + k * 2 + 1] - oz, 0, 1, 0));
+      const cross = (soup[i + 2] - soup[i]) * (soup[i + 5] - soup[i + 1]) - (soup[i + 3] - soup[i + 1]) * (soup[i + 4] - soup[i]);
+      if (cross < 0) out.collision.tri(v[0], v[1], v[2]);
+      else out.collision.tri(v[0], v[2], v[1]);
     }
   }
 }

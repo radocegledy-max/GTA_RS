@@ -282,7 +282,7 @@ async function boot() {
   window.__sobota = { cam: (yaw, pitch, dist) => { camYaw = yaw; camPitch = pitch; camDist = dist; }, exit, engine, physics, base, player, vehicles, surfaces, tracker, sky, travel, layers, enter, editor, manifest };
 
   const s = base.index.stats;
-  status(`${s.buildings.toLocaleString('sk')} budov · ${s.roadKm} km ciest · ${s.memorials} pamätníkov`);
+  status(`${s.buildings.toLocaleString('sk')} budov · ${s.trees.toLocaleString('sk')} stromov · ${s.roadKm} km ciest`);
   $('boot-start').disabled = false;
   $('boot-start').addEventListener('click', () => {
     started = true;

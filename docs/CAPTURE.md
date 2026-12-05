@@ -1,7 +1,8 @@
-# Ako dostať do mesta fotorealizmus
+# Ako dostať do mesta skutočné fasády
 
-Základná vrstva je schéma. Fotorealistické je len to, čo niekto fyzicky nasníma. Tento dokument
-opisuje najlacnejší spôsob, ako zistiť, či to celé stojí za to, skôr než sa do toho naleje viac.
+Povrch, terén, strechy a stromy sú zo štátnych dát a sú skutočné. Chýbajú fasády: zo vzduchu ich
+nevidno, takže ich treba nasnímať z ulice. Tento dokument opisuje najlacnejší spôsob, ako to
+vyskúšať na jednom mieste, skôr než sa do toho naleje viac.
 
 ## Pilot: Hlavné námestie
 
@@ -80,13 +81,8 @@ konkrétnu cenu. Ak nie, ďalšie ulice nesnímaj.
    `replaces` musí byť presný názov pamätníka z mapy (tento príklad je skutočný pamätník na
    Hlavnom námestí); podstavec potom zmizne.
 
-## Štátne dáta zadarmo (ÚGKK)
+## Štátne dáta (ÚGKK) sú už zapracované
 
-Úrad geodézie poskytuje laserové skenovanie celého Slovenska (digitálny model reliéfu a povrchu)
-a ortofotomozaiku. Rozdiel povrchu a reliéfu dá **skutočné výšky budov** — dnes je 92 % výšok
-odhad. Je to najlacnejšie zlepšenie celej základnej vrstvy.
-
-- Stiahnuť sa to dá cez mapového klienta ZBGIS (funkcia exportu) v bežnom prehliadači.
-  Z cloudového prostredia, kde sa appka stavala, tieto servery nie sú dostupné.
-- Licenčné podmienky si pri sťahovaní over a uveď zdroj.
-- Import do kompilátora mesta zatiaľ nie je napísaný — zámerne, kým nie sú dáta v ruke.
+Ortofotomozaika, model terénu a model povrchu sú v meste použité (pozri README). Keď ÚGKK vydá
+2. cyklus laserového skenovania pre okolie Rimavskej Soboty (lokalita 47, rozlíšenie 0,5 m),
+strechy sa dajú prepočítať nástrojmi v `tools/geodata/` na dvojnásobnú podrobnosť.
