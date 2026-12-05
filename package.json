@@ -1,19 +1,31 @@
 {
-  "name": "gta-rimavska-sobota",
-  "version": "2.0.0",
+  "name": "virtualna-sobota",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "GTA: Rimavská Sobota Edition 3D — Real OpenStreetMap (5,664 buildings & 1,041 roads), Three.js PBR shadows, ESRI/ZBGIS Orthophoto, Google Street View & classic vehicles",
+  "description": "Virtuálna Sobota — browser digital twin of Rimavská Sobota: walk, drive, measured ad surfaces, pluggable photoreal layers",
   "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+    "world": "node tools/build-world.mjs",
+    "dev": "npm run world && vite",
+    "build": "npm run world && vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "dependencies": {
-    "earcut": "^3.2.4",
-    "three": "^0.170.0"
+    "@dimforge/rapier3d-compat": "^0.21.0",
+    "@sparkjsdev/spark": "^2.4.0",
+    "3d-tiles-renderer": "^0.5.4",
+    "pg": "^8.13.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
-    "vite": "^6.0.0"
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/extensions": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "clipper-lib": "^6.4.2",
+    "earcut": "^3.2.4",
+    "meshoptimizer": "^1.3.0",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   }
 }
