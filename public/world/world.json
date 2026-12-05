@@ -1,0 +1,11 @@
+{
+  "name": "Virtuálna Sobota",
+  "city": "Rimavská Sobota",
+  "origin": { "lat": 48.3827, "lon": 20.0222 },
+  "spawn": { "x": -352, "z": -78, "heading": 2.4 },
+  "layers": [
+    { "id": "base", "type": "base", "url": "/world/base/index.json" }
+  ],
+  "ads": "/world/ads.json",
+  "artifacts": "/world/artifacts.json"
+}

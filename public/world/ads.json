@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "slots": [
+    { "id": "namestie-juh", "name": "Hlavné námestie — juh", "mount": "billboard", "x": -340, "z": -52, "y": 3.4, "heading": 3.3, "w": 5.1, "h": 2.4, "zone": "A" },
+    { "id": "namestie-zapad", "name": "Hlavné námestie — západ", "mount": "billboard", "x": -372, "z": -86, "y": 3.2, "heading": 1.2, "w": 4, "h": 2, "zone": "A" }
+  ],
+  "campaigns": []
+}

@@ -1,11 +1,9 @@
 import { defineConfig } from 'vite';
 
 export default defineConfig({
-  base: '/',
-  publicDir: 'public',
   build: {
-    outDir: 'dist',
-    emptyOutDir: true,
-    target: 'es2020',
+    target: 'es2022',
+    chunkSizeWarningLimit: 2500,
   },
+  optimizeDeps: { exclude: ['@sparkjsdev/spark'] },
 });
