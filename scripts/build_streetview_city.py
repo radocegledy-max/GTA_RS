@@ -46,8 +46,8 @@ with open(SCAN_PATH) as f:
 
 # Exact 13 custom 3D landmarks (un-skipped #2189 Záložňa & #2191 so SW Hlavné námestie has ZERO gap!)
 LANDMARK_SKIP_IDS = {
-    2046, 2099, 2133, 2165, 2166, 2168, 2182,
-    2351, 3055, 3213, 3868, 3897, 4049,
+    941, 2046, 2099, 2133, 2165, 2166, 2168, 2182,
+    2351, 3055, 3195, 3213, 3868, 3897, 4049,
 }
 
 KEEP_BESPOKE_WALLS = {

@@ -25,7 +25,7 @@ class BucketBuilder {
     return b;
   }
 
-  addTri(key, a, b, c, uva, uvb, uvc, desiredN, rgb = null) {
+  addTri(key, a, b, c, uva, uvb, uvc, desiredN, rgb = null, useGeoNormal = false) {
     let ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
     let vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
     let nx = uy * vz - uz * vy;
@@ -43,7 +43,7 @@ class BucketBuilder {
         nx = -nx; ny = -ny; nz = -nz;
       }
     }
-    const useN = desiredN || [nx, ny, nz];
+    const useN = (useGeoNormal || !desiredN) ? [nx, ny, nz] : desiredN;
     const bucket = this._get(key);
     const base = bucket.pos.length / 3;
     bucket.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
@@ -58,9 +58,9 @@ class BucketBuilder {
     bucket.idx.push(base, base + 1, base + 2);
   }
 
-  addQuad(key, p0, p1, p2, p3, uv0, uv1, uv2, uv3, desiredN, rgb = null) {
-    this.addTri(key, p0, p1, p2, uv0, uv1, uv2, desiredN, rgb);
-    this.addTri(key, p0, p2, p3, uv0, uv2, uv3, desiredN, rgb);
+  addQuad(key, p0, p1, p2, p3, uv0, uv1, uv2, uv3, desiredN, rgb = null, useGeoNormal = false) {
+    this.addTri(key, p0, p1, p2, uv0, uv1, uv2, desiredN, rgb, useGeoNormal);
+    this.addTri(key, p0, p2, p3, uv0, uv2, uv3, desiredN, rgb, useGeoNormal);
   }
 
   buildMeshes(matMap, castShadow = true, receiveShadow = true) {
@@ -97,12 +97,25 @@ function polySignedAreaXZ(pts) {
 }
 
 function triangulatePolyXZ(pts) {
-  const n = pts.length;
-  if (n < 3) return [];
-  if (n === 3) return [[0, 1, 2]];
+  if (!pts || pts.length < 3) return [];
   const idxs = [];
-  for (let i = 0; i < n; i++) idxs.push(i);
-  if (polySignedAreaXZ(pts) < 0) idxs.reverse();
+  for (let i = 0; i < pts.length; i++) {
+    if (idxs.length > 0) {
+      const prev = pts[idxs[idxs.length - 1]];
+      if (Math.hypot(pts[i][0] - prev[0], pts[i][1] - prev[1]) < 0.01) continue;
+    }
+    idxs.push(i);
+  }
+  while (idxs.length > 3) {
+    const first = pts[idxs[0]];
+    const last = pts[idxs[idxs.length - 1]];
+    if (Math.hypot(last[0] - first[0], last[1] - first[1]) < 0.01) idxs.pop();
+    else break;
+  }
+  const n = idxs.length;
+  if (n < 3) return [];
+  if (n === 3) return [[idxs[0], idxs[1], idxs[2]]];
+  if (polySignedAreaXZ(idxs.map((i) => pts[i])) < 0) idxs.reverse();
 
   const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
   const inTri = (p, a, b, c) => cross(a, b, p) >= -1e-5 && cross(b, c, p) >= -1e-5 && cross(c, a, p) >= -1e-5;
@@ -131,10 +144,110 @@ function triangulatePolyXZ(pts) {
         break;
       }
     }
-    if (!clipped) break;
+    if (!clipped) {
+      for (let i = 0; i < m; i++) {
+        const ia = idxs[(i - 1 + m) % m];
+        const ib = idxs[i];
+        const ic = idxs[(i + 1) % m];
+        const a = pts[ia], b = pts[ib], c = pts[ic];
+        if (cross(a, b, c) < -1e-4) continue;
+        let hasInside = false;
+        for (let k = 0; k < m; k++) {
+          const ik = idxs[k];
+          if (ik === ia || ik === ib || ik === ic) continue;
+          if (inTri(pts[ik], a, b, c)) { hasInside = true; break; }
+        }
+        if (!hasInside) {
+          if (Math.abs(cross(a, b, c)) > 1e-6) tris.push([ia, ib, ic]);
+          idxs.splice(i, 1);
+          clipped = true;
+          break;
+        }
+      }
+    }
+    if (!clipped) {
+      let bestI = 0;
+      let bestAbs = Infinity;
+      for (let i = 0; i < m; i++) {
+        const ia = idxs[(i - 1 + m) % m];
+        const ib = idxs[i];
+        const ic = idxs[(i + 1) % m];
+        const ac = Math.abs(cross(pts[ia], pts[ib], pts[ic]));
+        if (ac < bestAbs) { bestAbs = ac; bestI = i; }
+      }
+      const ia = idxs[(bestI - 1 + m) % m];
+      const ib = idxs[bestI];
+      const ic = idxs[(bestI + 1) % m];
+      if (cross(pts[ia], pts[ib], pts[ic]) > 1e-6) tris.push([ia, ib, ic]);
+      idxs.splice(bestI, 1);
+    }
   }
   if (idxs.length === 3) tris.push([idxs[0], idxs[1], idxs[2]]);
   return tris;
+}
+
+function isConvexPolyXZ(pts) {
+  const n = pts.length;
+  if (n < 3) return false;
+  let hasPos = false;
+  let hasNeg = false;
+  for (let i = 0; i < n; i++) {
+    const a = pts[i];
+    const b = pts[(i + 1) % n];
+    const c = pts[(i + 2) % n];
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (cr > 1e-3) hasPos = true;
+    else if (cr < -1e-3) hasNeg = true;
+    if (hasPos && hasNeg) return false;
+  }
+  return true;
+}
+
+function segIntersectXZ(a, b, c, d) {
+  const orient = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  const onSeg = (p, q, r) => (
+    q[0] <= Math.max(p[0], r[0]) + 1e-6 && q[0] >= Math.min(p[0], r[0]) - 1e-6 &&
+    q[1] <= Math.max(p[1], r[1]) + 1e-6 && q[1] >= Math.min(p[1], r[1]) - 1e-6
+  );
+  const o1 = orient(a, b, c);
+  const o2 = orient(a, b, d);
+  const o3 = orient(c, d, a);
+  const o4 = orient(c, d, b);
+  if (((o1 > 1e-7 && o2 < -1e-7) || (o1 < -1e-7 && o2 > 1e-7)) &&
+      ((o3 > 1e-7 && o4 < -1e-7) || (o3 < -1e-7 && o4 > 1e-7))) return true;
+  if (Math.abs(o1) <= 1e-7 && onSeg(a, c, b)) return true;
+  if (Math.abs(o2) <= 1e-7 && onSeg(a, d, b)) return true;
+  if (Math.abs(o3) <= 1e-7 && onSeg(c, a, d)) return true;
+  if (Math.abs(o4) <= 1e-7 && onSeg(c, b, d)) return true;
+  return false;
+}
+
+function polySelfIntersectsXZ(ring) {
+  const n = ring.length;
+  if (n < 4) return false;
+  for (let i = 0; i < n; i++) {
+    const a = ring[i];
+    const b = ring[(i + 1) % n];
+    for (let j = i + 2; j < n; j++) {
+      if (i === 0 && j === n - 1) continue;
+      const c = ring[j];
+      const d = ring[(j + 1) % n];
+      if (segIntersectXZ(a, b, c, d)) return true;
+    }
+  }
+  return false;
+}
+
+function pointInPolyXZ(x, z, ring) {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const xi = ring[i][0], zi = ring[i][1];
+    const xj = ring[j][0], zj = ring[j][1];
+    if (((zi > z) !== (zj > z)) && (x < ((xj - xi) * (z - zi)) / ((zj - zi) || 1e-9) + xi)) {
+      inside = !inside;
+    }
+  }
+  return inside;
 }
 
 function subdividePolyline(pts, maxSeg = 6.0) {
@@ -450,7 +563,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. ALL 5,664 REAL OSM BUILDINGS — Satellite-Orthophoto + Street View Verified!
   // =========================================================================
   const HARD_SKIP_BUILDINGS = new Set([
-    2046, 2099, 2133, 2165, 2166, 2168, 2182, 2351, 3055, 3213, 3868, 3897, 4049,
+    941, 2046, 2099, 2133, 2165, 2166, 2168, 2182, 2351, 3055, 3195, 3213, 3868, 3897, 4049,
   ]);
   const simplifyCollinearPoly = (ring, cosMin = 0.996) => {
     if (ring.length <= 4) return ring;
@@ -686,23 +799,33 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const au1 = (svAtlas[1] + 1) / 8 - pad;
         const av0 = 1.0 - (svAtlas[2] + 1) / 8 + pad;
         const av1 = 1.0 - svAtlas[2] / 8 - pad;
-        bldBuilder.addQuad(
-          aKey,
-          [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
-          [au0, av0], [au1, av0], [au1, av1], [au0, av1],
-          outN
-        );
+        const nTiles = (seg > wallH * 2.15) ? 2 : 1;
+        for (let ti = 0; ti < nTiles; ti++) {
+          const f0 = ti / nTiles;
+          const f1 = (ti + 1) / nTiles;
+          const sx0 = x0 + dx * f0, sz0 = z0 + dz * f0;
+          const sx1 = x0 + dx * f1, sz1 = z0 + dz * f1;
+          bldBuilder.addQuad(
+            aKey,
+            [sx0, yPlinth, sz0], [sx1, yPlinth, sz1], [sx1, yTop, sz1], [sx0, yTop, sz0],
+            [au0, av0], [au1, av0], [au1, av1], [au0, av1],
+            outN
+          );
+        }
       } else {
-        const isSinglePhoto = (wallKey === 'laCubanaWall');
+        const isLaCubanaFront = (idx === 3124 && wallKey === 'laCubanaWall' && (outN[0] * 0.60 + outN[2] * 0.80) > 0.7 && seg > 6.0);
+        const effWallKey = (wallKey === 'laCubanaWall' && !isLaCubanaFront) ? 'svHistoric' : wallKey;
+        const effWallRgb = (wallKey === 'laCubanaWall' && !isLaCubanaFront) ? [0.90, 0.85, 0.75] : wallRgb;
+        const isSinglePhoto = isLaCubanaFront;
         bldBuilder.addQuad(
-          wallKey,
+          effWallKey,
           [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
           isSinglePhoto ? [0, 0] : [u0, 0],
           isSinglePhoto ? [1, 0] : [u1, 0],
           isSinglePhoto ? [1, 1] : [u1, vTop],
           isSinglePhoto ? [0, 1] : [u0, vTop],
           outN,
-          wallRgb
+          effWallRgb
         );
       }
     }
@@ -727,59 +850,112 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const spanV = maxV - minV;
       const midV = 0.5 * (minV + maxV);
       const ridgeH = Math.min(3.1, Math.max(1.35, Math.min(spanU, spanV) * 0.21));
+      const isConvex = isConvexPolyXZ(pts);
 
-      if (pts.length > 10) {
-        // Multi-wing L/U/H-shaped buildings (schools, gymnasiums, historic courtyards):
-        // Self-intersection-free inward-inset mansard/hipped slopes + terracotta upper roof deck!
+      if (!isConvex || pts.length > 8) {
+        // Concave L/U/H-shaped & complex multi-wing buildings (historic courtyards, schools, palaces):
+        // Validate candidate inward offsets against self-intersection, inversion, and enclosure;
+        // fall back cleanly to a terracotta parapet rim + watertight triangulated deck!
         const n = pts.length;
-        const insetDist = Math.min(2.6, Math.max(1.1, Math.min(spanU, spanV) * 0.16));
-        const inPts = [];
-        for (let i = 0; i < n; i++) {
-          const prev = pts[(i - 1 + n) % n];
-          const curr = pts[i];
-          const next = pts[(i + 1) % n];
-          const d0x = curr[0] - prev[0], d0z = curr[1] - prev[1];
-          const l0 = Math.max(0.05, Math.hypot(d0x, d0z));
-          const d1x = next[0] - curr[0], d1z = next[1] - curr[1];
-          const l1 = Math.max(0.05, Math.hypot(d1x, d1z));
-          // Inward unit normals of adjacent edges (pts has negative signed area -> inward is [+dz/l, -dx/l])
-          const in0x = d0z / l0, in0z = -d0x / l0;
-          const in1x = d1z / l1, in1z = -d1x / l1;
-          let bx = in0x + in1x, bz = in0z + in1z;
-          const bl = Math.hypot(bx, bz);
-          if (bl > 1e-4) {
-            bx /= bl; bz /= bl;
-            const scale = Math.min(1.45, 1.0 / Math.max(0.55, bx * in0x + bz * in0z));
-            inPts.push([curr[0] + bx * insetDist * scale, curr[1] + bz * insetDist * scale]);
-          } else {
-            inPts.push([curr[0] + in0x * insetDist, curr[1] + in0z * insetDist]);
+        const candDists = [Math.min(2.0, Math.min(spanU, spanV) * 0.14), 1.15, 0.65, 0.35];
+        let validInPts = null;
+        let chosenDist = 0;
+
+        for (const d of candDists) {
+          if (d < 0.25) continue;
+          const cand = [];
+          for (let i = 0; i < n; i++) {
+            const prev = pts[(i - 1 + n) % n];
+            const curr = pts[i];
+            const next = pts[(i + 1) % n];
+            const d0x = curr[0] - prev[0], d0z = curr[1] - prev[1];
+            const l0 = Math.max(0.05, Math.hypot(d0x, d0z));
+            const d1x = next[0] - curr[0], d1z = next[1] - curr[1];
+            const l1 = Math.max(0.05, Math.hypot(d1x, d1z));
+            // Inward unit normals of adjacent edges (pts has negative signed area -> inward is [+dz/l, -dx/l])
+            const in0x = d0z / l0, in0z = -d0x / l0;
+            const in1x = d1z / l1, in1z = -d1x / l1;
+            let bx = in0x + in1x, bz = in0z + in1z;
+            const bl = Math.hypot(bx, bz);
+            if (bl > 1e-4) {
+              bx /= bl; bz /= bl;
+              const scale = Math.min(1.45, 1.0 / Math.max(0.55, bx * in0x + bz * in0z));
+              cand.push([curr[0] + bx * d * scale, curr[1] + bz * d * scale]);
+            } else {
+              cand.push([curr[0] + in0x * d, curr[1] + in0z * d]);
+            }
           }
+
+          if (polySignedAreaXZ(cand) >= -1.5) continue;
+          let dirOk = true;
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            const ox = pts[j][0] - pts[i][0], oz = pts[j][1] - pts[i][1];
+            const ix = cand[j][0] - cand[i][0], iz = cand[j][1] - cand[i][1];
+            if (ox * ix + oz * iz <= 0) { dirOk = false; break; }
+          }
+          if (!dirOk) continue;
+          if (polySelfIntersectsXZ(cand)) continue;
+          if (!cand.every((p) => pointInPolyXZ(p[0], p[1], pts))) continue;
+          const rTris = triangulatePolyXZ(cand);
+          if (rTris.length !== cand.length - 2) continue;
+          validInPts = { pts: cand, tris: rTris };
+          chosenDist = d;
+          break;
         }
-        const mH = Math.min(2.4, ridgeH);
-        for (let i = 0; i < n; i++) {
-          const j = (i + 1) % n;
-          const seg = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
-          if (seg < 0.02) continue;
-          const outN = [-(pts[j][1] - pts[i][1]) / seg, 0.85, (pts[j][0] - pts[i][0]) / seg];
-          const nl = Math.hypot(outN[0], outN[1], outN[2]);
-          outN[0] /= nl; outN[1] /= nl; outN[2] /= nl;
-          bldBuilder.addQuad(
-            roofKey,
-            [pts[i][0], yTop, pts[i][1]], [pts[j][0], yTop, pts[j][1]],
-            [inPts[j][0], yTop + mH, inPts[j][1]], [inPts[i][0], yTop + mH, inPts[i][1]],
-            [0, 0], [seg / 3.2, 0], [seg / 3.2, 1.0], [0, 1.0],
-            outN
-          );
-        }
-        const rTris = triangulatePolyXZ(inPts);
-        for (const [ia, ib, ic] of rTris) {
-          const a = inPts[ia], b = inPts[ib], c = inPts[ic];
-          bldBuilder.addTri(
-            roofKey,
-            [a[0], yTop + mH, a[1]], [b[0], yTop + mH, b[1]], [c[0], yTop + mH, c[1]],
-            [a[0] / 3.6, a[1] / 3.6], [b[0] / 3.6, b[1] / 3.6], [c[0] / 3.6, c[1] / 3.6],
-            [0, 1, 0]
-          );
+
+        if (validInPts) {
+          const inPts = validInPts.pts;
+          const mH = Math.min(2.2, Math.max(0.85, chosenDist * 1.15));
+          for (let i = 0; i < n; i++) {
+            const j = (i + 1) % n;
+            const seg = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
+            if (seg < 0.02) continue;
+            const outN = [-(pts[j][1] - pts[i][1]) / seg, 0.85, (pts[j][0] - pts[i][0]) / seg];
+            const nl = Math.hypot(outN[0], outN[1], outN[2]);
+            outN[0] /= nl; outN[1] /= nl; outN[2] /= nl;
+            bldBuilder.addQuad(
+              roofKey,
+              [pts[i][0], yTop, pts[i][1]], [pts[j][0], yTop, pts[j][1]],
+              [inPts[j][0], yTop + mH, inPts[j][1]], [inPts[i][0], yTop + mH, inPts[i][1]],
+              [0, 0], [seg / 3.2, 0], [seg / 3.2, 1.0], [0, 1.0],
+              outN, null, true
+            );
+          }
+          for (const [ia, ib, ic] of validInPts.tris) {
+            const a = inPts[ia], b = inPts[ib], c = inPts[ic];
+            bldBuilder.addTri(
+              roofKey,
+              [a[0], yTop + mH, a[1]], [b[0], yTop + mH, b[1]], [c[0], yTop + mH, c[1]],
+              [a[0] / 3.6, a[1] / 3.6], [b[0] / 3.6, b[1] / 3.6], [c[0] / 3.6, c[1] / 3.6],
+              [0, 1, 0]
+            );
+          }
+        } else {
+          const yParapet = yTop + 0.42;
+          for (let i = 0; i < n; i++) {
+            const [x0, z0] = pts[i];
+            const [x1, z1] = pts[(i + 1) % n];
+            const seg = Math.hypot(x1 - x0, z1 - z0);
+            if (seg < 0.02) continue;
+            const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
+            bldBuilder.addQuad(
+              roofKey,
+              [x0, yTop, z0], [x1, yTop, z1], [x1, yParapet, z1], [x0, yParapet, z0],
+              [0, 0], [seg / 3.2, 0], [seg / 3.2, 0.25], [0, 0.25],
+              outN
+            );
+          }
+          const rTris = triangulatePolyXZ(pts);
+          for (const [ia, ib, ic] of rTris) {
+            const a = pts[ia], b = pts[ib], c = pts[ic];
+            bldBuilder.addTri(
+              roofKey,
+              [a[0], yTop + 0.08, a[1]], [b[0], yTop + 0.08, b[1]], [c[0], yTop + 0.08, c[1]],
+              [a[0] / 4.2, a[1] / 4.2], [b[0] / 4.2, b[1] / 4.2], [c[0] / 4.2, c[1] / 4.2],
+              [0, 1, 0]
+            );
+          }
         }
       } else if (spanU > spanV * 1.28) {
         const inset = Math.min(spanV * 0.45, spanU * 0.32);
@@ -802,14 +978,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
               roofKey,
               [x0, yTop, z0], [x1, yTop, z1], pR0,
               [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2],
-              [0, 1, 0]
+              [0, 1, 0], null, true
             );
           } else {
             bldBuilder.addQuad(
               roofKey,
               [x0, yTop, z0], [x1, yTop, z1], pR1, pR0,
               [0, 0], [seg / 3.2, 0], [seg / 3.2, spanV / 4.2], [0, spanV / 4.2],
-              [0, 1, 0]
+              [0, 1, 0], null, true
             );
           }
         }
@@ -823,7 +999,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
             roofKey,
             [x0, yTop, z0], [x1, yTop, z1], peak,
             [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2],
-            [0, 1, 0]
+            [0, 1, 0], null, true
           );
         }
       }
@@ -835,7 +1011,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           const [x0, z0] = pts[i];
           const [x1, z1] = pts[(i + 1) % pts.length];
           const seg = Math.hypot(x1 - x0, z1 - z0);
-          if (seg < 0.25) continue;
+          if (seg < 0.02) continue;
           const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
           bldBuilder.addQuad(
             rimMat,

@@ -93,7 +93,8 @@ export function createEnvironmentRig(renderer, scene) {
     depthWrite: false,
     fog: false,
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(4200, 32, 20), skyDomeMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2350, 32, 20), skyDomeMat);
+  skyDome.renderOrder = -10;
   scene.add(skyDome);
 
   const hemi = new THREE.HemisphereLight(0xaad2ff, 0x3b492c, 0.62);
@@ -267,7 +268,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}?v=18`);
+    const t = loader.load(`/textures/${file}?v=19`);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -289,6 +290,11 @@ export function createMaterialLibrary(renderer) {
       cfg.normalScale = new THREE.Vector2(opts.nScale ?? 0.75, opts.nScale ?? 0.75);
     }
     if (opts.envMapIntensity !== undefined) cfg.envMapIntensity = opts.envMapIntensity;
+    if (opts.polygonOffset) {
+      cfg.polygonOffset = true;
+      cfg.polygonOffsetFactor = opts.polygonOffsetFactor ?? -1;
+      cfg.polygonOffsetUnits = opts.polygonOffsetUnits ?? -1;
+    }
     return new THREE.MeshStandardMaterial(cfg);
   };
 
@@ -440,27 +446,33 @@ export function createMaterialLibrary(renderer) {
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88, metalness: 0.02 });
+      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     })(),
     grass: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.95, color: 0xb6cf98, nScale: 0.7 }),
     parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0x9ac472, nScale: 0.55 }),
-    roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6 }),
-    roadPlain: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xb6bcc4, nScale: 0.6 }),
+    roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    roadPlain: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xb6bcc4, nScale: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     hlavneRoadGranite: new THREE.MeshStandardMaterial({
       map: makeStripedGraniteRoadTex(),
       roughness: 0.82,
       metalness: 0.04,
       color: 0xffffff,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     }),
     hlavnePlazaGranite: new THREE.MeshStandardMaterial({
       map: makeHlavnePlazaTex(),
       roughness: 0.86,
       metalness: 0.02,
       color: 0xffffff,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     }),
-    sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xd2d4d8, nScale: 0.55 }),
-    cobble: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.84, color: 0xc8ccd2, nScale: 0.65 }),
-    cycleway: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.5 }),
+    sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xd2d4d8, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    cobble: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.84, color: 0xc8ccd2, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    cycleway: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     railBallast: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9 }),
 
     // Dedicated smooth Baroque Church Plaster — authentic Rimavská Sobota warm peach-cream & crisp white trim!
@@ -636,11 +648,11 @@ export function createMaterialLibrary(renderer) {
     })(),
 
     laCubanaWall: makeStd('T_Hero_LaCubana.jpg', null, { roughness: 0.78, color: 0xffffff }),
-    heroHekschovFront: makeStd('T_Hero_Hekschov_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
-    heroHekschovSide: makeStd('T_Hero_Hekschov_Side.jpg', null, { roughness: 0.80, color: 0xffffff }),
-    heroHatvaniho2IMM: makeStd('T_Hero_Hatvaniho2_IMM.jpg', null, { roughness: 0.78, color: 0xffffff }),
-    heroHatvanihoMid: makeStd('T_Hero_Hatvaniho_Mid.jpg', null, { roughness: 0.78, color: 0xffffff }),
-    heroCiernyOrolFront: makeStd('T_Hero_CiernyOrol_Front.jpg', null, { roughness: 0.78, color: 0xffffff }),
+    heroHekschovFront: makeStd('T_Hero_Hekschov_Front.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    heroHekschovSide: makeStd('T_Hero_Hekschov_Side.jpg', null, { roughness: 0.80, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    heroHatvaniho2IMM: makeStd('T_Hero_Hatvaniho2_IMM.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    heroHatvanihoMid: makeStd('T_Hero_Hatvaniho_Mid.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    heroCiernyOrolFront: makeStd('T_Hero_CiernyOrol_Front.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
 
     postaWall: (() => {
       const cv = document.createElement('canvas');
@@ -965,6 +977,9 @@ export function createMaterialLibrary(renderer) {
       transparent: true,
       opacity: 0.72,
       envMapIntensity: 1.5,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
     }),
     anthraciteMetal: new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.0 }),
     pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32, envMapIntensity: 1.0 }),

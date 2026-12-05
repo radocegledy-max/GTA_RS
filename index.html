@@ -45,6 +45,11 @@
         <span><b>C</b> kamera</span>
         <span><b>M</b> mapa &amp; teleport</span>
         <span><b>N</b> deň / večer</span>
+        <div class="splash-touch-note">
+          <span><b>Ľavý palec</b> chôdza / volant</span>
+          <span><b>Pravý palec</b> plyn · brzda · skok · auto</span>
+          <span><b>Ťahanie obrazovkou</b> otáčanie kamery</span>
+        </div>
       </div>
     </div>
   </div>
@@ -61,6 +66,7 @@
         <button id="tb-lights" class="hud-btn">Svetlá <kbd>L</kbd></button>
         <button id="tb-sv" class="hud-btn">Street View <kbd>V</kbd></button>
         <button id="tb-audio" class="hud-btn"><span id="tb-audio-label">Zvuk</span></button>
+        <button id="tb-touch" class="hud-btn">Dotyk</button>
       </div>
       <div class="hud-meta-pill">
         <span id="hud-clock">14:15</span>
@@ -124,6 +130,35 @@
           <small>km/h</small>
         </div>
         <div id="hud-gear" class="speedo-gear">P</div>
+      </div>
+    </div>
+
+    <!-- iPhone & Mobile Multi-Touch Controls (context-adaptive: on-foot joystick vs car steering/pedals) -->
+    <div id="touch-controls" class="touch-controls hidden" aria-label="Dotykové ovládanie">
+      <div class="touch-left">
+        <div id="touch-joy-zone" class="touch-joy-zone only-foot">
+          <div class="touch-joy-base">
+            <div id="touch-joy-knob" class="touch-joy-knob"></div>
+          </div>
+        </div>
+        <div id="touch-steer-pad" class="touch-steer-pad only-car">
+          <div id="tc-left" class="touch-steer-btn" aria-label="Doľava">◀</div>
+          <div id="tc-right" class="touch-steer-btn" aria-label="Doprava">▶</div>
+        </div>
+      </div>
+      <div class="touch-right">
+        <div class="touch-action-row">
+          <button id="tc-horn" type="button" class="touch-chip only-car" aria-label="Klaksón">📣</button>
+          <button id="tc-switch" type="button" class="touch-chip">Auto</button>
+          <button id="tc-enter" type="button" class="touch-chip accent">Nastúpiť</button>
+          <button id="tc-sprint" type="button" class="touch-chip only-foot">Beh</button>
+        </div>
+        <div class="touch-primary-row">
+          <button id="tc-jump" type="button" class="touch-circle-btn only-foot">SKOK</button>
+          <button id="tc-brake" type="button" class="touch-pedal touch-pedal-brake only-car">BRZDA</button>
+          <button id="tc-handbrake" type="button" class="touch-pedal touch-pedal-drift only-car">DRIFT</button>
+          <button id="tc-gas" type="button" class="touch-pedal touch-pedal-gas only-car">PLYN</button>
+        </div>
       </div>
     </div>
   </div>

@@ -131,7 +131,7 @@ function makeSignboard(text, subtext = '', bg = '#1e293b', fg = '#f8fafc', w = 7
   const tex = new THREE.CanvasTexture(cv);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.16), mat);
   board.castShadow = true;
   return board;
