@@ -889,9 +889,16 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
 
     // Right / NE half: SLOVENSKÁ SPORITEĽŇA — warm terracotta-beige stone tiles (3 stories, 10.6m)
     addBox(sb, mats.slspStone, 5.2, 5.3, 0, 10.4, 10.6, 15.6);
-    // Recessed 2-story dark-bronze corner glass bay window cleanly ABOVE fascia (y=4.6..9.6m — ZERO sign overlap!)
-    addBox(sb, mats.anthraciteMetal, 5.6, 7.2, 8.02, 4.6, 5.0, 0.72);
-    addBox(sb, mats.glassCurtain, 5.6, 7.2, 8.18, 4.1, 4.5, 0.52, false);
+    // Horizontal limestone cornice & sill bands + 2 rows of refined bronze-framed recessed windows
+    for (const cy of [3.45, 6.75, 10.35]) {
+      addBox(sb, mats.churchWhite, 5.2, cy, 7.86, 10.5, 0.22, 0.22, false);
+    }
+    for (const wy of [5.4, 8.4]) {
+      for (const wx of [2.6, 5.4, 8.2]) {
+        addBox(sb, mats.anthraciteMetal, wx, wy, 7.82, 1.9, 2.0, 0.14, false);
+        addBox(sb, mats.glassCurtain, wx, wy, 7.88, 1.72, 1.82, 0.08, false);
+      }
+    }
     // Ground-floor glass bank entrance + crisp blue/white SLOVENSKÁ SPORITEĽŇA sign centered cleanly on fascia band!
     addBox(sb, mats.anthraciteMetal, 6.6, 1.75, 7.86, 6.2, 3.1, 0.18, false);
     addBox(sb, mats.glassCurtain, 6.6, 1.75, 7.92, 5.8, 2.8, 0.12, false);
@@ -1238,6 +1245,16 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       { text: 'MESTSKÁ PLAVÁREŇ', sub: 'Relax & Plávanie', x: -1263.1, z: -29.4, rot: -0.476, y: 5.0, bg: '#0284c7', fg: '#ffffff', w: 9.6, h: 1.55 },
       { text: 'OC SPEKTRUM', sub: 'Nákupné centrum • JYSK', x: -189.5, z: 964.4, rot: -0.435, y: 5.0, bg: '#111827', fg: '#facc15', w: 10.8, h: 1.75 },
       { text: 'OC GALÉRIA KOMÍN', sub: 'Nákupné centrum', x: -1362.4, z: -592.6, rot: 2.516, y: 5.0, bg: '#1e293b', fg: '#f8fafc', w: 10.8, h: 1.75 },
+      { text: 'HOTEL TATRA', sub: 'Hlavné námestie • Rimavská Sobota', x: -222.0, z: -95.8, rot: 0.657, y: 7.5, bg: '#1e293b', fg: '#facc15', w: 8.8, h: 1.3 },
+      { text: 'AUTOBUSOVÁ STANICA', sub: 'Rimavská Sobota • SAD', x: 480.5, z: -157.7, rot: 0.965, y: 3.5, bg: '#0f172a', fg: '#38bdf8', w: 11.4, h: 1.55 },
+      { text: 'OC PRIMUM', sub: 'Obchodná galéria • Rimavská Sobota', x: -1398.3, z: -452.7, rot: -0.625, y: 5.0, bg: '#1e293b', fg: '#f8fafc', w: 10.6, h: 1.65 },
+      { text: 'ÚRAD PRÁCE', sub: 'Soc. vecí a rodiny • Rimavská Sobota', x: -450.1, z: -635.6, rot: 2.486, y: 6.7, bg: '#172554', fg: '#ffffff', w: 9.2, h: 1.35 },
+      { text: 'CBA POTRAVINY', sub: 'Supermarket • Sídlisko Západ', x: -629.2, z: -263.4, rot: -0.839, y: 3.5, bg: '#b91c1c', fg: '#ffffff', w: 8.2, h: 1.3 },
+      { text: 'VŠEOBECNÁ ZDRAVOTNÁ POISŤOVŇA', sub: 'Pobočka Rimavská Sobota', x: 10.8, z: -38.2, rot: -0.850, y: 9.2, bg: '#0369a1', fg: '#ffffff', w: 10.2, h: 1.35 },
+      { text: 'ORBIS', sub: 'Kino & Kultúrne centrum', x: -2.2, z: -36.8, rot: 0.716, y: 8.4, bg: '#18181b', fg: '#facc15', w: 7.2, h: 1.25 },
+      { text: 'DOM OSVETY', sub: 'Rimavská Sobota', x: 69.7, z: -369.7, rot: 1.045, y: 6.2, bg: '#3f523a', fg: '#f8fafc', w: 9.0, h: 1.25 },
+      { text: 'HOTEL CARRERA', sub: 'Reštaurácia & Ubytovanie', x: 730.1, z: -267.0, rot: -0.878, y: 7.6, bg: '#292524', fg: '#f59e0b', w: 8.4, h: 1.3 },
+      { text: 'HVEZDÁREŇ A PLANETÁRIUM', sub: 'M. Hella • Rimavská Sobota', x: -1266.1, z: 942.2, rot: -2.223, y: 4.9, bg: '#0f172a', fg: '#38bdf8', w: 9.4, h: 1.35 },
     ];
     for (const bs of brandSigns) {
       const sign = makeSignboard(bs.text, bs.sub, bs.bg, bs.fg, bs.w, bs.h);
@@ -1834,6 +1851,94 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
       root.add(mim);
       colliders.push({ type: 'obox', cx: mx, cz: mz, hw: 12.5, hd: 13.6, rotY: mRot });
     }
+  }
+
+  // =========================================================================
+  // 4H. KRAJSKÁ HVEZDÁREŇ A PLANETÁRIUM M. HELLA (#1662) & AUTOBUSOVÁ STANICA 3D SAD BUSES
+  // =========================================================================
+  {
+    // 1) Astronomical Observatory Dome perched cleanly on #1662 (-1261.3, 945.8)
+    const ox = -1261.3;
+    const oz = 945.8;
+    const oy = dem.heightAt(ox, oz);
+    const obsGrp = new THREE.Group();
+    obsGrp.position.set(ox, oy, oz);
+    const domeDrum = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.85, 2.2, 24), mats.churchWhite);
+    domeDrum.position.set(0, 7.2, 0);
+    domeDrum.castShadow = true;
+    domeDrum.receiveShadow = true;
+    obsGrp.add(domeDrum);
+    const domeCapMat = new THREE.MeshStandardMaterial({ color: 0xf4f6f9, roughness: 0.28, metalness: 0.35 });
+    const domeCap = new THREE.Mesh(new THREE.SphereGeometry(3.65, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.52), domeCapMat);
+    domeCap.position.set(0, 8.2, 0);
+    domeCap.castShadow = true;
+    obsGrp.add(domeCap);
+    // Telescope shutter arc slit across dome crown
+    const shutter = new THREE.Mesh(
+      new THREE.TorusGeometry(3.68, 0.22, 8, 24, Math.PI * 0.56),
+      mats.anthraciteMetal
+    );
+    shutter.position.set(0, 8.2, 0);
+    shutter.rotation.z = Math.PI * 0.22;
+    obsGrp.add(shutter);
+    root.add(obsGrp);
+  }
+  {
+    // 2) Autobusová stanica Rimavská Sobota: 2 raised pedestrian platform islands (#3114 & #3115) + 3 Slovak SAD buses
+    const busWhite = new THREE.MeshStandardMaterial({ color: 0xf5f7fa, roughness: 0.36, metalness: 0.14 });
+    const sadBlue = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38, metalness: 0.16 });
+    const amberStrip = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, emissive: 0x92400e, emissiveIntensity: 0.35 });
+    const tireMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.85 });
+    const platRot = -0.607;
+
+    for (const [px, pz, pw, pd] of [
+      [513.0, -123.1, 58.0, 5.2],
+      [495.1, -105.2, 58.0, 5.2],
+    ]) {
+      const py = dem.heightAt(px, pz) + 0.13;
+      const pGrp = new THREE.Group();
+      pGrp.position.set(px, py, pz);
+      pGrp.rotation.y = platRot;
+      addBox(pGrp, mats.sidewalk, 0, 0.13, 0, pw, 0.26, pd);
+      addBox(pGrp, mats.stonePlinth, 0, 0.04, 0, pw + 0.25, 0.12, pd + 0.25, false);
+      root.add(pGrp);
+    }
+
+    const addSADBus = (bx, bz, rotY, accentMat = sadBlue) => {
+      const by = dem.heightAt(bx, bz) + 0.14;
+      const bus = new THREE.Group();
+      bus.position.set(bx, by, bz);
+      bus.rotation.y = rotY;
+      // Length 11.2m along X, width 2.55m along Z, height 3.2m
+      addBox(bus, busWhite, 0, 1.82, 0, 11.1, 2.55, 2.52);
+      addBox(bus, accentMat, 0, 0.92, 0, 11.14, 0.72, 2.55, false);
+      // Panoramic tinted glass side windows & windshield
+      addBox(bus, mats.glassCurtain, -0.1, 2.15, 0, 10.6, 1.15, 2.56, false);
+      addBox(bus, mats.glassCurtain, 5.56, 2.02, 0, 0.08, 1.38, 2.34, false);
+      // Roof A/C pod & LED destination strip
+      addBox(bus, mats.pavilionRoof, -0.6, 3.20, 0, 3.4, 0.24, 1.75, false);
+      addBox(bus, amberStrip, 5.58, 2.86, 0, 0.08, 0.22, 1.65, false);
+      // Headlights + taillights
+      for (const side of [-0.92, 0.92]) {
+        addBox(bus, mats.churchWhite, 5.58, 0.78, side, 0.08, 0.24, 0.36, false);
+        addBox(bus, mats.roofChurchTerra, -5.58, 0.85, side, 0.08, 0.28, 0.32, false);
+      }
+      // 4 wheels
+      for (const wx of [-3.4, 3.4]) {
+        for (const wz of [-1.22, 1.22]) {
+          const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.30, 14), tireMat);
+          wh.rotation.x = Math.PI * 0.5;
+          wh.position.set(wx, 0.48, wz);
+          wh.castShadow = true;
+          bus.add(wh);
+        }
+      }
+      root.add(bus);
+      colliders.push({ type: 'obox', cx: bx, cz: bz, hw: 5.6, hd: 1.35, rotY });
+    };
+    addSADBus(502.0, -124.9, platRot, sadBlue);
+    addSADBus(518.5, -113.5, platRot, sadBlue);
+    addSADBus(502.5, -97.5, platRot, mats.roofChurchTerra);
   }
 
   scene.add(root);

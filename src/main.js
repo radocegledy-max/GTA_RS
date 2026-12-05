@@ -95,9 +95,9 @@ async function boot() {
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
   const [osm, demJson, buildingStyles, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=17', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=17').then((r) => r.json()),
-    fetch('/data/rs-building-styles.json?v=17', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+    fetch('/data/rimavska-sobota-osm.json?v=18', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=18').then((r) => r.json()),
+    fetch('/data/rs-building-styles.json?v=18', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
     }),
@@ -110,7 +110,7 @@ async function boot() {
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=17';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=18';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)

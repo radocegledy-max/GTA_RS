@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v17: clean 15-hero atlas, linear paving shader, zero fake fences)
-const CACHE_NAME = 'gta-rs-3d-v17';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v18: 32 rectified SV heroes, solid 3D river bridges, Hvezdáreň dome & SAD buses)
+const CACHE_NAME = 'gta-rs-3d-v18';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

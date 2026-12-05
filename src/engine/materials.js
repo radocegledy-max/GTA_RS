@@ -267,7 +267,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}?v=17`);
+    const t = loader.load(`/textures/${file}?v=18`);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = maxAniso;

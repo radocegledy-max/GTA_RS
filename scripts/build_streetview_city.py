@@ -57,8 +57,10 @@ KEEP_BESPOKE_WALLS = {
     'garageWall',
 }
 
-# Exact hand-measured single-building 400x400 Street View quads [TL, TR, BR, BL]
-# ZERO neighboring buildings, ZERO sky, ZERO cars, 100% plumb vertical rectification!
+MANUAL_HERO_SOURCE = {
+    2187: 4560,  # Straight-on camera angle for RE/MAX corner storefront
+}
+
 MANUAL_HERO_CROPS = {
     1999: [(18, 42),   (382, 42),  (382, 316), (18, 316)],   # Mestský úrad Rimavská Sobota
     2020: [(22, 106),  (322, 118), (322, 305), (16, 314)],   # KVETY • VIRÁG
@@ -67,14 +69,31 @@ MANUAL_HERO_CROPS = {
     2169: [(24, 28),   (384, 56),  (384, 296), (24, 312)],   # Knižnica Mateja Hrebendu
     2171: [(54, 134),  (376, 90),  (376, 306), (54, 304)],   # Medtex Fashion
     2174: [(72, 115),  (364, 98),  (364, 304), (72, 302)],   # Teta Drogéria
+    2176: [(4, 118),   (396, 10),  (396, 304), (4, 302)],    # Hlavné námestie NE classicist white 2-story
     2177: [(16, 102),  (388, 74),  (388, 306), (16, 308)],   # 3D Optik / Dom Oka
+    2178: [(52, 86),   (396, 8),   (396, 306), (52, 294)],   # Hotel Tatra / Malá Tatra corner palace
     2179: [(198, 70),  (394, 18),  (394, 316), (198, 302)],  # Oranžový meštiansky dom (excl. #2177)
+    2180: [(96, 12),   (288, 60),  (288, 296), (96, 298)],   # Hlavné námestie NE ZÁLOŽŇA (between Galéria & Tatra)
     2181: [(84, 82),   (392, 22),  (392, 316), (84, 302)],   # Mestská galéria (excl. #2179)
+    2183: [(4, 4),     (396, 4),   (396, 386), (4, 386)],    # Hatvániho classicist sunburst doorway behind Hekschov
     2185: [(70, 24),   (314, 68),  (314, 300), (70, 308)],   # FOKUS Optik
+    2186: [(4, 16),    (204, 118), (204, 326), (4, 332)],    # Hlavné námestie NW Poľovnícke potreby (excl. #2187)
+    2187: [(4, 2),     (214, 2),   (214, 294), (4, 294)],    # Hlavné námestie NW RE/MAX (from straight-on bld_4560.jpg!)
     2188: [(4, 28),    (254, 102), (254, 308), (4, 328)],    # Family Café s balkónom (excl. #2189)
-    2189: [(10, 56),   (236, 104), (236, 300), (10, 316)],   # ZÁLOŽŇA (excl. #2191 & auto)
+    2189: [(44, 56),   (236, 104), (236, 300), (44, 316)],   # ZÁLOŽŇA (excl. lamp, #2191 & auto)
     2190: [(18, 98),   (202, 124), (202, 302), (18, 300)],   # KNÍHKUPECTVO / KÖNYVESBOLT (excl. #2188)
     2191: [(10, 40),   (234, 108), (234, 310), (10, 336)],   # Meštiansky dom pri Čiernom orle (excl. orol)
+    2392: [(72, 114),  (394, 4),   (394, 340), (72, 314)],   # Downtown peach Jedáleň / PSS
+    2401: [(120, 146), (394, 40),  (394, 334), (120, 334)],  # Downtown sage Cestovná kancelária / Golden Stone
+    2408: [(2, 2),     (398, 2),   (398, 344), (2, 344)],    # Župný dom baroque palace (Nám. M. Tompu)
+    3020: [(12, 128),  (308, 42),  (308, 304), (12, 286)],   # Dom Matice slovenskej
+    4496: [(4, 62),    (396, 4),   (396, 396), (4, 396)],    # Hlavné námestie NW dark-pilaster townhouse
+    4497: [(4, 14),    (394, 62),  (394, 240), (4, 250)],    # Katolícka fara (arched stone gate!)
+    4498: [(4, 108),   (382, 22),  (382, 344), (4, 304)],    # Hlavné námestie NW ornate baroque vitrines
+    4555: [(4, 24),    (396, 20),  (396, 396), (4, 396)],    # Downtown neo-Gothic white lancet palace
+    4557: [(4, 62),    (396, 52),  (396, 330), (4, 330)],    # Downtown ochre carriage-gate house
+    4558: [(4, 18),    (376, 52),  (376, 384), (4, 396)],    # Downtown Gothic arch wing
+    4560: [(226, 2),   (396, 2),   (396, 294), (226, 294)],  # Hlavné námestie NW warm yellow townhouse
 }
 
 CAT_TO_SV_MAT = {
@@ -247,7 +266,8 @@ def analyze_streetview_photo(jpg_path, idx, cat, info):
     mean_c = (dr + dg + db) / 3.0
     max_c = max(dr, dg, db); min_c = min(dr, dg, db)
     sat_now = (max_c - min_c) / max(1.0, float(max_c))
-    sat_scale = (0.32 / sat_now) if sat_now > 0.32 else 1.04
+    sat_limit = 0.42 if cat in ('tower', 'cinziak') else 0.32
+    sat_scale = (sat_limit / sat_now) if sat_now > sat_limit else 1.04
     dr = max(145, min(248, int(mean_c + (dr - mean_c) * sat_scale)))
     dg = max(145, min(248, int(mean_c + (dg - mean_c) * sat_scale)))
     db = max(145, min(248, int(mean_c + (db - mean_c) * sat_scale)))
@@ -285,7 +305,7 @@ for sidx, info in scan_db.items():
     if idx >= len(styles) or idx in LANDMARK_SKIP_IDS:
         continue
     cat, wall, roof, pitched, h = styles[idx][:5]
-    if idx in (2189, 2191):
+    if idx in (2189, 2191) or idx == 3020:
         cat = 'historic'
     elif cat == 'skip':
         continue
@@ -301,10 +321,11 @@ for sidx, info in scan_db.items():
     if hex_col:
         direct_colors[idx] = (cx, cz, cat, hex_col)
 
-    if manual_quad is not None:
+    src_jpg = os.path.join(CACHE_DIR, f'bld_{MANUAL_HERO_SOURCE.get(idx, idx)}.jpg')
+    if manual_quad is not None and os.path.exists(src_jpg):
         pdist = info.get('pdist', 15.0)
         tile_span_m = round(max(8.0, min(20.0, 2.0 * pdist * math.tan(math.radians(32.5)) * 0.72)), 1)
-        photo_candidates.append((idx, jpg_path, manual_quad, info['nx'], info['nz'], tile_span_m))
+        photo_candidates.append((idx, src_jpg, manual_quad, info['nx'], info['nz'], tile_span_m))
 
 photo_candidates.sort(key=lambda x: x[0])
 num_atlases = max(1, math.ceil(len(photo_candidates) / 64))
@@ -475,6 +496,17 @@ for idx, entry in enumerate(styles):
     if idx in direct_roofs and cat in ('house', 'historic'):
         roof = direct_roofs[idx]
 
+    if idx == 3020:
+        cat, wall, roof, pitched, h = 'historic', 'svHistoric', 'roofTerra', 1, 6.4
+    elif idx == 5579:
+        cat, wall, roof, pitched, h = 'historic', 'svHistoric', 'roofTerra', 1, 9.2
+    elif idx == 3301:
+        cat, wall, roof, pitched, h = 'commercial', 'svCommercial', 'roofTerra', 1, 6.4
+    elif idx == 3113:
+        cat, wall, roof, pitched, h = 'commercial', 'svCommercial', 'roofTerra', 1, 6.2
+    elif idx == 1662:
+        cat, wall, roof, pitched, h = 'commercial', 'svCommercial', 'roofFlatWhite', 0, 6.2
+
     if cat in ('house', 'historic') and h <= 11.5:
         pitched = 1
         if roof in ('roofBitumen', 'roofFlatWhite'):
@@ -508,6 +540,25 @@ for idx, entry in enumerate(styles):
             # Crisp neutral Slovak pastel plaster fallback (ZERO blue, ZERO green!)
             palette = ['#f2eee6', '#eceef0', '#f4ead8', '#ebe9e4', '#e8dfd4']
             tint_hex = palette[idx % len(palette)]
+
+    if idx == 1999:
+        tint_hex = '#cfd2cc'
+    elif idx == 2169:
+        tint_hex = '#d4d1c7'
+    elif idx == 5579:
+        tint_hex = '#ccb69a'
+    elif idx == 3301:
+        tint_hex = '#e8dfd2'
+    elif idx == 3113:
+        tint_hex = '#f0e2c8'
+    elif idx == 1662:
+        tint_hex = '#eceef0'
+    elif idx == 4733:
+        tint_hex = '#c6d4ba'
+    elif cat in ('tower', 'cinziak') and tint_hex:
+        tr, tg, tb = int(tint_hex[1:3], 16), int(tint_hex[3:5], 16), int(tint_hex[5:7], 16)
+        if max(tr, tg, tb) - min(tr, tg, tb) < 22:
+            tint_hex = ['#f0dec6', '#edd0c2', '#d7e3d4', '#e8d8be', '#dce3ec', '#ebd8de'][idx % 6]
 
     sv_wall = CAT_TO_SV_MAT[cat]
     if idx in atlas_map:

@@ -550,7 +550,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       continue;
     }
 
-    colliderGrid.addPolygon(pts);
+    if (idx === 4529) {
+      // Škultétyho real building_passage underpass cuts cleanly between the NW & SE wings of B#4529!
+      colliderGrid.addOrientedBox(-498.5, -216.0, 9.5, 9.0, -0.785);
+      colliderGrid.addOrientedBox(-467.5, -192.0, 12.0, 11.5, -0.785);
+    } else {
+      colliderGrid.addPolygon(pts);
+    }
 
     let cat = 'house';
     let wallKey = 'familyCream';
@@ -606,8 +612,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const yTop = maxY + Math.max(cat === 'garage' ? 2.6 : 3.6, h);
 
     let heroEdgeIdx = -1;
-    if (svAtlas && cat === 'historic') {
-      let heroBestScore = -1e9;
+    if (svAtlas && (cat === 'historic' || cat === 'commercial')) {
+      const candEdges = [];
       for (let j = 0; j < pts.length; j++) {
         const [x0, z0] = pts[j];
         const [x1, z1] = pts[(j + 1) % pts.length];
@@ -617,11 +623,29 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         if (seg < 4.0) continue;
         const nx = -dz / seg;
         const nz = dx / seg;
-        const dSq = Math.hypot((x0 + x1) * 0.5 + 327, (z0 + z1) * 0.5 + 86);
-        const score = seg - 0.02 * dSq;
-        if ((nx * svAtlas[3] + nz * svAtlas[4]) > 0.52 && score > heroBestScore) {
-          heroBestScore = score;
-          heroEdgeIdx = j;
+        if ((nx * svAtlas[3] + nz * svAtlas[4]) > 0.52) {
+          candEdges.push({ j, mx: (x0 + x1) * 0.5, mz: (z0 + z1) * 0.5, seg });
+        }
+      }
+      if (idx === 1999 && candEdges.length >= 2) {
+        // Symmetrical center risalit (flags + portal) for Mestský úrad flanked by stone-grey wings!
+        let ax = 0, az = 0;
+        for (const e of candEdges) { ax += e.mx; az += e.mz; }
+        ax /= candEdges.length; az /= candEdges.length;
+        let bestMidDist = Infinity;
+        for (const e of candEdges) {
+          const dMid = Math.hypot(e.mx - ax, e.mz - az);
+          if (dMid < bestMidDist) { bestMidDist = dMid; heroEdgeIdx = e.j; }
+        }
+      } else {
+        let heroBestScore = -1e9;
+        for (const e of candEdges) {
+          const dSq = Math.hypot(e.mx + 327, e.mz + 86);
+          const score = e.seg - 0.02 * dSq;
+          if (score > heroBestScore) {
+            heroBestScore = score;
+            heroEdgeIdx = e.j;
+          }
         }
       }
     }
@@ -633,7 +657,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const dx = x1 - x0;
       const dz = z1 - z0;
       const seg = Math.hypot(dx, dz);
-      if (seg < 0.25) continue;
+      if (seg < 0.02) continue;
       const outN = [-dz / seg, 0, dx / seg];
       const u0 = uAcc / uvM;
       const u1 = (uAcc + seg) / uvM;
@@ -683,7 +707,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
     }
 
-    if (pitched && pts.length <= 64) {
+    if (pitched && pts.length <= 160) {
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < pts.length; i++) {
         const [x0, z0] = pts[i];
@@ -735,7 +759,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         for (let i = 0; i < n; i++) {
           const j = (i + 1) % n;
           const seg = Math.hypot(pts[j][0] - pts[i][0], pts[j][1] - pts[i][1]);
-          if (seg < 0.2) continue;
+          if (seg < 0.02) continue;
           const outN = [-(pts[j][1] - pts[i][1]) / seg, 0.85, (pts[j][0] - pts[i][0]) / seg];
           const nl = Math.hypot(outN[0], outN[1], outN[2]);
           outN[0] /= nl; outN[1] /= nl; outN[2] /= nl;
@@ -906,13 +930,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     return false;
   };
 
-  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false) => {
+  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false, isBridge = false) => {
     const pts = subdividePolyline(rawPts, withSidewalks ? 2.1 : 5.0);
     if (pts.length < 2) return;
     const hw = roadW * 0.5;
     const swW = roadW >= 7.2 ? 1.85 : 1.45;
     let vAcc = 0;
-    const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [];
+    const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [], outNormals = [];
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
       let dx, dz;
@@ -925,10 +949,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (i > 0) vAcc += Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
       const cy = dem.heightAt(x, z);
       const rDist = isBridgeCapable ? distToRiver(x, z) : 999;
-      const bridgeLift = rDist < 18.0 ? 0.26 * Math.max(0, 1 - (rDist / 18.0) ** 2) : 0;
+      const bridgeLift = isBridge ? 0.34 : (rDist < 18.0 ? 0.30 * Math.max(0, 1 - (rDist / 18.0) ** 2) : 0);
       const yr = cy + yOff + bridgeLift;
       const ysw = yr + 0.11;
-      onBridge.push(rDist < 12.5);
+      onBridge.push(isBridge || (isBridgeCapable && rDist < 13.5));
+      outNormals.push([px, pz]);
       Lr.push([x + px * hw, yr, z + pz * hw]);
       Rr.push([x - px * hw, yr, z - pz * hw]);
       Lc.push([x + px * (hw + 0.12), ysw, z + pz * (hw + 0.12)]);
@@ -937,6 +962,32 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       Rs.push([x - px * (hw + swW), ysw, z - pz * (hw + swW)]);
       vs.push(vAcc / uvLen);
     }
+    const add3DStripBox = (matKey, a, b, nA, nB, outSign, offInner, offOuter, yBotOffset, yTopOffset) => {
+      const i0 = [a[0] + nA[0] * offInner * outSign, a[1] + yBotOffset, a[2] + nA[1] * offInner * outSign];
+      const i1 = [b[0] + nB[0] * offInner * outSign, b[1] + yBotOffset, b[2] + nB[1] * offInner * outSign];
+      const i1T = [b[0] + nB[0] * offInner * outSign, b[1] + yTopOffset, b[2] + nB[1] * offInner * outSign];
+      const i0T = [a[0] + nA[0] * offInner * outSign, a[1] + yTopOffset, a[2] + nA[1] * offInner * outSign];
+      const o0 = [a[0] + nA[0] * offOuter * outSign, a[1] + yBotOffset, a[2] + nA[1] * offOuter * outSign];
+      const o1 = [b[0] + nB[0] * offOuter * outSign, b[1] + yBotOffset, b[2] + nB[1] * offOuter * outSign];
+      const o1T = [b[0] + nB[0] * offOuter * outSign, b[1] + yTopOffset, b[2] + nB[1] * offOuter * outSign];
+      const o0T = [a[0] + nA[0] * offOuter * outSign, a[1] + yTopOffset, a[2] + nA[1] * offOuter * outSign];
+      const avgOut = [(nA[0] + nB[0]) * 0.5 * outSign, 0, (nA[1] + nB[1]) * 0.5 * outSign];
+      const avgIn = [-avgOut[0], 0, -avgOut[2]];
+      roadBuilder.addQuad(matKey, i0, i1, i1T, i0T, [0, 0], [1, 0], [1, 1], [0, 1], avgIn);
+      roadBuilder.addQuad(matKey, o0, o1, o1T, o0T, [0, 0], [1, 0], [1, 1], [0, 1], avgOut);
+      roadBuilder.addQuad(matKey, i0T, i1T, o1T, o0T, [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+    };
+    const addStanchion = (p, n, outSign) => {
+      const cx = p[0] + n[0] * 0.14 * outSign;
+      const cz = p[2] + n[1] * 0.14 * outSign;
+      const r = 0.05;
+      const y0 = p[1] + 0.35, y1 = p[1] + 0.98;
+      roadBuilder.addQuad('anthraciteMetal', [cx - r, y0, cz - r], [cx + r, y0, cz - r], [cx + r, y1, cz - r], [cx - r, y1, cz - r], [0, 0], [1, 0], [1, 1], [0, 1], [0, 0, -1]);
+      roadBuilder.addQuad('anthraciteMetal', [cx - r, y0, cz + r], [cx + r, y0, cz + r], [cx + r, y1, cz + r], [cx - r, y1, cz + r], [0, 0], [1, 0], [1, 1], [0, 1], [0, 0, 1]);
+      roadBuilder.addQuad('anthraciteMetal', [cx - r, y0, cz - r], [cx - r, y0, cz + r], [cx - r, y1, cz + r], [cx - r, y1, cz - r], [0, 0], [1, 0], [1, 1], [0, 1], [-1, 0, 0]);
+      roadBuilder.addQuad('anthraciteMetal', [cx + r, y0, cz - r], [cx + r, y0, cz + r], [cx + r, y1, cz + r], [cx + r, y1, cz - r], [0, 0], [1, 0], [1, 1], [0, 1], [1, 0, 0]);
+    };
+
     for (let i = 0; i < pts.length - 1; i++) {
       if (Math.abs(pts[i][0]) > 1960 || Math.abs(pts[i][1]) > 1960) continue;
       const mx = (pts[i][0] + pts[i + 1][0]) * 0.5;
@@ -954,17 +1005,19 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           roadBuilder.addQuad('sidewalk', Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
         }
       }
-      // Concrete & steel bridge parapets where car roads cross River Rimava!
-      if (isBridgeCapable && (onBridge[i] || onBridge[i + 1])) {
+      // Solid 3D concrete curb walls + twin-rail anthracite steel guardrails on bridges & river crossings!
+      if ((isBridgeCapable || isBridge) && (onBridge[i] || onBridge[i + 1])) {
         const Lp0 = withSidewalks ? Ls[i] : Lr[i];
         const Lp1 = withSidewalks ? Ls[i + 1] : Lr[i + 1];
         const Rp0 = withSidewalks ? Rs[i] : Rr[i];
         const Rp1 = withSidewalks ? Rs[i + 1] : Rr[i + 1];
-        const pH = 0.96;
-        roadBuilder.addQuad('churchWhite', [Lp0[0], Lp0[1] - 0.35, Lp0[2]], [Lp1[0], Lp1[1] - 0.35, Lp1[2]], [Lp1[0], Lp1[1] + pH, Lp1[2]], [Lp0[0], Lp0[1] + pH, Lp0[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
-        roadBuilder.addQuad('churchWhite', [Rp1[0], Rp1[1] - 0.35, Rp1[2]], [Rp0[0], Rp0[1] - 0.35, Rp0[2]], [Rp0[0], Rp0[1] + pH, Rp0[2]], [Rp1[0], Rp1[1] + pH, Rp1[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
-        roadBuilder.addQuad('anthraciteMetal', [Lp0[0], Lp0[1] + pH, Lp0[2]], [Lp1[0], Lp1[1] + pH, Lp1[2]], [Lp1[0], Lp1[1] + pH + 0.08, Lp1[2]], [Lp0[0], Lp0[1] + pH + 0.08, Lp0[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
-        roadBuilder.addQuad('anthraciteMetal', [Rp1[0], Rp1[1] + pH, Rp1[2]], [Rp0[0], Rp0[1] + pH, Rp0[2]], [Rp0[0], Rp0[1] + pH + 0.08, Rp0[2]], [Rp1[0], Rp1[1] + pH + 0.08, Rp1[2]], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
+        const nA = outNormals[i], nB = outNormals[i + 1];
+        for (const [pA, pB, sgn] of [[Lp0, Lp1, 1], [Rp0, Rp1, -1]]) {
+          add3DStripBox('churchWhite', pA, pB, nA, nB, sgn, 0.0, 0.28, -0.35, 0.38);
+          add3DStripBox('anthraciteMetal', pA, pB, nA, nB, sgn, 0.10, 0.18, 0.58, 0.64);
+          add3DStripBox('anthraciteMetal', pA, pB, nA, nB, sgn, 0.09, 0.19, 0.92, 1.00);
+          addStanchion(pA, nA, sgn);
+        }
       }
     }
   };
@@ -977,7 +1030,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
     const key = isHlavneStreet ? 'hlavneRoadGranite' : baseKey;
     const uvLen = isHlavneStreet ? 10.0 : 11.0;
-    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad, isCarRoad && rt !== 'service');
+    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad, isCarRoad && rt !== 'service', Boolean(rd.bridge));
 
     if (rd.n && pts.length >= 2) {
       const mid = pts[Math.floor(pts.length / 2)];
