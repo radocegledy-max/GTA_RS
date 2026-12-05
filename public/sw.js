@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v19: iPhone/mobile multi-touch controls, fixed concave roofs & mobile anti-z-fighting)
-const CACHE_NAME = 'gta-rs-3d-v19';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v20: 3D LoD3 architectural buildings via Shapely + Mapbox earcut + GPU instanced 3D windows/cornices/shopfronts)
+const CACHE_NAME = 'gta-rs-3d-v20';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

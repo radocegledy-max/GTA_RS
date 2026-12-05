@@ -268,7 +268,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}?v=19`);
+    const t = loader.load(`/textures/${file}?v=20`);
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -499,7 +499,7 @@ export function createMaterialLibrary(renderer) {
     roofTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0xe57c54, nScale: 0.80 }),
     roofChurchTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.70, color: 0xe86838, nScale: 0.78 }),
     roofBrownTile: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x7c5042, nScale: 0.76 }),
-    roofSlate: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0x4b525c, nScale: 0.65 }),
+    roofSlate: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0x616b78, nScale: 0.72 }),
     roofBitumen: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0x484d55, nScale: 0.35 }),
     roofFlatWhite: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.86, color: 0xd8dce0, nScale: 0.25 }),
 
@@ -894,13 +894,43 @@ export function createMaterialLibrary(renderer) {
       m.vertexColors = true;
       return m;
     })(),
-    // Real Perspective-Rectified April 2024 Google Street View City-Wide Atlas (15 clean single-building hero facades)
-    ...Object.fromEntries(Array.from({ length: 1 }, (_, i) => {
-      const t = loadTex(`T_RS_SV_Atlas_${i}.jpg`, true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return [`svAtlas${i}`, new THREE.MeshStandardMaterial({ map: t, roughness: 0.80, metalness: 0.02, color: 0xffffff })];
-    })),
+    // Clean 3D LoD3 Architectural PBR Materials (replaces blurry 256px Street View photo-wallpapers!)
+    plasterClean: (() => {
+      const m = makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.34 });
+      m.vertexColors = true;
+      return m;
+    })(),
+    trimWhite: new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.74, metalness: 0.02 }),
+    plinthArch: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0x7a756c, nScale: 0.55 }),
+    winFrameDark: new THREE.MeshStandardMaterial({ color: 0x34261e, roughness: 0.52, metalness: 0.08 }),
+    winGlassArch: new THREE.MeshPhysicalMaterial({
+      color: 0x2b4662,
+      emissive: new THREE.Color(0x162638),
+      emissiveIntensity: 0.22,
+      roughness: 0.08,
+      metalness: 0.22,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.6,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+    shopGlassWarm: new THREE.MeshPhysicalMaterial({
+      color: 0x425668,
+      emissive: new THREE.Color(0x6e532e),
+      emissiveIntensity: 0.46,
+      roughness: 0.08,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.6,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+      polygonOffsetUnits: -1,
+    }),
+    balconyIron: new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.42, metalness: 0.72 }),
+    roofSoffit: new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.88, metalness: 0.0 }),
 
     // Suburban Slovak Rodinné Domy (clean dedicated 1-2 story family house facade — NEVER downtown palaces!)
     familyCream: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 }),

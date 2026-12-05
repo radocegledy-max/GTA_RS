@@ -95,10 +95,10 @@ async function boot() {
   // Load real Rimavská Sobota OSM + DEM + Street View verified building styles + all 5 AAA high-poly GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
-  const [osm, demJson, buildingStyles, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=19', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=19').then((r) => r.json()),
-    fetch('/data/rs-building-styles.json?v=19', { cache: 'no-cache' }).then((r) => r.json()).catch(() => null),
+  const [osm, demJson, buildings3d, gltfAssets] = await Promise.all([
+    fetch('/data/rimavska-sobota-osm.json?v=20', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=20').then((r) => r.json()),
+    fetch('/data/rs-buildings-3d.json?v=20', { cache: 'no-cache' }).then((r) => r.json()),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
     }),
@@ -106,12 +106,12 @@ async function boot() {
 
   const dem = new DemField(demJson);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats);
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildingStyles);
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d);
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=19';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=20';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)

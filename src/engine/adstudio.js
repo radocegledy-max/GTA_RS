@@ -1019,7 +1019,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   // Boot: load optional public campaign (/data/rs-ads.json) then overlay user's localStorage edits
   (async () => {
     try {
-      const res = await fetch('/data/rs-ads.json?v=19', { cache: 'no-cache' });
+      const res = await fetch('/data/rs-ads.json?v=20', { cache: 'no-cache' });
       if (res.ok) {
         const pub = await res.json();
         mergeLoadedSlots(pub.slots || pub);
