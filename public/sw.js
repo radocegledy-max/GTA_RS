@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v20: 3D LoD3 architectural buildings via Shapely + Mapbox earcut + GPU instanced 3D windows/cornices/shopfronts)
-const CACHE_NAME = 'gta-rs-3d-v20';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v21: 2026 RTK+LiDAR Scan Fusion + Higgsfield Cloud Seedream 5.0 Pro Photorealistic PBR Suite)
+const CACHE_NAME = 'gta-rs-3d-v21';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

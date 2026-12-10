@@ -267,10 +267,10 @@ export function createMaterialLibrary(renderer) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const loader = new THREE.TextureLoader();
 
-  const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1) => {
-    const t = loader.load(`/textures/${file}?v=20`);
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.RepeatWrapping;
+  const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1, mirrored = false) => {
+    const t = loader.load(`/textures/${file}?v=21`);
+    t.wrapS = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
+    t.wrapT = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
     if (isColor) t.colorSpace = THREE.SRGBColorSpace;
     if (repeatX !== 1 || repeatY !== 1) t.repeat.set(repeatX, repeatY);
@@ -284,9 +284,10 @@ export function createMaterialLibrary(renderer) {
       color: opts.color ?? 0xffffff,
       side: opts.side ?? THREE.FrontSide,
     };
-    if (colorFile) cfg.map = loadTex(colorFile, true, opts.rx ?? 1, opts.ry ?? 1);
+    const mir = !!opts.mirrored;
+    if (colorFile) cfg.map = loadTex(colorFile, true, opts.rx ?? 1, opts.ry ?? 1, mir);
     if (normalFile) {
-      cfg.normalMap = loadTex(normalFile, false, opts.rx ?? 1, opts.ry ?? 1);
+      cfg.normalMap = loadTex(normalFile, false, opts.rx ?? 1, opts.ry ?? 1, mir);
       cfg.normalScale = new THREE.Vector2(opts.nScale ?? 0.75, opts.nScale ?? 0.75);
     }
     if (opts.envMapIntensity !== undefined) cfg.envMapIntensity = opts.envMapIntensity;
@@ -376,12 +377,12 @@ export function createMaterialLibrary(renderer) {
 
   const mats = {
     terrainOrtho: (() => {
-      const detailColorTex = loadTex('T_RS_Grass_Meadow.jpg', true, 1, 1);
-      const detailNormalTex = loadTex('T_RS_Grass_Meadow_N.jpg', false, 300, 300);
+      const detailColorTex = loadTex('T_HF_Grass_Meadow.jpg', true, 1, 1);
+      const detailNormalTex = loadTex('T_HF_Grass_Meadow_N.jpg', false, 300, 300);
       const m = new THREE.MeshStandardMaterial({
         map: orthoTex,
         normalMap: detailNormalTex,
-        normalScale: new THREE.Vector2(0.24, 0.24),
+        normalScale: new THREE.Vector2(0.28, 0.28),
         roughness: 0.94,
         metalness: 0.0,
         color: 0xe2e8dc,
@@ -446,15 +447,17 @@ export function createMaterialLibrary(renderer) {
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
       t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+      return new THREE.MeshStandardMaterial({ map: t, normalMap: loadTex('T_HF_Asphalt_Road_N.jpg', false, 2, 2), normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.88, metalness: 0.02, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
     })(),
-    grass: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.95, color: 0xb6cf98, nScale: 0.7 }),
-    parkLawn: makeStd('T_RS_Grass_Meadow.jpg', 'T_RS_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0x9ac472, nScale: 0.55 }),
-    roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    roadPlain: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xb6bcc4, nScale: 0.6, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    grass: makeStd('T_HF_Grass_Meadow.jpg', 'T_HF_Grass_Meadow_N.jpg', { roughness: 0.94, color: 0xdae8ca, nScale: 0.65 }),
+    parkLawn: makeStd('T_HF_Grass_Meadow.jpg', 'T_HF_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0xc8e0ae, nScale: 0.55 }),
+    roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    roadPlain: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xc2c6cc, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     hlavneRoadGranite: new THREE.MeshStandardMaterial({
       map: makeStripedGraniteRoadTex(),
-      roughness: 0.82,
+      normalMap: loadTex('T_HF_Square_Granite_N.jpg', false, 3, 3, true),
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      roughness: 0.80,
       metalness: 0.04,
       color: 0xffffff,
       polygonOffset: true,
@@ -463,24 +466,26 @@ export function createMaterialLibrary(renderer) {
     }),
     hlavnePlazaGranite: new THREE.MeshStandardMaterial({
       map: makeHlavnePlazaTex(),
-      roughness: 0.86,
-      metalness: 0.02,
+      normalMap: loadTex('T_HF_Square_Granite_N.jpg', false, 4, 4, true),
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      roughness: 0.84,
+      metalness: 0.03,
       color: 0xffffff,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     }),
-    sidewalk: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.88, color: 0xd2d4d8, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    cobble: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.84, color: 0xc8ccd2, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    cycleway: makeStd('T_RS_Asphalt_Road.jpg', 'T_RS_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    railBallast: makeStd('T_RS_Cobblestone_Square.jpg', 'T_RS_Cobblestone_Square_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9 }),
+    sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.86, color: 0xdedfe2, nScale: 0.68, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.82, color: 0xd8dce2, nScale: 0.72, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    cycleway: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    railBallast: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9, mirrored: true }),
 
     // Dedicated smooth Baroque Church Plaster — authentic Rimavská Sobota warm peach-cream & crisp white trim!
-    churchPlaster: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xf4e4cb, nScale: 0.42 }),
-    churchWhite: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.76, color: 0xf6f4ee, nScale: 0.30 }),
-    museumOchre: makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.80, color: 0xe6cb94, nScale: 0.45 }),
-    modernTrav: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.82, color: 0xc8c4ba, nScale: 0.4 }),
-    stonePlinth: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0xb6b0a4, nScale: 0.45 }),
+    churchPlaster: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.82, color: 0xf4e4cb, nScale: 0.45 }),
+    churchWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.78, color: 0xf6f4ee, nScale: 0.32 }),
+    museumOchre: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.82, color: 0xe6cb94, nScale: 0.48 }),
+    modernTrav: makeStd('T_HF_Plinth_Stone.jpg', 'T_HF_Plinth_Stone_N.jpg', { roughness: 0.82, color: 0xd0ccc2, nScale: 0.45, mirrored: true }),
+    stonePlinth: makeStd('T_HF_Plinth_Stone.jpg', 'T_HF_Plinth_Stone_N.jpg', { roughness: 0.88, color: 0xc2bcb0, nScale: 0.55, mirrored: true }),
     copperPatina: new THREE.MeshStandardMaterial({ color: 0x3b8672, roughness: 0.36, metalness: 0.55, envMapIntensity: 1.0 }),
     darkSpireMetal: new THREE.MeshStandardMaterial({ color: 0x1d2128, roughness: 0.34, metalness: 0.62, envMapIntensity: 1.1 }),
     burgundyRoof: new THREE.MeshStandardMaterial({ color: 0x8f2d38, roughness: 0.44, metalness: 0.25, envMapIntensity: 0.9 }),
@@ -495,13 +500,13 @@ export function createMaterialLibrary(renderer) {
       envMapIntensity: 1.4,
     }),
 
-    // Roofs (exact satellite-matched palette for Rimavská Sobota!)
-    roofTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.74, color: 0xe57c54, nScale: 0.80 }),
-    roofChurchTerra: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.70, color: 0xe86838, nScale: 0.78 }),
-    roofBrownTile: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x7c5042, nScale: 0.76 }),
-    roofSlate: makeStd('T_RS_Roof_Terracotta.jpg', 'T_RS_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0x616b78, nScale: 0.72 }),
-    roofBitumen: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0x484d55, nScale: 0.35 }),
-    roofFlatWhite: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.86, color: 0xd8dce0, nScale: 0.25 }),
+    // Roofs (Higgsfield Cloud 2026 Photorealistic Slovak Clay & Slate Tile PBR Suite!)
+    roofTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0xf4ece6, nScale: 0.90, mirrored: true }),
+    roofChurchTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.68, color: 0xf8dcd0, nScale: 0.88, mirrored: true }),
+    roofBrownTile: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x9e786a, nScale: 0.85, mirrored: true }),
+    roofSlate: makeStd('T_HF_Roof_Slate.jpg', 'T_HF_Roof_Slate_N.jpg', { roughness: 0.66, color: 0xd6dce4, nScale: 0.85, mirrored: true }),
+    roofBitumen: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.90, color: 0x626872, nScale: 0.45 }),
+    roofFlatWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.86, color: 0xdcdedf, nScale: 0.28 }),
 
     // 6 Authentic Rimavská Sobota / Gemer 2-Story Townhouse Facades (EACH with its OWN matching normal map!)
     hist1: makeStd('T_RS_Gemer_Yellow.jpg', 'T_RS_Gemer_Yellow_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.45 }),
@@ -894,41 +899,95 @@ export function createMaterialLibrary(renderer) {
       m.vertexColors = true;
       return m;
     })(),
-    // Clean 3D LoD3 Architectural PBR Materials (replaces blurry 256px Street View photo-wallpapers!)
+    // Photorealistic 3D LoD3 Architectural PBR Suite (Higgsfield Cloud Seedream 5.0 Pro + 2026 Rimavská Sobota 3D Scan!)
     plasterClean: (() => {
-      const m = makeStd('T_RS_Church_Plaster.jpg', 'T_RS_Church_Plaster_N.jpg', { roughness: 0.84, color: 0xffffff, nScale: 0.34 });
+      const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.52 });
       m.vertexColors = true;
       return m;
     })(),
-    trimWhite: new THREE.MeshStandardMaterial({ color: 0xf4f1e8, roughness: 0.74, metalness: 0.02 }),
-    plinthArch: makeStd('T_RS_Sidewalk_Concrete.jpg', 'T_RS_Sidewalk_Concrete_N.jpg', { roughness: 0.90, color: 0x7a756c, nScale: 0.55 }),
-    winFrameDark: new THREE.MeshStandardMaterial({ color: 0x34261e, roughness: 0.52, metalness: 0.08 }),
-    winGlassArch: new THREE.MeshPhysicalMaterial({
-      color: 0x2b4662,
-      emissive: new THREE.Color(0x162638),
-      emissiveIntensity: 0.22,
-      roughness: 0.08,
-      metalness: 0.22,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.6,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
-    shopGlassWarm: new THREE.MeshPhysicalMaterial({
-      color: 0x425668,
-      emissive: new THREE.Color(0x6e532e),
-      emissiveIntensity: 0.46,
-      roughness: 0.08,
-      metalness: 0.18,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.6,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    }),
+    trimWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.76, color: 0xf7f5ee, nScale: 0.25 }),
+    plinthArch: makeStd('T_HF_Plinth_Stone.jpg', 'T_HF_Plinth_Stone_N.jpg', { roughness: 0.88, color: 0xc8c3ba, nScale: 0.72, mirrored: true }),
+    winFrameDark: new THREE.MeshStandardMaterial({ color: 0x2c2019, roughness: 0.50, metalness: 0.10 }),
+    winGlassArch: (() => {
+      const t = loadTex('T_HF_Window_Historic.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0x282018),
+        emissiveMap: t,
+        emissiveIntensity: 0.18,
+        roughness: 0.12,
+        metalness: 0.14,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.08,
+        envMapIntensity: 1.45,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
+    winGlassModern: (() => {
+      const t = loadTex('T_HF_Window_Modern.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0x162230),
+        emissiveMap: t,
+        emissiveIntensity: 0.14,
+        roughness: 0.10,
+        metalness: 0.18,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 1.55,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
+    shopGlassWarm: (() => {
+      const t = loadTex('T_HF_Shopfront_Interior.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0xffe0b0),
+        emissiveMap: t,
+        emissiveIntensity: 0.28,
+        roughness: 0.10,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 1.5,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
+    shopDoorArch: (() => {
+      const t = loadTex('T_HF_ShopDoor_Historic.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0xffdda8),
+        emissiveMap: t,
+        emissiveIntensity: 0.22,
+        roughness: 0.18,
+        metalness: 0.12,
+        clearcoat: 0.85,
+        clearcoatRoughness: 0.10,
+        envMapIntensity: 1.35,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
     balconyIron: new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.42, metalness: 0.72 }),
     roofSoffit: new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.88, metalness: 0.0 }),
 

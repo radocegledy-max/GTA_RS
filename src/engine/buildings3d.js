@@ -109,47 +109,50 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const root = new THREE.Group();
   const tmpColor = new THREE.Color();
 
-  // Instanced pools for crisp 3D architectural elements (rendered in just 5 GPU draw calls city-wide!)
+  // Instanced pools for photorealistic 3D architectural elements (7 GPU draw calls city-wide!)
   const trimPool = new InstancePool();
   const framePool = new InstancePool();
-  const glassPool = new InstancePool();
+  const glassHistPool = new InstancePool();
+  const glassModPool = new InstancePool();
   const shopGlassPool = new InstancePool();
+  const shopDoorPool = new InstancePool();
   const ironPool = new InstancePool();
   const shopSignsGroup = new THREE.Group();
 
   const addWindow3D = (wx, wy, wz, nx, nz, tx, tz, rotY, w, h, style) => {
-    // 1) Reflective architectural glass pane sitting cleanly outside wall with polygonOffset
-    const gx = wx + nx * 0.045;
-    const gz = wz + nz * 0.045;
-    glassPool.pushBox(gx, wy, gz, w - 0.12, h - 0.12, 0.05, rotY);
+    // 1) Photorealistic UV-mapped Higgsfield window pane (historic 6-pane oak + lace curtains OR modern white PVC + blinds!)
+    const gx = wx + nx * 0.052;
+    const gz = wz + nz * 0.052;
+    if (style === 'historic' || style === 'house') {
+      glassHistPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
+    } else {
+      glassModPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
+    }
 
-    // 2) Dark 3D frame: outer jambs + head + sill + center vertical/horizontal mullions
+    // 2) Subtle dark 3D recessed outer reveal frame (no opaque inner cross-bars covering photorealistic mullions/curtains!)
     const fx = wx + nx * 0.068;
     const fz = wz + nz * 0.068;
-    const fw = 0.065;
-    framePool.pushBox(fx - tx * (w * 0.5 - fw * 0.5), wy, fz - tz * (w * 0.5 - fw * 0.5), fw, h, 0.08, rotY);
-    framePool.pushBox(fx + tx * (w * 0.5 - fw * 0.5), wy, fz + tz * (w * 0.5 - fw * 0.5), fw, h, 0.08, rotY);
-    framePool.pushBox(fx, wy + h * 0.5 - fw * 0.5, fz, w, fw, 0.08, rotY);
-    framePool.pushBox(fx, wy - h * 0.5 + fw * 0.5, fz, w, fw, 0.08, rotY);
-    // Center vertical mullion & upper transom bar
-    framePool.pushBox(fx, wy, fz, 0.045, h - 0.08, 0.075, rotY);
-    framePool.pushBox(fx, wy + h * 0.17, fz, w - 0.08, 0.042, 0.075, rotY);
+    const fw = 0.048;
+    framePool.pushBox(fx - tx * (w * 0.5 - fw * 0.5), wy, fz - tz * (w * 0.5 - fw * 0.5), fw, h, 0.075, rotY);
+    framePool.pushBox(fx + tx * (w * 0.5 - fw * 0.5), wy, fz + tz * (w * 0.5 - fw * 0.5), fw, h, 0.075, rotY);
+    framePool.pushBox(fx, wy + h * 0.5 - fw * 0.5, fz, w, fw, 0.075, rotY);
+    framePool.pushBox(fx, wy - h * 0.5 + fw * 0.5, fz, w, fw, 0.075, rotY);
 
     // 3) 3D White stucco architectural surround (sill + lintel/pediment + side pilasters for historic!)
-    const sx = wx + nx * 0.115;
-    const sz = wz + nz * 0.115;
+    const sx = wx + nx * 0.118;
+    const sz = wz + nz * 0.118;
     // Projecting window sill
-    trimPool.pushBox(sx, wy - h * 0.5 - 0.045, sz, w + 0.24, 0.10, 0.18, rotY);
+    trimPool.pushBox(sx, wy - h * 0.5 - 0.045, sz, w + 0.24, 0.10, 0.19, rotY);
     if (style === 'historic') {
       // Molded side architraves & classical lintel cornice above every historic window!
-      const px = wx + nx * 0.055;
-      const pz = wz + nz * 0.055;
-      trimPool.pushBox(px - tx * (w * 0.5 + 0.065), wy, pz - tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.09, rotY);
-      trimPool.pushBox(px + tx * (w * 0.5 + 0.065), wy, pz + tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.09, rotY);
-      trimPool.pushBox(sx, wy + h * 0.5 + 0.09, sz, w + 0.34, 0.14, 0.20, rotY);
+      const px = wx + nx * 0.058;
+      const pz = wz + nz * 0.058;
+      trimPool.pushBox(px - tx * (w * 0.5 + 0.065), wy, pz - tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.095, rotY);
+      trimPool.pushBox(px + tx * (w * 0.5 + 0.065), wy, pz + tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.095, rotY);
+      trimPool.pushBox(sx, wy + h * 0.5 + 0.09, sz, w + 0.34, 0.14, 0.21, rotY);
     } else {
       // Clean modern top trim bar
-      trimPool.pushBox(wx + nx * 0.07, wy + h * 0.5 + 0.05, wz + nz * 0.07, w + 0.14, 0.08, 0.11, rotY);
+      trimPool.pushBox(wx + nx * 0.072, wy + h * 0.5 + 0.05, wz + nz * 0.072, w + 0.14, 0.08, 0.12, rotY);
     }
   };
 
@@ -158,27 +161,23 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const bayH = isDoor ? h : Math.max(1.6, h - 0.30);
     const cy = baseY + bayH * 0.5;
 
-    // Warm glazed shopfront glass pane
-    shopGlassPool.pushBox(wx + nx * 0.045, cy, wz + nz * 0.045, w - 0.14, bayH - 0.14, 0.05, rotY);
+    // Photorealistic Higgsfield glazed shopfront display OR espresso-oak brass-handle double shop door!
+    if (isDoor) {
+      shopDoorPool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
+    } else {
+      shopGlassPool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
+    }
 
-    // Bold dark architectural storefront frame
-    const fx = wx + nx * 0.075;
-    const fz = wz + nz * 0.075;
-    const fw = 0.085;
+    // Crisp outer 3D storefront perimeter reveal frame
+    const fx = wx + nx * 0.08;
+    const fz = wz + nz * 0.08;
+    const fw = 0.065;
     framePool.pushBox(fx - tx * (w * 0.5 - fw * 0.5), cy, fz - tz * (w * 0.5 - fw * 0.5), fw, bayH, 0.11, rotY);
     framePool.pushBox(fx + tx * (w * 0.5 - fw * 0.5), cy, fz + tz * (w * 0.5 - fw * 0.5), fw, bayH, 0.11, rotY);
     framePool.pushBox(fx, baseY + bayH - fw * 0.5, fz, w, fw, 0.11, rotY);
     framePool.pushBox(fx, baseY + fw * 0.5, fz, w, fw, 0.11, rotY);
-    if (isDoor) {
-      // Double shop door center stile + transom bar
-      framePool.pushBox(fx, cy - 0.18, fz, 0.055, bayH - 0.55, 0.10, rotY);
-      framePool.pushBox(fx, baseY + bayH - 0.55, fz, w - 0.10, 0.06, 0.10, rotY);
-    } else if (w > 1.75) {
-      // Storefront vertical mullion
-      framePool.pushBox(fx, cy, fz, 0.05, bayH - 0.12, 0.09, rotY);
-    }
     // Stone surround lintel above shopfront bay
-    trimPool.pushBox(wx + nx * 0.09, baseY + bayH + 0.07, wz + nz * 0.09, w + 0.18, 0.12, 0.14, rotY);
+    trimPool.pushBox(wx + nx * 0.095, baseY + bayH + 0.07, wz + nz * 0.095, w + 0.18, 0.12, 0.15, rotY);
   };
 
   const addBalcony3D = (bx, by, bz, nx, nz, tx, tz, rotY, bw = 3.2, depth = 0.88) => {
@@ -688,18 +687,22 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
   }
 
-  // Build batched GPU InstancedMeshes (5 draw calls total for all 3D windows, trims, shopfronts & balconies!)
+  // Build batched GPU InstancedMeshes (7 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const trimMesh = trimPool.buildMesh(unitBox, mats.trimWhite, false, true);
   const frameMesh = framePool.buildMesh(unitBox, mats.winFrameDark, false, true);
-  const glassMesh = glassPool.buildMesh(unitBox, mats.winGlassArch, false, false);
+  const glassHistMesh = glassHistPool.buildMesh(unitBox, mats.winGlassArch, false, false);
+  const glassModMesh = glassModPool.buildMesh(unitBox, mats.winGlassModern, false, false);
   const shopGlassMesh = shopGlassPool.buildMesh(unitBox, mats.shopGlassWarm, false, false);
+  const shopDoorMesh = shopDoorPool.buildMesh(unitBox, mats.shopDoorArch, false, false);
   const ironMesh = ironPool.buildMesh(unitBox, mats.balconyIron, false, true);
 
   if (trimMesh) root.add(trimMesh);
   if (frameMesh) root.add(frameMesh);
-  if (glassMesh) root.add(glassMesh);
+  if (glassHistMesh) root.add(glassHistMesh);
+  if (glassModMesh) root.add(glassModMesh);
   if (shopGlassMesh) root.add(shopGlassMesh);
+  if (shopDoorMesh) root.add(shopDoorMesh);
   if (ironMesh) root.add(ironMesh);
   root.add(shopSignsGroup);
 

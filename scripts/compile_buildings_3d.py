@@ -22,6 +22,8 @@ OSM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-osm.json")
 DEM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-dem.json")
 STYLES_PATH = os.path.join(ROOT, "public/data/rs-building-styles.json")
 OUT_PATH = os.path.join(ROOT, "public/data/rs-buildings-3d.json")
+LIDAR_OVERRIDES_PATH = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/97663706-ca5d-4e55-80aa-3cd9c5bac5cd/scratch/lidar/lidar_building_overrides.json"
+LIDAR_OVERRIDES = json.load(open(LIDAR_OVERRIDES_PATH)) if os.path.exists(LIDAR_OVERRIDES_PATH) else {}
 
 HARD_SKIP_BUILDINGS = {
     941, 2046, 2099, 2133, 2165, 2166, 2168, 2182,
@@ -370,6 +372,16 @@ for idx in poly_ids:
             cat, wall_key, roof_key, pitched = "historic", "hist2", "roofTerra", 1
         else:
             cat, wall_key, roof_key, pitched, h = "house", "familyCream", "roofTerra", 1, min(6.8, h)
+
+    # Apply 2026 LiDAR-scanned building heights (RS_notebook .las point clouds!)
+    if str(idx) in LIDAR_OVERRIDES and idx not in HERO_PLASTER_OVERRIDES:
+        lv = LIDAR_OVERRIDES[str(idx)]
+        lh = float(lv.get("h", h))
+        if cat == "garage":
+            h = min(4.2, max(2.6, lh))
+        elif 3.0 <= lh <= 36.0:
+            h = round(lh, 2)
+            stats["lidar_cal"] = stats.get("lidar_cal", 0) + 1
 
     # Apply curated Hlavné námestie colors & heights (clean, consistent, zero muddiness)
     if idx in HERO_PLASTER_OVERRIDES:
