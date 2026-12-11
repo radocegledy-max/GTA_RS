@@ -97,39 +97,41 @@ export function createEnvironmentRig(renderer, scene) {
   skyDome.renderOrder = -10;
   scene.add(skyDome);
 
-  const hemi = new THREE.HemisphereLight(0xaad2ff, 0x3b492c, 0.62);
+  const hemi = new THREE.HemisphereLight(0xb8dcff, 0x455234, 0.48);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff1d8, 2.20);
+  const sun = new THREE.DirectionalLight(0xfff0d4, 2.95);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(1536, 1536);
+  sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 10;
-  sun.shadow.camera.far = 340;
-  const d = 105;
+  sun.shadow.camera.far = 360;
+  const d = 115;
   sun.shadow.camera.left = -d;
   sun.shadow.camera.right = d;
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
-  sun.shadow.bias = -0.00035;
-  sun.shadow.normalBias = 0.03;
+  sun.shadow.bias = -0.00032;
+  sun.shadow.normalBias = 0.028;
   scene.add(sun);
   scene.add(sun.target);
 
-  const fog = new THREE.FogExp2(0xb6d4ee, 0.00048);
+  const fog = new THREE.FogExp2(0xc4ddf4, 0.00038);
   scene.fog = fog;
 
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
+  const skyLoader = new THREE.TextureLoader();
   let envRT = null;
   let curSkyTex = null;
+  let photoSkyTex = null;
   const sunDir = new THREE.Vector3();
 
   const MOODS = [
     {
       name: 'Slnečný deň',
-      clock: '14:15',
-      elevation: 36,
-      azimuth: 38,
+      clock: '15:30',
+      elevation: 31,
+      azimuth: 42,
       skyZenith: '#1d5da6',
       skyMid: '#4e93dc',
       skyHorizon: '#bad9f4',
@@ -139,15 +141,16 @@ export function createEnvironmentRig(renderer, scene) {
       sunGlowMid: 'rgba(255,244,210,0.34)',
       cloudTop: 'rgba(255,255,255,0.88)',
       cloudMid: 'rgba(232,240,250,0.52)',
-      sunColor: 0xfff2dc,
-      sunIntensity: 2.25,
-      hemiSky: 0xaad4ff,
-      hemiGround: 0x3c4c2f,
-      hemiIntensity: 0.62,
-      fogColor: 0xbcd8f2,
-      fogDensity: 0.00046,
-      envIntensity: 0.36,
-      exposure: 0.96,
+      sunColor: 0xffe8c0,
+      sunIntensity: 3.10,
+      hemiSky: 0x9eceff,
+      hemiGround: 0x454e36,
+      hemiIntensity: 0.44,
+      fogColor: 0xc2dbf2,
+      fogDensity: 0.00034,
+      envIntensity: 0.92,
+      exposure: 0.98,
+      usePhotoSky: true,
       isNight: false,
     },
     {
@@ -165,14 +168,14 @@ export function createEnvironmentRig(renderer, scene) {
       cloudTop: 'rgba(255,222,188,0.86)',
       cloudMid: 'rgba(220,148,118,0.48)',
       sunColor: 0xffa85e,
-      sunIntensity: 2.05,
+      sunIntensity: 2.55,
       hemiSky: 0xf7b98c,
       hemiGround: 0x382c24,
-      hemiIntensity: 0.56,
+      hemiIntensity: 0.46,
       fogColor: 0xdca57a,
-      fogDensity: 0.00062,
-      envIntensity: 0.34,
-      exposure: 0.94,
+      fogDensity: 0.00058,
+      envIntensity: 0.55,
+      exposure: 0.96,
       isNight: false,
     },
     {
@@ -196,13 +199,26 @@ export function createEnvironmentRig(renderer, scene) {
       hemiIntensity: 0.48,
       fogColor: 0x111c30,
       fogDensity: 0.00095,
-      envIntensity: 0.22,
-      exposure: 0.88,
+      envIntensity: 0.25,
+      exposure: 0.90,
       isNight: true,
     },
   ];
 
   let moodIndex = 0;
+
+  function applySkyAndEnv(tex) {
+    skyDomeMat.map = tex;
+    skyDomeMat.needsUpdate = true;
+    try {
+      const nextRT = pmrem.fromEquirectangular(tex);
+      if (envRT) envRT.dispose();
+      envRT = nextRT;
+      scene.environment = envRT.texture;
+    } catch {
+      // Safe fallback
+    }
+  }
 
   function applyMood(idx) {
     moodIndex = ((idx % MOODS.length) + MOODS.length) % MOODS.length;
@@ -211,8 +227,6 @@ export function createEnvironmentRig(renderer, scene) {
     const skyTex = makeSkyCloudEquirectTexture(m);
     if (curSkyTex) curSkyTex.dispose();
     curSkyTex = skyTex;
-    skyDomeMat.map = skyTex;
-    skyDomeMat.needsUpdate = true;
 
     const phi = THREE.MathUtils.degToRad(90 - m.elevation);
     const theta = THREE.MathUtils.degToRad(m.azimuth);
@@ -228,14 +242,22 @@ export function createEnvironmentRig(renderer, scene) {
     renderer.toneMappingExposure = m.exposure;
     scene.environmentIntensity = m.envIntensity;
 
-    // Ultra-fast SDR PMREM cubemap from equirectangular sky texture (~15ms even on CPU!)
-    try {
-      const nextRT = pmrem.fromEquirectangular(skyTex);
-      if (envRT) envRT.dispose();
-      envRT = nextRT;
-      scene.environment = envRT.texture;
-    } catch {
-      // Safe fallback
+    if (m.usePhotoSky) {
+      if (photoSkyTex) {
+        applySkyAndEnv(photoSkyTex);
+      } else {
+        applySkyAndEnv(skyTex);
+        skyLoader.load('/textures/T_HF_Sky_May_360.jpg?v=24', (loaded) => {
+          loaded.colorSpace = THREE.SRGBColorSpace;
+          loaded.mapping = THREE.EquirectangularReflectionMapping;
+          photoSkyTex = loaded;
+          if (MOODS[moodIndex].usePhotoSky) {
+            applySkyAndEnv(photoSkyTex);
+          }
+        });
+      }
+    } else {
+      applySkyAndEnv(skyTex);
     }
     return m;
   }
@@ -268,7 +290,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1, mirrored = false) => {
-    const t = loader.load(`/textures/${file}?v=21`);
+    const t = loader.load(`/textures/${file}?v=24`);
     t.wrapS = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.wrapT = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -453,30 +475,32 @@ export function createMaterialLibrary(renderer) {
     parkLawn: makeStd('T_HF_Grass_Meadow.jpg', 'T_HF_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0xc8e0ae, nScale: 0.55 }),
     roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     roadPlain: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xc2c6cc, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    hlavneRoadGranite: new THREE.MeshStandardMaterial({
-      map: makeStripedGraniteRoadTex(),
-      normalMap: loadTex('T_HF_Square_Granite_N.jpg', false, 3, 3, true),
-      normalScale: new THREE.Vector2(0.55, 0.55),
-      roughness: 0.80,
-      metalness: 0.04,
-      color: 0xffffff,
+    hlavneRoadGranite: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', {
+      roughness: 0.78,
+      metalness: 0.05,
+      color: 0x6c747e,
+      rx: 1.5,
+      ry: 1.5,
+      nScale: 0.92,
+      mirrored: true,
       polygonOffset: true,
       polygonOffsetFactor: -2,
       polygonOffsetUnits: -2,
     }),
-    hlavnePlazaGranite: new THREE.MeshStandardMaterial({
-      map: makeHlavnePlazaTex(),
-      normalMap: loadTex('T_HF_Square_Granite_N.jpg', false, 4, 4, true),
-      normalScale: new THREE.Vector2(0.58, 0.58),
-      roughness: 0.84,
-      metalness: 0.03,
-      color: 0xffffff,
+    hlavnePlazaGranite: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', {
+      roughness: 0.72,
+      metalness: 0.06,
+      color: 0xbebcb4,
+      rx: 1.8,
+      ry: 1.8,
+      nScale: 1.05,
+      mirrored: true,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     }),
-    sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.86, color: 0xdedfe2, nScale: 0.68, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.82, color: 0xd8dce2, nScale: 0.72, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.84, color: 0xcfd0d2, nScale: 0.74, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.76, color: 0xc0c2c6, nScale: 0.84, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     cycleway: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     railBallast: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9, mirrored: true }),
 
@@ -988,6 +1012,66 @@ export function createMaterialLibrary(renderer) {
         polygonOffsetUnits: -1,
       });
     })(),
+    winGlassArchB: (() => {
+      const t = loadTex('T_HF_Window_Historic_B.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0x182430),
+        emissiveMap: t,
+        emissiveIntensity: 0.16,
+        roughness: 0.10,
+        metalness: 0.18,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        envMapIntensity: 1.55,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
+    shopGlassBoutique: (() => {
+      const t = loadTex('T_HF_Shopfront_Boutique.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0xfff0d8),
+        emissiveMap: t,
+        emissiveIntensity: 0.24,
+        roughness: 0.09,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.05,
+        envMapIntensity: 1.55,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
+    shopGlassBookshop: (() => {
+      const t = loadTex('T_HF_Shopfront_Bookshop.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xffffff,
+        emissive: new THREE.Color(0xffdba8),
+        emissiveMap: t,
+        emissiveIntensity: 0.26,
+        roughness: 0.11,
+        metalness: 0.12,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.07,
+        envMapIntensity: 1.45,
+        polygonOffset: true,
+        polygonOffsetFactor: -1,
+        polygonOffsetUnits: -1,
+      });
+    })(),
     balconyIron: new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.42, metalness: 0.72 }),
     roofSoffit: new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.88, metalness: 0.0 }),
 
@@ -1058,26 +1142,26 @@ export function createMaterialLibrary(renderer) {
     retailTesco: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.52, metalness: 0.08, color: 0xdce4f0 }),
     glassOffice: makeStd('T_RS_Commercial_Facade.jpg', null, { roughness: 0.24, metalness: 0.32, color: 0xb6cad8, envMapIntensity: 1.2 }),
     glassCurtain: new THREE.MeshPhysicalMaterial({
-      color: 0x7cb0cc,
-      roughness: 0.08,
-      metalness: 0.18,
+      color: 0xa4cde2,
+      roughness: 0.05,
+      metalness: 0.28,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoatRoughness: 0.04,
       transparent: true,
-      opacity: 0.72,
-      envMapIntensity: 1.5,
+      opacity: 0.56,
+      envMapIntensity: 2.1,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     }),
-    anthraciteMetal: new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.0 }),
-    pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32, envMapIntensity: 1.0 }),
+    anthraciteMetal: new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.2 }),
+    pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32, envMapIntensity: 1.2 }),
     telekomMagenta: new THREE.MeshStandardMaterial({ color: 0xd8006c, roughness: 0.42, metalness: 0.05 }),
     cafeGreenAwning: new THREE.MeshStandardMaterial({ color: 0x266b46, roughness: 0.72, metalness: 0.04 }),
     warmInteriorGlow: new THREE.MeshStandardMaterial({
       color: 0xfaf0d8,
       emissive: new THREE.Color(0xffdfa6),
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.62,
       roughness: 0.65,
     }),
     garageWall: (() => {
@@ -1125,15 +1209,17 @@ export function createMaterialLibrary(renderer) {
       return new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.28 });
     })(),
 
-    // Photorealistic Alpha-Cutout Linden Tree Foliage & Bark!
-    treeBark: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.94, color: 0x9c8b7a }),
+    // Photorealistic Alpha-Cutout Sunlit Linden Tree Foliage & Bark!
+    treeBark: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.94, color: 0xa4927e }),
     treeLeafCard: new THREE.MeshStandardMaterial({
       map: branchTex,
       alphaTest: 0.36,
       side: THREE.DoubleSide,
-      roughness: 0.78,
+      roughness: 0.72,
       metalness: 0.0,
-      color: 0xe8f0df,
+      color: 0xf6ffe8,
+      emissive: new THREE.Color(0x224012),
+      emissiveIntensity: 0.36,
     }),
 
     // Street furniture & lamps

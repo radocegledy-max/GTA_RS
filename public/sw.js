@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v21: 2026 RTK+LiDAR Scan Fusion + Higgsfield Cloud Seedream 5.0 Pro Photorealistic PBR Suite)
-const CACHE_NAME = 'gta-rs-3d-v21';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v24: Hollywood 2026 Real LiDAR-Baked Photo Facades, Poisson 3D Churches & Pulp Fiction Surf-Rock Radio)
+const CACHE_NAME = 'gta-rs-3d-v24';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -19,8 +19,17 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Bypass HTTP disk cache on /data/* and /textures/* so city/building updates NEVER show stale cached versions!
-  const bypassDiskCache = url.pathname.startsWith('/data/') || url.pathname.startsWith('/textures/') || url.pathname === '/';
+  // Let large streamed .srf.gz 3D scan tiles bypass PWA CacheStorage (prevents iOS Safari quota errors)
+  if (url.pathname.startsWith('/scan-tiles/') && url.pathname.endsWith('.srf.gz')) {
+    return;
+  }
+
+  // Bypass HTTP disk cache on /data/*, /textures/*, and /scan-tiles/index.json so updates NEVER show stale versions!
+  const bypassDiskCache =
+    url.pathname.startsWith('/data/') ||
+    url.pathname.startsWith('/textures/') ||
+    url.pathname === '/scan-tiles/index.json' ||
+    url.pathname === '/';
   const fetchPromise = bypassDiskCache ? fetch(req, { cache: 'no-cache' }) : fetch(req);
 
   event.respondWith(

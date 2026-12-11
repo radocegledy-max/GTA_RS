@@ -11,6 +11,7 @@ import { buildRimavskaSobotaCity } from './engine/city.js';
 import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
+import { ScanSurfelEngine, fetchScanManifest } from './engine/scanSurfels.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -92,26 +93,30 @@ async function boot() {
   const mats = createMaterialLibrary(renderer);
   const sound = new SoundEngine();
 
-  // Load real Rimavská Sobota OSM + DEM + Street View verified building styles + all 5 AAA high-poly GLB models in parallel!
+  // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
-  statusEl.textContent = 'Načítavam reálnu Rimavskú Sobotu + 3D autá a animovanú postavu...';
-  const [osm, demJson, buildings3d, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=21', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=21').then((r) => r.json()),
-    fetch('/data/rs-buildings-3d.json?v=21', { cache: 'no-cache' }).then((r) => r.json()),
+  statusEl.textContent = 'Načítavam reálny 2026 3D sken Rimavskej Soboty + 3D autá a hudbu...';
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, gltfAssets] = await Promise.all([
+    fetch('/data/rimavska-sobota-osm.json?v=24', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=24').then((r) => r.json()),
+    fetch('/data/rs-buildings-3d.json?v=24', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rs-scan-facades.json?v=24', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetchScanManifest('v24'),
     loadAllAAAModels((done, total) => {
-      statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + mapu Rimavskej Soboty...`;
+      statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
 
   const dem = new DemField(demJson);
-  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats);
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d);
+  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v24');
+  scanEngine.setEnabled(false); // Default OFF: Hollywood Solid Photo-Baked Film Mode (press [G] to inspect raw LiDAR point cloud!)
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null);
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, scanFacades);
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=21';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=24';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)
@@ -453,10 +458,32 @@ async function boot() {
   document.getElementById('tb-cam').addEventListener('click', cycleCam);
   document.getElementById('tb-lights').addEventListener('click', toggleLights);
   document.getElementById('tb-sv').addEventListener('click', openStreetView);
+  const tbScanBtn = document.getElementById('tb-scan');
+  const tbScanLabel = document.getElementById('tb-scan-label');
+  const toggleScanMode = () => {
+    if (!scanEngine.tiles.length) {
+      showToast('LiDAR mračno nie je k dispozícii');
+      return;
+    }
+    const nextOn = !scanEngine.enabled;
+    scanEngine.setEnabled(nextOn);
+    if (tbScanBtn) tbScanBtn.classList.toggle('active', nextOn);
+    if (tbScanLabel) tbScanLabel.textContent = nextOn ? 'LiDAR: Zap' : 'LiDAR Mračno';
+    showToast(nextOn ? 'Surové 3D LiDAR Mračno ZAPNUTÉ' : 'Hollywood Film Mode (2026 3D Foto-Fasády)');
+  };
+  tbScanBtn?.addEventListener('click', toggleScanMode);
+  const tbMusicLabel = document.getElementById('tb-music-label');
+  const cycleMusic = () => {
+    const lbl = sound.cycleMusic();
+    if (tbMusicLabel) tbMusicLabel.textContent = lbl;
+    document.getElementById('tb-audio-label').textContent = sound.enabled ? 'Zvuk' : 'Ticho';
+  };
+  document.getElementById('tb-music')?.addEventListener('click', cycleMusic);
   document.getElementById('tb-audio').addEventListener('click', () => {
     sound.unlock();
     sound.setEnabled(!sound.enabled);
     document.getElementById('tb-audio-label').textContent = sound.enabled ? 'Zvuk' : 'Ticho';
+    if (tbMusicLabel) tbMusicLabel.textContent = sound.getMusicLabel();
   });
   tbTouchBtn?.addEventListener('click', () => setTouchUI(!touchUI));
 
@@ -668,6 +695,11 @@ async function boot() {
       sound.playHorn();
     } else if (e.code === 'KeyV') {
       openStreetView();
+    } else if (e.code === 'KeyG') {
+      toggleScanMode();
+    } else if (e.code === 'KeyR') {
+      cycleMusic();
+      showToast(`Rádio: ${sound.getMusicLabel()}`);
     }
   });
   window.addEventListener('keyup', (e) => { keys[e.code] = false; });
@@ -814,9 +846,19 @@ async function boot() {
     setCamera: (px, py, pz, lx, ly, lz) => {
       camera.position.set(px, py, pz);
       camera.lookAt(lx, ly, lz);
-      envRig.updateAnchor(new THREE.Vector3(lx, ly, lz), 0.016);
+      const anchor = new THREE.Vector3(lx, ly, lz);
+      envRig.updateAnchor(anchor, 0.016);
+      scanEngine.update(anchor, camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
       renderer.render(scene, camera);
     },
+    ensureScanNear: async (x, z, maxTiles = 16) => {
+      await scanEngine.ensureTilesNear(x, z, maxTiles);
+      scanEngine.update(new THREE.Vector3(x, 0, z), camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
+      renderer.render(scene, camera);
+      return scanEngine.getStats();
+    },
+    toggleScanMode,
+    getScanStats: () => scanEngine.getStats(),
     stepPed: (speed, dt) => {
       ped.animate(speed, dt);
     },
@@ -867,7 +909,6 @@ async function boot() {
       rafId = 0;
       return;
     }
-    rafId = requestAnimationFrame(tick);
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
@@ -1065,6 +1106,7 @@ async function boot() {
     const curPos = activeVehicle ? activeVehicle.pos : ped.pos;
     const curHeading = activeVehicle ? activeVehicle.heading : ped.heading;
     envRig.updateAnchor(curPos, dt);
+    scanEngine.update(curPos, camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
 
     // Update HUD smoothly (~20Hz for text, 60Hz for needle & minimap)
     const speedKmh = activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : (Math.abs(fwd) > 0.05 ? (sprint ? 24 : 11) : 0);
@@ -1109,9 +1151,18 @@ async function boot() {
     }
 
     renderer.render(scene, camera);
+    if (!paused) {
+      rafId = requestAnimationFrame(tick);
+    }
   }
 
-  tick();
+  const qaStartPaused = new URLSearchParams(window.location.search).has('qa');
+  if (qaStartPaused) {
+    paused = true;
+    renderer.render(scene, camera);
+  } else {
+    tick();
+  }
 }
 
 boot().catch((err) => {

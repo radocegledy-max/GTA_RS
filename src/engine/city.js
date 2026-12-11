@@ -410,7 +410,7 @@ export class SpatialCollisionGrid {
   }
 }
 
-export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null) {
+export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null, scanFacades = null) {
   const cityRoot = new THREE.Group();
   cityRoot.name = 'RS_City_Root';
   const colliderGrid = new SpatialCollisionGrid(24);
@@ -564,8 +564,26 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. ALL 5,528 REAL OSM BUILDINGS — 3D LoD3 Architectural Compiler (Shapely + Mapbox Earcut)
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  if (scanFacades && Array.isArray(scanFacades.atlases)) {
+    const atlasLoader = new THREE.TextureLoader();
+    for (let ai = 0; ai < scanFacades.atlases.length; ai++) {
+      const key = `scanAtlas_${ai}`;
+      if (!mats[key]) {
+        const tex = atlasLoader.load(`/textures/scan-atlases/${scanFacades.atlases[ai]}?v=24`);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        tex.generateMipmaps = true;
+        mats[key] = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.80,
+          metalness: 0.04,
+          envMapIntensity: 0.45,
+        });
+      }
+    }
+  }
   if (buildings3d && buildings3d.length) {
-    const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid);
+    const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades);
     cityRoot.add(lod3Group);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
@@ -1126,28 +1144,28 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       dummy.updateMatrix();
       shInst.setMatrixAt(i, dummy.matrix);
 
-      // 8 crisscrossing sunlit real linden leaf-branch cards forming a lush organic 3D crown!
+      // 8 crisscrossing sunlit real linden leaf-branch cards tilted organically (zero flat edge-on paper slivers!)
       const crownY = ty + trunkH + th * 0.24;
-      const crownR = th * 0.36;
+      const crownR = th * 0.38;
       for (let c = 0; c < CARDS_PER_TREE; c++) {
         const layer = c < 4 ? 0 : c < 7 ? 1 : 2;
-        const ang = (c / 4) * Math.PI * 2 + rand() * 0.5;
-        const rad = layer === 2 ? crownR * 0.18 : crownR * (layer === 0 ? 0.50 : 0.36);
-        const dy = layer === 0 ? -crownR * 0.14 : layer === 1 ? crownR * 0.24 : crownR * 0.55;
-        const cardScale = crownR * (layer === 2 ? 1.55 : 1.75) * (0.88 + rand() * 0.24);
+        const ang = (c / (layer === 0 ? 4 : 3)) * Math.PI * 2 + layer * 0.72 + (rand() - 0.5) * 0.35;
+        const rad = layer === 2 ? crownR * 0.14 : crownR * (layer === 0 ? 0.44 : 0.30);
+        const dy = layer === 0 ? -crownR * 0.12 : layer === 1 ? crownR * 0.24 : crownR * 0.52;
+        const cardScale = crownR * (layer === 2 ? 1.65 : 1.82) * (0.90 + rand() * 0.20);
 
         dummy.position.set(tx + Math.cos(ang) * rad, crownY + dy, tz + Math.sin(ang) * rad);
         dummy.rotation.set(
-          (layer === 2 ? 0.55 : 0.16) + (rand() - 0.5) * 0.45,
-          ang + (rand() - 0.5) * 0.8,
-          (rand() - 0.5) * 0.4
+          (layer === 2 ? 0.85 : layer === 1 ? 0.46 : 0.32) + (rand() - 0.5) * 0.22,
+          ang + Math.PI * 0.5 + (rand() - 0.5) * 0.35,
+          (rand() - 0.5) * 0.28
         );
         dummy.scale.set(cardScale, cardScale, 1);
         dummy.updateMatrix();
         leafInst.setMatrixAt(cardIdx, dummy.matrix);
         leafColor.setHex(leafPalette[(i + c) % leafPalette.length]);
-        if (layer === 2) leafColor.multiplyScalar(1.12);
-        else if (layer === 0) leafColor.multiplyScalar(0.86);
+        if (layer === 2) leafColor.multiplyScalar(1.14);
+        else if (layer === 0) leafColor.multiplyScalar(0.88);
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
@@ -1350,6 +1368,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
   scene.add(cityRoot);
 
+  function setScanMode(_on) {
+    // Buildings remain solid watertight 3D meshes with real 2026 LiDAR-baked photo facades!
+  }
+
   function getStreetAndDistrict(x, z) {
     let bestName = 'Hlavné námestie';
     let bestD = Infinity;
@@ -1367,5 +1389,5 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     return { street: bestName, district };
   }
 
-  return { cityRoot, colliderGrid, trafficPaths, getStreetAndDistrict };
+  return { cityRoot, colliderGrid, trafficPaths, getStreetAndDistrict, setScanMode };
 }

@@ -105,26 +105,30 @@ class InstancePool {
   }
 }
 
-export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid) {
+export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades = null) {
   const root = new THREE.Group();
   const tmpColor = new THREE.Color();
 
-  // Instanced pools for photorealistic 3D architectural elements (7 GPU draw calls city-wide!)
+  // Instanced pools for photorealistic multi-variety 3D architecture (10 GPU draw calls city-wide!)
   const trimPool = new InstancePool();
   const framePool = new InstancePool();
   const glassHistPool = new InstancePool();
+  const glassHistBPool = new InstancePool();
   const glassModPool = new InstancePool();
   const shopGlassPool = new InstancePool();
+  const shopBoutiquePool = new InstancePool();
+  const shopBookPool = new InstancePool();
   const shopDoorPool = new InstancePool();
   const ironPool = new InstancePool();
   const shopSignsGroup = new THREE.Group();
 
-  const addWindow3D = (wx, wy, wz, nx, nz, tx, tz, rotY, w, h, style) => {
-    // 1) Photorealistic UV-mapped Higgsfield window pane (historic 6-pane oak + lace curtains OR modern white PVC + blinds!)
+  const addWindow3D = (wx, wy, wz, nx, nz, tx, tz, rotY, w, h, style, variant = 0) => {
+    // 1) Photorealistic UV-mapped Higgsfield window pane (alternating lace-curtain oak, sunlit-sky walnut, or modern white PVC!)
     const gx = wx + nx * 0.052;
     const gz = wz + nz * 0.052;
     if (style === 'historic' || style === 'house') {
-      glassHistPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
+      if ((variant & 1) === 1) glassHistBPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
+      else glassHistPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
     } else {
       glassModPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
     }
@@ -156,14 +160,18 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
   };
 
-  const addShopfrontBay3D = (wx, yStreet, wz, nx, nz, tx, tz, rotY, w, h, isDoor) => {
+  const addShopfrontBay3D = (wx, yStreet, wz, nx, nz, tx, tz, rotY, w, h, isDoor, shopKind = 0) => {
     const baseY = isDoor ? yStreet + 0.02 : yStreet + 0.32;
     const bayH = isDoor ? h : Math.max(1.6, h - 0.30);
     const cy = baseY + bayH * 0.5;
 
-    // Photorealistic Higgsfield glazed shopfront display OR espresso-oak brass-handle double shop door!
+    // Photorealistic Higgsfield glazed shopfront display (3 distinct types!) OR espresso-oak brass-handle double shop door!
     if (isDoor) {
       shopDoorPool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
+    } else if (shopKind === 1) {
+      shopBoutiquePool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
+    } else if (shopKind === 2) {
+      shopBookPool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
     } else {
       shopGlassPool.pushBox(wx + nx * 0.055, cy, wz + nz * 0.055, w - 0.06, bayH - 0.06, 0.06, rotY);
     }
@@ -342,6 +350,32 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u1 = (uAcc + seg) / uvM;
       uAcc += seg;
 
+      // REAL 2026 5cm/PIXEL PHOTO-PROJECTED FACADE FROM CECO'S 1.2 TB LIDAR SCAN!
+      const sf = (!isParty && scanFacades && scanFacades.facades) ? scanFacades.facades[`${idx}_${i}`] : null;
+      if (sf && mats[`scanAtlas_${sf[0]}`]) {
+        const [atlasIdx, su0, sv0, su1, sv1] = sf;
+        // Grounded stone skirt below yStreet so sloped streets never show gaps
+        bldBuilder.addQuad(
+          'plinthArch',
+          [x0, yBase, z0], [x1, yBase, z1], [x1, yStreet, z1], [x0, yStreet, z0],
+          [u0, 0], [u1, 0], [u1, 0.25], [u0, 0.25],
+          outN
+        );
+        // Solid watertight facade mapped 1:1 to real 2026 photographed LiDAR atlas!
+        bldBuilder.addQuad(
+          `scanAtlas_${atlasIdx}`,
+          [x0, yStreet, z0], [x1, yStreet, z1], [x1, yTop, z1], [x0, yTop, z0],
+          [su0, sv0], [su1, sv0], [su1, sv1], [su0, sv1],
+          outN
+        );
+        // Subtle 3D roof cornice cap for sharp Hollywood silhouette & sun shadow
+        if (seg >= 0.8) {
+          const corniceMat = (cat === 'tower' || cat === 'commercial') ? 'anthraciteMetal' : 'trimWhite';
+          addHorizontalBand(corniceMat, x0, z0, x1, z1, nx, nz, yTop - 0.22, yTop + 0.04, 0.18);
+        }
+        continue;
+      }
+
       // Grounded stone plinth (extends 2.5m underground so slopes NEVER show gaps!)
       bldBuilder.addQuad(
         'plinthArch',
@@ -397,15 +431,20 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         const startS = 0.45 + step * 0.5;
         const hasShopfront = isStreet || i === primaryStreetEdge;
 
-        // Ground floor: real 3D glazed shopfronts + central entry portal grounded on sidewalk!
+        // Ground floor: real 3D glazed shopfronts (3 distinct interior styles!) + central oak entry portal grounded on sidewalk!
         if (hasShopfront && b.h >= 4.2) {
           const doorCol = Math.floor(nCols * 0.5);
           const sfH = Math.min(2.65, groundH - 0.72);
+          const shopTitle = (b.s && b.s[0] ? String(b.s[0]) : '').toUpperCase();
+          let shopKind = idx % 3;
+          if (/KNÍH|KNIŽ|GALÉR|MATICA|ÚRAD/.test(shopTitle)) shopKind = 2;
+          else if (/MEDTEX|STYLE|SALÓN|LEKÁREŇ|TETA|OPTIKA|ZLATN|BANKA|RE\/MAX/.test(shopTitle)) shopKind = 1;
+          else if (/KAVIAREŇ|BISTRO|CUBANA|KVETY/.test(shopTitle)) shopKind = 0;
           for (let c = 0; c < nCols; c++) {
             const s = startS + c * step;
             const wx = x0 + tx * s, wz = z0 + tz * s;
             const bayWidth = Math.min(1.88, step * 0.74);
-            addShopfrontBay3D(wx, yStreet, wz, nx, nz, tx, tz, rotY, bayWidth, sfH, c === doorCol);
+            addShopfrontBay3D(wx, yStreet, wz, nx, nz, tx, tz, rotY, bayWidth, sfH, c === doorCol, shopKind);
           }
           // Crisp 3D vector shop sign + optional 3D wrought-iron balcony on primary square facade!
           if (i === primaryStreetEdge && b.s) {
@@ -439,12 +478,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           if (wy0 + 0.9 < yTop - 0.5) {
             for (let c = 0; c < nCols; c++) {
               const s = startS + c * step;
-              addWindow3D(x0 + tx * s, wy0, z0 + tz * s, nx, nz, tx, tz, rotY, 1.15, 1.55, 'historic');
+              addWindow3D(x0 + tx * s, wy0, z0 + tz * s, nx, nz, tx, tz, rotY, 1.15, 1.55, 'historic', idx + c);
             }
           }
         }
 
-        // Upper story classical 3D windows with architraves, sills & lintels!
+        // Upper story classical 3D windows with architraves, sills & lintels (natural building-to-building variety!)
         const upperStart = yStreet + groundH + 0.16;
         const upperSpan = (yTop - 0.42) - upperStart;
         const nUpper = Math.max(0, Math.round(upperSpan / 3.35));
@@ -455,7 +494,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             const winH = Math.min(1.92, flStep * 0.62);
             for (let c = 0; c < nCols; c++) {
               const s = startS + c * step;
-              addWindow3D(x0 + tx * s, wy, z0 + tz * s, nx, nz, tx, tz, rotY, 1.18, winH, 'historic');
+              addWindow3D(x0 + tx * s, wy, z0 + tz * s, nx, nz, tx, tz, rotY, 1.18, winH, 'historic', idx + flIdx);
             }
           }
         }
@@ -687,21 +726,27 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
   }
 
-  // Build batched GPU InstancedMeshes (7 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
+  // Build batched GPU InstancedMeshes (10 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
   const trimMesh = trimPool.buildMesh(unitBox, mats.trimWhite, false, true);
   const frameMesh = framePool.buildMesh(unitBox, mats.winFrameDark, false, true);
   const glassHistMesh = glassHistPool.buildMesh(unitBox, mats.winGlassArch, false, false);
+  const glassHistBMesh = glassHistBPool.buildMesh(unitBox, mats.winGlassArchB, false, false);
   const glassModMesh = glassModPool.buildMesh(unitBox, mats.winGlassModern, false, false);
   const shopGlassMesh = shopGlassPool.buildMesh(unitBox, mats.shopGlassWarm, false, false);
+  const shopBoutiqueMesh = shopBoutiquePool.buildMesh(unitBox, mats.shopGlassBoutique, false, false);
+  const shopBookMesh = shopBookPool.buildMesh(unitBox, mats.shopGlassBookshop, false, false);
   const shopDoorMesh = shopDoorPool.buildMesh(unitBox, mats.shopDoorArch, false, false);
   const ironMesh = ironPool.buildMesh(unitBox, mats.balconyIron, false, true);
 
   if (trimMesh) root.add(trimMesh);
   if (frameMesh) root.add(frameMesh);
   if (glassHistMesh) root.add(glassHistMesh);
+  if (glassHistBMesh) root.add(glassHistBMesh);
   if (glassModMesh) root.add(glassModMesh);
   if (shopGlassMesh) root.add(shopGlassMesh);
+  if (shopBoutiqueMesh) root.add(shopBoutiqueMesh);
+  if (shopBookMesh) root.add(shopBookMesh);
   if (shopDoorMesh) root.add(shopDoorMesh);
   if (ironMesh) root.add(ironMesh);
   root.add(shopSignsGroup);

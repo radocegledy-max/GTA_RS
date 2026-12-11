@@ -218,7 +218,7 @@ function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28) {
   return mesh;
 }
 
-export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
+export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = null) {
   const root = new THREE.Group();
   root.name = 'RS_Landmarks_Root';
   const colliders = [];
@@ -240,6 +240,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
   // =========================================================================
   {
     const church = new THREE.Group();
+    church.name = 'Landmark_CatholicChurch';
     const kx = -322.0;
     const kz = -104.5;
     const ky = dem.heightAt(kx, kz);
@@ -433,6 +434,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
   // =========================================================================
   {
     const ref = new THREE.Group();
+    ref.name = 'Landmark_ReformedChurch';
     const rx = -362.7;
     const rz = -14.8;
     const ry = dem.heightAt(rx, rz);
@@ -456,6 +458,19 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
         ref.add(w);
       }
     }
+    // Classical corner pilasters, horizontal stringcourse & twin arched windows on SW rear gable (+Z)
+    for (const sx of [-6.85, -2.5, 2.5, 6.85]) {
+      addBox(ref, mats.churchWhite, sx, 6.8, 12.02, 0.55, 11.6, 0.24, false);
+    }
+    addBox(ref, mats.churchWhite, 0, 6.4, 12.04, 14.3, 0.34, 0.24, false);
+    for (const wx of [-4.6, 0.0, 4.6]) {
+      const rw = makeArchedWindow(1.25, 3.6, 0.20, mats.churchWhite, mats.cathedralGlass);
+      rw.position.set(wx, 7.2, 12.02);
+      ref.add(rw);
+    }
+    const rGableWin = makeArchedWindow(1.15, 2.1, 0.18, mats.churchWhite, mats.cathedralGlass);
+    rGableWin.position.set(0, 13.6, 12.02);
+    ref.add(rGableWin);
 
     // Tall slender tower facing NE onto Hlavné námestie
     const rtz = -12.4;
@@ -640,11 +655,12 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     pav.position.set(px, py, pz);
     pav.rotation.y = 0.12; // Exact N-S alignment from #2168 OSM vertices
 
-    // Clean low dark-granite base platform
+    // Clean low dark-granite base platform + warm oak interior floor
     addBox(pav, mats.anthraciteMetal, 0, 0.14, 0, 7.6, 0.28, 21.6);
-    // Warm lit interior cafe/pastry counter core visible through transparent glass walls!
-    addBox(pav, mats.warmInteriorGlow, 0, 1.9, 0, 5.4, 3.2, 18.0, false);
-    addBox(pav, mats.benchWood, 0, 0.72, 1.5, 2.2, 1.15, 9.0, false);
+    addBox(pav, mats.benchWood, 0, 0.30, 0, 6.8, 0.06, 20.4, false);
+    // Warm lit central espresso bar & pastry counter core visible cleanly through transparent glass walls!
+    addBox(pav, mats.warmInteriorGlow, 0, 1.55, -2.2, 2.6, 2.3, 9.5, false);
+    addBox(pav, mats.benchWood, 0, 0.78, 3.2, 2.4, 1.15, 7.5, false);
     // Floor-to-ceiling reflective tinted architectural glass walls on all 4 sides
     addBox(pav, mats.glassCurtain,  3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
     addBox(pav, mats.glassCurtain, -3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
@@ -664,7 +680,13 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     addBox(pav, mats.anthraciteMetal, 0, 3.15, -10.46, 7.3, 0.10, 0.14, false);
     addBox(pav, mats.anthraciteMetal,  3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
     addBox(pav, mats.anthraciteMetal, -3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
-    // Sleek cantilevered bright silver-white modern flat roof + anthracite fascia trim
+    // Sleek cantilevered bright silver-white modern flat roof + warm wooden interior soffit + glowing café pendants!
+    addBox(pav, mats.benchWood, 0, 3.74, 0, 7.1, 0.10, 20.6, false);
+    for (const lz of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) {
+      const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mats.warmInteriorGlow);
+      globe.position.set(0, 3.15, lz);
+      pav.add(globe);
+    }
     addBox(pav, mats.anthraciteMetal, 0, 3.92, 0, 8.6, 0.22, 22.8);
     addBox(pav, mats.pavilionRoof, 0, 4.18, 0, 8.9, 0.34, 23.1);
     // Subtle rooftop glass skylight strip
@@ -1133,31 +1155,56 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
 
     // 3) #2188 now uses its real April 2024 Google Street View photographic facade (Family Café & Záložňa)!
 
-    // 4) Iconic tall organic spruce tree (smrek) on Hlavné námestie + tall spruces lining 4 Jánošíkova (Photo 4 & 6!)
-    const spruceMat = mats.treeLeafCard.clone();
-    spruceMat.color = new THREE.Color(0x4a7042);
-    const cardGeo = new THREE.PlaneGeometry(1, 1);
+    // 4) Iconic tall organic spruce tree (smrek) on Hlavné námestie + tall spruces lining 4 Jánošíkova
+    //    Built from organic layered photographic evergreen branch fronds (zero smooth plastic Christmas cones!)
+    const spruceBoughMat = mats.treeLeafCard.clone();
+    spruceBoughMat.color = new THREE.Color(0x4b7642);
+    spruceBoughMat.emissive = new THREE.Color(0x142810);
+    spruceBoughMat.emissiveIntensity = 0.28;
+    const spruceCoreMat = new THREE.MeshStandardMaterial({
+      color: 0x264222,
+      roughness: 0.94,
+    });
+    const boughGeo = new THREE.PlaneGeometry(1.0, 1.0);
     const addOrganicSpruce = (spx, spz, scale = 1.0) => {
       const spy = dem.heightAt(spx, spz) + 0.12;
       const spruce = new THREE.Group();
       spruce.position.set(spx, spy, spz);
-      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * scale, 0.30 * scale, 8.6 * scale, 8), mats.treeBark);
-      trunk.position.y = 4.3 * scale;
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.30 * scale, 8.8 * scale, 10), mats.treeBark);
+      trunk.position.y = 4.4 * scale;
+      trunk.castShadow = true;
       spruce.add(trunk);
-      for (let tier = 0; tier < 9; tier++) {
-        const f = tier / 8;
-        const yT = (1.8 + f * 7.8) * scale;
-        const rad = 2.3 * scale * (1 - f * 0.78);
-        const nCards = tier < 6 ? 6 : 4;
-        for (let c = 0; c < nCards; c++) {
-          const ang = (c / nCards) * Math.PI * 2 + tier * 0.55;
-          const card = new THREE.Mesh(cardGeo, spruceMat);
-          card.scale.set(rad * 1.35, rad * 1.15, 1);
-          card.position.set(Math.cos(ang) * rad * 0.38, yT, Math.sin(ang) * rad * 0.38);
-          card.rotation.y = -ang + Math.PI * 0.5;
-          card.rotation.x = 0.25;
-          spruce.add(card);
+
+      // Shaded inner evergreen core so zero sky leaks through deep interior
+      const core = new THREE.Mesh(new THREE.ConeGeometry(1.05 * scale, 8.2 * scale, 8), spruceCoreMat);
+      core.position.y = 5.4 * scale;
+      core.castShadow = true;
+      spruce.add(core);
+
+      // 8 organic spiral whorls of photographic alpha-cutout evergreen branch fronds!
+      const nTiers = 8;
+      for (let tier = 0; tier < nTiers; tier++) {
+        const f = tier / (nTiers - 1);
+        const yT = (1.8 + f * 7.7) * scale;
+        const ringR = (1.65 * (1 - f * 0.80) + 0.14) * scale;
+        const cardS = (2.40 * (1 - f * 0.64) + 0.55) * scale;
+        const nBoughs = tier < 4 ? 6 : tier < 6 ? 5 : 4;
+        for (let b = 0; b < nBoughs; b++) {
+          const ang = (b / nBoughs) * Math.PI * 2 + tier * 0.61;
+          const frond = new THREE.Mesh(boughGeo, spruceBoughMat);
+          frond.position.set(Math.cos(ang) * ringR * 0.55, yT, Math.sin(ang) * ringR * 0.55);
+          frond.rotation.set(0.42 + (b % 2) * 0.14, -ang + Math.PI * 0.5, (b % 2 === 0 ? 0.12 : -0.12));
+          frond.scale.set(cardS, cardS * 0.88, 1);
+          frond.receiveShadow = true;
+          spruce.add(frond);
         }
+      }
+      for (let k = 0; k < 3; k++) {
+        const tip = new THREE.Mesh(boughGeo, spruceBoughMat);
+        tip.position.set(0, 9.9 * scale, 0);
+        tip.rotation.set(0.12, (k / 3) * Math.PI, 0);
+        tip.scale.set(1.15 * scale, 1.55 * scale, 1);
+        spruce.add(tip);
       }
       root.add(spruce);
       colliders.push({ type: 'circle', x: spx, z: spz, r: 0.95 * scale });
@@ -1345,26 +1392,50 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     root.add(fGrp);
     colliders.push({ type: 'circle', x: fx, z: fz, r: 4.85 });
 
-    // Pomník Sándora Petőfiho — classic granite pedestal & bronze monument on Hlavné námestie park lawn!
+    // Pomník Sándora Petőfiho — sculpted granite pedestal, cornice & patinated bronze figure on Hlavné námestie!
     {
       const px = -332.0, pz = -72.0;
       const py = dem.heightAt(px, pz) + 0.16;
       const mon = new THREE.Group();
       mon.position.set(px, py, pz);
       mon.rotation.y = 2.45;
-      addBox(mon, mats.stonePlinth, 0, 0.25, 0, 2.2, 0.5, 2.2);
-      addBox(mon, mats.churchWhite, 0, 1.4, 0, 1.35, 1.8, 1.35);
-      addBox(mon, mats.churchWhite, 0, 2.4, 0, 1.55, 0.22, 1.55);
-      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b443c, roughness: 0.42, metalness: 0.65 });
-      const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.36, 1.45, 12), bronzeMat);
-      torso.position.y = 3.25;
-      torso.castShadow = true;
-      mon.add(torso);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), bronzeMat);
-      head.position.y = 4.18;
-      mon.add(head);
+      // Stepped dressed ashlar granite base + classical pedestal + molded cap
+      addBox(mon, mats.plinthArch, 0, 0.16, 0, 2.55, 0.32, 2.55);
+      addBox(mon, mats.stonePlinth, 0, 0.44, 0, 2.05, 0.26, 2.05);
+      addBox(mon, mats.modernTrav, 0, 0.64, 0, 1.55, 0.16, 1.55);
+      addBox(mon, mats.modernTrav, 0, 1.52, 0, 1.18, 1.60, 1.18);
+      addBox(mon, mats.stonePlinth, 0, 2.38, 0, 1.46, 0.18, 1.46);
+      addBox(mon, mats.plinthArch, 0, 2.54, 0, 1.24, 0.16, 1.24);
+      // Engraved dark bronze memorial plaque on front face
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b493f, roughness: 0.34, metalness: 0.78, envMapIntensity: 1.3 });
+      const bronzeGold = new THREE.MeshStandardMaterial({ color: 0x8b7346, roughness: 0.36, metalness: 0.72, envMapIntensity: 1.2 });
+      addBox(mon, bronzeGold, 0, 1.54, 0.61, 0.74, 0.82, 0.04, false);
+      // Sculpted bronze plinth & standing Romantic poet figure (draped coat, shoulders, head, raised gesturing arm)
+      const figPts = [
+        new THREE.Vector2(0.42, 0.0), new THREE.Vector2(0.36, 0.12),
+        new THREE.Vector2(0.30, 0.55), new THREE.Vector2(0.24, 0.95),
+        new THREE.Vector2(0.32, 1.34), new THREE.Vector2(0.28, 1.50),
+        new THREE.Vector2(0.11, 1.56), new THREE.Vector2(0.14, 1.66),
+        new THREE.Vector2(0.15, 1.80), new THREE.Vector2(0.08, 1.92),
+        new THREE.Vector2(0.0, 1.95),
+      ];
+      const figure = new THREE.Mesh(new THREE.LatheGeometry(figPts, 16), bronzeMat);
+      figure.position.y = 2.62;
+      figure.castShadow = true;
+      mon.add(figure);
+      // Sculpted cloak cape & expressive gesturing right arm
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.68, 10), bronzeMat);
+      arm.position.set(0.24, 3.88, 0.14);
+      arm.rotation.z = -0.68;
+      arm.rotation.x = 0.42;
+      arm.castShadow = true;
+      mon.add(arm);
+      const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32, 8), bronzeGold);
+      scroll.position.set(-0.22, 3.72, 0.18);
+      scroll.rotation.z = 0.55;
+      mon.add(scroll);
       root.add(mon);
-      colliders.push({ type: 'circle', x: px, z: pz, r: 1.25 });
+      colliders.push({ type: 'circle', x: px, z: pz, r: 1.35 });
     }
 
     // Authentic 3D Classicist Pediments, Balcony, Attic Urns & Flush Slovak Plaques
@@ -1943,6 +2014,10 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
 
   scene.add(root);
 
+  function setScanMode(_on) {
+    // Landmarks stay solid & watertight in Hollywood Film Mode; raw point cloud is an optional overlay!
+  }
+
   function update(elapsed) {
     for (const j of animatedFountainJets) {
       const s = 0.88 + 0.18 * Math.sin(elapsed * 5.2 + j.phase);
@@ -1950,5 +2025,5 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats) {
     }
   }
 
-  return { root, colliders, update, lampLights };
+  return { root, colliders, update, lampLights, setScanMode };
 }

@@ -139,7 +139,7 @@ function normalizeCarRoot(rawScene, spec, isTraffic = false) {
           m.metalness = 0.28;
         }
         if (m.isMeshStandardMaterial || m.isMeshPhysicalMaterial) {
-          m.envMapIntensity = Math.max(m.envMapIntensity ?? 1.0, 1.15);
+          m.envMapIntensity = Math.max(m.envMapIntensity ?? 1.0, isTraffic ? 1.15 : 1.45);
         }
       }
     }
