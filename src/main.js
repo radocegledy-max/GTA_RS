@@ -294,6 +294,9 @@ async function boot() {
       document.querySelectorAll('#splash-picker .mode-chip').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       selectedStart = btn.dataset.start;
+      btnPlay.textContent = selectedStart === 'foot'
+        ? '▶ Vstúpiť do mesta'
+        : `▶ Nasadnúť do ${btn.textContent.trim()}`;
     });
   });
 
@@ -314,6 +317,10 @@ async function boot() {
           ? 'Vitaj na Hlavnom námestí! Ľavý palec: chôdza, Pravý: skok / auto'
           : 'Vitaj na Hlavnom námestí v Rimavskej Sobote! Podiď k autu a stlač [E]'
       );
+    }
+    if (!paused && !rafId) {
+      clock.getDelta();
+      rafId = requestAnimationFrame(tick);
     }
   }
 
@@ -909,6 +916,7 @@ async function boot() {
       rafId = 0;
       return;
     }
+    try {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
 
@@ -1151,8 +1159,12 @@ async function boot() {
     }
 
     renderer.render(scene, camera);
-    if (!paused) {
-      rafId = requestAnimationFrame(tick);
+    } finally {
+      if (!paused) {
+        rafId = requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
     }
   }
 

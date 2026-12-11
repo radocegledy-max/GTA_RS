@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v24: Hollywood 2026 Real LiDAR-Baked Photo Facades, Poisson 3D Churches & Pulp Fiction Surf-Rock Radio)
-const CACHE_NAME = 'gta-rs-3d-v24';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v25: Fixed tick() RAF loop on splash->car start)
+const CACHE_NAME = 'gta-rs-3d-v25';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
