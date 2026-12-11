@@ -18,34 +18,94 @@
 <body>
   <canvas id="gl-canvas"></canvas>
 
-  <!-- ==================== CLEAN LAUNCH OVERLAY OVER LIVE 3D HLAVNÉ NÁMESTIE ==================== -->
+  <!-- ==================== VISUAL VIDEO-GAME LAUNCH HUB OVER LIVE 3D HLAVNÉ NÁMESTIE ==================== -->
   <div id="splash-overlay">
     <div class="splash-card">
-      <div class="splash-kicker">RIMAVSKÁ SOBOTA • 2026 REAL 3D LIDAR FILM EDITION</div>
+      <div class="splash-kicker">INTERAKTÍVNA 3D HRA &amp; SPRIEVODCA MESTOM • RIMAVSKÁ SOBOTA</div>
       <h1 class="splash-title">GTA: Rimavská Sobota</h1>
-      <p class="splash-sub" id="loading-status">Načítavam reálny 2026 3D sken Rimavskej Soboty (foto-fasády, RTK výškopis, 5 664 budov, Pulp Surf rádio)...</p>
+      <p class="splash-sub" id="loading-status">Načítavam reálne 3D mesto (5 664 budov, foto-fasády, 4 autá, hudba a herný itinerár)...</p>
 
+      <div class="splash-section-label">1. Vyber si, ako chceš mesto zažiť</div>
+      <div class="splash-exp-grid" id="splash-exp-picker">
+        <button type="button" class="exp-card active" data-exp="quest">
+          <span class="exp-icon">🎯</span>
+          <span class="exp-text">
+            <strong>Herný itinerár</strong>
+            <small>8 zastávok s prehľadom trasy &amp; zlatou šípkou</small>
+          </span>
+        </button>
+        <button type="button" class="exp-card" data-exp="autopilot">
+          <span class="exp-icon">🎬</span>
+          <span class="exp-text">
+            <strong>Autopilot prehliadka</strong>
+            <small>Prevezie ťa mestom bez šoférovania</small>
+          </span>
+        </button>
+        <button type="button" class="exp-card" data-exp="freeroam">
+          <span class="exp-icon">🚗</span>
+          <span class="exp-text">
+            <strong>Voľná jazda</strong>
+            <small>Slobodné objavovanie po vlastnom</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="splash-section-label">2. Vyber si postavu alebo auto</div>
       <div class="splash-mode-row" id="splash-picker">
-        <button class="mode-chip active" data-start="foot">Pešo na námestí</button>
-        <button class="mode-chip" data-start="0">BMW M3 E30</button>
-        <button class="mode-chip" data-start="1">Ferrari 458</button>
-        <button class="mode-chip" data-start="2">Mercedes GLE 63</button>
-        <button class="mode-chip" data-start="3">Tesla Model 3</button>
+        <button type="button" class="mode-chip photo-card" data-start="foot">
+          <img src="/textures/itinerary/mode_foot.jpg?v=27" alt="Pešo na námestí" />
+          <div class="mc-body">
+            <strong>Pešo na námestí</strong>
+            <small>Prechádzka centrom</small>
+            <div class="mc-speed"><span style="width:24%"></span></div>
+          </div>
+        </button>
+        <button type="button" class="mode-chip photo-card" data-start="0">
+          <img src="/textures/itinerary/mode_car_0.jpg?v=27" alt="BMW M3 E30" />
+          <div class="mc-body">
+            <strong>BMW M3 E30</strong>
+            <small>Klasické kupé</small>
+            <div class="mc-speed"><span style="width:76%"></span></div>
+          </div>
+        </button>
+        <button type="button" class="mode-chip photo-card active" data-start="1">
+          <img src="/textures/itinerary/mode_car_1.jpg?v=27" alt="Ferrari 458" />
+          <div class="mc-body">
+            <strong>Ferrari 458</strong>
+            <small>Najrýchlejší kabriolet</small>
+            <div class="mc-speed"><span style="width:98%"></span></div>
+          </div>
+        </button>
+        <button type="button" class="mode-chip photo-card" data-start="2">
+          <img src="/textures/itinerary/mode_car_2.jpg?v=27" alt="Mercedes GLE 63" />
+          <div class="mc-body">
+            <strong>Mercedes GLE 63</strong>
+            <small>Silné SUV do mesta</small>
+            <div class="mc-speed"><span style="width:82%"></span></div>
+          </div>
+        </button>
+        <button type="button" class="mode-chip photo-card" data-start="3">
+          <img src="/textures/itinerary/mode_car_3.jpg?v=27" alt="Tesla Model 3" />
+          <div class="mc-body">
+            <strong>Tesla Model 3</strong>
+            <small>Tiché elektro</small>
+            <div class="mc-speed"><span style="width:86%"></span></div>
+          </div>
+        </button>
       </div>
 
       <div class="splash-actions">
-        <button id="btn-play" class="btn-primary" disabled>▶ Vstúpiť do mesta</button>
-        <button id="btn-install-pwa" class="btn-secondary hidden">＋ Inštalovať na plochu</button>
+        <button id="btn-play" type="button" class="btn-primary" disabled>▶ Nasadnúť do Ferrari 458</button>
+        <button id="btn-splash-itinerary" type="button" class="btn-secondary" disabled>🗺️ Prehľad trasy (8 zastávok)</button>
+        <button id="btn-install-pwa" type="button" class="btn-secondary hidden">＋ Inštalovať na plochu</button>
       </div>
 
       <div class="splash-controls-note">
-        <span><b>WASD</b> pohyb / jazda</span>
-        <span><b>E</b> nastúpiť / vystúpiť</span>
-        <span><b>Tab</b> prepni auto</span>
-        <span><b>C</b> kamera</span>
-        <span><b>M</b> mapa &amp; teleport</span>
-        <span><b>N</b> deň / zlatá hodinka / večer</span>
-        <span><b>R</b> rádio (Pulp Surf)</span>
+        <span><b>WASD / Šípky</b> jazda</span>
+        <span><b>I</b> itinerár</span>
+        <span><b>B</b> vlastný 3D nápis</span>
+        <span><b>M</b> mapa</span>
+        <span><b>R</b> Pulp Fiction rádio</span>
         <div class="splash-touch-note">
           <span><b>Ľavý palec</b> chôdza / volant</span>
           <span><b>Pravý palec</b> plyn · brzda · skok · auto</span>
@@ -55,51 +115,105 @@
     </div>
   </div>
 
-  <!-- ==================== CLEAN HUMENNÉ-SIMULATOR HUD ==================== -->
+  <!-- ==================== CLEAN VIDEO-GAME HUD ==================== -->
   <div id="hud-root" class="hidden">
     <!-- Minimal single-row top Apple-HIG translucent toolbar -->
     <div class="hud-top">
       <div class="hud-pill">
-        <button id="tb-map" class="hud-btn">Mapa <kbd>M</kbd></button>
-        <button id="tb-ads" class="hud-btn">Reklamy <kbd>B</kbd></button>
-        <button id="tb-mood" class="hud-btn"><span id="tb-mood-label">Deň</span> <kbd>N</kbd></button>
-        <button id="tb-cam" class="hud-btn">Kamera <kbd>C</kbd></button>
-        <button id="tb-lights" class="hud-btn">Svetlá <kbd>L</kbd></button>
-        <button id="tb-sv" class="hud-btn">Street View <kbd>V</kbd></button>
-        <button id="tb-scan" class="hud-btn"><span id="tb-scan-label">LiDAR Mračno</span> <kbd>G</kbd></button>
-        <button id="tb-music" class="hud-btn"><span id="tb-music-label">♪ Pulp Surf</span> <kbd>R</kbd></button>
-        <button id="tb-audio" class="hud-btn"><span id="tb-audio-label">Zvuk</span></button>
-        <button id="tb-touch" class="hud-btn">Dotyk</button>
+        <button id="tb-itinerary" type="button" class="hud-btn accent-gold">🗺️ Itinerár <kbd>I</kbd></button>
+        <button id="tb-map" type="button" class="hud-btn">Mapa <kbd>M</kbd></button>
+        <button id="tb-ads" type="button" class="hud-btn">3D Nápisy <kbd>B</kbd></button>
+        <button id="tb-mood" type="button" class="hud-btn"><span id="tb-mood-label">Deň</span> <kbd>N</kbd></button>
+        <button id="tb-cam" type="button" class="hud-btn">Kamera <kbd>C</kbd></button>
+        <button id="tb-lights" type="button" class="hud-btn">Svetlá <kbd>L</kbd></button>
+        <button id="tb-sv" type="button" class="hud-btn">Street View <kbd>V</kbd></button>
+        <button id="tb-scan" type="button" class="hud-btn"><span id="tb-scan-label">3D body</span> <kbd>G</kbd></button>
+        <button id="tb-music" type="button" class="hud-btn"><span id="tb-music-label">♪ Pulp Surf</span> <kbd>R</kbd></button>
+        <button id="tb-audio" type="button" class="hud-btn"><span id="tb-audio-label">Zvuk</span></button>
+        <button id="tb-touch" type="button" class="hud-btn">Dotyk</button>
       </div>
       <div class="hud-meta-pill">
-        <span id="hud-clock">14:15</span>
+        <span id="hud-clock">15:30</span>
         <span class="sep">·</span>
         <span id="hud-elev">210 m n. m.</span>
       </div>
     </div>
 
-    <!-- Wall-snap banner placement indicator -->
-    <div id="ad-place-banner" class="ad-place-banner hidden">
-      <span>🎯 Klikni na ľubovoľnú stenu budovy v Rimavskej Sobote</span>
-      <button id="ad-btn-cancel-place" class="hud-btn">Zrušiť <kbd>Esc</kbd></button>
+    <!-- Compact Video-Game Active Quest HUD Card -->
+    <div id="quest-hud-card" class="quest-hud-card">
+      <div class="quest-hud-main">
+        <img id="quest-hud-thumb" src="/textures/itinerary/stop_01.jpg?v=27" alt="Cieľ trasy" />
+        <div class="quest-hud-info">
+          <div class="quest-hud-topline">
+            <span id="quest-hud-step" class="quest-step-tag">ZASTÁVKA 1 / 8</span>
+            <span id="quest-hud-dist" class="quest-dist-pill">0 m ↑</span>
+          </div>
+          <div id="quest-hud-title" class="quest-title">Hlavné námestie</div>
+          <div class="quest-xp-track"><div id="quest-hud-xp-fill" class="quest-xp-fill" style="width:0%"></div></div>
+          <div id="quest-hud-xp-label" class="quest-xp-label">0 / 1 200 XP • 👋 Nový objaviteľ</div>
+        </div>
+        <button id="quest-hud-toggle" type="button" class="quest-chevron" title="Zbaliť / Rozbaliť">▾</button>
+      </div>
+      <div class="quest-hud-actions">
+        <button id="quest-btn-go" type="button" class="quest-mini-btn primary">🎯 Presunúť sa</button>
+        <button id="quest-btn-auto" type="button" class="quest-mini-btn">🎬 Autopilot</button>
+        <button id="quest-btn-open" type="button" class="quest-mini-btn">🗺️ Prehľad</button>
+      </div>
+    </div>
+
+    <!-- Hands-free Cinematic Autopilot Control Pill -->
+    <div id="autopilot-banner" class="autopilot-banner hidden">
+      <div class="autopilot-top">
+        <span id="autopilot-label">🎬 Autopilot prehliadka</span>
+        <div class="autopilot-btns">
+          <button id="autopilot-pause" type="button" class="auto-btn">⏸ Pozastaviť</button>
+          <button id="autopilot-take" type="button" class="auto-btn primary">🚗 Prevziať volant</button>
+        </div>
+      </div>
+      <div class="autopilot-progress-track"><div id="autopilot-progress-fill" class="autopilot-progress-fill"></div></div>
+    </div>
+
+    <!-- Interactive Checkpoint Arrival Discovery Card -->
+    <div id="itin-stop-popup" class="itin-stop-popup hidden">
+      <button id="itin-pop-close" type="button" class="ad-icon-close pop-close" aria-label="Zavrieť">✕</button>
+      <div class="itin-pop-media">
+        <img id="itin-pop-img" src="/textures/itinerary/stop_01.jpg?v=27" alt="Zastávka" />
+        <span id="itin-pop-badge" class="itin-pop-badge">✨ ZASTÁVKA OBJAVENÁ • +150 XP</span>
+      </div>
+      <div class="itin-pop-body">
+        <h3 id="itin-pop-title">Hlavné námestie</h3>
+        <p id="itin-pop-desc"></p>
+        <div id="itin-pop-metrics" class="itin-pop-metrics"></div>
+        <div id="itin-pop-adbox" class="itin-pop-adbox hidden">
+          <label for="itin-pop-adinput">✨ Vyskúšaj tu vlastný 3D nápis na budove:</label>
+          <div class="itin-pop-adrow">
+            <input id="itin-pop-adinput" type="text" placeholder="Napr. MOJA FIRMA • RIMAVSKÁ SOBOTA" />
+            <button id="itin-pop-adapply" type="button" class="itin-btn-secondary">Ukázať v 3D</button>
+          </div>
+        </div>
+        <div class="itin-pop-foot">
+          <button id="itin-pop-quick" type="button" class="itin-btn-secondary hidden"></button>
+          <button id="itin-pop-next" type="button" class="itin-btn-primary">Ďalšia zastávka →</button>
+        </div>
+      </div>
     </div>
 
     <!-- Clickable sponsor offer card during gameplay -->
     <div id="ad-offer-card" class="ad-offer-card hidden">
       <div class="ad-offer-head">
-        <span class="ad-offer-kicker">REKLAMNÁ PONUKA • RIMAVSKÁ SOBOTA</span>
-        <button id="ad-offer-close" class="ad-icon-close" aria-label="Zavrieť">✕</button>
+        <span class="ad-offer-kicker">3D ŠTÍT NA BUDOVE • RIMAVSKÁ SOBOTA</span>
+        <button id="ad-offer-close" type="button" class="ad-icon-close" aria-label="Zavrieť">✕</button>
       </div>
       <div id="ad-offer-title" class="ad-offer-title"></div>
       <div id="ad-offer-sub" class="ad-offer-sub"></div>
-      <a id="ad-offer-link" class="ad-offer-cta hidden" href="#" target="_blank" rel="noopener">Otvoriť ponuku ↗</a>
+      <div class="ad-offer-actions">
+        <a id="ad-offer-link" class="ad-offer-cta hidden" href="#" target="_blank" rel="noopener">Otvoriť web ↗</a>
+        <button id="ad-offer-edit" type="button" class="ad-offer-edit-btn">✏️ Vyskúšať vlastný nápis</button>
+      </div>
     </div>
 
     <!-- Contextual enter/exit vehicle prompt -->
     <div id="interact-prompt" class="interact-prompt hidden"></div>
-
-    <!-- Subtle toast -->
-    <div id="hud-toast" class="hud-toast hidden"></div>
 
     <!-- Bottom-left Circular 2K Real OSM Radar Minimap -->
     <div class="minimap-wrap">
@@ -173,20 +287,25 @@
   </div>
 
   <!-- ==================== APPLE-HIG VIRTUAL AD & SIGNAGE STUDIO PANEL (B) ==================== -->
-  <aside id="ad-studio-panel" class="ad-studio-panel hidden">
+  <aside id="ad-studio-panel" class="ad-studio-panel ad-mode-simple hidden">
     <div class="ad-panel-head">
       <div>
         <h3>Reklamný priestor RS</h3>
-        <p>Nápisy, bannery, časové kampane & billing</p>
+        <p>Vyber budovu a napíš svoj nápis na 3D fasádu</p>
       </div>
       <button id="ad-btn-close" class="ad-icon-close" title="Zavrieť (B)">✕</button>
     </div>
 
+    <div class="ad-seg-bar" role="tablist" aria-label="Režim úprav reklamy">
+      <button type="button" class="ad-seg-btn active" data-admode="simple">✨ Jednoduchý návrh</button>
+      <button type="button" class="ad-seg-btn" data-admode="pro">💼 Kampaň &amp; Faktúra (Pro)</button>
+    </div>
+
     <div class="ad-panel-actions-top">
-      <button id="ad-btn-place" type="button" class="ad-btn-primary">＋ Na budovu</button>
+      <button id="ad-btn-place" type="button" class="ad-btn-primary">＋ Pridať na stenu</button>
       <button id="ad-btn-goto" type="button" class="ad-btn-ghost">Presunúť sa</button>
-      <button id="ad-btn-billing" type="button" class="ad-btn-billing">
-        Billing <span id="ad-billing-badge" class="ad-badge hidden"></span>
+      <button id="ad-btn-billing" type="button" class="ad-btn-billing ad-pro-only">
+        Faktúry <span id="ad-billing-badge" class="ad-badge hidden"></span>
       </button>
     </div>
 
@@ -195,15 +314,15 @@
 
     <div class="ad-editor-body">
       <label class="ad-switch-row">
-        <span>Zobraziť banner na budove</span>
-        <input id="ad-enabled" type="checkbox" />
+        <span>Zobraziť 3D nápis na budove</span>
+        <input id="ad-enabled" type="checkbox" role="switch" />
       </label>
 
       <!-- ČASOVÝ RÁMEC & EXPIRÁCIA -->
-      <div class="ad-card-block">
+      <div class="ad-card-block ad-pro-only">
         <label class="ad-switch-row compact">
           <span>Časovo obmedzená kampaň</span>
-          <input id="ad-sched-enabled" type="checkbox" />
+          <input id="ad-sched-enabled" type="checkbox" role="switch" />
         </label>
         <div class="ad-dur-row">
           <button type="button" class="ad-dur-chip" data-dur="7d">7 dní</button>
@@ -226,8 +345,8 @@
       </div>
 
       <!-- KLIENT & RÝCHLA FAKTURÁCIA -->
-      <div class="ad-card-block">
-        <div class="ad-block-title">Inzerent & Fakturácia</div>
+      <div class="ad-card-block ad-pro-only">
+        <div class="ad-block-title">Inzerent &amp; Fakturácia</div>
         <div class="ad-color-row">
           <div class="ad-field">
             <label for="ad-client-name">Klient / Firma</label>
@@ -253,10 +372,10 @@
           <input id="ad-client-address" type="text" placeholder="Hlavné námestie 1, 979 01 Rimavská Sobota" />
         </div>
         <div id="ad-price-summary" class="ad-price-box"></div>
-        <button id="ad-btn-invoice" type="button" class="ad-btn-success">Vystaviť faktúru pre túto plochu</button>
+        <button id="ad-btn-invoice" type="button" class="ad-btn-success">Vystaviť faktúru</button>
       </div>
 
-      <div class="ad-field">
+      <div class="ad-field ad-pro-only">
         <label for="ad-label">Názov plochy</label>
         <input id="ad-label" type="text" placeholder="Napr. Hlavné námestie 1" />
       </div>
@@ -302,17 +421,17 @@
         </div>
       </div>
 
-      <div class="ad-field">
+      <div class="ad-field ad-pro-only">
         <label for="ad-link-url">Cieľový web klienta (klikateľná reklama)</label>
         <input id="ad-link-url" type="url" placeholder="https://cegledy.sk" />
       </div>
 
       <label class="ad-switch-row">
         <span>LED podsvietenie (svieti aj v noci)</span>
-        <input id="ad-glow" type="checkbox" checked />
+        <input id="ad-glow" type="checkbox" role="switch" checked />
       </label>
 
-      <div class="ad-sliders">
+      <div class="ad-sliders ad-pro-only">
         <div class="ad-slider-row">
           <span>Šírka</span>
           <input id="ad-w" type="range" min="1.5" max="22" step="0.2" value="8" />
@@ -330,10 +449,10 @@
         </div>
       </div>
 
-      <button id="ad-btn-delete" type="button" class="ad-btn-danger hidden">Zmazať tento vlastný banner</button>
+      <button id="ad-btn-delete" type="button" class="ad-btn-danger hidden">Zmazať nápis</button>
     </div>
 
-    <div class="ad-panel-foot">
+    <div class="ad-panel-foot ad-pro-only">
       <button id="ad-btn-export" type="button" class="ad-btn-ghost">Export JSON</button>
       <button id="ad-btn-import" type="button" class="ad-btn-ghost">Import JSON</button>
       <button id="ad-btn-reset" type="button" class="ad-btn-ghost">Reset</button>
@@ -346,7 +465,7 @@
     <div class="bill-modal-card">
       <div class="bill-head">
         <div>
-          <h2>Billing & Časový plánovač reklám RS</h2>
+          <h2>Faktúry &amp; Časový plánovač reklám RS</h2>
           <p>Správa prenájmov 3D plôch, automatické expirácie, faktúry PDF a POHODA XML v2.0</p>
         </div>
         <div class="bill-head-right">
@@ -362,7 +481,7 @@
 
       <div class="bill-kpis">
         <div class="bill-kpi">
-          <span>Aktívne 3D bannery</span>
+          <span>Aktívne 3D nápisy</span>
           <strong id="bill-kpi-active">0</strong>
         </div>
         <div class="bill-kpi ok">
@@ -381,9 +500,9 @@
 
       <div class="bill-tabs-bar">
         <div class="bill-segmented">
-          <button type="button" class="bill-tab-btn active" data-tab="invoices">Faktúry & Platby</button>
-          <button type="button" class="bill-tab-btn" data-tab="campaigns">Kampane & Expirácie</button>
-          <button type="button" class="bill-tab-btn" data-tab="settings">Nastavenia & Cenník</button>
+          <button type="button" class="bill-tab-btn active" data-tab="invoices">Faktúry &amp; Platby</button>
+          <button type="button" class="bill-tab-btn" data-tab="campaigns">Kampane &amp; Expirácie</button>
+          <button type="button" class="bill-tab-btn" data-tab="settings">Nastavenia &amp; Cenník</button>
         </div>
         <div class="bill-export-bar">
           <button id="bill-btn-pohoda-all" type="button" class="bill-mini-btn primary">Export POHODA XML</button>
@@ -394,36 +513,40 @@
       <div class="bill-body">
         <!-- TAB 1: INVOICES -->
         <div id="bill-tab-invoices">
-          <table class="bill-table">
-            <thead>
-              <tr>
-                <th>Číslo FA / VS</th>
-                <th>Inzerent</th>
-                <th>Reklamná plocha & Obdobie</th>
-                <th class="num">Suma s DPH</th>
-                <th>Stav & Splatnosť</th>
-                <th class="actions">Akcie</th>
-              </tr>
-            </thead>
-            <tbody id="bill-invoices-tbody"></tbody>
-          </table>
+          <div class="bill-table-wrap">
+            <table class="bill-table">
+              <thead>
+                <tr>
+                  <th>Číslo FA / VS</th>
+                  <th>Inzerent</th>
+                  <th>Reklamná plocha &amp; Obdobie</th>
+                  <th class="num">Suma s DPH</th>
+                  <th>Stav &amp; Splatnosť</th>
+                  <th class="actions">Akcie</th>
+                </tr>
+              </thead>
+              <tbody id="bill-invoices-tbody"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- TAB 2: CAMPAIGNS & EXPIRATIONS -->
         <div id="bill-tab-campaigns" class="hidden">
-          <table class="bill-table">
-            <thead>
-              <tr>
-                <th>Budova / Zóna</th>
-                <th>Klient</th>
-                <th>Obdobie</th>
-                <th>Stav v 3D meste</th>
-                <th class="num">Cena s DPH</th>
-                <th class="actions">Akcie</th>
-              </tr>
-            </thead>
-            <tbody id="bill-campaigns-tbody"></tbody>
-          </table>
+          <div class="bill-table-wrap">
+            <table class="bill-table">
+              <thead>
+                <tr>
+                  <th>Budova / Zóna</th>
+                  <th>Klient</th>
+                  <th>Obdobie</th>
+                  <th>Stav v 3D meste</th>
+                  <th class="num">Cena s DPH</th>
+                  <th class="actions">Akcie</th>
+                </tr>
+              </thead>
+              <tbody id="bill-campaigns-tbody"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- TAB 3: SETTINGS & PRICING (pre-filled from Adam!) -->
@@ -476,7 +599,7 @@
             </div>
 
             <div class="bill-settings-card">
-              <h4>Cenník zón (bez DPH / mesiac) & Pravidlá</h4>
+              <h4>Cenník zón (bez DPH / mesiac) &amp; Pravidlá</h4>
               <div class="ad-color-row">
                 <div class="ad-field">
                   <label for="bill-tier-a">Zóna A — Hlavné nám. (€)</label>
@@ -512,10 +635,10 @@
                 <input id="bill-prefix" type="text" placeholder="2026" />
               </div>
               <label class="ad-switch-row">
-                <span>Prísny režim: zobraziť banner až po úhrade FA</span>
-                <input id="bill-require-paid" type="checkbox" />
+                <span>Prísny režim: zobraziť nápis až po úhrade FA</span>
+                <input id="bill-require-paid" type="checkbox" role="switch" />
               </label>
-              <button id="bill-btn-save-settings" type="button" class="ad-btn-primary" style="margin-top:6px;">Uložiť nastavenia & cenník</button>
+              <button id="bill-btn-save-settings" type="button" class="ad-btn-primary" style="margin-top:6px;">Uložiť nastavenia &amp; cenník</button>
             </div>
           </div>
         </div>
@@ -539,6 +662,333 @@
       </div>
     </div>
   </div>
+
+  <!-- ==================== INTERAKTÍVNY HERNÝ ITINERÁR & PREHĽAD (I) ==================== -->
+  <div id="itinerary-modal" class="modal-backdrop hidden">
+    <div class="itin-modal-card" role="dialog" aria-modal="true" aria-labelledby="itin-modal-title">
+      <div class="itin-hero">
+        <div class="itin-ring-box" aria-hidden="true">
+          <svg class="itin-ring-svg" width="84" height="84" viewBox="0 0 84 84">
+            <circle cx="42" cy="42" r="34" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="7" />
+            <circle id="itin-ring-progress" cx="42" cy="42" r="34" fill="none" stroke="#facc15" stroke-width="7" stroke-linecap="round" stroke-dasharray="213.63" stroke-dashoffset="213.63" transform="rotate(-90 42 42)" />
+          </svg>
+          <span class="itin-ring-icon">🗺️</span>
+        </div>
+
+        <div class="itin-hero-copy">
+          <div class="itin-kicker">Sprievodca mestom pre každého • Žiadne zložité pojmy</div>
+          <h2 id="itin-modal-title">Rimavská Sobota na 8 zastávok</h2>
+          <p class="itin-hero-sub">Prevez sa mestom, objav najznámejšie budovy a vyskúšaj si vlastný nápis priamo na fasáde za 5 sekúnd.</p>
+          <div class="itin-hero-stats">
+            <span id="itin-hero-count" class="itin-stat-pill">0 / 8 zastávok</span>
+            <span id="itin-hero-xp" class="itin-stat-pill xp">0 / 1 200 XP</span>
+            <span id="itin-hero-rank" class="itin-stat-pill rank">👋 Nový objaviteľ</span>
+          </div>
+        </div>
+
+        <div class="itin-hero-actions">
+          <button id="itin-btn-autopilot" type="button" class="itin-btn-auto">🎥 Spustiť prehliadku</button>
+          <button id="itin-btn-close" type="button" class="itin-btn-close" title="Zavrieť (I)">✕</button>
+        </div>
+      </div>
+
+      <div class="itin-tabs" role="tablist" aria-label="Sekcie sprievodcu">
+        <button type="button" class="itin-tab-btn active" data-tab="route">🗺️ Trasa &amp; Pamiatky</button>
+        <button type="button" class="itin-tab-btn" data-tab="ads">📢 Ako funguje 3D reklama</button>
+        <button type="button" class="itin-tab-btn" data-tab="controls">🎮 Ovládanie pre každého</button>
+      </div>
+
+      <div class="itin-body">
+        <!-- TAB 1: TRASA & PREHĽAD MESTA -->
+        <section id="itin-tab-route" class="itin-tab-panel">
+          <div class="itin-stat-grid" aria-label="Rimavská Sobota v skratke">
+            <div class="itin-stat-tile">
+              <div class="itin-tile-svg" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="36" height="36">
+                  <rect x="4" y="14" width="12" height="22" rx="2" fill="#facc15" opacity="0.9"/>
+                  <rect x="18" y="6" width="18" height="30" rx="2" fill="#38bdf8" opacity="0.9"/>
+                  <rect x="22" y="12" width="4" height="5" rx="1" fill="#0f172a"/>
+                  <rect x="28" y="12" width="4" height="5" rx="1" fill="#0f172a"/>
+                  <rect x="22" y="21" width="4" height="5" rx="1" fill="#0f172a"/>
+                  <rect x="28" y="21" width="4" height="5" rx="1" fill="#0f172a"/>
+                </svg>
+              </div>
+              <div>
+                <strong>2 608+ fasád</strong>
+                <span>Skutočné fotky miestnych domov</span>
+              </div>
+            </div>
+            <div class="itin-stat-tile">
+              <div class="itin-tile-svg" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="36" height="36">
+                  <circle cx="20" cy="18" r="11" fill="#fb923c" opacity="0.22"/>
+                  <path d="M20 7c-5.5 0-10 4.3-10 9.6 0 7.1 10 16.4 10 16.4s10-9.3 10-16.4C30 11.3 25.5 7 20 7zm0 13.5a3.8 3.8 0 1 1 0-7.6 3.8 3.8 0 0 1 0 7.6z" fill="#fb923c"/>
+                </svg>
+              </div>
+              <div>
+                <strong>8 hlavných miest</strong>
+                <span>Zlatá GPS šípka ťa povedie</span>
+              </div>
+            </div>
+            <div class="itin-stat-tile">
+              <div class="itin-tile-svg" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="36" height="36">
+                  <path d="M8 27h24l-2-7-4-6H14l-4 6-2 7z" fill="#34d399"/>
+                  <circle cx="13" cy="28" r="3.5" fill="#0f172a" stroke="#fff" stroke-width="1.5"/>
+                  <circle cx="27" cy="28" r="3.5" fill="#0f172a" stroke="#fff" stroke-width="1.5"/>
+                </svg>
+              </div>
+              <div>
+                <strong>Autopilot prehliadka</strong>
+                <span>Pohodlná jazda aj bez klávesnice</span>
+              </div>
+            </div>
+            <div class="itin-stat-tile">
+              <div class="itin-tile-svg" aria-hidden="true">
+                <svg viewBox="0 0 40 40" width="36" height="36">
+                  <rect x="6" y="10" width="28" height="16" rx="3" fill="#a78bfa"/>
+                  <path d="M12 18h16M12 22h10" stroke="#0f172a" stroke-width="2.5" stroke-linecap="round"/>
+                  <path d="M20 26v8" stroke="#a78bfa" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+              </div>
+              <div>
+                <strong>3D reklama hneď</strong>
+                <span>Klikni na dom a napíš slogan</span>
+              </div>
+            </div>
+          </div>
+
+          <div id="itin-trophy-banner" class="itin-trophy-banner hidden">
+            <img class="itin-trophy-thumb" src="/textures/itinerary/illo_trophy_rs.jpg?v=27" alt="Zlatý pohár Rimavskej Soboty" />
+            <div>
+              <strong>🏆 Gratulujeme! Prešiel si celú Rimavskú Sobotu (8 / 8)!</strong>
+              <span>Získal si titul Legenda Gemera. Môžeš ďalej skúšať vlastné 3D nápisy na budovách.</span>
+            </div>
+          </div>
+
+          <div class="itin-illo-banner">
+            <img class="itin-illo-img" src="/textures/itinerary/illo_hero_tour.jpg?v=27" alt="3D prehliadka Hlavného námestia so zlatým kruhom" />
+            <div class="itin-illo-copy">
+              <span class="itin-illo-tag">HERNÁ TRASA MESTOM</span>
+              <h3>Zlatý kruh na ceste &amp; šípka nad autom</h3>
+              <p>Stačí prejsť autom alebo pešo do žltého kruhu na zastávke — okamžite získaš <b>+150 XP</b>, otvorí sa vizuálna karta miesta a môžeš pokračovať ďalej.</p>
+            </div>
+          </div>
+
+          <div class="itin-section-head">
+            <h3>Tvoja interaktívna trasa mestom</h3>
+            <p>Klikni na ľubovoľnú zastávku — hra ťa tam hneď presunie alebo zapne zlatú šípku nad strechou.</p>
+          </div>
+
+          <div id="itin-timeline-list" class="itin-timeline-list"></div>
+
+          <div class="itin-route-footer">
+            <button id="itin-btn-reset" type="button" class="itin-btn-ghost">↺ Začať trasu odznova</button>
+          </div>
+        </section>
+
+        <!-- TAB 2: AKO FUNGUJE 3D REKLAMA + 5-SEKUNDOVÉ PIESKOVISKO -->
+        <section id="itin-tab-ads" class="itin-tab-panel hidden">
+          <div class="itin-illo-banner">
+            <img class="itin-illo-img" src="/textures/itinerary/illo_how_ads_work.jpg?v=27" alt="Ukážka svetelnej reklamy na budove v Rimavskej Sobote" />
+            <div class="itin-illo-copy">
+              <span class="itin-illo-tag">SVETELNÁ REKLAMA NAŽIVO</span>
+              <h3>Vyskúšaj si vlastný nápis na reálnom dome</h3>
+              <p>Žiadne grafické programy — vyber si budovu, napíš svoj text a hneď sa pozri, ako tvoja tabuľa svieti na skutočnej ulici v Rimavskej Sobote.</p>
+            </div>
+          </div>
+
+          <div class="itin-flow-card">
+            <h3>Ako funguje 3D nápis na budove za 3 jednoduché kroky</h3>
+            <div class="itin-flow-steps">
+              <div class="itin-flow-step">
+                <div class="itin-flow-num">1</div>
+                <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">
+                  <rect x="8" y="10" width="48" height="32" rx="4" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+                  <rect x="16" y="16" width="32" height="10" rx="2" fill="#facc15" opacity="0.25" stroke="#facc15" stroke-dasharray="3 2"/>
+                  <circle cx="48" cy="24" r="6" fill="#facc15"/>
+                  <path d="M46 24l4-3v6z" fill="#0f172a"/>
+                </svg>
+                <strong>Vyberieš budovu</strong>
+                <span>Klikneš na dom v centre alebo si ho vyberieš nižšie zo zoznamu.</span>
+              </div>
+              <div class="itin-flow-arrow" aria-hidden="true">→</div>
+              <div class="itin-flow-step">
+                <div class="itin-flow-num">2</div>
+                <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">
+                  <rect x="6" y="8" width="52" height="32" rx="6" fill="#0f172a" stroke="#facc15" stroke-width="2"/>
+                  <text x="32" y="24" text-anchor="middle" fill="#facc15" font-size="9" font-weight="800">VAŠA FIRMA</text>
+                  <text x="32" y="34" text-anchor="middle" fill="#e2e8f0" font-size="6">Otvorené dnes</text>
+                </svg>
+                <strong>Napíšeš text &amp; farbu</strong>
+                <span>Stačí názov firmy a krátky slogan — náhľad vidíš okamžite.</span>
+              </div>
+              <div class="itin-flow-arrow" aria-hidden="true">→</div>
+              <div class="itin-flow-step">
+                <div class="itin-flow-num">3</div>
+                <svg viewBox="0 0 64 48" width="64" height="48" aria-hidden="true">
+                  <rect x="10" y="14" width="44" height="28" rx="3" fill="#334155"/>
+                  <rect x="16" y="6" width="32" height="11" rx="2" fill="#facc15"/>
+                  <path d="M22 11.5h20" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="32" cy="11.5" r="14" fill="#facc15" opacity="0.16"/>
+                </svg>
+                <strong>Svieti v 3D meste</strong>
+                <span>Tabuľa sa hneď objaví na skutočnej fasáde vo dne aj v noci.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="itin-reach-card">
+            <div class="itin-section-head">
+              <h3>Kde v meste ľudia reklamu uvidia najviac?</h3>
+              <p>Orientačný prehľad viditeľnosti podľa rušnosti ulice v Rimavskej Sobote</p>
+            </div>
+            <div class="itin-reach-bars">
+              <div class="itin-reach-row">
+                <span class="itin-reach-name">Hlavné námestie (Korzo)</span>
+                <div class="itin-reach-track"><div class="itin-reach-fill" style="width: 96%; background: linear-gradient(90deg, #facc15, #f97316);"></div></div>
+                <span class="itin-reach-val">Top viditeľnosť</span>
+              </div>
+              <div class="itin-reach-row">
+                <span class="itin-reach-name">Malohontská &amp; obchody</span>
+                <div class="itin-reach-track"><div class="itin-reach-fill" style="width: 84%; background: linear-gradient(90deg, #38bdf8, #3b82f6);"></div></div>
+                <span class="itin-reach-val">Vysoká premávka</span>
+              </div>
+              <div class="itin-reach-row">
+                <span class="itin-reach-name">Hlavné ťahy (Západ / Sobôtka)</span>
+                <div class="itin-reach-track"><div class="itin-reach-fill" style="width: 72%; background: linear-gradient(90deg, #34d399, #10b981);"></div></div>
+                <span class="itin-reach-val">Autá z celého okresu</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="sb-sandbox-box">
+            <div class="itin-section-head">
+              <h3>✨ Vyskúšaj si vlastný 3D nápis za 5 sekúnd</h3>
+              <p>Klikni na budovu, vyber šablónu alebo napíš vlastný text a stlač zelené tlačidlo.</p>
+            </div>
+
+            <div class="sb-field-group">
+              <label>1. Vyber budovu v meste:</label>
+              <div id="sb-buildings" class="sb-chip-row"></div>
+            </div>
+
+            <div class="sb-field-group">
+              <label>2. Vyber hotový vzor (alebo napíš vlastný):</label>
+              <div id="sb-templates" class="sb-chip-row"></div>
+            </div>
+
+            <div class="sb-grid-2">
+              <div class="sb-inputs-col">
+                <label class="sb-input-lbl">Hlavný nadpis na budove
+                  <input id="sb-title-input" type="text" maxlength="40" placeholder="Napr. KAVIAREŇ KORZO" />
+                </label>
+                <label class="sb-input-lbl">Krátky podnadpis / kontakt
+                  <input id="sb-sub-input" type="text" maxlength="60" placeholder="Napr. Najlepšia káva na námestí" />
+                </label>
+                <div class="sb-field-group">
+                  <label>Farba svetelnej tabule:</label>
+                  <div id="sb-colors" class="sb-color-dots"></div>
+                </div>
+              </div>
+
+              <div class="sb-preview-col">
+                <span class="sb-preview-caption">Takto bude vyzerať na dome:</span>
+                <div id="sb-live-preview" class="sb-live-preview">
+                  <div class="sb-prev-title">VAŠA REKLAMA</div>
+                  <div class="sb-prev-sub">Hlavné námestie • Rimavská Sobota</div>
+                </div>
+                <div class="sb-action-btns">
+                  <button id="sb-btn-apply" type="button" class="sb-btn-apply">✨ Zavesiť na 3D budovu hneď</button>
+                  <button id="sb-btn-open-pro" type="button" class="itin-btn-ghost">Pokročilé / Faktúra →</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 3: VIZUÁLNE OVLÁDANIE PRE LAIKA -->
+        <section id="itin-tab-controls" class="itin-tab-panel hidden">
+          <div class="itin-illo-banner">
+            <img class="itin-illo-img" src="/textures/itinerary/illo_controls_game.jpg?v=27" alt="Zlatá 3D GPS šípka nad športovým autom v Rimavskej Sobote" />
+            <div class="itin-illo-copy">
+              <span class="itin-illo-tag">OVLÁDANIE ZA 10 SEKÚND</span>
+              <h3>Sleduj zlatú šípku nad autom alebo zapni autopilota</h3>
+              <p>Hru ovládaš rovnako ľahko na počítači aj na mobile. Ak nechceš vôbec šoférovať, v karte trasy vľavo stlač <b>Autopilot</b> a mesto sa ti samo ukáže ako film.</p>
+            </div>
+          </div>
+
+          <div class="itin-ctrl-grid">
+            <div class="itin-ctrl-card">
+              <h3>💻 Na počítači / notebooku</h3>
+              <p>Ovládanie je rovnaké ako v bežných hrách — nič nemusíš inštalovať.</p>
+              <svg viewBox="0 0 320 170" width="100%" class="itin-ctrl-svg" role="img" aria-label="Klávesnica pre pohyb a skratky">
+                <rect x="8" y="8" width="304" height="154" rx="12" fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.14)"/>
+                <rect x="52" y="26" width="36" height="32" rx="6" fill="#1e293b" stroke="#facc15" stroke-width="1.5"/>
+                <text x="70" y="47" text-anchor="middle" fill="#facc15" font-size="14" font-weight="800">W</text>
+                <rect x="12" y="64" width="36" height="32" rx="6" fill="#1e293b" stroke="#94a3b8"/>
+                <text x="30" y="85" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="800">A</text>
+                <rect x="52" y="64" width="36" height="32" rx="6" fill="#1e293b" stroke="#94a3b8"/>
+                <text x="70" y="85" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="800">S</text>
+                <rect x="92" y="64" width="36" height="32" rx="6" fill="#1e293b" stroke="#94a3b8"/>
+                <text x="110" y="85" text-anchor="middle" fill="#f8fafc" font-size="14" font-weight="800">D</text>
+                <text x="70" y="114" text-anchor="middle" fill="#cbd5e1" font-size="10">Jazda / chôdza (alebo šípky)</text>
+
+                <rect x="150" y="26" width="32" height="30" rx="6" fill="#1e293b" stroke="#34d399"/>
+                <text x="166" y="45" text-anchor="middle" fill="#34d399" font-size="12" font-weight="800">E</text>
+                <text x="190" y="45" fill="#e2e8f0" font-size="11">Nastúpiť / vystúpiť</text>
+
+                <rect x="150" y="62" width="32" height="30" rx="6" fill="#1e293b" stroke="#38bdf8"/>
+                <text x="166" y="81" text-anchor="middle" fill="#38bdf8" font-size="12" font-weight="800">M</text>
+                <text x="190" y="81" fill="#e2e8f0" font-size="11">Mapa a presun klikom</text>
+
+                <rect x="150" y="98" width="32" height="30" rx="6" fill="#1e293b" stroke="#facc15"/>
+                <text x="166" y="117" text-anchor="middle" fill="#facc15" font-size="12" font-weight="800">B</text>
+                <text x="190" y="117" fill="#e2e8f0" font-size="11">Pridať 3D nápis</text>
+
+                <rect x="12" y="126" width="116" height="24" rx="6" fill="#1e293b" stroke="#64748b"/>
+                <text x="70" y="142" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="700">MEDZERNÍK = Brzda / Skok</text>
+              </svg>
+              <ul class="itin-ctrl-list">
+                <li><strong>Myšou potiahni</strong> po obrazovke, ak sa chceš rozhliadnuť okolo seba.</li>
+                <li>Kliknutím na akýkoľvek <strong>3D nápis v meste</strong> upravíš jeho text.</li>
+                <li>Nechce sa ti šoférovať? V karte trasy vľavo stlač <strong>Autopilot</strong> a len sa pozeraj!</li>
+              </ul>
+            </div>
+
+            <div class="itin-ctrl-card">
+              <h3>📱 Na iPhone a mobile</h3>
+              <p>Ovládacie tlačidlá sa na mobile zapnú automaticky — veľké a pohodlné pre palce.</p>
+              <svg viewBox="0 0 320 170" width="100%" class="itin-ctrl-svg" role="img" aria-label="Ovládanie na dotykovom displeji">
+                <rect x="16" y="14" width="288" height="142" rx="18" fill="rgba(15,23,42,0.85)" stroke="rgba(255,255,255,0.2)" stroke-width="2"/>
+                <circle cx="70" cy="108" r="28" fill="rgba(255,255,255,0.08)" stroke="#38bdf8" stroke-width="2"/>
+                <circle cx="70" cy="108" r="12" fill="#38bdf8"/>
+                <text x="70" y="64" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">Vľavo: Smer</text>
+                <rect x="218" y="96" width="60" height="36" rx="10" fill="#10b981"/>
+                <text x="248" y="118" text-anchor="middle" fill="#fff" font-size="11" font-weight="800">PLYN</text>
+                <rect x="166" y="102" width="44" height="30" rx="8" fill="#ef4444"/>
+                <text x="188" y="121" text-anchor="middle" fill="#fff" font-size="9" font-weight="800">BRZDA</text>
+                <rect x="116" y="28" width="88" height="22" rx="11" fill="rgba(250,204,21,0.18)" stroke="#facc15"/>
+                <text x="160" y="43" text-anchor="middle" fill="#facc15" font-size="9" font-weight="700">Lišta: Itinerár</text>
+              </svg>
+              <ul class="itin-ctrl-list">
+                <li><strong>Ľavý palec</strong> zatáča autom alebo určuje smer chôdze.</li>
+                <li><strong>Pravý palec</strong> pridáva plyn, brzdí alebo otáča kamerou v strede displeja.</li>
+                <li>V hornej lište kedykoľvek ťukni na <strong>Mapa</strong> alebo <strong>3D Nápisy</strong>.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-level placement indicator & toast (always above AdStudio panel & modals) -->
+  <div id="ad-place-banner" class="ad-place-banner hidden">
+    <span>🎯 Klikni na ľubovoľnú stenu budovy v Rimavskej Sobote</span>
+    <button id="ad-btn-cancel-place" type="button" class="hud-btn">Zrušiť <kbd>Esc</kbd></button>
+  </div>
+  <div id="hud-toast" class="hud-toast hidden"></div>
 
   <script type="module" src="/src/main.js"></script>
 </body>

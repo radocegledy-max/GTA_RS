@@ -45,13 +45,13 @@ function defaultScheduleFields(tier = 'A') {
   };
 }
 
-// 10 Prime Real Rimavská Sobota Building Slots (verified exact world XZ +0.25m outside facade, elevation Y, outward rotY)
+// 14 Prime Real Rimavská Sobota Building Slots (verified exact world XZ +0.25m outside facade, elevation Y, outward rotY)
 const DEFAULT_SLOTS = [
   {
     id: 'hekschov',
     label: 'Hekschov roh (Hlavné nám. 1)',
     builtin: true,
-    enabled: false,
+    enabled: true,
     x: -398.78, z: -110.50, yOff: 3.7, rotY: 0.619, w: 8.6, h: 1.35,
     viewX: -386, viewZ: -95,
     mode: 'text',
@@ -65,7 +65,7 @@ const DEFAULT_SLOTS = [
     id: 'cierny_orol',
     label: 'Čierny orol (Hlavné nám. 19)',
     builtin: true,
-    enabled: false,
+    enabled: true,
     x: -395.59, z: -82.55, yOff: 4.55, rotY: 2.2617, w: 10.6, h: 1.55,
     viewX: -378, viewZ: -92,
     mode: 'text',
@@ -133,7 +133,7 @@ const DEFAULT_SLOTS = [
   },
   {
     id: 'dom_kultury',
-    label: 'Dom Kultúry — Hlavný billboard',
+    label: 'Dom kultúry — Hlavný billboard',
     builtin: true,
     enabled: false,
     x: -180.34, z: 83.88, yOff: 8.2, rotY: 3.8346, w: 12.0, h: 3.0,
@@ -189,9 +189,9 @@ const DEFAULT_SLOTS = [
   },
   {
     id: 'hatvaniho_imm',
-    label: 'Hatvániho 2 — IMM / microDENT / iSkin',
+    label: 'Hatvaniho 2 — IMM / microDENT / iSkin',
     builtin: true,
-    enabled: false,
+    enabled: true,
     x: -421.3, z: -129.9, yOff: 4.35, rotY: -0.952, w: 8.4, h: 1.25,
     viewX: -431, viewZ: -122,
     mode: 'text',
@@ -205,7 +205,7 @@ const DEFAULT_SLOTS = [
     id: 'teatrium_rsnet',
     label: 'Teátrium — RSNET / TeatrO / Správcovia',
     builtin: true,
-    enabled: false,
+    enabled: true,
     x: -93.8, z: 428.8, yOff: 4.12, rotY: 0.963, w: 9.2, h: 1.25,
     viewX: -82, viewZ: 438,
     mode: 'text',
@@ -231,7 +231,7 @@ const DEFAULT_SLOTS = [
   },
   {
     id: 'mimesis_skolska',
-    label: 'MIMESIS Nábytok & Studio (Školská)',
+    label: 'MIMESIS Nábytok & štúdio (Školská)',
     builtin: true,
     enabled: false,
     x: 808.5, z: 676.6, yOff: 5.2, rotY: -2.225, w: 10.4, h: 1.45,
@@ -314,6 +314,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const meshMap = new Map(); // id -> { group, faceMesh, frameMesh, slot }
   let selectedId = slots[0].id;
   let panelOpen = false;
+  let panelMode = 'simple'; // 'simple' | 'pro'
   let placingMode = false;
   let isNightMode = false;
 
@@ -328,6 +329,8 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const offerTitleEl = document.getElementById('ad-offer-title');
   const offerSubEl = document.getElementById('ad-offer-sub');
   const offerLinkEl = document.getElementById('ad-offer-link');
+  const offerEditBtn = document.getElementById('ad-offer-edit');
+  let activeOfferSlotId = null;
 
   const inpEnabled = document.getElementById('ad-enabled');
   const inpLabel = document.getElementById('ad-label');
@@ -638,14 +641,29 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   function setPlacingMode(flag) {
     placingMode = !!flag;
     placeBannerEl?.classList.toggle('hidden', !placingMode);
+    document.body.classList.toggle('ad-placing', placingMode);
     canvas.style.cursor = placingMode ? 'crosshair' : '';
     if (placingMode) {
-      onToast?.('Klikni na ľubovoľnú stenu budovy v Rimavskej Sobote pre vloženie banneru (Esc = zrušiť)', 3.6);
+      onToast?.('Klikni na ľubovoľnú stenu budovy v Rimavskej Sobote pre vloženie nápisu (Esc = zrušiť)', 3.6);
     }
   }
 
-  function setOpen(flag) {
+  function setPanelMode(mode = 'simple') {
+    panelMode = mode === 'pro' ? 'pro' : 'simple';
+    panelEl?.classList.toggle('ad-mode-simple', panelMode === 'simple');
+    panelEl?.classList.toggle('ad-mode-pro', panelMode === 'pro');
+    document.querySelectorAll('.ad-seg-btn').forEach((b) => {
+      b.classList.toggle('active', b.dataset.admode === panelMode);
+    });
+  }
+  setPanelMode('simple');
+  document.querySelectorAll('.ad-seg-btn').forEach((b) => {
+    b.addEventListener('click', () => setPanelMode(b.dataset.admode));
+  });
+
+  function setOpen(flag, modeOverride = null) {
     panelOpen = !!flag;
+    if (modeOverride) setPanelMode(modeOverride);
     panelEl?.classList.toggle('hidden', !panelOpen);
     document.body.classList.toggle('ad-studio-open', panelOpen);
     document.getElementById('tb-ads')?.classList.toggle('active-pill', panelOpen);
@@ -813,7 +831,8 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     if (!s) return;
     const vx = s.viewX ?? (s.x + Math.sin(s.rotY) * 14);
     const vz = s.viewZ ?? (s.z + Math.cos(s.rotY) * 14);
-    onTeleport?.(vx, vz, s.label);
+    const heading = Math.atan2(s.x - vx, s.z - vz);
+    onTeleport?.(vx, vz, s.label, heading);
   });
 
   btnDelete?.addEventListener('click', () => {
@@ -827,7 +846,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     renderSlotList();
     billing.renderModal();
     saveLocal();
-    onToast?.('Vlastný banner odstránený');
+    onToast?.('3D nápis bol odstránený');
   });
 
   // Export campaign + billing JSON
@@ -863,7 +882,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
         rebuildAll();
         syncFormFromSelected();
         saveLocal();
-        onToast?.('Reklamná kampaň aj billing úspešne načítané!');
+        onToast?.('Reklamná kampaň aj fakturácia úspešne načítané!');
       } catch {
         onToast?.('Chybný JSON súbor kampane');
       }
@@ -881,11 +900,16 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     billing.resetAll();
     rebuildAll();
     syncFormFromSelected();
-    onToast?.('Všetky reklamné plochy aj billing zresetované');
+    onToast?.('Všetky reklamné plochy aj faktúry zresetované');
   });
 
   document.getElementById('ad-offer-close')?.addEventListener('click', () => {
     offerCardEl?.classList.add('hidden');
+  });
+  offerEditBtn?.addEventListener('click', () => {
+    if (activeOfferSlotId) selectedId = activeOfferSlotId;
+    offerCardEl?.classList.add('hidden');
+    setOpen(true);
   });
 
   // 3D Canvas Click Handler:
@@ -941,7 +965,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
         imageData: '',
         url: '',
         ...defaultScheduleFields('C'),
-        scheduleEnabled: true,
+        scheduleEnabled: false,
         startDate: start,
         endDate: addMonthsIso(start, 1),
       };
@@ -953,7 +977,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       renderSlotList();
       billing.renderModal();
       saveLocal();
-      onToast?.('Banner umiestnený na budovu (prednastavené na 1 mesiac)! Uprav text alebo vystav faktúru vpravo.');
+      onToast?.('✨ Banner umiestnený na budovu! Teraz si uprav jeho text alebo farbu vpravo.');
       return true;
     }
 
@@ -973,6 +997,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
           }
           // Show clean interactive sponsor offer card in play mode!
           if (offerCardEl) {
+            activeOfferSlotId = slot.id;
             offerTitleEl.textContent = slot.title || slot.label;
             const validNote = slot.scheduleEnabled && slot.endDate ? ` • Platí do ${formatSkDate(slot.endDate)}` : '';
             offerSubEl.textContent = `${slot.subtitle || slot.label}${validNote}`;
@@ -1019,7 +1044,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   // Boot: load optional public campaign (/data/rs-ads.json) then overlay user's localStorage edits
   (async () => {
     try {
-      const res = await fetch('/data/rs-ads.json?v=26', { cache: 'no-cache' });
+      const res = await fetch('/data/rs-ads.json?v=27', { cache: 'no-cache' });
       if (res.ok) {
         const pub = await res.json();
         mergeLoadedSlots(pub.slots || pub);
@@ -1042,6 +1067,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
 
   return {
     setOpen,
+    setPanelMode,
     isOpen: () => panelOpen,
     isPlacing: () => placingMode,
     setPlacingMode,

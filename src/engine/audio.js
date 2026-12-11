@@ -8,10 +8,10 @@
  *  - 100% iOS Safari & Chrome autoplay-safe unlock on first tap/click/key
  */
 const RADIO_STATIONS = [
-  { id: 'pulp_surf', label: 'Pulp Surf', url: '/audio/radio_pulp_surf.mp3?v=26' },
-  { id: 'pulp_groove', label: 'Pulp Groove', url: '/audio/radio_pulp_groove.mp3?v=26' },
-  { id: 'gemer_groove', label: 'Gemer Groove', url: '/audio/radio_gemer_groove.mp3?v=26' },
-  { id: 'rimava_chill', label: 'Rimava Chill', url: '/audio/radio_rimava_chill.mp3?v=26' },
+  { id: 'pulp_surf', label: 'Pulp Surf', url: '/audio/radio_pulp_surf.mp3?v=27' },
+  { id: 'pulp_groove', label: 'Pulp Groove', url: '/audio/radio_pulp_groove.mp3?v=27' },
+  { id: 'gemer_groove', label: 'Gemer Groove', url: '/audio/radio_gemer_groove.mp3?v=27' },
+  { id: 'rimava_chill', label: 'Rimava Chill', url: '/audio/radio_rimava_chill.mp3?v=27' },
 ];
 
 export class SoundEngine {
@@ -183,5 +183,68 @@ export class SoundEngine {
       o.start(now);
       o.stop(now + 0.36);
     }
+  }
+
+  playUiTap() {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!this.ctx || !this.master) return;
+    const now = this.ctx.currentTime;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(740, now);
+    o.frequency.exponentialRampToValueAtTime(980, now + 0.06);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    o.connect(g);
+    g.connect(this.master);
+    o.start(now);
+    o.stop(now + 0.10);
+  }
+
+  playCheckpointChime() {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!this.ctx || !this.master) return;
+    const now = this.ctx.currentTime;
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const t0 = now + i * 0.07;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.15, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.28);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t0);
+      o.stop(t0 + 0.30);
+    });
+  }
+
+  playTrophyFanfare() {
+    if (!this.enabled) return;
+    this.unlock();
+    if (!this.ctx || !this.master) return;
+    const now = this.ctx.currentTime;
+    const chord = [523.25, 659.25, 783.99, 1046.5, 1318.51];
+    chord.forEach((freq, i) => {
+      const t0 = now + i * 0.085;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.value = freq;
+      g.gain.setValueAtTime(0.001, t0);
+      g.gain.linearRampToValueAtTime(0.18, t0 + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + 0.55);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t0);
+      o.stop(t0 + 0.58);
+    });
   }
 }

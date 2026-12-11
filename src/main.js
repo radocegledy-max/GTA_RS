@@ -12,6 +12,7 @@ import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPed
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
 import { ScanSurfelEngine, fetchScanManifest } from './engine/scanSurfels.js';
+import { createItineraryEngine } from './engine/itinerary.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -27,12 +28,12 @@ function worldToLatLon(x, z) {
 
 const FAST_TRAVEL_POIS = [
   { name: 'Hlavné námestie', sub: 'Kostol sv. Jána Krstiteľa, Sklenený pavilón & fontána', x: -337, z: -68 },
-  { name: 'Hekschov roh & Hatvániho 2 (IMM)', sub: 'Telekom, IMM, microDENT clinic, iSkin & Čierny orol', x: -395, z: -102 },
+  { name: 'Hekschov roh & Hatvaniho 2 (IMM)', sub: 'Telekom, IMM, microDENT clinic, iSkin & Čierny orol', x: -395, z: -102 },
   { name: 'Teátrium — RSNET & Správcovia', sub: 'P. Hostinského 2593 • TeatrO & Bytový dom Záboj', x: -91, z: 454 },
   { name: 'STK u Myšiaka (Školská 38/A)', sub: 'Technická & emisná kontrola • betónový dvor', x: 856, z: 874 },
-  { name: 'MIMESIS Nábytok & Studio', sub: 'Školská 2418 • Dizajnové štúdio & výroba nábytku', x: 785, z: 680 },
+  { name: 'MIMESIS Nábytok & štúdio', sub: 'Školská 2418 • Dizajnové štúdio & výroba nábytku', x: 785, z: 680 },
   { name: 'Gemersko-malohontské múzeum', sub: 'Námestie M. Tompu & Nový župný dom', x: -12, z: -152 },
-  { name: 'Dom Kultúry & Kaufland', sub: 'Centrum kultúry', x: -135, z: 54 },
+  { name: 'Dom kultúry & Kaufland', sub: 'Centrum kultúry', x: -135, z: 54 },
   { name: 'Sídlisko Západ', sub: 'Farebné 12-posch. paneláky & Evanjelický kostol', x: -640, z: -170 },
   { name: 'Lidl / Billa / Rimava', sub: 'Obchodné centrá & sídlisko Rimava', x: 60, z: 270 },
 ];
@@ -97,18 +98,18 @@ async function boot() {
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálny 2026 3D sken Rimavskej Soboty + 3D autá a hudbu...';
   const [osm, demJson, buildings3d, scanFacades, scanManifest, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=26', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=26').then((r) => r.json()),
-    fetch('/data/rs-buildings-3d.json?v=26', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rs-scan-facades.json?v=26', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetchScanManifest('v26'),
+    fetch('/data/rimavska-sobota-osm.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
+    fetch('/data/rs-buildings-3d.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rs-scan-facades.json?v=27', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetchScanManifest('v27'),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
 
   const dem = new DemField(demJson);
-  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v26');
+  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v27');
   scanEngine.setEnabled(false); // Default OFF: Hollywood Solid Photo-Baked Film Mode (press [G] to inspect raw LiDAR point cloud!)
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null);
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, scanFacades);
@@ -116,7 +117,7 @@ async function boot() {
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=26';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=27';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)
@@ -147,7 +148,9 @@ async function boot() {
 
   // Game state
   let started = false;
-  let selectedStart = 'foot';
+  let selectedStart = '1';
+  let selectedExp = 'quest';
+  let itinerary = null;
   let activeVehicle = null;
   let camMode = 0; // 0 = chase, 1 = hood/first-person, 2 = cinematic
   let camYawOffset = 0;
@@ -273,30 +276,51 @@ async function boot() {
     return best;
   }
 
-  function teleportTo(x, z, label) {
+  function teleportTo(x, z, label, heading = null) {
     const y = dem.surfaceAt(x, z);
     if (activeVehicle) {
       activeVehicle.pos.set(x, y, z);
       activeVehicle.speed = 0;
+      if (typeof heading === 'number' && !Number.isNaN(heading)) {
+        activeVehicle.heading = heading;
+        activeVehicle.root.rotation.y = heading;
+      }
       activeVehicle.root.position.copy(activeVehicle.pos);
     } else {
       ped.pos.set(x, y, z);
+      if (typeof heading === 'number' && !Number.isNaN(heading)) {
+        ped.heading = heading;
+        ped.root.rotation.y = heading;
+      }
       ped.root.position.copy(ped.pos);
     }
+    camYawOffset = 0;
     snapCamera = true;
     setMapOpen(false);
     showToast(`Presun na: ${label}`);
   }
 
-  // Splash picker
+  // Experience Mode picker (Herný Itinerár / Automatická jazda / Voľná jazda)
+  document.querySelectorAll('#splash-exp-picker .exp-card').forEach((card) => {
+    card.addEventListener('click', () => {
+      sound.playUiTap?.();
+      document.querySelectorAll('#splash-exp-picker .exp-card').forEach((c) => c.classList.remove('active'));
+      card.classList.add('active');
+      selectedExp = card.dataset.exp || 'quest';
+    });
+  });
+
+  // Splash picker (pešo / 4 autá)
   document.querySelectorAll('#splash-picker .mode-chip').forEach((btn) => {
     btn.addEventListener('click', () => {
+      sound.playUiTap?.();
       document.querySelectorAll('#splash-picker .mode-chip').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
       selectedStart = btn.dataset.start;
+      const carLabel = btn.querySelector('strong')?.textContent?.trim() || btn.textContent.trim();
       btnPlay.textContent = selectedStart === 'foot'
         ? '▶ Vstúpiť do mesta'
-        : `▶ Nasadnúť do ${btn.textContent.trim()}`;
+        : `▶ Nasadnúť do ${carLabel}`;
     });
   });
 
@@ -318,6 +342,16 @@ async function boot() {
           : 'Vitaj na Hlavnom námestí v Rimavskej Sobote! Podiď k autu a stlač [E]'
       );
     }
+    if (itinerary) {
+      if (selectedExp === 'freeroam') {
+        itinerary.setQuestActive(false);
+      } else if (selectedExp === 'autopilot') {
+        itinerary.setQuestActive(true);
+        itinerary.startAutopilot(0);
+      } else {
+        itinerary.setQuestActive(true);
+      }
+    }
     if (!paused && !rafId) {
       clock.getDelta();
       rafId = requestAnimationFrame(tick);
@@ -325,6 +359,7 @@ async function boot() {
   }
 
   btnPlay.disabled = false;
+  document.getElementById('btn-splash-itinerary')?.removeAttribute('disabled');
   statusEl.textContent = `Pripravené: ${osm.buildings.length.toLocaleString('sk')} budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 reálne 3D autá`;
   btnPlay.addEventListener('click', startGame);
 
@@ -376,11 +411,49 @@ async function boot() {
       const [px, py] = toPx(p.x, p.z);
       fullMapCtx.fillStyle = '#facc15';
       fullMapCtx.beginPath();
-      fullMapCtx.arc(px, py, 6, 0, Math.PI * 2);
+      fullMapCtx.arc(px, py, 5, 0, Math.PI * 2);
       fullMapCtx.fill();
       fullMapCtx.strokeStyle = '#0f172a';
-      fullMapCtx.lineWidth = 2;
+      fullMapCtx.lineWidth = 1.5;
       fullMapCtx.stroke();
+    }
+
+    // Draw interactive 8-stop golden itinerary route + numbered pins
+    if (itinerary && itinerary.stops.length) {
+      const stState = itinerary.getState();
+      const visited = new Set(stState.visitedIds || []);
+      fullMapCtx.save();
+      fullMapCtx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+      fullMapCtx.lineWidth = 3;
+      fullMapCtx.setLineDash([8, 6]);
+      fullMapCtx.beginPath();
+      itinerary.stops.forEach((st, i) => {
+        const [sx, sy] = toPx(st.x, st.z);
+        if (i === 0) fullMapCtx.moveTo(sx, sy);
+        else fullMapCtx.lineTo(sx, sy);
+      });
+      fullMapCtx.stroke();
+      fullMapCtx.setLineDash([]);
+
+      itinerary.stops.forEach((st, idx) => {
+        const [sx, sy] = toPx(st.x, st.z);
+        const isVisited = visited.has(st.id);
+        const isCur = idx === stState.activeIndex;
+        fullMapCtx.fillStyle = isCur ? '#facc15' : isVisited ? '#10b981' : '#0f172a';
+        fullMapCtx.beginPath();
+        fullMapCtx.arc(sx, sy, 11, 0, Math.PI * 2);
+        fullMapCtx.fill();
+        fullMapCtx.strokeStyle = isCur ? '#ffffff' : '#facc15';
+        fullMapCtx.lineWidth = isCur ? 3 : 2;
+        fullMapCtx.stroke();
+
+        fullMapCtx.fillStyle = isCur ? '#0f172a' : '#ffffff';
+        fullMapCtx.font = '800 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        fullMapCtx.textAlign = 'center';
+        fullMapCtx.textBaseline = 'middle';
+        fullMapCtx.fillText(String(idx + 1), sx, sy + 0.5);
+      });
+      fullMapCtx.restore();
     }
 
     // Draw player dot
@@ -398,13 +471,34 @@ async function boot() {
   function setMapOpen(flag) {
     mapOpen = !!flag;
     mapModal.classList.toggle('hidden', !mapOpen);
-    if (mapOpen) drawFullMap();
+    if (mapOpen) {
+      toastTimer = 0;
+      toastEl.classList.add('hidden');
+      drawFullMap();
+    }
   }
 
   fullMapCanvas.addEventListener('click', (e) => {
     const rect = fullMapCanvas.getBoundingClientRect();
     const u = (e.clientX - rect.left) / rect.width;
     const v = (e.clientY - rect.top) / rect.height;
+    const cx = u * fullMapCanvas.width;
+    const cy = v * fullMapCanvas.height;
+
+    if (itinerary && itinerary.stops.length) {
+      const span = dem.span;
+      for (let i = 0; i < itinerary.stops.length; i++) {
+        const st = itinerary.stops[i];
+        const sx = ((st.x + span * 0.5) / span) * fullMapCanvas.width;
+        const sy = ((st.z + span * 0.5) / span) * fullMapCanvas.height;
+        if (Math.hypot(cx - sx, cy - sy) <= 18) {
+          setMapOpen(false);
+          itinerary.goToStop(i, true);
+          return;
+        }
+      }
+    }
+
     const wx = (u - 0.5) * dem.span;
     const wz = (v - 0.5) * dem.span;
     teleportTo(wx, wz, 'Vybrané miesto na mape');
@@ -429,7 +523,7 @@ async function boot() {
     mats.streetLampBulb.emissiveIntensity = m.isNight ? 3.2 : 0.35;
     adStudio.setNight(m.isNight);
     for (const v of vehicles) v.setHeadlights(m.isNight);
-    showToast(`Počasie: ${m.name} (${m.clock})`);
+    showToast(`Čas dňa: ${m.name} (${m.clock})`);
   }
 
   function cycleCam() {
@@ -454,9 +548,84 @@ async function boot() {
     window.open(`https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${lat.toFixed(6)},${lon.toFixed(6)}`, '_blank', 'noopener');
   }
 
+  const tbScanBtn = document.getElementById('tb-scan');
+  const tbScanLabel = document.getElementById('tb-scan-label');
+  const toggleScanMode = () => {
+    if (!scanEngine.tiles.length) {
+      showToast('Bodový 3D pohľad nie je k dispozícii');
+      return;
+    }
+    const nextOn = !scanEngine.enabled;
+    scanEngine.setEnabled(nextOn);
+    if (tbScanBtn) tbScanBtn.classList.toggle('active', nextOn);
+    if (tbScanLabel) tbScanLabel.textContent = nextOn ? '3D body: Zap' : '3D body';
+    showToast(nextOn ? 'Bodový 3D pohľad zapnutý' : 'Foto pohľad budov (reálne fasády)');
+  };
+
+  // Interactive Video-Game Itinerary, Checkpoints, GPS Arrow, Autopilot & Layman Ad Sandbox
+  itinerary = createItineraryEngine({
+    scene,
+    camera,
+    dem,
+    sound,
+    adStudio,
+    onTeleport: (x, z, lbl, h) => {
+      if (!started) {
+        selectedExp = 'quest';
+        startGame();
+      }
+      teleportTo(x, z, lbl, h);
+    },
+    onToast: showToast,
+    onCycleMood: toggleMood,
+    onToggleLidar: toggleScanMode,
+    onOpenAdStudio: (mode = 'simple') => {
+      if (!started) startGame();
+      if (mapOpen) setMapOpen(false);
+      adStudio.setPanelMode(mode === 'pro' ? 'pro' : 'simple');
+      adStudio.setOpen(true);
+    },
+    onEnsureCarForAutopilot: (x, z, heading) => {
+      if (!started) startGame();
+      if (!activeVehicle && vehicles[1]) enterVehicle(vehicles[1]);
+      const y = dem.surfaceAt(x, z);
+      if (activeVehicle) {
+        activeVehicle.pos.set(x, y, z);
+        activeVehicle.speed = 0;
+        activeVehicle.heading = heading;
+        activeVehicle.root.position.copy(activeVehicle.pos);
+        activeVehicle.root.rotation.y = heading;
+      } else {
+        ped.pos.set(x, y, z);
+        ped.heading = heading;
+        ped.root.position.copy(ped.pos);
+        ped.root.rotation.y = heading;
+      }
+      snapCamera = false;
+    },
+    onModalToggle: (open) => {
+      if (open) {
+        toastTimer = 0;
+        toastEl.classList.add('hidden');
+        if (mapOpen) setMapOpen(false);
+        if (adStudio.isOpen()) adStudio.setOpen(false);
+      }
+    },
+  });
+
+  document.getElementById('btn-splash-itinerary')?.addEventListener('click', () => {
+    sound.playUiTap?.();
+    itinerary?.openModal('route');
+  });
+  document.getElementById('tb-itinerary')?.addEventListener('click', () => {
+    if (mapOpen) setMapOpen(false);
+    if (adStudio.isOpen()) adStudio.setOpen(false);
+    itinerary?.setModalOpen(!itinerary.isModalOpen());
+  });
   document.getElementById('tb-map').addEventListener('click', () => setMapOpen(!mapOpen));
   document.getElementById('tb-ads')?.addEventListener('click', () => {
     if (mapOpen) setMapOpen(false);
+    itinerary?.closeModal();
     adStudio.setOpen(!adStudio.isOpen());
   });
   document.getElementById('minimap-btn').addEventListener('click', () => setMapOpen(!mapOpen));
@@ -465,19 +634,6 @@ async function boot() {
   document.getElementById('tb-cam').addEventListener('click', cycleCam);
   document.getElementById('tb-lights').addEventListener('click', toggleLights);
   document.getElementById('tb-sv').addEventListener('click', openStreetView);
-  const tbScanBtn = document.getElementById('tb-scan');
-  const tbScanLabel = document.getElementById('tb-scan-label');
-  const toggleScanMode = () => {
-    if (!scanEngine.tiles.length) {
-      showToast('LiDAR mračno nie je k dispozícii');
-      return;
-    }
-    const nextOn = !scanEngine.enabled;
-    scanEngine.setEnabled(nextOn);
-    if (tbScanBtn) tbScanBtn.classList.toggle('active', nextOn);
-    if (tbScanLabel) tbScanLabel.textContent = nextOn ? 'LiDAR: Zap' : 'LiDAR Mračno';
-    showToast(nextOn ? 'Surové 3D LiDAR Mračno ZAPNUTÉ' : 'Hollywood Film Mode (2026 3D Foto-Fasády)');
-  };
   tbScanBtn?.addEventListener('click', toggleScanMode);
   const tbMusicLabel = document.getElementById('tb-music-label');
   const cycleMusic = () => {
@@ -534,6 +690,7 @@ async function boot() {
       e.preventDefault();
       e.stopPropagation();
       sound.unlock();
+      if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
       if (joyPointerId !== null) return;
       joyPointerId = e.pointerId;
       try { joyZone.setPointerCapture(e.pointerId); } catch {}
@@ -585,6 +742,7 @@ async function boot() {
       e.preventDefault();
       e.stopPropagation();
       sound.unlock();
+      if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
       if (steerPointerId !== null) return;
       steerPointerId = e.pointerId;
       try { steerPad.setPointerCapture(e.pointerId); } catch {}
@@ -625,8 +783,14 @@ async function boot() {
     el.addEventListener('pointerup', release);
     el.addEventListener('pointercancel', release);
   }
-  bindHoldButton(document.getElementById('tc-gas'), (down) => { touchInput.gas = down ? 1 : 0; });
-  bindHoldButton(document.getElementById('tc-brake'), (down) => { touchInput.brake = down ? 1 : 0; });
+  bindHoldButton(document.getElementById('tc-gas'), (down) => {
+    if (down && itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
+    touchInput.gas = down ? 1 : 0;
+  });
+  bindHoldButton(document.getElementById('tc-brake'), (down) => {
+    if (down && itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
+    touchInput.brake = down ? 1 : 0;
+  });
   bindHoldButton(document.getElementById('tc-handbrake'), (down) => { touchInput.handbrake = down; });
   bindHoldButton(document.getElementById('tc-jump'), (down) => { touchInput.jump = down; });
   bindHoldButton(document.getElementById('tc-sprint'), (down) => { touchInput.sprint = down; });
@@ -652,11 +816,23 @@ async function boot() {
     sound.playHorn();
   });
 
-  // Keyboard & Mouse controls (guarded when typing in AdStudio inputs!)
+  // Keyboard & Mouse controls (guarded only when focused in text-editable form inputs!)
   const isTypingInForm = () => {
-    const tag = document.activeElement?.tagName;
-    return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    const el = document.activeElement;
+    if (!el) return false;
+    if (el.isContentEditable) return true;
+    const tag = el.tagName;
+    if (tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (tag === 'INPUT') {
+      const t = (el.type || 'text').toLowerCase();
+      return !['checkbox', 'radio', 'range', 'color', 'button', 'submit'].includes(t);
+    }
+    return false;
   };
+  const DRIVE_KEY_CODES = new Set([
+    'KeyW', 'KeyS', 'KeyA', 'KeyD',
+    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
+  ]);
   window.addEventListener('keydown', (e) => {
     if (isTypingInForm()) {
       if (e.code === 'Escape') document.activeElement.blur();
@@ -667,20 +843,36 @@ async function boot() {
       if (e.code === 'Enter' || e.code === 'Space') startGame();
       return;
     }
+    if (e.code === 'Space' && !itinerary?.isModalOpen() && !mapOpen && !adStudio.billing.isModalOpen()) {
+      if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
+      e.preventDefault();
+    }
     if (e.code === 'Escape' && adStudio.billing.isModalOpen()) {
       adStudio.billing.setModalOpen(false);
     } else if (adStudio.billing.isModalOpen()) {
       return;
     } else if (e.code === 'Escape' && adStudio.isPlacing()) {
       adStudio.setPlacingMode(false);
+    } else if (e.code === 'KeyI' || (e.code === 'Escape' && itinerary?.isModalOpen())) {
+      if (mapOpen) setMapOpen(false);
+      if (adStudio.isOpen()) adStudio.setOpen(false);
+      itinerary?.setModalOpen(!itinerary.isModalOpen());
     } else if (e.code === 'KeyB' || (e.code === 'Escape' && adStudio.isOpen())) {
       if (mapOpen) setMapOpen(false);
+      itinerary?.closeModal();
       adStudio.setOpen(!adStudio.isOpen());
     } else if (e.code === 'KeyM' || (e.code === 'Escape' && mapOpen)) {
       if (adStudio.isOpen()) adStudio.setOpen(false);
+      itinerary?.closeModal();
       setMapOpen(!mapOpen);
-    } else if (mapOpen) {
+    } else if (itinerary?.isModalOpen() || mapOpen) {
       return;
+    } else if (e.code === 'Escape' && itinerary?.getState().popupVisible) {
+      itinerary.hideStopPopup();
+    } else if (e.code === 'Escape' && !document.getElementById('ad-offer-card')?.classList.contains('hidden')) {
+      document.getElementById('ad-offer-card')?.classList.add('hidden');
+    } else if (DRIVE_KEY_CODES.has(e.code) && itinerary?.isAutopilotActive()) {
+      itinerary.stopAutopilot(false);
     } else if (e.code === 'KeyE') {
       if (activeVehicle) exitVehicle();
       else {
@@ -732,7 +924,8 @@ async function boot() {
     if (e.pointerId !== camPointerId) return;
     if (!isCancel && started) {
       const moved = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
-      if (moved < 6 && e.target === canvas) {
+      const maxTapDrag = e.pointerType === 'touch' ? 12 : 6;
+      if (moved < maxTapDrag && e.target === canvas) {
         adStudio.handleCanvasClick(e.clientX, e.clientY);
       }
     }
@@ -811,6 +1004,41 @@ async function boot() {
         mmCtx.fill();
       }
       mmCtx.restore();
+    }
+
+    // Golden itinerary target dot (clamped on radar perimeter if far away)
+    if (itinerary && itinerary.isQuestActive()) {
+      const stState = itinerary.getState();
+      const targetStop = itinerary.stops[stState.activeIndex];
+      if (targetStop) {
+        const span = dem.span;
+        const zoom = 3.8;
+        const drawW = W * zoom;
+        const drawH = H * zoom;
+        let dx = ((targetStop.x - px) / span) * drawW;
+        let dz = ((targetStop.z - pz) / span) * drawH;
+        const d = Math.hypot(dx, dz);
+        const maxR = R - 10;
+        if (d > maxR && d > 0.001) {
+          dx = (dx / d) * maxR;
+          dz = (dz / d) * maxR;
+        }
+        mmCtx.save();
+        mmCtx.translate(R, R);
+        mmCtx.rotate(heading - Math.PI);
+        mmCtx.fillStyle = 'rgba(250, 204, 21, 0.28)';
+        mmCtx.beginPath();
+        mmCtx.arc(dx, dz, 9.5, 0, Math.PI * 2);
+        mmCtx.fill();
+        mmCtx.fillStyle = '#facc15';
+        mmCtx.strokeStyle = '#0f172a';
+        mmCtx.lineWidth = 2.4;
+        mmCtx.beginPath();
+        mmCtx.arc(dx, dz, 5.5, 0, Math.PI * 2);
+        mmCtx.fill();
+        mmCtx.stroke();
+        mmCtx.restore();
+      }
     }
 
     // Crisp player directional chevron at center
@@ -894,6 +1122,7 @@ async function boot() {
     },
     renderNow: () => { renderer.render(scene, camera); },
     adStudio,
+    itinerary,
     getState: () => ({
       started,
       inCar: activeVehicle ? activeVehicle.spec.name : null,
@@ -941,6 +1170,7 @@ async function boot() {
       camera.position.set(cx, cy, cz);
       camera.lookAt(-328, dem.surfaceAt(-328, -96) + 9.2, -96);
       envRig.updateAnchor(ped.pos, dt);
+      itinerary?.update(dt, elapsed, ped.pos, ped.heading, { started: false, inCar: false });
       renderer.render(scene, camera);
       return;
     }
@@ -953,7 +1183,7 @@ async function boot() {
     const sprint = !!(keys.ShiftLeft || keys.ShiftRight || touchInput.sprint || (!activeVehicle && joyMag > 0.82));
     const space = !!(keys.Space || (activeVehicle ? touchInput.handbrake : touchInput.jump));
 
-    if (!mapOpen) {
+    if (!mapOpen && !itinerary?.isAutopilotActive() && !itinerary?.isModalOpen() && !adStudio.billing.isModalOpen()) {
       if (activeVehicle) {
         const v = activeVehicle;
         const maxSpeedMs = v.spec.topKmh / 3.6;
@@ -1109,12 +1339,15 @@ async function boot() {
         }
         camera.lookAt(camTarget);
       }
+    } else if (itinerary?.isAutopilotActive()) {
+      sound.updateEngine(false, 0);
     }
 
     const curPos = activeVehicle ? activeVehicle.pos : ped.pos;
     const curHeading = activeVehicle ? activeVehicle.heading : ped.heading;
     envRig.updateAnchor(curPos, dt);
     scanEngine.update(curPos, camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
+    itinerary?.update(dt, elapsed, curPos, curHeading, { started, inCar: !!activeVehicle });
 
     // Update HUD smoothly (~20Hz for text, 60Hz for needle & minimap)
     const speedKmh = activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : (Math.abs(fwd) > 0.05 ? (sprint ? 24 : 11) : 0);
