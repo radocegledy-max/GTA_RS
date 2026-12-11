@@ -8,10 +8,10 @@
  *  - 100% iOS Safari & Chrome autoplay-safe unlock on first tap/click/key
  */
 const RADIO_STATIONS = [
-  { id: 'pulp_surf', label: 'Pulp Surf', url: '/audio/radio_pulp_surf.mp3?v=24' },
-  { id: 'pulp_groove', label: 'Pulp Groove', url: '/audio/radio_pulp_groove.mp3?v=24' },
-  { id: 'gemer_groove', label: 'Gemer Groove', url: '/audio/radio_gemer_groove.mp3?v=24' },
-  { id: 'rimava_chill', label: 'Rimava Chill', url: '/audio/radio_rimava_chill.mp3?v=24' },
+  { id: 'pulp_surf', label: 'Pulp Surf', url: '/audio/radio_pulp_surf.mp3?v=26' },
+  { id: 'pulp_groove', label: 'Pulp Groove', url: '/audio/radio_pulp_groove.mp3?v=26' },
+  { id: 'gemer_groove', label: 'Gemer Groove', url: '/audio/radio_gemer_groove.mp3?v=26' },
+  { id: 'rimava_chill', label: 'Rimava Chill', url: '/audio/radio_rimava_chill.mp3?v=26' },
 ];
 
 export class SoundEngine {

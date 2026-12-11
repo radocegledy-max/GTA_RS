@@ -33,6 +33,8 @@ FINAL_LAS_IDS = {
     "RS_cintorin2_2026-05-14-103245":     "1QWx6zy5ZRUqdKq_pBcXTMvp9pGPn2E4l",
     "rs_garage_2026-05-21-091330":        "1zrRch1_N5cNbAa_Gij4OVAPYquv2_RvK",
     "rs_tauris_2026-05-21-094855":        "1h6QPLK4meHVnSiJFE1UAUctCa_US-px1",
+    "RS_cerencany_2026-04-30-094612":     "1-hoyxdbz1simvm6HOh-xmJWS7kgSTzWB",
+    "RS_zapad_aligned_2026-05-05":        "1L0e8xuqSFgO3E4qYG5ftGH0iVlTyK9x3",
 }
 
 WAVES = {
@@ -107,7 +109,7 @@ def run_one(scan_name, cat_map, done):
         print(f"[SKIP] {scan_name} already baked.", flush=True)
         return
     entry = cat_map.get(scan_name)
-    if not entry:
+    if not entry and scan_name not in FINAL_LAS_IDS:
         print(f"[WARN] {scan_name} missing from catalog", flush=True)
         return
 

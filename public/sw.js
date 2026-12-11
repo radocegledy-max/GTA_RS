@@ -1,5 +1,5 @@
 // GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v25: Fixed tick() RAF loop on splash->car start)
-const CACHE_NAME = 'gta-rs-3d-v25';
+const CACHE_NAME = 'gta-rs-3d-v26';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

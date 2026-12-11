@@ -247,7 +247,7 @@ export function createEnvironmentRig(renderer, scene) {
         applySkyAndEnv(photoSkyTex);
       } else {
         applySkyAndEnv(skyTex);
-        skyLoader.load('/textures/T_HF_Sky_May_360.jpg?v=24', (loaded) => {
+        skyLoader.load('/textures/T_HF_Sky_May_360.jpg?v=26', (loaded) => {
           loaded.colorSpace = THREE.SRGBColorSpace;
           loaded.mapping = THREE.EquirectangularReflectionMapping;
           photoSkyTex = loaded;
@@ -290,7 +290,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1, mirrored = false) => {
-    const t = loader.load(`/textures/${file}?v=24`);
+    const t = loader.load(`/textures/${file}?v=26`);
     t.wrapS = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.wrapT = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.anisotropy = maxAniso;

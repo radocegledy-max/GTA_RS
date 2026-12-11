@@ -97,18 +97,18 @@ async function boot() {
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálny 2026 3D sken Rimavskej Soboty + 3D autá a hudbu...';
   const [osm, demJson, buildings3d, scanFacades, scanManifest, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=24', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=24').then((r) => r.json()),
-    fetch('/data/rs-buildings-3d.json?v=24', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rs-scan-facades.json?v=24', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetchScanManifest('v24'),
+    fetch('/data/rimavska-sobota-osm.json?v=26', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=26').then((r) => r.json()),
+    fetch('/data/rs-buildings-3d.json?v=26', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rs-scan-facades.json?v=26', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetchScanManifest('v26'),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
 
   const dem = new DemField(demJson);
-  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v24');
+  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v26');
   scanEngine.setEnabled(false); // Default OFF: Hollywood Solid Photo-Baked Film Mode (press [G] to inspect raw LiDAR point cloud!)
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null);
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, scanFacades);
@@ -116,7 +116,7 @@ async function boot() {
 
   // Minimap image
   const minimapImg = new Image();
-  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=24';
+  minimapImg.src = '/textures/RS_Minimap_OSM_1024.jpg?v=26';
 
   // Park all 4 AAA high-poly cars neatly along the WIDE-OPEN cobblestone promenade
   // right SW of Kostol sv. Jána Krstiteľa (100% clear of the central green park lawn!)
