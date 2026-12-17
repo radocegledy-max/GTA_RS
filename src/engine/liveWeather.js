@@ -45,7 +45,15 @@ export function liveWeather(hosts, apply) {
     if(!on || pending || document.hidden)return;
     const request=new AbortController();
     pending=request;
-    const timeout=setTimeout(()=>request.abort(),20000);
+    // A WebGL compile can block the main thread longer than the network
+    // request. Allow its response to settle after showing the fallback.
+    const fallback=setTimeout(()=>{
+      if(pending===request){
+        failed=true;
+        render();
+      }
+    },12000);
+    const timeout=setTimeout(()=>request.abort(),120000);
     try {
       const response=await fetch(weatherURL,{signal:request.signal,cache:'no-store',referrerPolicy:'no-referrer',credentials:'omit'});
       if(!response.ok)throw Error('Weather HTTP '+response.status);
@@ -58,6 +66,7 @@ export function liveWeather(hosts, apply) {
       if(pending!==request)return;
       failed=true;
     } finally {
+      clearTimeout(fallback);
       clearTimeout(timeout);
     }
     if(!on || pending!==request)return;

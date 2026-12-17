@@ -1,4 +1,3 @@
-import {liveWeather} from './liveWeather.js';
 import {weatherLight, streetWeather} from './weatherLight.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -16,7 +15,7 @@ const places=[
   ['teatrium','Teátrium',2351,[-77,1.3,423.3],[-102.23,-1.7,422.05]]
 ];
 const hours=[['den','Deň'],['podvecer','Podvečer'],['vecer','Večer']];
-export function cityViews(scene,camera,renderer,env,mats,dem,params){
+export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host){
   const canvas=renderer.domElement;
   const nav=document.createElement('nav');
   nav.id='city-views';
@@ -30,7 +29,6 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params){
   controls.maxDistance=140;
   let time=hours.findIndex(h=>h[0]===params.get('cas'));
   if(time<0) time=0;
-  const host=document.createElement('div');
   host.id='view-weather';
   // The tour camera often stays still. Reuse its resolved colour image
   // and preserved depth instead of redrawing the city for every raindrop.
@@ -128,5 +126,5 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params){
   move();
   resize();
   lighting();
-  const weather=liveWeather([host],lighting);
+  return lighting;
 }

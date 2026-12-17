@@ -84,7 +84,8 @@ async function boot() {
   const params=new URLSearchParams(location.search);
   const inspection=params.has('pohlad');
   let conditions=null,refreshWeather=null;
-  const weather=inspection?null:liveWeather([document.getElementById('splash-weather'),document.getElementById('tb-weather')],state=>{
+  const weatherHost=document.getElementById('splash-weather');
+  const weather=liveWeather(inspection?[weatherHost]:[weatherHost,document.getElementById('tb-weather')],state=>{
     conditions=state;
     refreshWeather?.();
   });
@@ -139,7 +140,10 @@ async function boot() {
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades));
   if(inspection) {
     const {cityViews}=await import('./engine/cityViews.js');
-    return cityViews(scene,camera,renderer,envRig,mats,dem,params);
+    const lighting=cityViews(scene,camera,renderer,envRig,mats,dem,params,weather,weatherHost);
+    refreshWeather=()=>lighting(conditions);
+    if(conditions)refreshWeather();
+    return;
   }
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
