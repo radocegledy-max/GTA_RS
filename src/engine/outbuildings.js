@@ -42,6 +42,58 @@ const reviewed = [
 const roofs = {white:'roofFlatWhite', terra:'roofTerra', grey:'roofBitumen'};
 const walls = {hall:'industrialWall', garage:'garageWall', house:'svHouse', cinziak:'svCinziak'};
 
+// Reviewed SRF1 cross-sections over former garage presets. ZBGIS also
+// identifies the first five as dwellings. The last two are small gabled
+// outbuildings. Retain their surveyed footprints including any recesses.
+// [wall height, ridge height, roof finish, inner deck in XZ]. The break
+// lines are approximations inside the measured outlines, not surveyed CAD.
+const pitched = {
+  1047:[3.48,6.90,'roofSlate',[
+    [-1254.41,307.01],[-1254.69,307.27],[-1243.77,319.15],[-1243.52,318.93],[-1249.94,311.67]]],
+  1348:[4.12,6.91,'roofTerra',[
+    [-927.18,382.83],[-926.97,382.65],[-929.66,379.96],[-929.89,380.16]]],
+  1489:[3.31,7.44,'roofTerra',[
+    [-850.07,608.29],[-854.32,606.69],[-856.37,611.90],[-851.95,613.58]]],
+  4640:[4.78,7.78,'roofTerra',[
+    [-549.44,-425.80],[-549.53,-425.69],[-543.56,-420.67],[-547.58,-417.10],
+    [-544.84,-413.54],[-539.55,-417.70],[-544.57,-421.58]]],
+  5447:[2.92,5.23,'roofSlate',[
+    [717.78,-1156.88],[718.15,-1157.62],[717.71,-1157.82],[717.37,-1157.08]]],
+  5807:[2.86,4.21,'roofFlatWhite',[
+    [638.73,-1103.58],[642.36,-1102.92],[642.39,-1103.11],[638.76,-1103.77]]],
+  5890:[3.47,4.72,'roofTerra',[
+    [784.52,933.58],[789.09,938.23],[789.38,937.93],[784.82,933.28]]],
+};
+
+function fitGarageSurvey(b) {
+  let profile = pitched[b.i];
+  if (b.i>=1913 && b.i<=1932 && b.p.length===4) {
+    // All twenty units share a continuous pitched roof, perpendicular to
+    // the long axis of each individual footprint. Several passes repeat
+    // the same road, wall and slope at offsets up to 1.8 m. Use the pass
+    // nearest the DEM (road around -2.0 m) and keep the ridge level.
+    const [a,d,c,e] = b.p;
+    const mix = (p,q,t) => p.map((x,k) => x+(q[k]-x)*t);
+    const ridge = (t,s) => mix(mix(a,d,t),mix(e,c,t),s);
+    const base = b.yg+.14;
+    profile = [.93-base,2.29-base,'roofBitumen',[
+      ridge(.492,.003),ridge(.508,.003),ridge(.508,.997),ridge(.492,.997)]];
+  }
+  if (!profile) return;
+  const [h,top,finish,deck] = profile;
+  if (pitched[b.i] && b.i!==5807 && b.i!==5890) {
+    b.c='house';
+    b.w='svHouse';
+  }
+  b.h = h;
+  b.r = finish;
+  b.rise = top-h;
+  b.surveyRidge = top;
+  b.rf = {m:'mansard',e:b.p,k:[[deck,[]]]};
+  b.estimate = {source:'scan',h};
+  b.calibrated = true;
+}
+
 // The old generic mansards overestimate both roofs. At 2606 the scan
 // contradicts ZBGIS (2 m). SRF1 tiles t_4_6 to t_5_7 show the eave at
 // 4.20 m on edge 0 and a roof plane reaching 5.48 m at 2.4 m depth.
@@ -50,6 +102,7 @@ const walls = {hall:'industrialWall', garage:'garageWall', house:'svHouse', cinz
 // where the coarse terrain spans almost 3 m across that one building.
 function fitLowRoofs(models) {
   for (const b of models) {
+    fitGarageSurvey(b);
     if (b.i!==2606 && b.i!==542) continue;
     const surveyed = b.i===2606;
     b.h = surveyed ? 4.2 : 2.72;

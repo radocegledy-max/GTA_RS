@@ -211,8 +211,8 @@ function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28, backIns
   pushTri(pBL, rF,  rB, [0, 0], [(hl + front) / tile, slopeW / tile], [(hl + rear) / tile, slopeW / tile]);
   // +Z (Front) hip triangle
   pushTri(pFL, pFR, rF, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeFront / tile]);
-  // -Z (Back) hip triangle
-  pushTri(pBR, pBL, rB, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeRear / tile]);
+  // With a vertical gable the caller supplies the plaster end wall.
+  if (backInset !== 0) pushTri(pBR, pBL, rB, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeRear / tile]);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -568,9 +568,28 @@ export function createReformedChurch(dem, mats, height=churchTips[2099]) {
     // RS_2020 reaches z=-13.75. Only the vestibule runs up to the tower.
     addBox(ref, mats.churchPlaster, 0, 6.15, -13.9, 7.35, 14.0, 1.15);
     addBox(ref, mats.churchWhite, 0, 13.15, 4.75, 19.4, 0.45, 36.9);
-    const roof = makeHippedRoof(18.8, 36.5, 11.35, mats.roofChurchTerra, 0.23, 5.0, 7.5);
-    roof.position.set(0, 13.3, 4.75);
+    // At the tower the scan has a vertical gable on BOTH sides at local
+    // z=-15.0, also visible above RS_2020. Carry only the upper end of the
+    // church over the joint. The rear hip still ends at z=23.23.
+    const roof = makeHippedRoof(18.8, 37.94, 11.35, mats.roofChurchTerra, 0.23, 0, 7.5);
+    roof.position.set(0, 13.3, 4.03);
     ref.add(roof);
+    const end = new THREE.Shape();
+    end.moveTo(-9.63, 0);
+    end.lineTo(9.63, 0);
+    end.lineTo(0, 11.35);
+    end.closePath();
+    const gable = new THREE.Mesh(new THREE.ShapeGeometry(end), mats.churchPlaster);
+    gable.rotation.y = Math.PI;
+    gable.position.set(0, 13.3, -15.17);
+    gable.castShadow = gable.receiveShadow = true;
+    ref.add(gable);
+    addBox(ref,mats.churchWhite,0,13.09,-14.5,19.36,.42,1.56);
+    for (const side of [-1,1]) {
+      const verge = addBox(ref,mats.churchWhite,side*4.815,18.975,-15.18,
+        Math.hypot(9.63,11.35),.24,.24);
+      verge.rotation.z = -side * Math.atan2(11.35,9.63);
+    }
 
     for (const side of [-1, 1]) {
       for (let i = 0; i < 4; i++) {

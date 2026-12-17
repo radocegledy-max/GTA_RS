@@ -89,7 +89,7 @@ for (const b of models) {
   }
   const {i,p,ho,c,h,yg,y0}=b;
   const f = edges.get(i);
-  const source=b.square?'square':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
+  const source=b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
   const baseY = c==='canopy'?y0:yg+.14;
   report.push({i,p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,kind:'model',renderPhotos:photos.size,added:b.outbuilding,
     top:high-baseY,ridge:!!b.surveyRidge});

@@ -24,6 +24,30 @@ function clip(polygon,limit,sign){
   return out;
 }
 
+// Hlavné námestie 20. The ridge is at 15.10 m, with a much narrower
+// structure above it. The two levels of horizontal returns are at 16.7
+// and 18.1 m and the last two samples at 21.3 m. Approximate the members
+// as thin metal sections. Keep them attached when the user edits the eave.
+function mast(builder,pos,rise){
+  const bar=(u,v,h,w,d,l)=>{
+    const corners=[[u-w/2,v-d/2],[u+w/2,v-d/2],[u+w/2,v+d/2],[u-w/2,v+d/2]];
+    const bottom=corners.map(p=>pos(p,rise+h));
+    const top=corners.map(p=>pos(p,rise+h+l));
+    const face=(a,b,c,d,n)=>builder.addQuad('anthraciteMetal',a,b,c,d,[0,0],[1,0],[1,1],[0,1],n);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      const a=bottom[i],b=bottom[j],len=Math.hypot(b[0]-a[0],b[2]-a[2]);
+      face(a,b,top[j],top[i],[(a[2]-b[2])/len,0,(b[0]-a[0])/len]);
+    }
+    face(...bottom,[0,-1,0]);
+    face(...top,[0,1,0]);
+  };
+  bar(4.44,7.08,-.58,.26,.26,.85);
+  bar(4.44,7.08,0,.09,.09,6.21);
+  bar(4.44,7.08,1.56,3.2,.055,.055);
+  bar(4.44,7.08,2.96,.055,2.52,.055);
+}
+
 export function rowRoof(builder,b,yTop,key,color){
   const section=sections[b.i];
   if(!section||!b.square||!b.rise||b.ho?.length)return false;
@@ -34,6 +58,7 @@ export function rowRoof(builder,b,yTop,key,color){
   const indices=earcut(vertices.flat());
   const min=Math.min(0,...vertices.map(v=>v[1])),max=Math.max(...vertices.map(v=>v[1]));
   const rise=b.rise;
+  if(b.i===3124) mast(builder,pos,rise);
   const profile=[[min,0],[run,rise]];
   if(max>2.65*run){
     const gutter=1.94*run;

@@ -85,6 +85,7 @@ dl{margin:0}
 dl .row{padding:7px 0;gap:8px;border-top:1px solid var(--line)}
 dt{color:var(--muted)}
 dd{margin:0;text-align:right;font-weight:650;max-width:60%}
+#overlaps a{display:block;padding:8px 0;margin:6px 0;text-decoration:underline;text-underline-offset:3px}
 #overlaps button{width:100%;padding:6px 10px;text-align:left;background:var(--paper);margin:2px 0;color:var(--deep)}
 #overlaps button:hover{background:#e4eeee}
 .bottom{margin:16px 0 4px;gap:8px}

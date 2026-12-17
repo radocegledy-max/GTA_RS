@@ -129,6 +129,18 @@ function facts(target, pairs) {
     el(target).append(row);
   }
 }
+// A high return inside a plan may come from an adjacent building. Keep the
+// measured count and the automatic flag visible next to the interpretation.
+const observations = {
+  2020: 'Vyššie body ležia na štíte reformovaného kostola, ktorý presahuje nad tento dom. Hrebeň domu zostáva vo výške 12,8 m.',
+  2099: 'Štít pri veži je v skene viditeľný aj nad susedným domom na Hlavnom námestí 16A. Polohu veže a presah štítu určuje sken.',
+  2182: 'Rímsa na Hatvaniho je vo výške 11,6 m. Vrchol nárožnej vežičky je približne 20,55 m nad základňou. Okná aj balkón majú vlastnú geometriu.',
+  2606: 'Sken zachytáva odkvap pri 4,2 m a strechu do výšky 5,48 m. V ZBGIS sú uvedené 2 m. V modeli má prednosť sken.',
+  2924: 'Sken zachytáva dve podlažia. Odkvap je vo výške 8,18 m a hrebeň približne 11,28 m nad ulicou.',
+  3124: 'Hrebeň strechy má 15,1 m. Nad ním sken zachytil úzku konštrukciu do výšky 21,3 m. Tvar stožiara a priečok je odhad.',
+  6057: 'Sken a pôdorys zo ZBGIS zachytávajú aj zadné krídlo. Časť nádvoria a zadnej fasády je rekonštrukcia podľa okolitých častí budovy.'
+};
+const views = {1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
   if (b.count == null) return;
@@ -143,7 +155,9 @@ function showReturns(b) {
   el('returnNote').textContent = !b.count
     ? 'V pôdoryse sme nenašli body v sledovanom rozsahu výšok. Steny môžu mať podklady aj zo skenu okolia.'
     : 'Body môžu zachytávať aj strechu alebo vegetáciu. Podklady k jednotlivým stenám počítame samostatne.';
-  if (comparable && b.highCells > 0) {
+  if (b.id >= 1913 && b.id <= 1932) {
+    el('issues').append(make('p','Rad má spoločný hrebeň. Medzi prejazdmi skenera je výškový posun až 1,8 m. Model vychádza z prejazdu, ktorý najlepšie sedí s terénom.'));
+  } else if (comparable && b.highCells > 0 && !observations[b.id]) {
     const warning = 'Vyššie body môžu patriť stromom, komínom alebo anténam. Pred úpravou výšky skontroluj sken.';
     if (b.flags.includes('higher_points')) el('issues').append(make('p',warning));
     else el('returnNote').textContent = warning;
@@ -182,9 +196,22 @@ function openReport(b, zoomIn = true) {
     const ul = make('ul');
     ul.append(...issues.map(label => make('li', label)));
     el('issues').replaceChildren(ul);
-  } else el('issues').textContent = 'Automatická kontrola nenašla problém. Vzhľad budovy treba porovnať s realitou osobitne.';
+  } else el('issues').textContent = observations[b.id] ? 'Kontrola podľa skenu' :
+    'Automatická kontrola nenašla problém. Vzhľad budovy treba porovnať s realitou osobitne.';
+  if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
   showReturns(b);
   el('overlaps').replaceChildren();
+  if (views[b.id] && (!embedded || base)) {
+    const view = make('a','Pozrieť v meste →');
+    view.href = base + '/?pohlad=' + views[b.id] + '&cas=den';
+    el('overlaps').append(view);
+  }
+  if (b.id === 2020 || b.id === 2099) {
+    const other = byID.get(b.id === 2020 ? 2099 : 2020);
+    const btn = make('button',b.id === 2020 ? 'Reformovaný kostol →' : 'Hlavné námestie 16A →');
+    btn.onclick = () => openReport(other);
+    el('overlaps').append(btn);
+  }
   if (b.overlaps?.length) {
     el('overlaps').append(make('h3', 'Prekryvy pôdorysov'));
     for (const overlap of b.overlaps) {

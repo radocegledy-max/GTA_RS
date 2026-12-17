@@ -58,12 +58,64 @@ const reviewedSections = {
   4801: { h: 17.07, source: 'peak', ref: '63306213-74EA-4CA4-9BEE-BBE6EAD226AA' },
 };
 
+// Roofs reviewed in two perpendicular SRF1 sections. Each record stores
+// [eave, ridge, upper rings] in metres, with Y relative to street level.
+// Thin upper rings follow the visible gable ridges. ID 4048 has two wings.
+// The official heights remain in the survey; these estimates describe
+// what is visible in the scans, excluding aerials, trees and chimneys.
+const scannedProfiles = {
+  1376: [7.03, 11.14, [
+    [[-928.35,564.14],[-928.97,565.78],[-928.32,565.78],[-927.61,564.37],[-927.49,563.86],[-927.72,563.31]],
+  ]],
+  1393: [7.43, 9.45, [
+    [[-923.35,447.12],[-923.23,446.55],[-924.27,447.27],[-925.39,448.25]],
+  ]],
+  1490: [5.12, 9.25, [
+    [[-873.3,595.21],[-873.87,594.98],[-877.92,605.24],[-877.34,605.47]],
+  ]],
+  1543: [6.9, 10.5, [
+    [[-980.54,719.01],[-980.72,720.0],[-978.73,720.74],[-977.94,721.41],[-977.35,721.37],[-975.98,722.5],[-973.0,723.44],[-971.5,724.34],[-971.12,724.93],[-969.77,725.06],[-969.82,724.37],[-970.66,724.51],[-971.13,723.71],[-972.97,722.97],[-973.32,722.19],[-973.96,722.09],[-974.47,721.49],[-977.14,720.16],[-977.93,720.57]],
+  ]],
+  2812: [5.08, 9.29, [
+    [[183.09,246.22],[183.93,247.69],[184.68,247.13],[183.32,245.9]],
+  ]],
+  2924: [8.18, 11.28, [
+    [[229.26,31.47],[228.68,32.2],[227.35,31.35],[226.11,33.04],[225.39,32.49],[224.28,33.99],[224.37,34.05],[224.77,33.55],[227.49,35.59],[230.1,32.1]],
+  ]],
+  2925: [7.04, 12.15, [
+    [[156.58,-9.36],[155.2,-10.12],[149.59,-0.03],[150.97,0.74]],
+  ]],
+  3666: [5.02, 7.86, [
+    [[548.15,22.41],[549.08,20.54],[549.23,20.2],[547.09,23.14],[547.33,23.58]],
+  ]],
+  4048: [7.23, 11.93, [
+    [[-635.54,-350.89],[-634.83,-350.67],[-634.51,-350.02],[-633.59,-350.25],[-633.35,-350.78],[-632.1,-351.62],[-631.59,-352.65],[-630.06,-353.12],[-629.8,-353.67],[-628.93,-353.92],[-628.34,-354.92],[-629.18,-354.78],[-629.44,-354.28],[-630.06,-354.22],[-632.84,-352.22],[-633.47,-352.24],[-633.91,-351.34],[-634.77,-351.08],[-635.62,-351.28]],
+    [[-635.48,-361.8],[-635.04,-361.04],[-635.05,-360.2],[-634.48,-360.07],[-633.12,-358.74],[-633.82,-359.8],[-633.75,-360.46],[-634.45,-360.56],[-634.63,-361.23]],
+  ]],
+  4278: [5.46, 8.85, [
+    [[-621.98,-705.97],[-622.29,-706.18],[-625.27,-701.86],[-624.97,-701.65]],
+  ]],
+  4570: [5.7, 9.52, [
+    [[-525.46,-405.3],[-525.85,-404.97],[-517.98,-395.75],[-517.59,-396.09]],
+  ]],
+  4641: [6.66, 11.91, [
+    [[-612.35,-369.14],[-618.73,-363.08],[-618.6,-362.95],[-612.22,-369.01]],
+  ]],
+  4642: [6.66, 11.91, [
+    [[-627.72,-356.25],[-627.58,-356.07],[-621.07,-360.96],[-621.2,-361.15]],
+  ]],
+  5138: [7.72, 10.96, [
+    [[-74.1,-852.21],[-64.89,-869.8],[-65.04,-869.88],[-74.26,-852.29]],
+  ]],
+};
+
 // Only sections with support from registered SRF1 returns are present.
 // Keep the full measured links and the inferred secondary links distinct.
 function applyRoofSections(models) {
   for (const b of models) {
     const section = roofSections[b.i] ?? reviewedSections[b.i];
     if (!section || !b.rf || b.i === 2182) continue;
+    if (b.estimate?.source === 'scan' && b.surveyRidge && !section.deck) continue;
     if (section.block) {
       b.c = 'cinziak';
       b.use = 'residential';
@@ -104,7 +156,19 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.use=survey[b.i]?.use;
     const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
+    if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     if (b.zbgis) continue;
+    const profile = scannedProfiles[b.i];
+    if (profile && b.rf) {
+      const [h, crest, rings] = profile;
+      b.h = h;
+      b.calibrated = false;
+      b.estimate = { h, source: 'scan' };
+      b.surveyRidge = crest;
+      b.rise = Math.round((crest - h) * 100) / 100;
+      b.rf = { m: 'mansard', e: b.rf.e || b.p, k: rings.map(ring => [ring, []]) };
+      continue;
+    }
     // Manually reviewed rooflines of the new panoramas. The assumed camera
     // height is 1.9 m. Keep these out of the measured ZBGIS data.
     const eave=photoEaves[b.i];
@@ -142,8 +206,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.calibrated=true;
   }
   for(const b of models) {
-    // Already fitted against both slopes on a previous call.
-    if (b.surveyRidge && b.surveyRidge === roofSections[b.i]?.crest) continue;
+    // Keep an explicitly fitted roof, including individual outbuildings.
+    if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     const top=ridges[b.i];
     if(!top || b.zbgis || !['hip','mansard'].includes(b.rf?.m))continue;
     const rise=top-b.h;

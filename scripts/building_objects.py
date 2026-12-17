@@ -149,7 +149,7 @@ def build(r):
         meta=survey[ref]
         obj['ZBGIS_height_m']=meta['h']
         obj['ZBGIS_ref']=meta['ref']
-        obj['ZBGIS_height_applied']=bool(r.get('calibrated'))
+        obj['ZBGIS_height_applied']=bool(r.get('calibrated')) and (r.get('estimate') or {}).get('source') != 'scan'
     if r.get('estimatedRidge'):
         obj['LiDAR_ridge_above_street_m']=r['estimatedRidge']
     if r.get('estimate'):

@@ -60,3 +60,32 @@ for(const [key,plan] of Object.entries(elevations)){
 }
 assert.equal(total,361);
 console.log({towerReturns:count,height:maxHeight-home.position.y,fronts:Object.keys(elevations).length,openings:total});
+
+// Regression checks for surveyed structures above roof level and the
+// adjoining garages, with the same initialisation order as the game.
+import {rowRoof} from '../src/engine/squareRoof.js';
+import {addOutbuildings} from '../src/engine/outbuildings.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+const fresh=json('rs-buildings-3d');
+addOutbuildings(fresh,json('rimavska-sobota-osm').buildings,dem);
+const input=[json('rs-bu'),json('rs-scan-facades').facades,json('rs-height-estimates')];
+const byID=new Map(fresh.map(b=>[b.i,b]));
+for(let pass=0;pass<2;pass++){
+  useMeasuredHeights(fresh,...input);
+  for(let id=1913;id<=1932;id++){
+    const b=byID.get(id);
+    assert.ok(Math.abs(b.yg+.14+b.h+b.rise-2.29)<.01, 'Garage ridge '+id);
+  }
+  for(const id of [1047,1348,1489,4640,5447])assert.equal(byID.get(id).c,'house');
+  const tompova=byID.get(2924);
+  assert.equal(tompova.h,8.18);
+  assert.equal(tompova.surveyRidge,11.28);
+  assert.equal(byID.get(2020).square.ridge,12.8);
+  const house=byID.get(3124);
+  let roof=-Infinity,mast=-Infinity;
+  assert.ok(rowRoof({
+    addTri(k,a,b,c){roof=Math.max(roof,a[1],b[1],c[1]);},
+    addQuad(k,a,b,c,d){if(k==='anthraciteMetal')mast=Math.max(mast,a[1],b[1],c[1],d[1]);}
+  },house,house.h,'roofTerra',null));
+  assert.ok(Math.abs(roof-15.1)<.01 && Math.abs(mast-21.31)<.01);
+}
