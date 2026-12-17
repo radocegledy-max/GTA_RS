@@ -1,0 +1,62 @@
+import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createHekschov,HEKSCHOV_EAVE,hekschovCollider} from '../src/engine/hekschov.js';
+import {createOrolModel,OROL_EAVE,OROL_ID} from '../src/engine/ciernyOrol.js';
+import {elevations,applyFrontSurvey} from '../src/engine/squareElevations.js';
+import {squareBays} from '../src/engine/squareMasonry.js';
+import {DemField} from '../src/engine/dem.js';
+const read=p=>readFileSync(new URL('../public/'+p,import.meta.url));
+const json=name=>JSON.parse(read('data/'+name+'.json'));
+const dem=new DemField(json('rimavska-sobota-dem'));
+const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const home=createHekschov(dem,mats);
+const tower=home.localToWorld(new THREE.Vector3(.9,20.55,-.88));
+const [bx,bz]=json('rs-wall-alignment').registration.bias;
+let maxHeight=-Infinity,count=0;
+const data=gunzipSync(read('scan-tiles/t_-6_-2.srf.gz'));
+assert.equal(data.toString('ascii',0,4),'SRF1');
+const size=data.readUInt32LE(4);
+const axes=[0,1,2].map(j=>{
+  const origin=data.readFloatLE(8+j*4),f=data.readFloatLE(20+j*4)/65535;
+  let v=0;
+  return i=>{
+    v=(v+data.readUInt16LE(36+2*(j*size+i)))&65535;
+    return origin+v*f;
+  };
+});
+for(let i=0;i<size;i++){
+  const [x,y,z]=axes.map(decode=>decode(i));
+  if(Math.hypot(x-bx-tower.x,z-bz-tower.z)<.65){
+    maxHeight=Math.max(y,maxHeight);
+    count++;
+  }
+}
+assert.ok(count>5&&Math.abs(maxHeight-tower.y)<.22,JSON.stringify({count,maxHeight,tower}));
+assert.ok(hekschovCollider.pts.length>8);
+for(const [factory,eave,top] of [[createHekschov,HEKSCHOV_EAVE,20.55],[createOrolModel,OROL_EAVE,19.86]]){
+  const model=factory(dem,mats);
+  const height=g=>new THREE.Box3().setFromObject(g,true).max.y-g.position.y;
+  assert.ok(Math.abs(height(model)-top)<.2);
+  assert.ok(Math.abs(height(factory(dem,mats,eave*1.1))-height(model)*1.1)<.01);
+  model.traverse(o=>{
+    if(!o.isMesh)return;
+    for(const a of Object.values(o.geometry.attributes))assert.ok(a.array.every(Number.isFinite));
+    assert.doesNotMatch(o.material.name,/hero|scanAtlas/i);
+  });
+}
+assert.equal(OROL_ID,json('rimavska-sobota-osm').buildings.length);
+const models=json('rs-buildings-3d');
+applyFrontSurvey(models);
+let total=0;
+for(const [key,plan] of Object.entries(elevations)){
+  const [id,i]=key.split('_').map(Number),b=models.find(v=>v.i===id);
+  const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length],len=Math.hypot(u-x,v-z);
+  const ground=t=>dem.surfaceAt(x+t*(u-x)/len,z+t*(v-z)/len)-b.yg-.14;
+  const windows=squareBays(plan,b.h,len,ground);
+  assert.equal(windows.length,plan.floors.flatMap(q=>q.openings).length,key);
+  total+=windows.length;
+}
+assert.equal(total,361);
+console.log({towerReturns:count,height:maxHeight-home.position.y,fronts:Object.keys(elevations).length,openings:total});

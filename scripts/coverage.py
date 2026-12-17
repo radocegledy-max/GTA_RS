@@ -12,10 +12,10 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('report', nargs='?', help='Legacy argument, ignored. The manifest contains photoKeys.')
 parser.add_argument('--output', type=Path, help='Write a single standalone HTML file here.')
 args = parser.parse_args()
-names = ['rimavska-sobota-osm', 'rs-buildings-3d', 'rs-scan-facades', 'rs-building-parcels']
+names = ['rimavska-sobota-osm', 'rs-buildings-3d', 'rs-scan-facades', 'rs-building-parcels','rs-city-audit']
 data = [json.loads((public/'data'/f'{name}.json').read_text()) for name in names]
 model_ids = {b['i'] for b in data[1]}
-print('Objects', len(model_ids | set(range(len(data[0]['buildings'])))))
+print('Objects', data[4]['summary']['total'])
 print('Facade entries', len(data[2]['facades']), 'photo keys', len(data[2]['photoKeys']))
 if args.output:
     if args.output.suffix.lower() != '.html' or args.output.resolve() == public/'pokrytie.html':

@@ -12,7 +12,7 @@ function footprint(b) {
   const minZ = Math.min(...z) - MARGIN, maxZ = Math.max(...z) + MARGIN;
   const base = b.yg ?? b.y0;
   // Do not infer the roof shape from the model. Leave headroom for ridges and chimneys.
-  const floor = base + 0.48, top = base + Math.max(5, b.h + 5);
+  const floor = base + 0.48, top = base + Math.max(5, b.h + 5, b.scanHeight || 0);
   const edges = [];
   let perimeter = 0;
   for (const ring of [b.p, ...(b.ho || [])]) {

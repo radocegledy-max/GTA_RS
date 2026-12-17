@@ -2,9 +2,9 @@
 
 ## Ako otvoriť model
 
-V samostatnom súbore RS-v33-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa snímka steny. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-v33-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
+V samostatnom súbore RS-v34-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa snímka steny. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu či adresy. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-v34-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
 
-Na spustenie celej aplikácie rozbaľ RS-v33-web.zip. V priečinku s index.html spusti v Termináli tento príkaz pre Python 3.
+Na spustenie celej aplikácie rozbaľ RS-v34-web.zip. V priečinku s index.html spusti v Termináli tento príkaz pre Python 3.
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -13,6 +13,8 @@ python3 -m http.server 8080 --bind 127.0.0.1
 Nechaj Terminál otvorený a použi aktuálny prehliadač s WebGL 2. Pri pomalšej grafike otváraj najprv jednotlivé budovy. Server ukončíš klávesmi Ctrl+C.
 
 - [Vstup do mesta](http://127.0.0.1:8080/) · kláves G prepína skeny
+- [Prehľad revízie](http://127.0.0.1:8080/revizia.html) · vyhľadávanie podľa ID, adresy alebo názvu, výsledky kontrol, mapa, CSV a odkaz na editor
+- [Hatvaniho 2](http://127.0.0.1:8080/?pohlad=hatvaniho&cas=den) · [Hekschov roh](http://127.0.0.1:8080/?pohlad=roh&cas=den) · [Čierny orol](http://127.0.0.1:8080/?pohlad=orol&cas=den) · [Radnica](http://127.0.0.1:8080/?pohlad=radnica&cas=den) · [Knižnica](http://127.0.0.1:8080/?pohlad=kniznica&cas=den)
 - [Rohový dom](http://127.0.0.1:8080/?pohlad=dom&cas=den) · myšou otáčaj pohľad, tlačidlom s časom prepni deň, podvečer a večer. V ponuke nájdeš aj garáže, sídlisko, vežiaky, námestie, Reformovaný kostol a Teátrium.
 - [Dom 2972 a jeho sken](http://127.0.0.1:8080/?budovy=2972) · vo webovom editore prepína tlačidlo **Sken LiDAR** medzi modelom a dostupnými bodmi. Samostatný súbor editora neobsahuje objemné bodové dlaždice.
 - [Budova 2802](http://127.0.0.1:8080/?budovy=2802) · textúry z dvoch čistých pohľadov
@@ -31,12 +33,17 @@ Prepínač je pri prvom spustení vypnutý. Je na úvodnej obrazovke, na lište 
 
 ## Čo je skutočne zmerané
 
-- Herná oblasť má približne 4 × 4 km a 6 057 objektov. K 5 664 pôvodným objektom pribudlo 393 stavieb so samostatným pôdorysom zo ZBGIS. Z toho spolu 5 921 objektov používa generátor geometrie, 133 má zjednodušený tvar a tri sú samostatné modely Teátria a kostolov č. 2165 a 2099. Hrebene a osi veží kostolov sa určili z bodov LiDAR. Vrcholy veží 44,4 m a 52,4 m nad základňou modelu sú odhady. Pri prvom kostole je nad súvislou časťou špičky iba jeden bod. Pri druhom dosiahli body výškový limit filtra skenov. Výšky ZBGIS sa v editore uvádzajú zvlášť.
-- Webový výber skenov obsahuje 151 222 272 bodových prvkov v 931 dlaždiciach. Pozície 55 budov boli upravené podľa stien v skene. Pri 726 budovách sa dal určiť odkvap z profilu steny. Na 529 sa dal odvodiť hrebeň. Tieto skupiny sa prekrývajú. Ďalšie výšky vychádzajú zo ZBGIS, ostatných bodov, fotografií, spoločnej výšky skupiny alebo z odhadu podľa typu stavby.
+- Herná oblasť má približne 4 × 4 km a 6 058 záznamov. K 5 664 pôvodným objektom pribudlo 393 stavieb so samostatným pôdorysom zo ZBGIS a Čierny orol pod novým ID 6057. V meste je 5 955 budov z generátora a 14 samostatných modelov. Z pôvodne vynechaných stavieb pribudlo 34 po preverení pôdorysu a okolia. Pri 89 pôdorysoch ostáva len zjednodušený náhľad v editore a Blenderi. Ide o 79 malých objektov, sedem pri okraji terénu, dve vynechané stavby a most.
+- Kontrola všetkých objektov používa predvolené výšky bez miestnych úprav. Porovnáva geometriu, obrysy, výšky, súradnice bodov a dostupnosť referencií. Automatický výsledok bez nálezu nezaručuje vizuálnu správnosť. Testovanie prienikov používa pôdorysy hlavných objemov, nezahŕňa presahy striech ani ozdoby. Výsledky si môžeš prezrieť v samostatnej mape RS-v34-revizia.html.
+- Pri 4 034 objektoch sú v pôdoryse registrované body zo skenov. Kontrola počíta vzorky nad terénom + 0,48 m po vrchol modelu + 5 m. Podrobné porovnanie v editore počíta aj úzky pás pri stene, počty sa preto líšia. Pri 981 modeloch je aspoň päť štvorcov 1 × 1 m s dvojicou bodov bez prevládajúcej zelenej farby aspoň 1,5 m nad modelom a viac ako 60 cm od okraja smerom dovnútra. Môžu to byť komíny, koruny stromov, iná časť budovy alebo chyba výšky. Číslo 2606 má osobitne označený rozpor so ZBGIS. Zvyšných 4 987 záznamov s modelom prešlo bez nálezu.
+- Pre 30 stavieb v okolí námestia sú samostatné plány 52 priečelí s 361 otvormi. Pri 21 z nich sú strechy prispôsobené priečnym rezom uličných krídel. Odhady zadných striech, balkónov a ozdôb sú súčasťou rekonštrukcie. Hekschov roh 2182 a Čierny orol 6057 majú vlastné modely aj samostatný návrh priečelí. Automatické reklamné panely sú predvolene vypnuté. Ak bola v staršej verzii ručne zapnutá nezmenená šablóna, v ponuke B sa dá znova zapnúť.
+- Mimo námestia sa podľa priečnych rezov a údajov o stavbách upravila geometria 354 modelov, v tom aj 151 profilov manzardových striech. Pri viacerých krídlach pod jedným ID sa môže použiť spoločná výška podľa dominantnej časti budovy. Vybrané zmeny sú odhadom z kombinácie skenov a úradných údajov.
+- Hrebene a osi veží kostolov sa určili z bodov LiDAR. Vrcholy veží 44,4 m a 52,4 m nad základňou modelu sú odhady. Pri prvom kostole je nad súvislou časťou špičky iba jeden bod. Pri druhom dosiahli body výškový limit filtra skenov. Výšky ZBGIS sa v editore uvádzajú zvlášť.
+- Webový výber skenov obsahuje 151 222 272 bodových prvkov v 931 dlaždiciach. Pozície 55 budov boli upravené podľa stien v skene. Pri 726 budovách sa dal určiť odkvap z profilu steny. V pôvodnom súbore bolo 529 odhadov hrebeňa. Tieto skupiny sa prekrývajú. Ďalšie výšky vychádzajú zo ZBGIS, ostatných bodov, fotografií, spoločnej výšky skupiny alebo z odhadu podľa typu stavby.
 - Dom 2972 má odkvap vo výške 5 m a hlavný hrebeň približne 8,55 m nad ulicou podľa skenu. V ZBGIS je uvedených 7 m. Podrobnosti vrátane vstupu a schodov sú rekonštrukciou.
 - K 4 534 stenám na 2 203 budovách sú v editore podklady. Na 2 081 stenách sú fotografie a na 2 453 farebné skeny. V meste sú fotografie priamo na vybraných častiach 30 budov. Inde slúžia spolu so skenmi na určenie farieb a rozmiestnenia prvkov. Z ortofota sa odvodil odtieň 5 252 striech. Údaje z mapy pokrytia opisujú dostupnosť podkladov.
 - Zakryté steny, viaceré strechy, okná, dvere, balkóny a farby zostávajú čiastočne odhadnuté. Osvetlenie bytov sa simuluje. Výber záberov vylučuje známu snímku s operátorom. Na ďalších záberoch môžu ostať stopy po osobách, autách, stromoch a švoch panorám. Pôvodné snímky na Disku zostali zachované.
-- Rimavska-Sobota-v33.blend obsahuje 6 057 objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Webový editor ponecháva 133 zjednodušených objektov v režime náhľadu. Blender umožňuje upravovať aj tieto objekty.
+- Rimavska-Sobota-v34.blend obsahuje 6 058 objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Webový editor ponecháva 89 zjednodušených objektov v režime náhľadu. Blender umožňuje upravovať aj tieto objekty.
 - Rimavska-Sobota-obec.blend zachytáva širšie územie obce. Obsahuje 5 717 objemov s výškou zo ZBGIS, 1 717 rovinných obrysov a 73 bodových značiek. Výšky začínajú od spoločnej referenčnej roviny. Vrstvy sa geograficky prekrývajú s herným modelom. Ich počty nesčítavaj. Súbory Blenderu a web si zmeny automaticky neprenášajú.
 
 ## Parcely a stavby
@@ -50,6 +57,8 @@ Vrstva pokrýva sedem katastrálnych území obce 514462, menovite Rimavská Sob
 - Verejná služba neposkytla hromadný prístup k detailom ESKN. V mape sa po vyžiadaní overuje zhoda čísla, registra a katastrálneho územia. Druh a využitie pozemku, umiestnenie či číslo LV sa zobrazia podľa aktuálnej odpovede. Mená vlastníkov sa neukladajú. Mapa má informatívny charakter.
 
 ## Zdroje
+
+- [Register adries MV SR](https://data.slovensko.sk/datasety/b27f57f1-7e76-45e0-8968-631f9176b2e9) · CC0 1.0. K 4 446 modelom sa priradilo 4 708 adresných bodov, z toho 142 v tesnom susedstve. Párovanie je priestorový odhad. Vo vyhľadávaní môže byť viac vchodov pri jednom dome.
 
 - [ÚGKK SR · INSPIRE Cadastral Parcels](https://opendata.skgeodesy.sk/static/INSPIRE/Cadastral_parcels/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · výber obce, prevod z GML, lokálne súradnice a väzby na objekty
 - [Geodetický a kartografický ústav Bratislava · ZBGIS INSPIRE Buildings](https://data.gov.sk/set/data/gmd/4d6b8451-7fb1-4783-98d7-da2eecf97244) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · priestorový výber, prepojenie, odvodené objemy
@@ -65,14 +74,21 @@ Na overenie alebo opätovné vytvorenie doplnkových súborov použi podľa potr
 
 ```sh
 python3 scripts/check_facades.py
-python3 scripts/coverage.py --output RS-v33-pokrytie.html
+python3 scripts/coverage.py --output RS-v34-pokrytie.html
 node scripts/architecture_test.mjs
+node scripts/hekschov_test.mjs
+node scripts/sidewalks_test.mjs
+python3 scripts/city_audit.py
+python3 scripts/audit_returns.py
+python3 scripts/city_audit.py
+python3 scripts/city_audit.py --check
+python3 scripts/standalone_revizia.py RS-v34-revizia.html
 node scripts/roofs_test.mjs
 node --test scripts/weather_test.mjs
-node scripts/standalone_editor.mjs RS-v33-budovy.html
-python3 scripts/standalone_parcely.py && mv RS-parcely.html RS-v33-parcely.html
+node scripts/standalone_editor.mjs RS-v34-budovy.html
+python3 scripts/standalone_parcely.py && mv RS-parcely.html RS-v34-parcely.html
 node scripts/building_objects.mjs > buildings.ndjson
-blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-v33.blend
+blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-v34.blend
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/municipality_blender.py -- Rimavska-Sobota-obec.blend
 ```
 

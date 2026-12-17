@@ -3,10 +3,13 @@
 import {build} from 'esbuild';
 import {readFileSync as read, writeFileSync} from 'node:fs';
 import {extname} from 'node:path';
+import {OROL_ID,orolRaw} from '../src/engine/ciernyOrol.js';
 
 const out=process.argv[2] || 'RS-budovy.html';
 const names=['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates'];
 const data=Object.fromEntries(names.map(name=>[name,JSON.parse(read('public/data/'+name+'.json'))]));
+const buildings=data['rimavska-sobota-osm'].buildings;
+if(buildings.length===OROL_ID)buildings.push(orolRaw);
 const files=[...read('src/engine/materials.js','utf8').matchAll(/['"]([\w.-]+\.(?:jpg|png|webp))['"]/g)].map(m=>m[1]);
 files.push(...data['rs-scan-facades'].atlases.map(n=>'scan-atlases/'+n));
 const images={};

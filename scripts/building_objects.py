@@ -8,6 +8,8 @@ sys.path.insert(0,str(root/'scripts'))
 import roofs_blender
 survey=json.loads((root/'public/data/rs-bu.json').read_text())
 links=json.loads((root/'public/data/rs-building-parcels.json').read_text())
+addresses=json.loads((root/'src/data/addresses.json').read_text())
+links.setdefault('6057',['852422_2060.C'])
 textures=root/'public/textures'
 atlas=json.loads((root/'public/data/rs-scan-facades.json').read_text())['atlases']
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -24,6 +26,9 @@ landmark_finishes={
     'darkOak':('5c381f',.76,0), 'cathedralGlass':('162638',.10,.12),
 }
 
+landmark_finishes.update({'HK_'+k:v for k,v in json.loads(
+    (root/'src/data/hatvaniho-finishes.json').read_text()).items()})
+
 def wall(key):
     return key.startswith('sv') or key=='plasterClean'
 
@@ -35,6 +40,16 @@ def material(key):
     nodes=m.node_tree.nodes
     bs=nodes.get('Principled BSDF')
     bs.inputs['Roughness'].default_value=.82
+    if key.startswith('CO_'):
+        _, finish, tint=key.split('_')
+        landmark_finishes[key]=(tint,*{'plaster':(.83,0),'glass':(.14,.23),'wood':(.47,0),'metal':(.37,.48)}[finish])
+    if key=='sashPane':
+        attr=nodes.new('ShaderNodeVertexColor')
+        attr.layer_name='rs_wall'
+        m.node_tree.links.new(attr.outputs['Color'],bs.inputs['Base Color'])
+        bs.inputs['Roughness'].default_value=.13
+        bs.inputs['Metallic'].default_value=.18
+        return m
     if key in landmark_finishes:
         tint,roughness,metal=landmark_finishes[key]
         linear=tuple(((x/255+.055)/1.055)**2.4 for x in bytes.fromhex(tint))+(1.,)
@@ -128,6 +143,7 @@ def build(r):
     obj['RS_ID']=r['i']
     roofs_blender.tint(obj,r['i'])
     ref=str(r['i'])
+    if ref in addresses:obj['address_spatial_match']=addresses[ref]
     if ref in links:obj['parcels_overlap']=', '.join(links[ref])
     if ref in survey:
         meta=survey[ref]
@@ -158,6 +174,6 @@ for screen in bpy.data.screens:
             view.region_3d.view_distance=540
             view.region_3d.view_location=(-300,80,0)
             view.shading.color_type='TEXTURE'
-bpy.data.texts.new('ZDROJE').write('ÚGKK SR, INSPIRE CP • Geodetický a kartografický ústav Bratislava, ZBGIS BU • CC BY 4.0, priestorové priradenie a odvodené výšky. Farby striech © GKÚ Bratislava, NLC. Pôdorysy © OpenStreetMap contributors ODbL. Väzby na parcely sú odhadom podľa prekrytia.')
+bpy.data.texts.new('ZDROJE').write('ÚGKK SR, INSPIRE CP • Geodetický a kartografický ústav Bratislava, ZBGIS BU • CC BY 4.0, priestorové priradenie a odvodené výšky. Farby striech © GKÚ Bratislava, NLC. Pôdorysy © OpenStreetMap contributors ODbL. Adresy podľa registra MV SR, CC0 1.0. Väzby na parcely a adresy sú odhadom podľa polohy.')
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=str(Path(dst).resolve()),compress=True)

@@ -1,6 +1,6 @@
 // One uniform shared by the glazing batches. Daytime is also the default in
 // the detached building editor where there is no environment clock.
-const twilight = { value: 0 };
+export const twilight = { value: 0 };
 const installed = new WeakSet();
 
 export function setApartmentTime(mood) {

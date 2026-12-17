@@ -1,3 +1,4 @@
+import {sashGlass} from './sashGlass.js';
 import { lindenTexture } from './linden.js';
 import { garageDoors } from './garageDoors.js';
 import { installApartmentLights } from './apartmentLights.js';
@@ -534,143 +535,6 @@ export function createMaterialLibrary(renderer) {
     cinziakBlue: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xa4c2d4, nScale: 0.50 }),
     cinziakJanosikova: makeStd('T_RS_Cinziak.jpg', 'T_RS_Cinziak_N.jpg', { roughness: 0.82, color: 0xe4be92, nScale: 0.52 }),
 
-    // Dedicated Google Street View 4/2024 Hero Facades for Hlavné námestie & Jánošíkova!
-    ciernyOrolWall: (() => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = 512;
-      const ctx = cv.getContext('2d');
-      // Cool silver-grey neoclassical plaster (exact 19-20 Hlavné námestie Street View!)
-      ctx.fillStyle = '#c5c7cb';
-      ctx.fillRect(0, 0, 512, 260);
-      ctx.fillStyle = '#b4b7bc';
-      ctx.fillRect(0, 260, 512, 252);
-      // Rusticated ashlar stone grooves on ground floor
-      ctx.strokeStyle = 'rgba(92,96,104,0.38)';
-      ctx.lineWidth = 2;
-      for (let y = 276; y < 512; y += 22) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
-      }
-      // Crisp white horizontal belt cornice & top entablature
-      ctx.fillStyle = '#e5e7ea';
-      ctx.fillRect(0, 0, 512, 26);
-      ctx.fillRect(0, 250, 512, 14);
-      ctx.fillStyle = '#9aa0a8';
-      ctx.fillRect(0, 26, 512, 4);
-      ctx.fillRect(0, 264, 512, 4);
-      // 4 tall arched mahogany-brown windows per repeat on BOTH floors!
-      const drawArchWin = (cx, topY, w, h, hasPediment) => {
-        const r = w * 0.5;
-        // White molded archivolt frame
-        ctx.fillStyle = '#e6e8ec';
-        ctx.beginPath();
-        ctx.arc(cx, topY + r, r + 9, Math.PI, 0);
-        ctx.lineTo(cx + r + 9, topY + h + 8);
-        ctx.lineTo(cx - r - 9, topY + h + 8);
-        ctx.closePath();
-        ctx.fill();
-        if (hasPediment) {
-          ctx.fillStyle = '#eceef2';
-          ctx.fillRect(cx - r - 12, topY - 12, w + 24, 8);
-        }
-        // Dark mahogany wooden arched window frame
-        ctx.fillStyle = '#5c2d18';
-        ctx.beginPath();
-        ctx.arc(cx, topY + r, r, Math.PI, 0);
-        ctx.lineTo(cx + r, topY + h);
-        ctx.lineTo(cx - r, topY + h);
-        ctx.closePath();
-        ctx.fill();
-        // Reflective dark interior glass panes
-        ctx.fillStyle = '#242e38';
-        ctx.beginPath();
-        ctx.arc(cx, topY + r, r - 5, Math.PI, 0);
-        ctx.lineTo(cx + r - 5, topY + h - 5);
-        ctx.lineTo(cx - r + 5, topY + h - 5);
-        ctx.closePath();
-        ctx.fill();
-        // Mahogany mullions
-        ctx.fillStyle = '#6c361c';
-        ctx.fillRect(cx - 2.5, topY + 2, 5, h - 4);
-        ctx.fillRect(cx - r + 3, topY + r + 6, w - 6, 4);
-        ctx.fillRect(cx - r + 3, topY + h * 0.68, w - 6, 4);
-      };
-      for (const cx of [64, 192, 320, 448]) {
-        drawArchWin(cx, 66, 56, 148, true);
-        drawArchWin(cx, 310, 56, 152, false);
-      }
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.80, metalness: 0.02 });
-    })(),
-
-    hekschovWall: (() => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = 512;
-      const ctx = cv.getContext('2d');
-      // Upper 2nd floor: warm butter-yellow (#ebd994)
-      ctx.fillStyle = '#ebd994';
-      ctx.fillRect(0, 0, 512, 268);
-      // Crisp white neoclassical entablature & balustrade cornice
-      ctx.fillStyle = '#f6f5ef';
-      ctx.fillRect(0, 0, 512, 28);
-      ctx.fillRect(0, 224, 512, 44);
-      // Ground floor: cream-white + dark-brown plinth + vibrant Telekom Magenta fascia!
-      ctx.fillStyle = '#ecebe5';
-      ctx.fillRect(0, 268, 512, 244);
-      ctx.fillStyle = '#5d3e34';
-      ctx.fillRect(0, 480, 512, 32);
-      // Telekom Magenta fascia band with crisp white "T · ·" logo!
-      ctx.fillStyle = '#d8006c';
-      ctx.fillRect(18, 282, 476, 42);
-      ctx.fillStyle = '#ffffff';
-      ctx.font = 'bold 28px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('T  ·  ·', 256, 312);
-      // 3 large glazed ground-floor Telekom shopfront windows
-      for (const sx of [42, 196, 350]) {
-        ctx.fillStyle = '#384654';
-        ctx.fillRect(sx, 344, 120, 134);
-        ctx.fillStyle = '#94adc4';
-        ctx.fillRect(sx + 6, 350, 108, 42);
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(sx, 344, 120, 134);
-      }
-      // 4 crisp white fluted Corinthian columns on 2nd floor + 3 arched-pediment windows!
-      for (const colX of [16, 174, 330, 484]) {
-        ctx.fillStyle = '#f8f7f2';
-        ctx.fillRect(colX - 14, 34, 28, 190);
-        ctx.fillStyle = '#d6d2c4';
-        ctx.fillRect(colX - 4, 42, 3, 174);
-        ctx.fillRect(colX + 4, 42, 3, 174);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(colX - 20, 28, 40, 14);
-      }
-      for (const wx of [95, 252, 408]) {
-        // Arched white pediment
-        ctx.fillStyle = '#faf9f5';
-        ctx.beginPath(); ctx.arc(wx, 72, 36, Math.PI, 0); ctx.fill();
-        ctx.fillRect(wx - 36, 72, 72, 146);
-        ctx.fillStyle = '#324252';
-        ctx.fillRect(wx - 28, 82, 56, 128);
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(wx - 2, 82, 4, 128);
-        ctx.fillRect(wx - 28, 118, 56, 4);
-      }
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping;
-      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.78 });
-    })(),
-
-    laCubanaWall: makeStd('T_Hero_LaCubana.jpg', null, { roughness: 0.78, color: 0xffffff }),
-    heroHekschovFront: makeStd('T_Hero_Hekschov_Front.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    heroHekschovSide: makeStd('T_Hero_Hekschov_Side.jpg', null, { roughness: 0.80, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    heroHatvaniho2IMM: makeStd('T_Hero_Hatvaniho2_IMM.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    heroHatvanihoMid: makeStd('T_Hero_Hatvaniho_Mid.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    heroCiernyOrolFront: makeStd('T_Hero_CiernyOrol_Front.jpg', null, { roughness: 0.78, color: 0xffffff, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-
     postaWall: (() => {
       const cv = document.createElement('canvas');
       cv.width = 512; cv.height = 512;
@@ -912,6 +776,7 @@ export function createMaterialLibrary(renderer) {
       return m;
     })(),
     // Photorealistic 3D LoD3 Architectural PBR Suite (Higgsfield Cloud Seedream 5.0 Pro + 2026 Rimavská Sobota 3D Scan!)
+    sashPane: sashGlass(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.18})),
     plasterClean: (() => {
       const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.52 });
       m.vertexColors = true;

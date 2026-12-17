@@ -323,7 +323,7 @@ export function createItineraryEngine({
   const ringGeo = new THREE.RingGeometry(4.1, 5.05, 42);
   ringGeo.rotateX(-Math.PI / 2);
   const beamGeo = new THREE.CylinderGeometry(4.35, 4.35, 9.2, 28, 1, true);
-  const gemGeo = new THREE.OctahedronGeometry(1.1, 0);
+  const gemGeo = new THREE.OctahedronGeometry(.55, 0);
 
   const stopMarkers = ITINERARY_STOPS.map((st, idx) => {
     const g = new THREE.Group();
@@ -696,7 +696,6 @@ export function createItineraryEngine({
     } else if (qa.id === 'jump_stk') {
       stopAutopilot(true);
       hideStopPopup();
-      adStudio?.enableSlot('stk_skolska');
       onTeleport?.(856, 874, 'STK u Myšiaka (Školská 38/A)');
     }
   }
@@ -708,14 +707,6 @@ export function createItineraryEngine({
     visitedIds.add(st.id);
     activeIndex = idx;
     saveProgress();
-
-    // Illuminate relevant showcase building sign automatically when arriving!
-    if (st.adSlotId && adStudio) {
-      adStudio.enableSlot(st.adSlotId);
-    }
-    if (st.id === 'skolska_mimesis_stk' && adStudio) {
-      adStudio.enableSlot('stk_skolska');
-    }
 
     if (visitedIds.size === ITINERARY_STOPS.length && wasNew) {
       sound?.playTrophyFanfare?.();
@@ -978,6 +969,7 @@ export function createItineraryEngine({
       for (let i = 0; i < stopMarkers.length; i++) {
         const m = stopMarkers[i];
         const isTarget = i === activeIndex;
+        m.group.visible = isTarget && started;
         const isDone = visitedIds.has(m.st.id);
         const col = isTarget ? 0xfacc15 : isDone ? 0x22c55e : 0x38bdf8;
         m.ringMat.color.setHex(col);

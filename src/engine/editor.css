@@ -26,3 +26,5 @@ body.rs-editor{display:grid;grid-template-columns:310px 1fr;height:100dvh;color:
 .rs-editor #compare:not(:empty){display:flex;flex-flow:row wrap;gap:8px;margin:12px 0 22px}
 .rs-editor #compare small{font-size:13px;line-height:1.4}
 .rs-editor #walls:not(:empty){margin-top:5px}
+
+#model-address{font-weight:600;line-height:1.42;overflow-wrap:anywhere;max-height:6em;overflow:auto}

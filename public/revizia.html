@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Revízia budov · Rimavská Sobota</title>
+  <link rel="icon" href="/icons/icon.svg">
+  <link rel="stylesheet" href="/revizia.css">
+  <script type="module" src="/revizia.js"></script>
+</head>
+<body>
+  <header>
+    <a class="brand" href="/">
+      <svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#144f4c"/><path d="M7 27V14l11-6 11 6v13m-19-9 5-2m-5 7 5-2m3-13v20m4-12 4 2m-4 3 4 2" fill="none" stroke="#fff" stroke-width="1.8"/></svg>
+      Rimavská Sobota
+    </a>
+    <nav aria-label="Ďalšie zobrazenia">
+      <a href="/">Do mesta</a>
+      <a href="/pokrytie.html">Podklady</a>
+      <a id="download" href="/data/rs-city-audit.csv" download>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+        <span>Stiahnuť </span>CSV
+      </a>
+    </nav>
+  </header>
+  <main>
+    <aside aria-label="Správy o budovách">
+      <div id="loading" role="status">Načítavam správy o budovách…</div>
+      <section id="browse" hidden>
+        <div class="tools">
+          <h1>Revízia budov</h1>
+          <p>Automatická kontrola údajov a geometrie. Aj budova bez nálezu môže vyzerať inak ako v skutočnosti.</p>
+          <div id="states" role="group" aria-label="Stav budovy"></div>
+          <form role="search">
+            <label class="query">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+              <input id="query" type="search" aria-label="ID, adresa, názov alebo typ budovy" placeholder="ID, adresa, názov, typ" aria-keyshortcuts="Control+k Meta+k" autocomplete="off">
+              <kbd id="shortcut">Ctrl K</kbd>
+            </label>
+            <select id="finding" aria-label="Filtrovať podľa nálezu alebo podkladu"><option value="">Nálezy a podklady</option></select>
+          </form>
+          <div class="row sort">
+            <strong id="count" role="status"></strong>
+            <select id="order" aria-label="Zoradenie">
+              <option value="flags">Najviac nálezov</option>
+              <option value="id">Podľa ID</option>
+              <option value="name">Podľa názvu</option>
+              <option value="area">Najväčšia plocha</option>
+              <option value="height">Najvyššie budovy</option>
+              <option value="points">Najviac bodov LiDAR</option>
+            </select>
+          </div>
+        </div>
+        <div id="list" aria-label="Výsledky"></div>
+        <div id="empty" hidden><p>Žiadna budova nezodpovedá výberu.</p><button id="reset">Zrušiť filtre</button></div>
+        <div class="row pager" id="pages">
+          <button id="prev" aria-label="Predošlá strana">←</button>
+          <span id="page"></span>
+          <button id="next" aria-label="Ďalšia strana">→</button>
+        </div>
+      </section>
+      <section id="report" hidden>
+        <div class="row pager">
+          <button id="back">← Výsledky</button>
+          <span id="position"></span>
+          <button id="before" aria-label="Predošlá budova">←</button>
+          <button id="after" aria-label="Ďalšia budova">→</button>
+        </div>
+        <article>
+          <div class="row"><strong id="ref"></strong><span id="badge"></span></div>
+          <h2 tabindex="-1" id="name"></h2>
+          <div id="address"></div>
+          <p id="subtitle"></p>
+          <div id="issues"></div>
+          <a id="editor" class="primary" href="/"></a>
+          <div id="overlaps"></div>
+          <section id="lidar" hidden>
+            <h3>LiDAR v pôdoryse</h3>
+            <dl id="returns"></dl>
+            <p id="returnNote"></p>
+            <details id="measurement">
+              <summary>Ako sme merali?</summary>
+              <p id="range"></p>
+              <p id="cellRule">Sledujeme štvorce 1 × 1 m s aspoň dvoma bodmi viac ako 1,5 m nad vrcholom modelu a viac ako 0,6 m od okraja pôdorysu. V tomto kroku vynechávame prevažne zelené body. Pri piatich a viac štvorcoch odporúčame kontrolu. Ani nulový počet nezaručuje presnosť strechy.</p>
+            </details>
+          </section>
+          <h3>Rozmery</h3>
+          <dl id="shape"></dl>
+          <h3>Podklady k fasádam</h3>
+          <dl id="walls"></dl>
+          <p id="note">Počítame aj steny zachytené len čiastočne. Fotografia môže slúžiť iba ako predloha pri tvorbe modelu.</p>
+          <div class="row bottom"><a id="coverage" href="/pokrytie.html">Podklady k fasádam →</a><button id="locate">Na mape</button></div>
+          <p id="coords"></p>
+        </article>
+      </section>
+    </aside>
+    <section id="atlas" aria-label="Mapa budov">
+      <canvas tabindex="0" aria-label="Pôdorysy budov. Mapu posúvaj šípkami a približuj klávesmi plus a mínus."></canvas>
+      <div class="view">
+        <button id="center">Centrum</button><button id="all">Celé mesto</button>
+      </div>
+      <div class="zoom">
+        <button id="plus" aria-label="Priblížiť">+</button><button id="minus" aria-label="Oddialiť">−</button>
+      </div>
+      <div id="tip" hidden></div>
+      <div id="scale"></div>
+      <footer>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · GKÚ Bratislava, ZBGIS · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></footer>
+    </section>
+  </main>
+</body>
+</html>

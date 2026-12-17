@@ -1,0 +1,626 @@
+{
+  "3124_1": {
+    "eave": 11.52,
+    "ridge": 15.1,
+    "style": "classic",
+    "color": "#efcd9d",
+    "trim": "#bb8864",
+    "ground": "#e7bf91",
+    "floors": [
+      {
+        "bottom": 0.46,
+        "top": 3.8,
+        "openings": [
+          {
+            "x": 1.48,
+            "w": 2.1,
+            "type": "shop"
+          },
+          {
+            "x": 3.66,
+            "w": 1.53,
+            "type": "door",
+            "b": 0.03
+          },
+          {
+            "x": 5.96,
+            "w": 2.22,
+            "type": "shop"
+          },
+          {
+            "x": 8.42,
+            "w": 1.97,
+            "type": "shop"
+          }
+        ]
+      },
+      {
+        "bottom": 5.76,
+        "top": 8.52,
+        "openings": [
+          {
+            "x": 1.37,
+            "w": 1.22,
+            "type": "window"
+          },
+          {
+            "x": 3.72,
+            "w": 1.22,
+            "type": "window"
+          },
+          {
+            "x": 6.04,
+            "w": 1.22,
+            "type": "window"
+          },
+          {
+            "x": 8.3,
+            "w": 1.24,
+            "type": "door",
+            "b": 5.1,
+            "balcony": true
+          }
+        ]
+      },
+      {
+        "bottom": 9.92,
+        "top": 10.96,
+        "openings": [
+          {
+            "x": 0.71,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 1.15,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 1.59,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 2.03,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 3.06,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 3.5,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 3.94,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 4.38,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 5.38,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 5.82,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 6.26,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 6.7,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 7.64,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 8.08,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 8.52,
+            "w": 0.26,
+            "type": "arch"
+          },
+          {
+            "x": 8.96,
+            "w": 0.26,
+            "type": "arch"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 39/20. La Cubana. Fotografia priečelia potvrdzuje štyri osi, balkón vpravo a štyri skupiny slepých oblúčikov v atike. Prízemie čiastočne zakrýva terasa. Výška hrebeňa podľa skenu nezahŕňa štíhly prvok nad strechou."
+  },
+  "2094_0": {
+    "eave": 9.55,
+    "ridge": 14.18,
+    "style": "plain",
+    "color": "#d9d3bb",
+    "trim": "#f4ecd8",
+    "ground": "#d3d2c1",
+    "floors": [
+      {
+        "bottom": 0.68,
+        "top": 3.37,
+        "openings": [
+          {
+            "x": 1.24,
+            "w": 1.51,
+            "type": "shop"
+          },
+          {
+            "x": 3.19,
+            "w": 1.23,
+            "type": "door",
+            "b": 0.03
+          },
+          {
+            "x": 5.15,
+            "w": 1.57,
+            "type": "shop"
+          },
+          {
+            "x": 8.13,
+            "w": 2.55,
+            "type": "portal",
+            "b": 0.02,
+            "t": 4.05
+          }
+        ]
+      },
+      {
+        "bottom": 5.72,
+        "top": 7.88,
+        "openings": [
+          {
+            "x": 1.39,
+            "w": 1.06,
+            "type": "window"
+          },
+          {
+            "x": 3.29,
+            "w": 1.06,
+            "type": "window"
+          },
+          {
+            "x": 5.17,
+            "w": 1.06,
+            "type": "window"
+          },
+          {
+            "x": 7.05,
+            "w": 1.06,
+            "type": "window"
+          },
+          {
+            "x": 8.97,
+            "w": 1.06,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 42/23. Na poschodí sken ukazuje päť pravidelných okenných osí. Výklady a široký tmavý otvor vpravo sú čiastočne prekryté. Oblúk prejazdu je odhad."
+  },
+  "2185_7": {
+    "eave": 10.36,
+    "ridge": 13.89,
+    "style": "classic",
+    "color": "#ead7c0",
+    "trim": "#fff2e1",
+    "ground": "#db926e",
+    "floors": [
+      {
+        "bottom": 0.61,
+        "top": 3.95,
+        "openings": [
+          {
+            "x": 1.52,
+            "w": 1.8,
+            "type": "shop"
+          },
+          {
+            "x": 4.44,
+            "w": 2.0,
+            "type": "shop"
+          },
+          {
+            "x": 6.83,
+            "w": 1.29,
+            "type": "door",
+            "b": 0.02
+          },
+          {
+            "x": 8.96,
+            "w": 1.68,
+            "type": "shop"
+          }
+        ]
+      },
+      {
+        "bottom": 5.95,
+        "top": 8.27,
+        "openings": [
+          {
+            "x": 1.69,
+            "w": 1.08,
+            "type": "window"
+          },
+          {
+            "x": 3.58,
+            "w": 1.08,
+            "type": "window"
+          },
+          {
+            "x": 5.27,
+            "w": 1.08,
+            "type": "window"
+          },
+          {
+            "x": 7.09,
+            "w": 1.08,
+            "type": "window"
+          },
+          {
+            "x": 8.99,
+            "w": 1.08,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 45/26. Svetlá fasáda s piatimi osami a kontrastným parterom. Polohy vychádzajú zo zmeny hustoty a farby bodov na priečelí. Rozdelenie dverí a výkladov je odhad."
+  },
+  "2186_7": {
+    "eave": 10.05,
+    "ridge": 13.22,
+    "style": "classic",
+    "color": "#ead6ab",
+    "trim": "#fff2d6",
+    "ground": "#d5bd98",
+    "floors": [
+      {
+        "bottom": 0.06,
+        "top": 3.82,
+        "openings": [
+          {
+            "x": 1.47,
+            "w": 1.98,
+            "type": "portal"
+          }
+        ]
+      },
+      {
+        "bottom": 5.72,
+        "top": 8.01,
+        "openings": [
+          {
+            "x": 1.51,
+            "w": 1.21,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 46/27. Budova má zalomené priečelie. V oboch častiach nadväzuje rovnaká rímsa. Výplne otvorov v prízemí sú odhadnuté z medzier v skene."
+  },
+  "2186_0": {
+    "eave": 10.05,
+    "ridge": 13.22,
+    "style": "classic",
+    "color": "#ead6ab",
+    "trim": "#fff2d6",
+    "ground": "#d5bd98",
+    "floors": [
+      {
+        "bottom": 0.57,
+        "top": 3.51,
+        "openings": [
+          {
+            "x": 1.09,
+            "w": 1.42,
+            "type": "shop"
+          },
+          {
+            "x": 3.21,
+            "w": 1.41,
+            "type": "door",
+            "b": 0.03
+          },
+          {
+            "x": 5.41,
+            "w": 1.55,
+            "type": "shop"
+          }
+        ]
+      },
+      {
+        "bottom": 5.72,
+        "top": 8.01,
+        "openings": [
+          {
+            "x": 1.07,
+            "w": 1.21,
+            "type": "window"
+          },
+          {
+            "x": 3.29,
+            "w": 1.21,
+            "type": "window"
+          },
+          {
+            "x": 5.51,
+            "w": 1.21,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 46/27. Budova má zalomené priečelie. V oboch častiach nadväzuje rovnaká rímsa. Výplne otvorov v prízemí sú odhadnuté z medzier v skene."
+  },
+  "2187_3": {
+    "eave": 10.62,
+    "ridge": 14.42,
+    "style": "classic",
+    "color": "#efdbab",
+    "trim": "#fff4d9",
+    "ground": "#ead1a2",
+    "floors": [
+      {
+        "bottom": 0.46,
+        "top": 3.79,
+        "openings": [
+          {
+            "x": 1.49,
+            "w": 1.86,
+            "type": "shop"
+          },
+          {
+            "x": 4.47,
+            "w": 1.93,
+            "type": "shop"
+          },
+          {
+            "x": 7.21,
+            "w": 1.27,
+            "type": "door",
+            "b": 0.03
+          },
+          {
+            "x": 9.57,
+            "w": 1.8,
+            "type": "shop"
+          }
+        ]
+      },
+      {
+        "bottom": 5.74,
+        "top": 8.44,
+        "openings": [
+          {
+            "x": 1.48,
+            "w": 1.31,
+            "type": "window"
+          },
+          {
+            "x": 4.49,
+            "w": 1.31,
+            "type": "window"
+          },
+          {
+            "x": 7.24,
+            "w": 1.31,
+            "type": "window"
+          },
+          {
+            "x": 9.58,
+            "w": 1.31,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 47/28. Meštiansky dom. Sken zachytáva zvislé pásy medzi oknami a rímsu. Delenie výkladov, najmä na pravej strane, je približné."
+  },
+  "4497_10": {
+    "eave": 9.46,
+    "ridge": 14.27,
+    "style": "baroque",
+    "color": "#eee0b0",
+    "trim": "#fff5dc",
+    "ground": "#e6d591",
+    "floors": [
+      {
+        "bottom": 0.97,
+        "top": 3.08,
+        "openings": [
+          {
+            "x": 1.1,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 3.12,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 5.09,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 7.03,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 8.92,
+            "w": 1.02,
+            "type": "window"
+          }
+        ]
+      },
+      {
+        "bottom": 5.13,
+        "top": 7.97,
+        "openings": [
+          {
+            "x": 1.1,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 3.12,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 5.09,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 7.03,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 8.92,
+            "w": 1.11,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 17/29. Katolícka fara. Riedke body zachytávajú časť ostení, stredný výstupok a farbu omietky. Neviditeľné okná sú doplnené podľa rozstupov susedných otvorov. Výšky sú približné."
+  },
+  "4497_1": {
+    "eave": 9.46,
+    "ridge": 14.27,
+    "style": "baroque",
+    "color": "#eee0b0",
+    "trim": "#fff5dc",
+    "ground": "#e6d591",
+    "floors": [
+      {
+        "bottom": 0.97,
+        "top": 3.08,
+        "openings": [
+          {
+            "x": 2.84,
+            "w": 2.49,
+            "type": "portal",
+            "b": 0.04,
+            "t": 4.18
+          }
+        ]
+      },
+      {
+        "bottom": 5.13,
+        "top": 7.97,
+        "openings": [
+          {
+            "x": 1.03,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 2.84,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 4.65,
+            "w": 1.11,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 17/29. Katolícka fara. Riedke body zachytávajú časť ostení, stredný výstupok a farbu omietky. Neviditeľné okná sú doplnené podľa rozstupov susedných otvorov. Výšky sú približné."
+  },
+  "4497_3": {
+    "eave": 9.46,
+    "ridge": 14.27,
+    "style": "baroque",
+    "color": "#eee0b0",
+    "trim": "#fff5dc",
+    "ground": "#e6d591",
+    "floors": [
+      {
+        "bottom": 0.97,
+        "top": 3.08,
+        "openings": [
+          {
+            "x": 1.18,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 3.26,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 5.34,
+            "w": 1.02,
+            "type": "window"
+          },
+          {
+            "x": 7.41,
+            "w": 1.02,
+            "type": "window"
+          }
+        ]
+      },
+      {
+        "bottom": 5.13,
+        "top": 7.97,
+        "openings": [
+          {
+            "x": 1.18,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 3.26,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 5.34,
+            "w": 1.11,
+            "type": "window"
+          },
+          {
+            "x": 7.41,
+            "w": 1.11,
+            "type": "window"
+          }
+        ]
+      }
+    ],
+    "notes": "Hlavné námestie 17/29. Katolícka fara. Riedke body zachytávajú časť ostení, stredný výstupok a farbu omietky. Neviditeľné okná sú doplnené podľa rozstupov susedných otvorov. Výšky sú približné."
+  }
+}

@@ -19,6 +19,7 @@ import {
 } from './billing.js';
 
 const STORAGE_KEY = 'gta_rs_adstudio_v1';
+const STORAGE_VERSION = 3;
 
 const COLOR_PRESETS = [
   { name: 'Zlatá / Čierna', bg: '#111827', fg: '#facc15' },
@@ -51,8 +52,8 @@ const DEFAULT_SLOTS = [
     id: 'hekschov',
     label: 'Hekschov roh (Hlavné nám. 1)',
     builtin: true,
-    enabled: true,
-    x: -398.78, z: -110.50, yOff: 3.7, rotY: 0.619, w: 8.6, h: 1.35,
+    enabled: false,
+    x: -398.899, z: -109.951, yOff: 4.02, rotY: 0.619, w: 5.75, h: 0.6,
     viewX: -386, viewZ: -95,
     mode: 'text',
     title: 'RSNET • OPTICKÝ INTERNET',
@@ -65,8 +66,8 @@ const DEFAULT_SLOTS = [
     id: 'cierny_orol',
     label: 'Čierny orol (Hlavné nám. 19)',
     builtin: true,
-    enabled: true,
-    x: -395.59, z: -82.55, yOff: 4.55, rotY: 2.2617, w: 10.6, h: 1.55,
+    enabled: false,
+    x: -396.681, z: -81.643, yOff: 4.55, rotY: 2.2617, w: 6.4, h: 0.74,
     viewX: -378, viewZ: -92,
     mode: 'text',
     title: 'ČIERNY OROL • DENNÉ MENU',
@@ -191,8 +192,8 @@ const DEFAULT_SLOTS = [
     id: 'hatvaniho_imm',
     label: 'Hatvaniho 2 — IMM / microDENT / iSkin',
     builtin: true,
-    enabled: true,
-    x: -421.3, z: -129.9, yOff: 4.35, rotY: -0.952, w: 8.4, h: 1.25,
+    enabled: false,
+    x: -423.842, z: -128.562, yOff: 5.3, rotY: -0.879, w: 5.75, h: 0.66,
     viewX: -431, viewZ: -122,
     mode: 'text',
     title: 'microDENT clinic  •  iSkin',
@@ -205,7 +206,7 @@ const DEFAULT_SLOTS = [
     id: 'teatrium_rsnet',
     label: 'Teátrium — RSNET / TeatrO / Správcovia',
     builtin: true,
-    enabled: true,
+    enabled: false,
     x: -93.8, z: 428.8, yOff: 4.12, rotY: 0.963, w: 9.2, h: 1.25,
     viewX: -82, viewZ: 438,
     mode: 'text',
@@ -244,6 +245,26 @@ const DEFAULT_SLOTS = [
     ...defaultScheduleFields('B'),
   },
 ];
+
+// Version 2 stored every slot when any single ad changed. Only these four
+// templates were visible by default. Keep the old anchors for comparison
+// even if a newer building model moves the corresponding blank ad space.
+const legacyPlacements = new Map([
+  ['hekschov', { x:-398.78, z:-110.50, yOff:3.7, rotY:.619, w:8.6, h:1.35, viewX:-386, viewZ:-95 }],
+  ['cierny_orol', { x:-395.59, z:-82.55, yOff:4.55, rotY:2.2617, w:10.6, h:1.55, viewX:-378, viewZ:-92 }],
+  ['hatvaniho_imm', { x:-421.3, z:-129.9, yOff:4.35, rotY:-.952, w:8.4, h:1.25, viewX:-431, viewZ:-122 }],
+  ['teatrium_rsnet', { x:-93.8, z:428.8, yOff:4.12, rotY:.963, w:9.2, h:1.25, viewX:-82, viewZ:438 }],
+]);
+
+function isUnchangedDemo(slot, invoices) {
+  const placement = legacyPlacements.get(slot?.id);
+  if (!placement || !slot.enabled || invoices.some(inv => inv?.slotId === slot.id)) return false;
+  const template = DEFAULT_SLOTS.find(s => s.id === slot.id);
+  const legacy = { ...template, ...placement, enabled: true };
+  const keys = Object.keys(legacy);
+  // Keep partial records and any extra campaign, artwork or billing fields.
+  return keys.length === Object.keys(slot).length && keys.every(k => slot[k] === legacy[k]);
+}
 
 function makeTextBannerTexture(title, subtitle, bg, fg) {
   const cv = document.createElement('canvas');
@@ -373,7 +394,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
 
   function saveLocal() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: 2, slots }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, slots }));
     } catch {
       // Ignore quota exceeded gracefully
     }
@@ -395,9 +416,9 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     onToast,
   });
 
-  function mergeLoadedSlots(loadedSlots) {
+  function mergeLoadedSlots(loadedSlots, base = DEFAULT_SLOTS) {
     if (!Array.isArray(loadedSlots)) return;
-    const byId = new Map(DEFAULT_SLOTS.map((s) => [s.id, { ...s }]));
+    const byId = new Map(base.map((s) => [s.id, { ...s }]));
     for (const item of loadedSlots) {
       if (!item || !item.id) continue;
       if (byId.has(item.id)) {
@@ -1056,7 +1077,12 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        mergeLoadedSlots(parsed.slots || parsed);
+        // Migrate only old local snapshots in memory. A subsequent edit
+        // saves version 3, so explicit reactivation survives future loads.
+        const local = parsed.version === 2 && Array.isArray(parsed.slots)
+          ? parsed.slots.filter(s => !isUnchangedDemo(s, billing.getInvoices()))
+          : parsed.slots || parsed;
+        mergeLoadedSlots(local, slots);
       }
     } catch {
       // Ignore corrupt storage

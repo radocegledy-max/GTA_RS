@@ -11,6 +11,7 @@
  */
 import * as THREE from 'three';
 import { buildLoD3Buildings } from './buildings3d.js';
+import { addSidewalk, frontageWidths } from './sidewalks.js';
 
 export class BucketBuilder {
   constructor() {
@@ -432,7 +433,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 1. REAL DEM TERRAIN (129x129 world-tiled lush green meadow grass!)
   // =========================================================================
   {
-    const res = dem.res;
+    // Subsample each 31.5 m DEM cell at its midpoint. This reduces the
+    // difference between the bilinear street heights and terrain triangles.
+    const res = (dem.res - 1) * 2 + 1;
     const span = dem.span;
     const half = dem.half;
     const step = span / (res - 1);
@@ -444,7 +447,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const z = -half + r * step;
       for (let c = 0; c < res; c++) {
         const x = -half + c * step;
-        const y = dem.h[r * res + c];
+        const y = dem.heightAt(x,z);
         const k = r * res + c;
         pos[k * 3] = x;
         pos[k * 3 + 1] = y;
@@ -620,19 +623,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     return Math.sqrt(bestSq);
   };
 
-  const quadBlockedForSidewalk = (p0, p1, p2, p3, roadIdx) => {
-    const samples = [
-      p0, p1, p2, p3,
-      [(p0[0] + p1[0]) * 0.5, 0, (p0[2] + p1[2]) * 0.5],
-      [(p2[0] + p3[0]) * 0.5, 0, (p2[2] + p3[2]) * 0.5],
-      [(p0[0] + p2[0]) * 0.5, 0, (p0[2] + p2[2]) * 0.5],
-    ];
-    for (let i = 0; i < samples.length; i++) {
-      const sx = samples[i][0], sz = samples[i][2];
-      if (pointHitsCarRoad(sx, sz, roadIdx, 0.06) || isInsideHlavnePlaza(sx, sz)) return true;
-    }
-    return false;
-  };
+  const pavementWidth = frontageWidths(osm.buildings || buildings3d || []);
 
   const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false, isBridge = false) => {
     const pts = subdividePolyline(rawPts, withSidewalks ? 2.1 : 5.0);
@@ -654,17 +645,30 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const cy = dem.heightAt(x, z);
       const rDist = isBridgeCapable ? distToRiver(x, z) : 999;
       const bridgeLift = isBridge ? 0.34 : (rDist < 18.0 ? 0.30 * Math.max(0, 1 - (rDist / 18.0) ** 2) : 0);
-      const yr = cy + yOff + bridgeLift;
-      const ysw = yr + 0.11;
-      onBridge.push(isBridge || (isBridgeCapable && rDist < 13.5));
+      const bridge = isBridge || (isBridgeCapable && rDist < 13.5);
+      onBridge.push(bridge);
       outNormals.push([px, pz]);
-      Lr.push([x + px * hw, yr, z + pz * hw]);
-      Rr.push([x - px * hw, yr, z - pz * hw]);
-      Lc.push([x + px * (hw + 0.12), ysw, z + pz * (hw + 0.12)]);
-      Rc.push([x - px * (hw + 0.12), ysw, z - pz * (hw + 0.12)]);
-      Ls.push([x + px * (hw + swW), ysw, z + pz * (hw + swW)]);
-      Rs.push([x - px * (hw + swW), ysw, z - pz * (hw + swW)]);
+      const at = (offset, raise = 0) => {
+        const u = x + px * offset, v = z + pz * offset;
+        const y = bridge || roadKey === 'waterRimava' ? cy : dem.heightAt(u,v);
+        return [u, y + yOff + bridgeLift + raise, v];
+      };
+      Lr.push(at(hw));
+      Rr.push(at(-hw));
+      if (withSidewalks) {
+        const width = sign => bridge ? swW :
+          pavementWidth(x+sign*px*hw,z+sign*pz*hw,sign*px,sign*pz,swW);
+        Lc.push(at(hw + .12, .11));
+        Rc.push(at(-hw - .12, .11));
+        Ls.push(at(hw + width(1), .11));
+        Rs.push(at(-hw - width(-1), .11));
+      }
       vs.push(vAcc / uvLen);
+    }
+    if (withSidewalks) {
+      const blocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z);
+      addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,blocked);
+      addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,blocked);
     }
     const add3DStripBox = (matKey, a, b, nA, nB, outSign, offInner, offOuter, yBotOffset, yTopOffset) => {
       const i0 = [a[0] + nA[0] * offInner * outSign, a[1] + yBotOffset, a[2] + nA[1] * offInner * outSign];
@@ -699,16 +703,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (clipAgainstCarRoads && pointHitsCarRoad(mx, mz, -1, 0.25)) continue;
       const v0 = vs[i], v1 = vs[i + 1];
       roadBuilder.addQuad(roadKey, Lr[i], Lr[i + 1], Rr[i + 1], Rr[i], [0, v0], [0, v1], [1, v1], [1, v0], [0, 1, 0]);
-      if (withSidewalks) {
-        if (!quadBlockedForSidewalk(Ls[i], Ls[i + 1], Lc[i + 1], Lc[i], roadIdx)) {
-          roadBuilder.addQuad('sidewalk', Lc[i], Lc[i + 1], Lr[i + 1], Lr[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
-          roadBuilder.addQuad('sidewalk', Ls[i], Ls[i + 1], Lc[i + 1], Lc[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
-        }
-        if (!quadBlockedForSidewalk(Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], roadIdx)) {
-          roadBuilder.addQuad('sidewalk', Rr[i], Rr[i + 1], Rc[i + 1], Rc[i], [0, v0], [0, v1], [0.15, v1], [0.15, v0], [0, 1, 0]);
-          roadBuilder.addQuad('sidewalk', Rc[i], Rc[i + 1], Rs[i + 1], Rs[i], [0, v0 * 2.4], [0, v1 * 2.4], [1, v1 * 2.4], [1, v0 * 2.4], [0, 1, 0]);
-        }
-      }
       // Solid 3D concrete curb walls + twin-rail anthracite steel guardrails on bridges & river crossings!
       if ((isBridgeCapable || isBridge) && (onBridge[i] || onBridge[i + 1])) {
         const Lp0 = withSidewalks ? Ls[i] : Lr[i];
@@ -756,6 +750,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const addZebraCrosswalk = (cx, cz, dirX, dirZ, roadW, yBase) => {
       const px = -dirZ, pz = dirX; // across road width
       const stripeLen = 3.1;
+      const offset = yBase - dem.heightAt(cx,cz);
       const stripeW = 0.46;
       const gap = 0.48;
       const halfSpan = roadW * 0.5 - 0.55;
@@ -765,6 +760,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const p1 = [cx + px * o1 - dirX * stripeLen * 0.5, yBase, cz + pz * o1 - dirZ * stripeLen * 0.5];
         const p2 = [cx + px * o1 + dirX * stripeLen * 0.5, yBase, cz + pz * o1 + dirZ * stripeLen * 0.5];
         const p3 = [cx + px * o0 + dirX * stripeLen * 0.5, yBase, cz + pz * o0 + dirZ * stripeLen * 0.5];
+        for (const p of [p0,p1,p2,p3]) p[1] = dem.heightAt(p[0],p[2]) + offset;
         roadBuilder.addQuad('churchWhite', p0, p1, p2, p3, [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0]);
       }
     };
@@ -778,7 +774,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (!cfg[4]) continue;
       const pts = rd.p || [];
       if (pts.length < 2) continue;
-      const rad = Math.max(3.2, cfg[1] * 0.56);
+      // Round the exposed road ends without extending the junction over the kerbs.
+      const rad = cfg[1] * 0.5;
       const ends = [
         [pts[0], pts[1]],
         [pts[pts.length - 1], pts[pts.length - 2]],

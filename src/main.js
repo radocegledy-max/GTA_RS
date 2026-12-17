@@ -1,3 +1,7 @@
+import {addOutbuildings} from './engine/outbuildings.js';
+import {OROL_ID,OROL_EAVE} from './engine/ciernyOrol.js';
+import {installToolbar} from './engine/toolbar.js';
+import {HEKSCHOV_EAVE} from './engine/hekschov.js';
 import {liveWeather} from './engine/liveWeather.js';
 import {weatherLight, streetWeather} from './engine/weatherLight.js';
 import { setApartmentTime } from './engine/apartmentLights.js';
@@ -12,7 +16,7 @@ import { applyPhotoBuildings } from './engine/photoBuildings.js';
 import * as THREE from 'three';
 import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
-import { buildRimavskaSobotaLandmarks, churchTips } from './engine/landmarks.js';
+import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
@@ -128,10 +132,14 @@ async function boot() {
   const dem = new DemField(demJson);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
+  const orol = {i:OROL_ID,h:OROL_EAVE};
+  const hekschov = {i:2182,h:HEKSCHOV_EAVE};
   const teatrium = {i:2351, h:survey[2351]?.h ?? 5};
   const towers = Object.entries(churchTips).map(([id,h])=>({i:Number(id),h}));
-  applyHeights([teatrium,...towers]);
-  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])));
+  const civic = Object.entries(civicTops).map(([id,h])=>({i:Number(id),h}));
+  applyHeights([teatrium,hekschov,orol,...towers,...civic]);
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
+  addOutbuildings(buildings3d,osm.buildings,dem);
   useMeasuredHeights(buildings3d,survey,scanFacades?.facades,estimates);
   const numberOfWalls=Object.keys(scanFacades?.facades || {}).length;
   document.getElementById('rs-facade-count').textContent=numberOfWalls.toLocaleString('sk-SK')+' stien';
@@ -208,6 +216,7 @@ async function boot() {
 
   const splashEl = document.getElementById('splash-overlay');
   const hudRoot = document.getElementById('hud-root');
+  installToolbar();
   const btnPlay = document.getElementById('btn-play');
   const interactEl = document.getElementById('interact-prompt');
   const toastEl = document.getElementById('hud-toast');
@@ -392,7 +401,7 @@ async function boot() {
 
   btnPlay.disabled = false;
   document.getElementById('btn-splash-itinerary')?.removeAttribute('disabled');
-  statusEl.textContent = `Pripravené: ${osm.buildings.length.toLocaleString('sk')} budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 reálne 3D autá`;
+  statusEl.textContent = `Pripravené · ${(buildings3d.length+civic.length+towers.length+3).toLocaleString('sk')} 3D budov • ${osm.roads.length.toLocaleString('sk')} ulíc • 4 reálne 3D autá`;
   btnPlay.addEventListener('click', startGame);
 
   // PWA 1-click install prompt

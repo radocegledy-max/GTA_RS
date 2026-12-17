@@ -1,9 +1,14 @@
+import addresses from '../data/addresses.json' with {type:'json'};
+import {addOutbuildings} from './outbuildings.js';
+import {OROL_ID,OROL_EAVE,orolRaw,createOrolModel} from './ciernyOrol.js';
+import {elevations} from './squareElevations.js';
+import {createHekschov,HEKSCHOV_EAVE} from './hekschov.js';
 import {liveWeather} from './liveWeather.js';
 import {weatherLight,streetWeather} from './weatherLight.js';
 import {setApartmentTime} from './apartmentLights.js';
 import { installScanInspector } from './inspectScan.js';
 import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
-import { createTeatrium, createCatholicChurch, createReformedChurch, churchTips } from './landmarks.js';
+import { createTeatrium, createCatholicChurch, createReformedChurch, churchTips, createCivicBuilding, civicTops } from './landmarks.js';
 import { useMeasuredHeights } from './surveyHeights.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -21,19 +26,22 @@ export async function openEditor(embedded) {
   const [osm, elevation, models, scan, survey, links, estimates] = await Promise.all(
     ['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates']
       .map(data));
+  if(osm.buildings.length===OROL_ID) osm.buildings.push(orolRaw);
+  links[OROL_ID] ??= ['852422_2060.C'];
   const photos = new Set(scan.photoKeys || []);
   const dem = new DemField(elevation);
+  addOutbuildings(models,osm.buildings,dem);
   useMeasuredHeights(models,survey,scan.facades,estimates);
   const items = new Map(models.map(b => [b.i,b]));
   const renderer = new THREE.WebGLRenderer({antialias:true});
   document.body.className = 'rs-editor';
   document.body.innerHTML = `
     <aside>${offline ? '<b>Rimavská Sobota</b>' : '<a href="/">← Späť do mesta</a>'}
-    <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/pokrytie.html">Mapa podkladov →</a>'}
+    <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/revizia.html">Revízia mesta</a> · <a href="/pokrytie.html">Podklady</a>'}
     ${offline?'':'<div id="editor-weather"></div>'}
-    <form id="lookup"><input placeholder="ID alebo názov" aria-label="ID alebo názov" required list="names"><datalist id="names"></datalist><button>Otvoriť</button></form>
+    <form id="lookup"><input placeholder="ID, adresa alebo názov" aria-label="ID, adresa alebo názov" required list="names"><datalist id="names"></datalist><button>Otvoriť</button></form>
     <div><button id="prev" aria-label="Predošlá">←</button><strong id="number"></strong><button id="next" aria-label="Ďalšia">→</button></div>
-    <h2></h2><p id="origin"></p><section id="compare"></section><nav id="walls" aria-label="Detail fasád"></nav>
+    <h2></h2><p id="model-address"></p><p id="origin"></p><section id="compare"></section><nav id="walls" aria-label="Detail fasád"></nav>
     <nav id="parcels"></nav><small id="source"></small>
     <label for="height">Výška po odkvap (m)</label>
     <form id="edit"><input id="height" type="number" step="any" min="2.5" max="100" required><button>Uložiť</button></form>
@@ -121,9 +129,12 @@ export async function openEditor(embedded) {
     const y = dem.heightAt(...raw.p[0]);
     const b = {...(items.get(id) ?? {i:id,p:raw.p,yg:y,y0:y,h:raw.h||5,c:raw.t,w:'plasterClean',r:'roofSlate',rf:{m:'flat'}})};
     const church = id===2165 ? createCatholicChurch : id===2099 ? createReformedChurch : null;
-    const landmark = id===2351 ? createTeatrium : church;
+    const landmark = civicTops[id] ? (field,materials,h)=>createCivicBuilding(id,field,materials,h) : id===OROL_ID ? createOrolModel : id===2182 ? createHekschov : id===2351 ? createTeatrium : church;
+    if(civicTops[id])b.h=civicTops[id];
     if (church) b.h=churchTips[id];
     if(id===2351) b.h=survey[id]?.h ?? 5;
+    if(id===2182){b.h=HEKSCHOV_EAVE; b.yg=dem.heightAt(-404.6,-106.7); b.scanHeight=21;}
+    if(id===OROL_ID){b.h=OROL_EAVE; b.yg=dem.heightAt(-409.5,-67.8); b.scanHeight=21;}
     applyHeights([b]);
     const parcels = el('#parcels');
     parcels.replaceChildren();
@@ -140,12 +151,19 @@ export async function openEditor(embedded) {
     const match=survey[id];
     el('#height').min=b.zbgis || b.estimate || b.calibrated ? '1' : '2.5';
     el('#source').textContent=b.estimate ?
-      'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS'}[b.estimate.source])+' · '+b.estimate.h+' m' :
+      'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS',outbuilding:'typu drobnej stavby',bu:'záznamu ZBGIS',partial:'čiastočnej zhody so ZBGIS'}[b.estimate.source]||'priestorového modelu')+' · '+b.estimate.h+' m' :
       b.zbgis ? 'Výška ZBGIS po vrchol '+match.h+' m' : match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
     if(b.surveyRidge)el('#source').textContent+=' · hrebeň z LiDAR '+b.surveyRidge+' m nad ulicou';
-    el('label').textContent=church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
+    if(id===OROL_ID)el('#source').textContent='Po rímsu '+OROL_EAVE.toLocaleString('sk')+' m · odhad podľa uličného profilu';
+    if(b.square)el('#source').textContent='Výška po odkvap '+b.square.eave.toLocaleString('sk')+' m'+
+      (b.square.ridge?' · po strechu '+b.square.ridge.toLocaleString('sk')+' m':'');
+    if(id===2182)el('#source').textContent='Rímsy 11,6 a 12,5 m · vrchol vežičky 20,55 m nad nárožím';
+    el('label').textContent=civicTops[id]?'Celková výška (m)':church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
     el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
-    el('h2').textContent = raw.n || 'Budova '+id;
+    el('h2').textContent = raw.n || (id===2182?'Hekschov roh':'Budova '+id);
+    el('#model-address').textContent=addresses[id]||'';
+    el('#model-address').title='Register adries MV SR · priestorová zhoda s pôdorysom je odhad';
+    el('#model-address').hidden=!addresses[id];
     const refs = [];
     el('#walls').replaceChildren();
     b.p.forEach((p,i)=>{
@@ -160,9 +178,27 @@ export async function openEditor(embedded) {
       button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
       el('#walls').append(button);
     });
-    el('#origin').textContent = church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
+    el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if (id===2972) {
+    if (civicTops[id]){
+      el('#origin').textContent='Samostatný model podľa dostupných podkladov. Členenie fasád a doplnky sú odhadnuté.';
+    }else if (id===OROL_ID){
+      el('#origin').textContent='Čierny orol · uličné priečelia podľa LiDAR. Nádvorie a zadné krídlo sú rekonštrukciou.';
+    }else if (b.square){
+      const notes=[...new Set(b.p.map((_,i)=>elevations[id+'_'+i]?.notes).filter(Boolean))];
+      el('#origin').textContent=notes.shift() || 'Hlavné námestie · individuálny model. Časť detailov je odhadnutá.';
+      if(notes.length){
+        const details=document.createElement('details'), title=document.createElement('summary');
+        title.textContent='Ďalšie časti priečelia';
+        details.append(title);
+        for(const text of notes){
+          const line=document.createElement('p');
+          line.textContent=text;
+          details.append(line);
+        }
+        el('#origin').append(details);
+      }
+    }else if (id===2972) {
       el('#origin').textContent='Dva štíty vymodelované podľa skenu. Detaily okien a strechy sú odhadnuté.';
     } else if (items.has(id)) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
@@ -208,13 +244,15 @@ export async function openEditor(embedded) {
       const candidates = b.p.map(([x,z],i)=>{
         const [u,v]=b.p[(i+1)%b.p.length], normal=new THREE.Vector3(z-v,0,u-x);
         const key=id+'_'+i;
-        const score = photos.has(key) ? normal.length()+2000 :
+        const score = elevations[key] ? 3000+normal.length() : photos.has(key) ? normal.length()+2000 :
           scan.facades[key] ? 1000+normal.length() :
           wallDetails.entrances[id]===i ? 500 : b.f?.[i]&2 ? normal.length() : 0;
         return {normal,score};
       }).sort((a,b)=>b.score-a.score);
       const front=candidates[0];
-      const direction = id===2165 ? new THREE.Vector3(-.25,.25,1).normalize() :
+      const direction = id===OROL_ID ? new THREE.Vector3(.49,.24,-.87).normalize() :
+        id===2182 ? new THREE.Vector3(-.69,.23,.724).normalize() :
+        id===2165 ? new THREE.Vector3(-.25,.25,1).normalize() :
         id===2099 ? new THREE.Vector3(1,.26,.12).normalize() :
         id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
         id===2972 ? new THREE.Vector3(.37,.23,1).normalize() :
@@ -252,11 +290,16 @@ export async function openEditor(embedded) {
     new MutationObserver(illuminate).observe(el('#compare'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
   }
   THREE.DefaultLoadingManager.onLoad = draw;
-  osm.buildings.forEach((b,i)=>{ if(b.n) el('#names').append(new Option(b.n,String(i))); });
+  const queryText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+  const names=osm.buildings.map((b,i)=>{
+    const label=[b.n,addresses[i]].filter(Boolean).join(' · ');
+    if(label)el('#names').append(new Option(label,String(i)));
+    return queryText(label);
+  });
   el('#lookup').onsubmit = e=>{
     e.preventDefault();
-    const q = el('#lookup input').value.trim().toLowerCase().replace(/^rs_/,'');
-    const i = /^\d+$/.test(q) ? Number(q) : osm.buildings.findIndex(b=>q && b.n?.toLowerCase().includes(q));
+    const q = queryText(el('#lookup input').value).replace(/^rs_/,'');
+    const i = /^\d+$/.test(q) ? Number(q) : names.findIndex(label=>q && label.includes(q));
     if (i>=0 && i<total) show(i);
     else el('[role=status]').textContent = 'Budova sa nenašla.';
   };

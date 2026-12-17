@@ -105,7 +105,8 @@
         <a href="/parcely.html">Parcely C a E</a>
         <a href="/?obec=1">Celé mesto v 3D</a>
         <a href="/?budovy=2972">Editor budov</a>
-        <a href="/?pohlad=dom">Prehliadka mesta</a>
+        <a href="/?pohlad=roh">Prehliadka mesta</a>
+        <a href="/revizia.html">Revízia budov</a>
       </nav>
       <div class="splash-controls-note">
         <span><b>WASD / Šípky</b> jazda</span>
@@ -124,30 +125,43 @@
 
   <!-- ==================== CLEAN VIDEO-GAME HUD ==================== -->
   <div id="hud-root" class="hidden">
-    <!-- Minimal single-row top Apple-HIG translucent toolbar -->
-    <div class="hud-top">
+    <nav class="hud-top" aria-label="Ovládanie hry" aria-keyshortcuts="F10">
       <div class="hud-pill">
         <div id="tb-weather"></div>
-        <button id="tb-itinerary" type="button" class="hud-btn accent-gold">🗺️ Itinerár <kbd>I</kbd></button>
-        <button id="tb-map" type="button" class="hud-btn">Mapa <kbd>M</kbd></button>
-        <a class="hud-btn" style="text-decoration:none" href="/parcely.html">Parcely</a>
-        <button id="tb-buildings" type="button" class="hud-btn">Budovy</button>
-        <button id="tb-ads" type="button" class="hud-btn">3D Nápisy <kbd>B</kbd></button>
-        <button id="tb-mood" type="button" class="hud-btn"><span id="tb-mood-label">Deň</span> <kbd>N</kbd></button>
-        <button id="tb-cam" type="button" class="hud-btn">Kamera <kbd>C</kbd></button>
-        <button id="tb-lights" type="button" class="hud-btn">Svetlá <kbd>L</kbd></button>
-        <button id="tb-sv" type="button" class="hud-btn">Street View <kbd>V</kbd></button>
-        <button id="tb-scan" type="button" class="hud-btn"><span id="tb-scan-label">3D body</span> <kbd>G</kbd></button>
-        <button id="tb-music" type="button" class="hud-btn"><span id="tb-music-label">♪ Pulp Surf</span> <kbd>R</kbd></button>
-        <button id="tb-audio" type="button" class="hud-btn"><span id="tb-audio-label">Zvuk</span></button>
-        <button id="tb-touch" type="button" class="hud-btn">Dotyk</button>
+        <button id="tb-itinerary" type="button" class="hud-btn accent-gold" title="Itinerár (I)" aria-keyshortcuts="I">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c6-5 8 4 15 0v10c-7 4-9-5-15 0"/></svg>
+          <span class="tb-title">Itinerár</span> <kbd>I</kbd>
+        </button>
+        <button id="tb-map" type="button" class="hud-btn" title="Mapa (M)" aria-keyshortcuts="M">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/></svg>
+          <span class="tb-title">Mapa</span> <kbd>M</kbd>
+        </button>
+        <button id="tb-mood" type="button" class="hud-btn" title="Čas dňa (N)" aria-keyshortcuts="N">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M6 21h12M6 17a6 6 0 1 1 12 0M12 3v4M3 7l3 3m15-3-3 3"/></svg>
+          <span class="tb-title" id="tb-mood-label">Deň</span> <kbd>N</kbd>
+        </button>
+        <button id="tb-more" type="button" class="hud-btn" aria-expanded="false" aria-controls="tb-menu" title="Ďalšie možnosti (F10)">
+          Viac <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+        </button>
+        <div id="tb-menu" role="group" aria-label="Ďalšie možnosti" hidden>
+          <button id="tb-cam" type="button" class="hud-btn" data-fit>Kamera <kbd>C</kbd></button>
+          <button id="tb-buildings" type="button" class="hud-btn" data-fit>Budovy</button>
+          <a class="hud-btn" href="/parcely.html" data-fit>Parcely</a>
+          <button id="tb-ads" type="button" class="hud-btn" data-fit>3D nápisy <kbd>B</kbd></button>
+          <button id="tb-lights" type="button" class="hud-btn">Svetlá <kbd>L</kbd></button>
+          <button id="tb-sv" type="button" class="hud-btn">Street View <kbd>V</kbd></button>
+          <button id="tb-scan" type="button" class="hud-btn"><span id="tb-scan-label">3D body</span> <kbd>G</kbd></button>
+          <button id="tb-music" type="button" class="hud-btn"><span id="tb-music-label">♪ Pulp Surf</span> <kbd>R</kbd></button>
+          <button id="tb-audio" type="button" class="hud-btn"><span id="tb-audio-label">Zvuk</span></button>
+          <button id="tb-touch" type="button" class="hud-btn">Dotyk</button>
+        </div>
       </div>
       <div class="hud-meta-pill">
         <span id="hud-clock">15:30</span>
         <span class="sep">·</span>
         <span id="hud-elev">210 m n. m.</span>
       </div>
-    </div>
+    </nav>
 
     <!-- Compact Video-Game Active Quest HUD Card -->
     <div id="quest-hud-card" class="quest-hud-card">
@@ -984,7 +998,7 @@
               <ul class="itin-ctrl-list">
                 <li><strong>Ľavý palec</strong> zatáča autom alebo určuje smer chôdze.</li>
                 <li><strong>Pravý palec</strong> pridáva plyn, brzdí alebo otáča kamerou v strede displeja.</li>
-                <li>V hornej lište kedykoľvek ťukni na <strong>Mapa</strong> alebo <strong>3D Nápisy</strong>.</li>
+                <li>V hornej lište otvor <strong>Mapu</strong>. Na menšej obrazovke nájdeš <strong>3D nápisy</strong> v ponuke <strong>Viac</strong>.</li>
               </ul>
             </div>
           </div>

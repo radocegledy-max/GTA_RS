@@ -1,0 +1,92 @@
+// Reviewed gaps in rs-buildings-3d. Plans come directly from OSM. The
+// orthophoto confirms separate roofs and supplies only a roof colour class.
+// [id, rendering preset, roof, street-edge mask, ZBGIS peak metres or 0,
+//  intersection over union of the OSM and nearest ZBGIS building plans].
+// Small garages also represent garden sheds without a known use.
+const reviewed = [
+  [39, 'cinziak', 'grey', 108725, 13, 0.865],
+  [40, 'house', 'white', 10, 5, 0.884],
+  [43, 'cinziak', 'grey', 109237, 13, 0.888],
+  [57, 'garage', 'white', 0, 0, 0.000],
+  [487, 'garage', 'terra', 8, 0, 0.000],
+  [492, 'hall', 'white', 2, 3, 0.671],
+  [539, 'hall', 'white', 163, 4, 0.706],
+  [543, 'garage', 'white', 0, 2, 0.893],
+  [1510, 'garage', 'white', 0, 0, 0.497],
+  [1514, 'garage', 'white', 0, 0, 0.000],
+  [3302, 'garage', 'white', 0, 0, 0.000],
+  [3840, 'house', 'terra', 0, 0, 0.531],
+  [4708, 'garage', 'terra', 8, 0, 0.683],
+  [5444, 'garage', 'grey', 0, 3, 0.718],
+  [5455, 'garage', 'white', 0, 3, 0.567],
+  [5466, 'house', 'white', 0, 3, 0.540],
+  [5471, 'house', 'white', 0, 3, 0.574],
+  [5472, 'house', 'grey', 0, 5, 0.511],
+  [5474, 'garage', 'grey', 0, 3, 0.800],
+  [5478, 'garage', 'white', 0, 0, 0.473],
+  [5484, 'garage', 'grey', 1, 0, 0.441],
+  [5486, 'garage', 'grey', 0, 0, 0.181],
+  [5489, 'house', 'terra', 0, 4, 0.590],
+  [5501, 'garage', 'grey', 0, 3, 0.634],
+  [5598, 'garage', 'terra', 0, 0, 0.325],
+  [5608, 'garage', 'terra', 0, 3, 0.547],
+  [5610, 'garage', 'terra', 0, 3, 0.641],
+  [5612, 'garage', 'grey', 0, 0, 0.449],
+  [5613, 'garage', 'grey', 0, 0, 0.000],
+  [5615, 'garage', 'white', 0, 4, 0.523],
+  [5619, 'house', 'grey', 0, 3, 0.577],
+  [5626, 'garage', 'grey', 0, 0, 0.121],
+  [5627, 'garage', 'white', 0, 0, 0.476],
+  [5632, 'garage', 'grey', 0, 3, 0.630],
+];
+const roofs = {white:'roofFlatWhite', terra:'roofTerra', grey:'roofBitumen'};
+const walls = {hall:'industrialWall', garage:'garageWall', house:'svHouse', cinziak:'svCinziak'};
+
+// The old generic mansards overestimate both roofs. At 2606 the scan
+// contradicts ZBGIS (2 m). SRF1 tiles t_4_6 to t_5_7 show the eave at
+// 4.20 m on edge 0 and a roof plane reaching 5.48 m at 2.4 m depth.
+// At 542 no laser profile is available. The orthophoto shows a long
+// low agricultural ridge. Allow a usable wall at the uphill end even
+// where the coarse terrain spans almost 3 m across that one building.
+function fitLowRoofs(models) {
+  for (const b of models) {
+    if (b.i!==2606 && b.i!==542) continue;
+    const surveyed = b.i===2606;
+    b.h = surveyed ? 4.2 : 2.72;
+    b.rise = surveyed ? 1.28 : .92;
+    b.rf = {m:surveyed?'mansard':'hip',e:b.rf.e||b.p,
+      ...(surveyed ? {d:b.rf.d,k:b.rf.k} : {})};
+    b.estimate = {source:surveyed?'scan':'peak',h:b.h};
+    b.calibrated = true;
+  }
+}
+
+export function addOutbuildings(models, osmBuildings, dem) {
+  fitLowRoofs(models);
+  const existing = new Set(models.map(b => b.i));
+  for (const [i,c,colour,street,peak,iou] of reviewed) {
+    const ring = osmBuildings[i]?.p;
+    if (existing.has(i) || !ring || ring.length < 3) continue;
+    if (ring.some(([x,z]) => Math.max(Math.abs(x),Math.abs(z)) > dem.half)) continue;
+    const p = ring.map(([x,z]) => [x,z]);
+    // Renderer expects outward normals (-dz,dx).
+    const signed = p.reduce((area,[x,z],k) => {
+      const [u,v] = p[(k+1)%p.length];
+      return area+x*v-z*u;
+    },0);
+    if (signed > 0) p.reverse();
+    const f = p.map((_,k) => street & (1<<k) ? 2 : 0);
+    const y = p.map(([x,z]) => dem.heightAt(x,z));
+    const y0 = Math.min(...y), yg = y.reduce((a,b) => a+b,0)/y.length;
+    const rise = c==='garage' ? .08 : .42;
+    // No sidewalk on the service road by 492 and 539. Nearest wall
+    // clearances to the asphalt are 1.32 and 1.80 m. The long agricultural
+    // hall at 539 also needs clearance on its higher, northern end.
+    const h = i===539 ? 2.8 : peak ? Math.round((peak-(yg-y0)-rise)*100)/100 : 2.8;
+    const source = !peak ? 'outbuilding' : iou>=.7 ? 'bu' : 'partial';
+    models.push({i,c,p,f,y0,yg,h,l:0,w:walls[c],r:roofs[colour],
+      ...(i===539 ? {rf:{m:'hip',e:p},rise:.85} : {rf:{m:'flat'}}),
+      x:c==='garage'?'#c8c5bc':'#e7dfce',estimate:{source,h},calibrated:iou>=.7 && !!peak,
+      outbuilding:true});
+  }
+}

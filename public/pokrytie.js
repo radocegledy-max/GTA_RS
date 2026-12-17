@@ -222,8 +222,8 @@ async function load(name){
   return r.json();
 }
 async function start(){
-  const [osm,models,scan,links]=offline?JSON.parse(el('embedded').textContent):
-    await Promise.all(['rimavska-sobota-osm','rs-buildings-3d','rs-scan-facades','rs-building-parcels'].map(load));
+  const [osm,models,scan,links,audit]=offline?JSON.parse(el('embedded').textContent):
+    await Promise.all(['rimavska-sobota-osm','rs-buildings-3d','rs-scan-facades','rs-building-parcels','rs-city-audit'].map(load));
   for(const [key,color,width] of [['parks','#d3e2d4',0],['waterAreas','#b8d7e5',0],['roads','#fff',6],['waterways','#acd3e4',9]]){
     const path=new Path2D();
     for(const obj of osm[key]||[])path.addPath(outline(obj.p,!width));
@@ -231,6 +231,11 @@ async function start(){
   }
   const photos=new Set(scan.photoKeys||[]);
   const full=new Map(models.map(b=>[b.i,b]));
+  const extra=audit.buildings.find(b=>b.id===6057);
+  if(extra && osm.buildings.length===extra.id){
+    osm.buildings.push({p:extra.p,n:extra.name});
+    links[extra.id]=['852422_2060.C'];
+  }
   const ids=new Set([...osm.buildings.keys(),...full.keys()]);
   for(const id of ids){
     const raw=osm.buildings[id], model=full.get(id), b=model||raw;
@@ -246,12 +251,13 @@ async function start(){
         edges.push([p[i],d,kind]);count[kind]++;
       });
     }
-    const group=count[0]?0:count[1]?1:[2351,2165,2099].includes(id)?4:!model?3:!edges.length?5:2;
+    const record=audit.buildings[id];
+    const group=count[0]?0:count[1]?1:record?.kind==='landmark'?4:record?.kind==='missing'?3:!edges.length?5:2;
     const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
     const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),d=Math.max(...zs);
     x0=Math.min(l,x0);x1=Math.max(r,x1);z0=Math.min(t,z0);z1=Math.max(d,z1);
     const item={id,name,zbgis,ref:'RS_'+String(id).padStart(4,'0'),group,count,edges,path:outline(p),
-      x:(l+r)/2,z:(t+d)/2,dx:r-l,dz:d-t,plots:links[id]||[],search:normalize(name+' '+zbgis)};
+      x:(l+r)/2,z:(t+d)/2,dx:r-l,dz:d-t,plots:links[id]||[],search:normalize(name+' '+zbgis+' '+(record?.address||''))};
     items.push(item);byID.set(id,item);
   }
   labels.forEach((label,i)=>{

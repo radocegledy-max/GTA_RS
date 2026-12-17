@@ -1,3 +1,6 @@
+import {rowRoof} from './squareRoof.js';
+import {elevations} from './squareElevations.js';
+import {buildElevation} from './squareMasonry.js';
 import { apartmentBalcony } from './apartmentBalcony.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
@@ -357,6 +360,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u1 = (uAcc + seg) / uvM;
       uAcc += seg;
 
+      const plan=elevations[idx+'_'+i];
+      if(plan){
+        const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
+        buildElevation(bldBuilder,plan,idx,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,terrain);
+        continue;
+      }
+
       // Preserve the independently surveyed, segmented storefront at Billa.
       // All other camera and LiDAR images are measurements in the editor.
       const panel = idx===2795 && scanFacades?.facades?.[idx+'_'+i];
@@ -391,7 +401,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         outN
       );
 
-      const tone = measuredPaint(idx,i)||wallDetails.colors[idx+'_'+i];
+      // A narrow return between profiled bays is a pilaster or reveal of
+      // the same building. A neighbouring photo sample can darken it badly.
+      const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(idx,i)||wallDetails.colors[idx+'_'+i];
       const tint = tone ? tmpColor.set(tone).toArray() : wallRgb;
       const street = isStreet || i===primaryStreetEdge;
       const access = (entry??primaryStreetEdge)===i && seg>=2.4;
@@ -504,7 +516,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           }
         }
       }
-      if (i === primaryStreetEdge && b.s && b.h>=4.2 && seg>3.1 && typeof document!=='undefined') {
+      if (i === primaryStreetEdge && !b.square && b.s && b.h>=4.2 && seg>3.1 && typeof document!=='undefined') {
         const [title, sub, bgHex, fgHex, hasBalc] = b.s;
         const mx = (x0 + x1) * 0.5;
         const mz = (z0 + z1) * 0.5;
@@ -558,6 +570,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(rowRoof(bldBuilder,b,yTop,roofKey,roofRgb))continue;
     if (rf.m === 'hip') {
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < eavePts.length; i++) {
