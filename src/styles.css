@@ -2806,3 +2806,6 @@ body.autopilot-on .quest-hud-card {
   }
 }
 
+.survey-nav {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 21px;margin:12px auto;font-size:14px}
+.survey-nav a {font-weight:600;color:#99e5ff;text-decoration:underline;text-underline-offset:4px}
+.survey-nav a:hover,.survey-nav a:focus-visible {color:white}

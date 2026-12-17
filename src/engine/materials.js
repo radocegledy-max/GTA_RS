@@ -409,38 +409,25 @@ export function createMaterialLibrary(renderer) {
         metalness: 0.0,
         color: 0xe2e8dc,
       });
-      // Inject crisp world-tiled micro-detail meadow grass onto the satellite orthophoto + warm early-spring grey/blue shadows into natural sunlit lawns!
+      // Use chromaticity rather than absolute brightness to identify grass.
+      // Shadowed roads and grey forecourts previously defaulted to green.
       m.onBeforeCompile = (shader) => {
         shader.uniforms.uDetailMap = { value: detailColorTex };
-        shader.uniforms.uDetailTile = { value: 420.0 };
-        shader.fragmentShader = shader.fragmentShader
-          .replace(
-            '#include <map_pars_fragment>',
-            `#include <map_pars_fragment>
-            uniform sampler2D uDetailMap;
-            uniform float uDetailTile;`
-          )
-          .replace(
-            '#include <map_fragment>',
-            `#include <map_fragment>
-            #ifdef USE_MAP
-              vec3 dCol = texture2D(uDetailMap, vMapUv * uDetailTile).rgb;
-              vec3 softGrass = mix(vec3(0.15, 0.28, 0.07), dCol * vec3(0.95, 1.05, 0.80), 0.45);
-              float dLum = dot(softGrass, vec3(0.299, 0.587, 0.114));
-              float satLum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-              float cMax = max(diffuseColor.r, max(diffuseColor.g, diffuseColor.b));
-              float cMin = min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b));
-              float chroma = cMax - cMin;
-              float isPaving = smoothstep(0.18, 0.29, satLum) * (1.0 - smoothstep(0.06, 0.14, chroma));
-              vec3 warmGrassSat = vec3(diffuseColor.r * 1.02, diffuseColor.g * 1.12, min(diffuseColor.b, diffuseColor.g * 0.85));
-              vec3 lushMeadow = mix(warmGrassSat * (0.85 + dLum * 0.40), softGrass, 0.48);
-              float pavingGrain = 0.94 + 0.12 * fract(sin(dot(floor(vMapUv * 2400.0), vec2(12.9898, 78.233))) * 43758.5453);
-              vec3 crispPaving = vec3(satLum * 1.08, satLum * 1.07, satLum * 1.05) * pavingGrain;
-              diffuseColor.rgb = mix(lushMeadow, crispPaving, isPaving);
-            #endif`
-          );
+        shader.fragmentShader = 'uniform sampler2D uDetailMap;\n' +
+          shader.fragmentShader.replace('#include <map_fragment>', `
+          #include <map_fragment>
+          vec4 ground = texture2D(uSurvey, vSurvey);
+          vec3 surveyBase = mix(diffuseColor.rgb,ground.rgb,0.84 * ground.a);
+          float groundLum = dot(surveyBase, vec3(0.299,0.587,0.114));
+          float leaf = (surveyBase.g - dot(surveyBase.rb,vec2(.55,.45))) / (groundLum+.03);
+          float vegetation = smoothstep(.015,.18,leaf);
+          vec3 meadow = texture2D(uDetailMap, vMapUv * 540.0).rgb;
+          vec3 turf = mix(surveyBase, meadow * 1.65, .64);
+          vec3 stone = clamp(surveyBase,vec3(.11),vec3(.57));
+          diffuseColor.rgb = mix(stone, turf, vegetation);
+          `);
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV4';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV5';
       return m;
     })(),
     parkingLot: (() => {
@@ -1241,5 +1228,50 @@ export function createMaterialLibrary(renderer) {
     }),
   };
 
+  // The survey raster covers 4096 metres. Unobserved cells are transparent.
+  const survey = loadTex('rs-ground.webp', true, 1, 1);
+  const forecourt = loadTex('rs-ground-2795.webp', true, 1, 1);
+  forecourt.wrapS = forecourt.wrapT = THREE.ClampToEdgeWrapping;
+  survey.wrapS = survey.wrapT = THREE.ClampToEdgeWrapping;
+  for (const key of ['terrainOrtho','parkingLot','roadPlain','roadMarked','hlavnePlazaGranite','hlavneRoadGranite','cobble','sidewalk']) {
+    const mat = mats[key];
+    if (!mat) continue;
+    const compile = mat.onBeforeCompile.bind(mat);
+    const program = mat.customProgramCacheKey();
+    mat.customProgramCacheKey = () => program + '-survey-v2';
+    mat.onBeforeCompile = (shader, renderer) => {
+      compile(shader, renderer);
+      shader.uniforms.uSurvey = { value: survey };
+      shader.uniforms.uForecourt = { value: forecourt };
+      shader.uniforms.uAsphalt = { value: mats.roadPlain.map };
+      shader.uniforms.uPaver = { value: mats.sidewalk.map };
+      shader.vertexShader = 'varying vec2 vSurvey;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', `#include <begin_vertex>
+        vSurvey = vec2(0.5) + (modelMatrix * vec4(position,1.)).xz * vec2(1.,-1.) / 4096.;`);
+      const surface = key === 'terrainOrtho' ? `
+        vec3 asphalt = texture2D(uAsphalt, worldXZ * vec2(.37,-.37)).rgb;
+        diffuseColor.rgb *= mix(.42 + 3.45 * asphalt,vec3(1.),vegetation);`
+        : `vec4 measured = texture2D(uSurvey, vSurvey);
+           float weight = measured.a * .44;
+           // Preserve road markings and the local stone/asphalt detail.
+           diffuseColor.rgb = mix(diffuseColor.rgb, measured.rgb, weight)
+             * (1.0 - .10 * weight);`;
+      shader.fragmentShader = `
+        varying vec2 vSurvey;
+        uniform sampler2D uSurvey, uForecourt, uAsphalt, uPaver;
+        ` + shader.fragmentShader.replace('#include <color_fragment>', `
+          vec2 worldXZ = (vSurvey - .5) * vec2(4096., -4096.);
+          ${surface}
+          // Project local markings across both the DEM and overlay meshes.
+          vec2 localXZ = mat2(.87245144,-.48870081,.48870081,.87245144)
+                         * (worldXZ - vec2(46.,304.3));
+          vec2 foreUV = localXZ / vec2(150.,-75.) + vec2(.5,0.);
+          vec4 court = texture2D(uForecourt,foreUV);
+          float paving = texture2D(uPaver, localXZ * vec2(.415,-.415)).g;
+          float grain = clamp(.35 + 1.43 * paving, .53, 1.24);
+          diffuseColor.rgb = mix(diffuseColor.rgb,court.rgb * grain,court.a);
+          #include <color_fragment>`);
+    };
+  }
   return mats;
 }

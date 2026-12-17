@@ -12,7 +12,7 @@
 import * as THREE from 'three';
 import { buildLoD3Buildings } from './buildings3d.js';
 
-class BucketBuilder {
+export class BucketBuilder {
   constructor() {
     this.buckets = new Map();
   }
@@ -569,7 +569,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for (let ai = 0; ai < scanFacades.atlases.length; ai++) {
       const key = `scanAtlas_${ai}`;
       if (!mats[key]) {
-        const tex = atlasLoader.load(`/textures/scan-atlases/${scanFacades.atlases[ai]}?v=27`);
+        const tex = atlasLoader.load(`/textures/scan-atlases/${scanFacades.atlases[ai]}?v=30`);
         tex.colorSpace = THREE.SRGBColorSpace;
         tex.anisotropy = 8;
         tex.generateMipmaps = true;

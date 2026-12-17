@@ -218,21 +218,154 @@ function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28) {
   return mesh;
 }
 
-export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = null) {
+const addBox = (parent, mat, x, y, z, sx, sy, sz, cast = true) => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
+  m.position.set(x, y, z);
+  m.castShadow = cast;
+  m.receiveShadow = true;
+  parent.add(m);
+  return m;
+};
+
+const makeMondrianMat = (palette, seedOff = 0) => {
+  const cv = document.createElement('canvas');
+  cv.width = 512; cv.height = 256;
+  const ctx = cv.getContext('2d');
+  ctx.fillStyle = '#f5f6f8';
+  ctx.fillRect(0, 0, 512, 256);
+
+  const cols = [0, 64, 136, 196, 268, 332, 404, 460, 512];
+  const rows = [0, 64, 128, 192, 256];
+  let k = seedOff;
+  for (let r = 0; r < rows.length - 1; r++) {
+    for (let c = 0; c < cols.length - 1; c++) {
+      k = (k * 37 + 17) % 97;
+      if (k < 28) {
+        ctx.fillStyle = palette[k % palette.length];
+        ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
+      } else if (k < 40) {
+        ctx.fillStyle = '#e7e9ed';
+        ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
+      }
+    }
+  }
+  ctx.strokeStyle = 'rgba(55,60,68,0.42)';
+  ctx.lineWidth = 2.5;
+  for (const x of cols) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+  for (const y of rows) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
+
+  const t = new THREE.CanvasTexture(cv);
+  t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.06 });
+};
+
+// Oriented to ZBGIS building B164DC5F-834F-4465-9B97-B6F5F9A4B8B3.
+export function createTeatrium(dem, mats, height=5) {
+  const fasciaDarkMat = new THREE.MeshStandardMaterial({ color:0x454950, roughness:0.52, metalness:0.22 });
+  const steelSilverMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, roughness: 0.34, metalness: 0.72 });
+  const teatriumMat = typeof document === "undefined" ? mats.plasterClean : makeMondrianMat(['#29abe2', '#8dc63f', '#f37021', '#fcd800', '#c8357b'], 7);
+  const tx = -102.23, tz = 422.05;
+  const ty = dem.heightAt(tx, tz);
+  const tRot = 0.975; // +Z = ESE facing P. Hostinského, +X = NNE facing customer parking lot, -X = SSW toward Správcovia
+  const tea = new THREE.Group();
+  tea.position.set(tx, ty, tz);
+  tea.rotation.y = tRot;
+  tea.name='RS_2351';
+  tea.scale.set(12.43/12.8,height/4.62,21.73/22.8);
+
+  // Ground plinth + crisp white/colorful Mondrian cladding body (12.8m wide x 22.8m deep x 3.65m)
+  addBox(tea, mats.stonePlinth, 0, -0.35, 0, 13.0, 1.1, 23.0);
+  addBox(tea, teatriumMat, 0, 1.92, 0, 12.8, 3.65, 22.8);
+  // Overhanging dark anthracite modern top fascia (y = 3.70..4.52m) + flat light membrane roof
+  addBox(tea, fasciaDarkMat, 0, 4.12, 0, 13.25, 0.84, 23.25);
+  addBox(tea, mats.roofFlatWhite, 0, 4.56, 0, 12.9, 0.12, 22.9, false);
+
+  // Front (+Z facing P. Hostinského): 2 wide anthracite-framed glass entrance/showroom bays + warm interior glow
+  for (const gx of [-1.15, 3.35]) {
+    addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.44, 3.35, 2.95, 0.16, false);
+    addBox(tea, mats.warmInteriorGlow, gx, 1.55, 11.36, 3.05, 2.72, 0.08, false);
+    addBox(tea, mats.glassCurtain, gx, 1.58, 11.50, 3.12, 2.78, 0.08, false);
+    addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.54, 0.08, 2.78, 0.06, false);
+  }
+
+  // Silver steel entrance pergola canopy (4.6m wide x 3.1m deep) on 2 slender front steel posts (exact Street View!)
+  addBox(tea, steelSilverMat, -1.15, 3.24, 12.95, 4.6, 0.14, 3.1);
+  addBox(tea, mats.glassCurtain, -1.15, 3.32, 12.95, 4.3, 0.06, 2.85, false);
+  for (const px of [-3.25, 0.95]) {
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 3.25, 10), steelSilverMat);
+    post.position.set(px, 1.62, 14.35);
+    post.castShadow = true;
+    tea.add(post);
+  }
+
+  if (typeof document !== 'undefined') {
+    // Iconic VERTICAL anthracite "TEÁTRIUM" blade sign at the SE front corner (lx = -5.55, lz = +11.68)!
+    {
+      const vcv = document.createElement('canvas');
+      vcv.width = 128; vcv.height = 512;
+      const vctx = vcv.getContext('2d');
+      vctx.fillStyle = '#3f434a';
+      vctx.fillRect(0, 0, 128, 512);
+      vctx.strokeStyle = '#8dc63f';
+      vctx.lineWidth = 6;
+      vctx.strokeRect(6, 6, 116, 500);
+      vctx.save();
+      vctx.translate(68, 256);
+      vctx.rotate(-Math.PI * 0.5);
+      vctx.fillStyle = '#ffffff';
+      vctx.font = '900 66px -apple-system, BlinkMacSystemFont, sans-serif';
+      vctx.textAlign = 'center';
+      vctx.textBaseline = 'middle';
+      vctx.fillText('TEÁTRIUM', 0, 0);
+      vctx.restore();
+      const vtex = new THREE.CanvasTexture(vcv);
+      vtex.colorSpace = THREE.SRGBColorSpace;
+      const vmat = new THREE.MeshStandardMaterial({ map: vtex, roughness: 0.45 });
+      const totem = new THREE.Mesh(new THREE.BoxGeometry(0.88, 3.55, 0.28), vmat);
+      totem.position.set(-5.55, 1.88, 11.65);
+      totem.castShadow = true;
+      tea.add(totem);
+    }
+
+    // Crisp RSNET • TeatrO plaque next to main entrance
+    const rsnetSign = makeSignboard('RSNET  •  TeatrO', 'Optický internet & digitálna TV • P. Hostinského 2593', '#2d3138', '#8dc63f', 3.6, 0.56, '#8dc63f');
+    rsnetSign.position.set(3.35, 3.36, 11.54);
+    tea.add(rsnetSign);
+
+  }
+  // North side (+X = +6.42m, facing NNE parking lot): 5 large dark-framed RSNET office windows
+  for (const wz of [-8.2, -4.1, 0.0, 4.1, 8.2]) {
+    addBox(tea, mats.anthraciteMetal, 6.44, 1.95, wz, 0.14, 2.05, 2.35, false);
+    addBox(tea, mats.glassCurtain, 6.49, 1.95, wz, 0.08, 1.85, 2.15, false);
+  }
+
+  // 2 white parabolic RSNET telecom satellite dishes on the flat roof
+  for (const [dx, dz] of [[-2.4, -4.5], [1.8, -7.2]]) {
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 8), steelSilverMat);
+    mast.position.set(dx, 5.1, dz);
+    tea.add(mast);
+    const dish = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, 1.05), mats.churchWhite);
+    dish.position.set(dx, 5.55, dz);
+    dish.rotation.x = 0.85;
+    tea.add(dish);
+  }
+
+  // Modern low dark-grey concrete benches between Teátrium and Správcovia
+  for (const bz of [9.5, 11.6]) {
+    addBox(tea, fasciaDarkMat, -7.4, 0.35, bz, 1.65, 0.52, 0.62);
+  }
+
+  return tea;
+}
+
+export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = null, teatriumHeight = 5) {
   const root = new THREE.Group();
   root.name = 'RS_Landmarks_Root';
   const colliders = [];
   const animatedFountainJets = [];
   const lampLights = [];
-
-  const addBox = (parent, mat, x, y, z, sx, sy, sz, cast = true) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), mat);
-    m.position.set(x, y, z);
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    parent.add(m);
-    return m;
-  };
 
   // =========================================================================
   // 1. KOSTOL SV. JÁNA KRSTITEĽA — EXACT REAL OSM ORIENTATION (-61.3° SW -> NE!)
@@ -1553,137 +1686,12 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
   //     Rebuilt 1:1 from May 2024 Google Street View!
   // =========================================================================
   {
-    const makeMondrianMat = (palette, seedOff = 0) => {
-      const cv = document.createElement('canvas');
-      cv.width = 512; cv.height = 256;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#f5f6f8';
-      ctx.fillRect(0, 0, 512, 256);
-
-      const cols = [0, 64, 136, 196, 268, 332, 404, 460, 512];
-      const rows = [0, 64, 128, 192, 256];
-      let k = seedOff;
-      for (let r = 0; r < rows.length - 1; r++) {
-        for (let c = 0; c < cols.length - 1; c++) {
-          k = (k * 37 + 17) % 97;
-          if (k < 28) {
-            ctx.fillStyle = palette[k % palette.length];
-            ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
-          } else if (k < 40) {
-            ctx.fillStyle = '#e7e9ed';
-            ctx.fillRect(cols[c], rows[r], cols[c + 1] - cols[c], rows[r + 1] - rows[r]);
-          }
-        }
-      }
-      ctx.strokeStyle = 'rgba(55,60,68,0.42)';
-      ctx.lineWidth = 2.5;
-      for (const x of cols) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
-      for (const y of rows) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke(); }
-
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.62, metalness: 0.06 });
-    };
-
     const fasciaDarkMat = new THREE.MeshStandardMaterial({ color: 0x454950, roughness: 0.52, metalness: 0.22 });
-    const steelSilverMat = new THREE.MeshStandardMaterial({ color: 0x9aa2ac, roughness: 0.34, metalness: 0.72 });
-    const teatriumMat = makeMondrianMat(['#29abe2', '#8dc63f', '#f37021', '#fcd800', '#c8357b'], 7);
     const spravcoviaMat = makeMondrianMat(['#f6b4c0', '#8496cc', '#d4608a', '#cfd3da'], 19);
 
-    // 1) #2351 TEÁTRIUM — RSNET & TeatrO (North Pavilion, exact OSM center -103.5, 424.5, rotY = 0.963)
-    {
-      const tx = -103.5, tz = 424.5;
-      const ty = dem.heightAt(tx, tz);
-      const tRot = 0.963; // +Z = ESE facing P. Hostinského, +X = NNE facing customer parking lot, -X = SSW toward Správcovia
-      const tea = new THREE.Group();
-      tea.position.set(tx, ty, tz);
-      tea.rotation.y = tRot;
-
-      // Ground plinth + crisp white/colorful Mondrian cladding body (12.8m wide x 22.8m deep x 3.65m)
-      addBox(tea, mats.stonePlinth, 0, -0.35, 0, 13.0, 1.1, 23.0);
-      addBox(tea, teatriumMat, 0, 1.92, 0, 12.8, 3.65, 22.8);
-      // Overhanging dark anthracite modern top fascia (y = 3.70..4.52m) + flat light membrane roof
-      addBox(tea, fasciaDarkMat, 0, 4.12, 0, 13.25, 0.84, 23.25);
-      addBox(tea, mats.roofFlatWhite, 0, 4.56, 0, 12.9, 0.12, 22.9, false);
-
-      // Front (+Z facing P. Hostinského): 2 wide anthracite-framed glass entrance/showroom bays + warm interior glow
-      for (const gx of [-1.15, 3.35]) {
-        addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.44, 3.35, 2.95, 0.16, false);
-        addBox(tea, mats.warmInteriorGlow, gx, 1.55, 11.36, 3.05, 2.72, 0.08, false);
-        addBox(tea, mats.glassCurtain, gx, 1.58, 11.50, 3.12, 2.78, 0.08, false);
-        addBox(tea, mats.anthraciteMetal, gx, 1.58, 11.54, 0.08, 2.78, 0.06, false);
-      }
-
-      // Silver steel entrance pergola canopy (4.6m wide x 3.1m deep) on 2 slender front steel posts (exact Street View!)
-      addBox(tea, steelSilverMat, -1.15, 3.24, 12.95, 4.6, 0.14, 3.1);
-      addBox(tea, mats.glassCurtain, -1.15, 3.32, 12.95, 4.3, 0.06, 2.85, false);
-      for (const px of [-3.25, 0.95]) {
-        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 3.25, 10), steelSilverMat);
-        post.position.set(px, 1.62, 14.35);
-        post.castShadow = true;
-        tea.add(post);
-      }
-
-      // Iconic VERTICAL anthracite "TEÁTRIUM" blade sign at the SE front corner (lx = -5.55, lz = +11.68)!
-      {
-        const vcv = document.createElement('canvas');
-        vcv.width = 128; vcv.height = 512;
-        const vctx = vcv.getContext('2d');
-        vctx.fillStyle = '#3f434a';
-        vctx.fillRect(0, 0, 128, 512);
-        vctx.strokeStyle = '#8dc63f';
-        vctx.lineWidth = 6;
-        vctx.strokeRect(6, 6, 116, 500);
-        vctx.save();
-        vctx.translate(68, 256);
-        vctx.rotate(-Math.PI * 0.5);
-        vctx.fillStyle = '#ffffff';
-        vctx.font = '900 66px -apple-system, BlinkMacSystemFont, sans-serif';
-        vctx.textAlign = 'center';
-        vctx.textBaseline = 'middle';
-        vctx.fillText('TEÁTRIUM', 0, 0);
-        vctx.restore();
-        const vtex = new THREE.CanvasTexture(vcv);
-        vtex.colorSpace = THREE.SRGBColorSpace;
-        const vmat = new THREE.MeshStandardMaterial({ map: vtex, roughness: 0.45 });
-        const totem = new THREE.Mesh(new THREE.BoxGeometry(0.88, 3.55, 0.28), vmat);
-        totem.position.set(-5.55, 1.88, 11.65);
-        totem.castShadow = true;
-        tea.add(totem);
-      }
-
-      // Crisp RSNET • TeatrO plaque next to main entrance
-      const rsnetSign = makeSignboard('RSNET  •  TeatrO', 'Optický internet & digitálna TV • P. Hostinského 2593', '#2d3138', '#8dc63f', 3.6, 0.56, '#8dc63f');
-      rsnetSign.position.set(3.35, 3.36, 11.54);
-      tea.add(rsnetSign);
-
-      // North side (+X = +6.42m, facing NNE parking lot): 5 large dark-framed RSNET office windows
-      for (const wz of [-8.2, -4.1, 0.0, 4.1, 8.2]) {
-        addBox(tea, mats.anthraciteMetal, 6.44, 1.95, wz, 0.14, 2.05, 2.35, false);
-        addBox(tea, mats.glassCurtain, 6.49, 1.95, wz, 0.08, 1.85, 2.15, false);
-      }
-
-      // 2 white parabolic RSNET telecom satellite dishes on the flat roof
-      for (const [dx, dz] of [[-2.4, -4.5], [1.8, -7.2]]) {
-        const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.1, 8), steelSilverMat);
-        mast.position.set(dx, 5.1, dz);
-        tea.add(mast);
-        const dish = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 8, 0, Math.PI * 2, 0, 1.05), mats.churchWhite);
-        dish.position.set(dx, 5.55, dz);
-        dish.rotation.x = 0.85;
-        tea.add(dish);
-      }
-
-      // Modern low dark-grey concrete benches between Teátrium and Správcovia
-      for (const bz of [9.5, 11.6]) {
-        addBox(tea, fasciaDarkMat, -7.4, 0.35, bz, 1.65, 0.52, 0.62);
-      }
-
-      root.add(tea);
-      colliders.push({ type: 'obox', cx: tx, cz: tz, hw: 6.5, hd: 11.5, rotY: tRot });
-    }
+    const tea = createTeatrium(dem,mats,teatriumHeight);
+    root.add(tea);
+    colliders.push({ type:'obox', cx:tea.position.x, cz:tea.position.z, hw:6.26, hd:10.91, rotY:tea.rotation.y });
 
     // 2) #2133 SPRÁVCOVIA (South Pavilion, exact OSM center -112.47, 436.27, rotY = 0.970)
     {

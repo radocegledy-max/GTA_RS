@@ -17,6 +17,8 @@ import * as THREE from 'three';
 const MAGIC_SRF1 = 0x31465253; // 'SRF1'
 
 async function gunzipBuffer(arrayBuffer) {
+  // Some HTTP servers already decode Content-Encoding: gzip.
+  if (new DataView(arrayBuffer).getUint32(0, true) === MAGIC_SRF1) return arrayBuffer;
   const ds = new DecompressionStream('gzip');
   const stream = new Blob([arrayBuffer]).stream().pipeThrough(ds);
   return await new Response(stream).arrayBuffer();
@@ -232,17 +234,20 @@ export class ScanSurfelEngine {
     this.maxConcurrent = 3;
     this.maxResidentTiles = 26;
     this.loadRadius = 310.0;
-    this.unloadRadius = 460.0;
     this.frameCounter = 0;
 
-    if (manifest && manifest.overview && manifest.overview.n > 0) {
-      this._loadOverview(manifest.overview);
-    }
+    this.overviewRequested = false;
   }
 
   setEnabled(on) {
     this.enabled = !!on;
     this.root.visible = this.enabled;
+    const overview = this.manifest?.overview;
+    // Large citywide point clouds exceed mobile memory. Stream local tiles instead.
+    if (this.enabled && !this.overviewRequested && overview?.n > 0 && overview.n <= 1000000) {
+      this.overviewRequested = true;
+      this._loadOverview(overview);
+    }
   }
 
   async _loadOverview(ov) {
@@ -327,43 +332,24 @@ export class ScanSurfelEngine {
 
     const fx = focusPos.x;
     const fz = focusPos.z;
-    const candidates = [];
-
-    for (let i = 0; i < this.tiles.length; i++) {
-      const t = this.tiles[i];
-      const d = Math.hypot(t.cx - fx, t.cz - fz);
-      const entry = this.loaded.get(t.id);
-      if (entry) {
-        if (d < this.unloadRadius) {
-          entry.lastUsed = this.frameCounter;
-        }
-      } else if (d < this.loadRadius && !this.inflight.has(t.id)) {
-        candidates.push({ tile: t, d });
-      }
+    // Limit requests as well as resident meshes to avoid repeatedly loading
+    // and evicting the same tiles when the whole neighbourhood is covered.
+    const nearest = this.tiles
+      .map(tile => ({ tile, d: Math.hypot(tile.cx - fx, tile.cz - fz) }))
+      .filter(({ d }) => d < this.loadRadius)
+      .sort((a, b) => a.d - b.d)
+      .slice(0, this.maxResidentTiles);
+    const wanted = new Set(nearest.map(({ tile }) => tile.id));
+    for (const [id, entry] of this.loaded) {
+      if (wanted.has(id)) continue;
+      this.root.remove(entry.points);
+      entry.points.geometry.dispose();
+      entry.mat.dispose();
+      this.loaded.delete(id);
     }
-
-    candidates.sort((a, b) => a.d - b.d);
-    const slots = Math.max(0, this.maxConcurrent - this.inflight.size);
-    for (let i = 0; i < Math.min(slots, candidates.length); i++) {
-      this._loadTile(candidates[i].tile);
-    }
-
-    // LRU evict distant tiles if over GPU resident cap
-    if (this.loaded.size > this.maxResidentTiles) {
-      const entries = [...this.loaded.entries()].map(([id, e]) => ({
-        id,
-        e,
-        d: Math.hypot(e.tile.cx - fx, e.tile.cz - fz),
-      }));
-      entries.sort((a, b) => b.d - a.d);
-      while (this.loaded.size > this.maxResidentTiles && entries.length) {
-        const drop = entries.shift();
-        if (drop.d < this.loadRadius * 0.9) break;
-        this.root.remove(drop.e.points);
-        drop.e.points.geometry.dispose();
-        drop.e.mat.dispose();
-        this.loaded.delete(drop.id);
-      }
+    for (const { tile } of nearest) {
+      if (this.inflight.size >= this.maxConcurrent) break;
+      if (!this.loaded.has(tile.id) && !this.inflight.has(tile.id)) this._loadTile(tile);
     }
   }
 

@@ -20,11 +20,11 @@ import numpy as np
 import laspy
 from pyproj import Transformer
 
-ROOT = "/home/antigravity/gta-rimavska-sobota"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OSM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-osm.json")
 DEM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-dem.json")
 OUT_DIR = os.path.join(ROOT, "public/scan-tiles")
-ACC_DIR = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/97663706-ca5d-4e55-80aa-3cd9c5bac5cd/scratch/scan_acc"
+ACC_DIR = os.path.join(ROOT, ".scan-work", "scan_acc")
 
 TILE_SIZE = 80.0
 CORE_CX, CORE_CZ = -320.0, -60.0  # Hlavne namestie center
@@ -677,7 +677,9 @@ def finalize_tiles(max_tile_points=260_000):
             cu, cc = np.unique(c_pairs, return_counts=True)
             for pair, c_val in zip(cu, cc):
                 cx_i = int(pair >> 32)
-                cz_i = int(np.int32(pair & 0xFFFFFFFF))
+                cz_i = int(pair & 0xFFFFFFFF)
+                if cz_i >= 2**31:
+                    cz_i -= 2**32
                 cov_cells[(cx_i, cz_i)] = cov_cells.get((cx_i, cz_i), 0) + int(c_val)
 
         # Accumulate into 0.70m citywide distant skyline overview

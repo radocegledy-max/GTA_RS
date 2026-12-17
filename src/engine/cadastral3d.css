@@ -1,0 +1,35 @@
+body.rs-municipality{display:grid;grid-template-columns:320px minmax(0,1fr);height:100dvh;background:#f9fbf9;color:#152e32;font:15px/1.5 system-ui,sans-serif;user-select:auto}
+.rs-municipality aside{padding:24px;min-height:0;overflow:auto;box-shadow:2px 0 16px #16374020;z-index:1}
+.rs-municipality a{color:#176156;text-decoration:none;font-weight:600}
+.rs-municipality a:hover{text-decoration:underline}
+.rs-municipality nav,.rs-municipality section{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.rs-municipality .eyebrow{font-size:11px;font-weight:700;letter-spacing:.13em;color:#446261;margin:28px 0 2px}
+.rs-municipality h1{font-size:30px;letter-spacing:-.04em;margin:0 0 16px}
+.rs-municipality button{background:white;border:1px solid #bdcecc;border-radius:10px;padding:8px 12px;color:#164b4a;font:600 14px/1.4 system-ui;cursor:pointer}
+.rs-municipality button:hover{background:#e5efeb}
+.rs-municipality #views button{flex:1}
+.rs-municipality #parcel{margin-top:8px;width:100%;background:#feefd8;color:#843c0b;border-color:#e4bb8f}
+.rs-municipality .legend{display:grid;gap:6px;margin:20px auto}
+.rs-municipality .legend div{display:flex;align-items:center;gap:9px}
+.rs-municipality .legend b{margin-left:auto;font-variant-numeric:tabular-nums}
+.rs-municipality .legend i{width:12px;height:12px;background:#147f79;border-radius:2px}
+.rs-municipality .legend div:nth-child(2) i{background:#8a989e}
+.rs-municipality .legend div:nth-child(3) i{background:#214682;border-radius:100%}
+.rs-municipality input{accent-color:#147f79}
+.rs-municipality #info{display:grid;gap:4px;padding:14px;background:#e6f0ed;border-radius:12px;margin:18px 0;overflow-wrap:anywhere}
+.rs-municipality #info small{font-size:11px;margin:4px 0}
+.rs-municipality p,.rs-municipality footer{font-size:13px;color:#42605f}
+.rs-municipality footer{margin-top:18px}
+.rs-municipality main{position:relative;min-width:0;min-height:0;overflow:hidden}
+.rs-municipality canvas{display:block;cursor:grab}
+.rs-municipality canvas:active{cursor:grabbing}
+.rs-municipality main>button,.rs-municipality .zoom,.rs-municipality main>span{position:absolute;z-index:1}
+.rs-municipality #north{top:18px;right:18px;border-radius:50%;width:48px;height:48px;padding:0;line-height:1.15}
+.rs-municipality .zoom{display:grid;gap:6px;top:82px;right:18px;width:48px}
+.rs-municipality .zoom button{font-size:21px}
+.rs-municipality .hint{bottom:18px;left:18px;padding:6px 12px;background:#ffffffdf;border-radius:20px;font-size:13px;pointer-events:none}
+.rs-municipality #scale{bottom:18px;right:18px;text-align:center;border-bottom:3px solid #274c4c;white-space:nowrap;font-size:12px;background:#ffffffce}
+@media(max-width:940px){.rs-municipality .hint{display:none}}
+@media(max-width:740px){body.rs-municipality{grid-template-columns:100%;grid-template-rows:55% 45%}.rs-municipality main{grid-row:1}.rs-municipality aside{padding:14px}.rs-municipality .eyebrow{margin-top:12px}.rs-municipality h1{font-size:24px;margin:0 0 8px}}
+body.rs-municipality::after{display:none}
+.rs-municipality aside{touch-action:pan-y}

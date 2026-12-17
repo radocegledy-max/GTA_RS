@@ -11,6 +11,17 @@
  */
 import * as THREE from 'three';
 import earcut from 'earcut';
+import { addReveals } from './facadeRelief.js';
+import { roofSurvey } from './roofSurvey.js';
+
+// Express the ridge in the plane of each roof face. A shorter ridge must
+// not stretch the last rows of shingles to the full length of the eave.
+function ridgeUV(p, x0, z0, x1, z1, length, height) {
+  const dx = (x1 - x0) / Math.max(length, 1e-6);
+  const dz = (z1 - z0) / Math.max(length, 1e-6);
+  const x = p[0] - x0, z = p[2] - z0;
+  return [(x * dx + z * dz) / 3.2, Math.hypot(x * dz - z * dx, height) / 3.2];
+}
 
 function triangulateEarcut(outerRing, holeRings = []) {
   const flat = [];
@@ -278,7 +289,20 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const cat = b.c;
     const isLoD3 = b.l === 1;
-    const roofKey = mats[b.r] ? b.r : 'roofTerra';
+    let roofKey = mats[b.r] ? b.r : 'roofTerra';
+    const measured = roofSurvey[idx];
+    const roofRgb = measured ? measured.map(c => c / 1000) : null;
+    // Keep landmarks and unsurveyed roofs on their original material.
+    // The Blender exporter uses plain material keys and reads the same
+    // measurements directly from rs-roof-survey.json by object ID.
+    if (roofRgb && mats[roofKey]?.isMaterial) {
+      const surveyKey = 'rs_' + roofKey;
+      if (!mats[surveyKey]) {
+        mats[surveyKey] = mats[roofKey].clone();
+        mats[surveyKey].vertexColors = true;
+      }
+      roofKey = surveyKey;
+    }
     const flags = b.f || [];
     const holes = b.ho || [];
 
@@ -368,6 +392,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           [su0, sv0], [su1, sv0], [su1, sv1], [su0, sv1],
           outN
         );
+        addReveals(bldBuilder, idx, i, x0, z0, x1, z1, yStreet, yTop);
         // Subtle 3D roof cornice cap for sharp Hollywood silhouette & sun shadow
         if (seg >= 0.8) {
           const corniceMat = (cat === 'tower' || cat === 'commercial') ? 'anthraciteMetal' : 'trimWhite';
@@ -624,9 +649,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           const pR1 = [rA[0] + (rB[0] - rA[0]) * t1, yTop + ridgeH, rA[2] + (rB[2] - rA[2]) * t1];
           const rDist = Math.hypot(pR1[0] - pR0[0], pR1[2] - pR0[2]);
           if (rDist < 0.25) {
-            bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR0, [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2], [0, 1, 0], null, true);
+            bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR0, [0, 0], [seg / 3.2, 0], ridgeUV(pR0, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
           } else {
-            bldBuilder.addQuad(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR1, pR0, [0, 0], [seg / 3.2, 0], [seg / 3.2, spanV / 4.0], [0, spanV / 4.0], [0, 1, 0], null, true);
+            bldBuilder.addQuad(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR1, pR0, [0, 0], [seg / 3.2, 0], ridgeUV(pR1, x0, z0, x1, z1, seg, ridgeH), ridgeUV(pR0, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
           }
         }
       } else {
@@ -635,7 +660,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           const [x0, z0] = eavePts[i];
           const [x1, z1] = eavePts[(i + 1) % eavePts.length];
           const seg = Math.hypot(x1 - x0, z1 - z0);
-          bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], peak, [0, 0], [seg / 3.2, 0], [seg / 6.4, ridgeH / 2.2], [0, 1, 0], null, true);
+          bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], peak, [0, 0], [seg / 3.2, 0], ridgeUV(peak, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
         }
       }
     } else if (rf.m === 'mansard' && rf.k && rf.k.length) {
@@ -657,7 +682,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           roofKey,
           [a[0], ya, a[1]], [bb[0], yb, bb[1]], [c[0], yc, c[1]],
           [a[0] / 3.4, a[1] / 3.4], [bb[0] / 3.4, bb[1] / 3.4], [c[0] / 3.4, c[1] / 3.4],
-          [0, 1, 0], null, true
+          [0, 1, 0], roofRgb, true
         );
       }
 
@@ -670,7 +695,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             roofKey,
             [a[0], yTop + mH, a[1]], [bb[0], yTop + mH, bb[1]], [c[0], yTop + mH, c[1]],
             [a[0] / 3.6, a[1] / 3.6], [bb[0] / 3.6, bb[1] / 3.6], [c[0] / 3.6, c[1] / 3.6],
-            [0, 1, 0]
+            [0, 1, 0], roofRgb
           );
         }
       }
@@ -691,7 +716,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const cap = triangulateEarcut(pts, holes);
       for (let t = 0; t < cap.indices.length; t += 3) {
         const a = cap.allPts[cap.indices[t]], bb = cap.allPts[cap.indices[t + 1]], c = cap.allPts[cap.indices[t + 2]];
-        bldBuilder.addTri(roofKey, [a[0], yTop + 0.08, a[1]], [bb[0], yTop + 0.08, bb[1]], [c[0], yTop + 0.08, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0]);
+        bldBuilder.addTri(roofKey, [a[0], yTop + 0.08, a[1]], [bb[0], yTop + 0.08, bb[1]], [c[0], yTop + 0.08, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0], roofRgb);
       }
     }
 

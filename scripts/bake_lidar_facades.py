@@ -25,13 +25,34 @@ import numpy as np
 from PIL import Image
 from pyproj import Transformer
 
-ROOT = "/home/antigravity/gta-rimavska-sobota"
+# Exclude the identified camera/coat frame from future selections, even if a
+# new export includes it in a different directory.
+EXCLUDED_PANORAMAS = frozenset({'1778490737.304991.jpg'})
+
+
+def scanner_in_foreground(rgb):
+    """Flag a contiguous fluorescent patch reaching the lower part of a view.
+
+    Check projections before averaging them with other views. This is a
+    screening rule for the survey jacket, not a general person detector.
+    """
+    r, g, b = cv2.split(rgb.astype(np.float32))
+    mask = ((g > 155) & (g-r > 18) & (g > b*1.65) & (r > b*1.15)).astype('uint8')
+    threshold = max(30, mask.size * .003)
+    if cv2.countNonZero(mask) < threshold:
+        return False
+    _, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    h = mask.shape[0]
+    return any(size >= threshold and height >= .11*h and top+height >= .76*h
+               for _,top,_,height,size in stats[1:])
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OSM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-osm.json")
 DEM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-dem.json")
 BLD_PATH = os.path.join(ROOT, "public/data/rs-buildings-3d.json")
 ATLAS_DIR = os.path.join(ROOT, "public/textures/scan-atlases")
 OUT_JSON = os.path.join(ROOT, "public/data/rs-scan-facades.json")
-WALL_CACHE = "/home/antigravity/.gemini/jetski/brain/v1/default/jetski_remote_agents_3p_devbox/97663706-ca5d-4e55-80aa-3cd9c5bac5cd/scratch/facade_acc"
+WALL_CACHE = os.path.join(ROOT, ".scan-work", "facade_acc")
 
 PX_PER_M = 20.0   # 5 cm/pixel crisp architectural photography resolution!
 MAX_WALL_W = 512
@@ -492,6 +513,9 @@ def pack_atlases(atlas_size=2048):
             continue
         if img is None:
             continue
+        photo = os.path.join(WALL_CACHE, f"photo_{key}.npy")
+        if os.path.exists(photo):
+            img = np.load(photo)
         restored.append((ph, pw, key, img, cov))
 
     # Sort tallest first for tight shelf bin-packing

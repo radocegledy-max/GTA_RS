@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="sk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcely · Rimavská Sobota</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/parcely.css">
+<script type="module" src="/parcely.js"></script>
+</head>
+<body>
+<aside>
+  <div class="top"><a href="/">← Do mesta</a><a href="/pokrytie.html">Fasády →</a></div>
+  <div class="kicker">RIMAVSKÁ SOBOTA</div>
+  <h1>Mapa parciel</h1>
+  <div class="modes" role="group" aria-label="Register">
+    <button id="modeC" aria-pressed="true">Register C</button><button id="modeE" aria-pressed="false" disabled>Register E</button>
+  </div>
+  <form role="search">
+    <input id="query" type="search" aria-label="Číslo parcely" placeholder="Číslo parcely, napr. 1670/237" autocomplete="off" required disabled>
+    <button aria-label="Vyhľadať" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M15 15L22 22"/></svg></button>
+    <div id="options" hidden></div>
+  </form>
+  <div role="status" id="status">Načítavam hranice parciel…</div>
+  <section id="detail" hidden>
+    <div class="kicker" id="register">PARCELA REGISTRA C</div>
+    <h2 id="number"></h2>
+    <dl><div><dt>Výmera</dt><dd id="area"></dd></div><div><dt>Katastrálne územie</dt><dd id="district"></dd></div><div id="land"></div><div id="lv"></div><div id="from"></div><div id="version"></div><div id="ref"></div></dl>
+    <div class="row"><button id="focus">Priblížiť</button><a id="model">Zobraziť v 3D</a><a id="origin" target="_blank" rel="noopener noreferrer">ZBGIS →</a></div>
+    <div id="registry"><button id="check">Doplniť údaje z ESKN</button>
+    <div id="verification" role="status"></div>
+    <dl id="extra"><div id="currentArea"></div><div id="use"></div><div id="place"></div></dl></div>
+    <h3>Budovy v 3D modeli</h3>
+    <div id="buildings"></div>
+    <div id="official" hidden><h3>Stavby ZBGIS</h3><div id="structures"></div></div>
+  </section>
+  <p>Prepojenia budov vychádzajú z prekrytia pôdorysov s parcelami. Mapa je informatívna.</p>
+  <footer>
+    <div class="downloads">Parcely <a download href="/data/rs-kataster.geojson">GeoJSON</a> <a download href="/data/rs-kataster.csv">CSV</a></div>
+    <div class="downloads">Stavby ZBGIS <a download href="/data/rs-stavby.geojson">GeoJSON</a></div>
+    <a href="https://inspirews.skgeodesy.sk/geoserver/cp/ows?service=WFS&amp;request=GetCapabilities" target="_blank" rel="noopener">ÚGKK SR · INSPIRE CP</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>
+    Hranice prepočítané na miestne súradnice.<br>
+    © ÚGKK SR, ESKN<br>
+    <a href="https://data.gov.sk/set/data/gmd/4d6b8451-7fb1-4783-98d7-da2eecf97244" target="_blank" rel="noopener">Geodetický a kartografický ústav Bratislava, ZBGIS</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a><br>
+    <span id="credit"></span>Budovy © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>
+  </footer>
+</aside>
+<main>
+  <canvas tabindex="0" aria-label="Mapa parciel. Posúvaj šípkami, približuj klávesmi plus a mínus."></canvas>
+  <div class="layers">
+    <label><input id="parcelLayer" type="checkbox" checked>Parcely</label>
+    <label><input id="houseLayer" type="checkbox" checked>Budovy</label>
+    <label><input id="orthoLayer" type="checkbox" checked>Ortofoto</label>
+  </div>
+  <div class="controls">
+    <button id="center">Centrum</button><button id="city">Celé mesto</button>
+    <button id="zoomIn" aria-label="Priblížiť">+</button>
+    <button id="zoomOut" aria-label="Oddialiť">−</button>
+  </div>
+  <div id="scale"></div><div id="source"></div>
+  <div class="north" aria-label="Sever">S<span></span></div>
+</main>
+</body>
+</html>

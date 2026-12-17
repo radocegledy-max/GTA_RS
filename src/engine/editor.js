@@ -1,0 +1,190 @@
+import { createTeatrium } from './landmarks.js';
+import { useMeasuredHeights } from './surveyHeights.js';
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { DemField } from './dem.js';
+import { BucketBuilder } from './city.js';
+import { createMaterialLibrary } from './materials.js';
+import { buildLoD3Buildings } from './buildings3d.js';
+import { applyPhotoBuildings } from './photoBuildings.js';
+import { applyHeights, saveHeight } from './heights.js';
+import './editor.css';
+
+export async function openEditor(embedded) {
+  const offline = !!embedded;
+  const data = async name => offline ? embedded[name] : (await fetch('/data/'+name+'.json?v=30')).json();
+  const [osm, elevation, models, scan, survey, links] = await Promise.all(
+    ['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels']
+      .map(data));
+  const photos = new Set(scan.photoKeys || []);
+  const dem = new DemField(elevation);
+  useMeasuredHeights(models,survey,scan.facades);
+  const items = new Map(models.map(b => [b.i,b]));
+  const renderer = new THREE.WebGLRenderer({antialias:true});
+  document.body.className = 'rs-editor';
+  document.body.innerHTML = `
+    <aside>${offline ? '<b>Rimavská Sobota</b>' : '<a href="/">← Späť do mesta</a>'}
+    <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/pokrytie.html">Mapa pokrytia fasád →</a>'}
+    <form id="lookup"><input placeholder="ID alebo názov" aria-label="ID alebo názov" required list="names"><datalist id="names"></datalist><button>Otvoriť</button></form>
+    <div><button id="prev" aria-label="Predošlá">←</button><strong id="number"></strong><button id="next" aria-label="Ďalšia">→</button></div>
+    <h2></h2><p id="origin"></p><nav id="walls" aria-label="Detail fasád"></nav>
+    <nav id="parcels"></nav><small id="source"></small>
+    <label for="height">Výška po odkvap (m)</label>
+    <form id="edit"><input id="height" type="number" step="any" min="2.5" max="100" required><button>Uložiť</button></form>
+    <button id="reset">Obnoviť pôvodnú výšku</button>
+    <p role="status"></p>
+    ${offline ? '<small>Pôdorysy © OpenStreetMap contributors · ODbL<br>ÚGKK SR, INSPIRE CP a GKÚ Bratislava, ZBGIS · CC BY 4.0<br>Odtiene striech © GKÚ Bratislava, NLC<br>Väzby na parcely sú odhadnuté z prekrytia.</small>' : ''}
+    </aside><main></main>
+    <dialog id="wallDetail"><header><strong></strong><button>Zavrieť</button></header><canvas></canvas><small></small></dialog>`;
+  const el = s=>document.querySelector(s);
+  const stage = el('main');
+  stage.append(renderer.domElement);
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xdce5eb);
+  const camera = new THREE.PerspectiveCamera(36,1,.1,5000);
+  const controls = new OrbitControls(camera,renderer.domElement);
+  const light = new THREE.DirectionalLight(0xffefd6,2.1);
+  light.position.set(6,9,-4);
+  scene.add(light,new THREE.HemisphereLight(0xffffff,0xcca988,1.9));
+  const draw = ()=> renderer.render(scene,camera);
+  controls.addEventListener('change',draw);
+  renderer.setPixelRatio(Math.min(2,devicePixelRatio));
+  const mats = createMaterialLibrary(renderer);
+  const facades = applyPhotoBuildings(models,mats,scan);
+  const loader = new THREE.TextureLoader();
+  const total = osm.buildings.length;
+  const detail = el('#wallDetail');
+  el('#wallDetail button').onclick = () => detail.close();
+  function showWall(key, uv) {
+    const [atlas, u0, v0, u1, v1] = uv;
+    const texture = mats['scanAtlas_'+atlas]?.map?.image;
+    if (!texture?.width) {
+      el('[role=status]').textContent = 'Textúra sa ešte načítava. Skús znova o chvíľu.';
+      return;
+    }
+    const canvas = el('#wallDetail canvas');
+    const x = Math.floor(u0 * texture.width), y = Math.floor((1-v1) * texture.height);
+    canvas.width = Math.ceil(u1 * texture.width) - x;
+    canvas.height = Math.ceil((1-v0) * texture.height) - y;
+    canvas.getContext('2d').drawImage(texture,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
+    el('#wallDetail strong').textContent = 'Fasáda '+key;
+    const frames = scan.surveyViews?.[key];
+    el('#wallDetail small').textContent = frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
+      frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
+    detail.showModal();
+  }
+  let id, root;
+  function show(index, reframe=true) {
+    id = (index+total)%total;
+    if (!offline) history.replaceState(null,'','?budovy='+id);
+    const raw = osm.buildings[id];
+    const y = dem.heightAt(...raw.p[0]);
+    const b = {...(items.get(id) ?? {i:id,p:raw.p,yg:y,y0:y,h:raw.h||5,c:raw.t,w:'plasterClean',r:'roofSlate',rf:{m:'flat'}})};
+    if(id===2351) b.h=survey[id]?.h ?? 5;
+    applyHeights([b]);
+    const parcels = el('#parcels');
+    parcels.replaceChildren();
+    for(const ref of links[id]||[]){
+      const a=document.createElement('a');
+      const [code, parcel] = ref.slice(0,-2).split('_');
+      a.href=offline ? 'https://zbgis.skgeodesy.sk/mapka/sk/kataster/detail/kataster/parcela-'+ref.at(-1).toLowerCase()+'/'+code+'/'+parcel.replace('/','_') :
+        '/parcely.html?id='+encodeURIComponent(ref);
+      if (offline) { a.target='_blank'; a.rel='noopener noreferrer'; }
+      a.textContent='Parcela '+ref.at(-1)+' '+parcel+' →';
+      a.title='Priestorový prekryv v k. ú. '+ref.split('_')[0];
+      parcels.append(a);
+    }
+    const match=survey[id];
+    el('#source').textContent=match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
+    el('label').textContent=id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
+    el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
+    el('h2').textContent = raw.n || 'Budova '+id;
+    const refs = [];
+    el('#walls').replaceChildren();
+    b.p.forEach((p,i)=>{
+      const key=id+'_'+i, uv=facades.facades[key];
+      if (!uv || (b.f?.[i] & 1)) return;
+      refs.push(uv);
+      // The Billa panorama is rendered on a row of adjacent panels.
+      if (typeof uv[0] === 'string' && uv[1] !== 0) return;
+      const button = document.createElement('button');
+      button.textContent = 'Stena '+i;
+      button.title = 'Zobraziť použitú textúru '+key;
+      button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
+      el('#walls').append(button);
+    });
+    el('#origin').textContent = id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
+      b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'Fasáda z pôvodnej panorámy' : refs.length ? 'Fasáda zo skenu' : 'Model s typovými materiálmi';
+    el('#height').value = b.h;
+    for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = id!==2351 && !items.has(id);
+    el('[role=status]').textContent = 'Ťahaním otáčaj, kolieskom približuj.';
+    if (root) {
+      scene.remove(root);
+      root.traverse(o=>{ o.geometry?.dispose(); if(o.isInstancedMesh) o.dispose(); });
+    }
+    for (const [a] of refs) {
+      const key = 'scanAtlas_'+a;
+      if (mats[key]) continue;
+      const map = loader.load('/textures/scan-atlases/'+scan.atlases[a]+'?v=30',draw);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = 8;
+      mats[key] = new THREE.MeshStandardMaterial({map,roughness:.8});
+    }
+    const builder = new BucketBuilder();
+    root = id===2351 ? createTeatrium(dem,mats,b.h) : buildLoD3Buildings([{...b,s:null}],dem,mats,builder,{addPolygon(){},addOrientedBox(){}},facades);
+    builder.buckets.delete('parkingLot');
+    builder.buckets.delete('sidewalk');
+    renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0,1,0),-(id===2351?root.position.y:(b.yg ?? b.y0)))];
+    root.add(builder.buildMeshes(mats));
+    scene.add(root);
+    if (reframe) {
+      const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
+      controls.target.copy(sphere.center);
+      // Fit the projected footprint and height, including the depth of the nearest corner.
+      const direction = id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
+        id===2802 ? new THREE.Vector3(.87,.15,.49).normalize() : new THREE.Vector3(.55,.32,-1).normalize();
+      const right = new THREE.Vector3().crossVectors(camera.up,direction).normalize();
+      const up = new THREE.Vector3().crossVectors(direction,right);
+      const slope = Math.tan(camera.fov*Math.PI/360);
+      const bounds = new THREE.Box3().setFromObject(root);
+      let distance = 1;
+      for (const [x,z] of b.p) for (const y of [bounds.min.y,bounds.max.y]) {
+        const d = new THREE.Vector3(x,y,z).sub(sphere.center);
+        const extent = Math.max(Math.abs(d.dot(right))/camera.aspect,Math.abs(d.dot(up)));
+        distance = Math.max(distance,d.dot(direction)+1.2*extent/slope);
+      }
+      camera.position.copy(sphere.center).addScaledVector(direction,distance);
+      controls.update();
+    }
+    draw();
+  }
+  function resize() {
+    renderer.setSize(stage.clientWidth,stage.clientHeight);
+    camera.aspect = stage.clientWidth/stage.clientHeight;
+    camera.updateProjectionMatrix();
+    draw();
+  }
+  resize();
+  window.addEventListener('resize',resize);
+  const initial = Number(new URLSearchParams(location.search).get('budovy') ?? (offline ? 2802 : 2795));
+  show(Number.isInteger(initial)&&initial>=0&&initial<total ? initial : 2795);
+  THREE.DefaultLoadingManager.onLoad = draw;
+  osm.buildings.forEach((b,i)=>{ if(b.n) el('#names').append(new Option(b.n,String(i))); });
+  el('#lookup').onsubmit = e=>{
+    e.preventDefault();
+    const q = el('#lookup input').value.trim().toLowerCase().replace(/^rs_/,'');
+    const i = /^\d+$/.test(q) ? Number(q) : osm.buildings.findIndex(b=>q && b.n?.toLowerCase().includes(q));
+    if (i>=0 && i<total) show(i);
+    else el('[role=status]').textContent = 'Budova sa nenašla.';
+  };
+  el('#prev').onclick = ()=>show(id-1);
+  el('#next').onclick = ()=>show(id+1);
+  function update(h) {
+    try { saveHeight(id,h); }
+    catch { el('[role=status]').textContent = 'Prehliadač nepovolil uloženie.'; return; }
+    show(id);
+    el('[role=status]').textContent = offline ? 'Zmena platí v tomto prehliadači pre tento súbor.' : 'Zmena platí v tomto prehliadači aj po návrate do mesta.';
+  }
+  el('#edit').onsubmit = e=>{ e.preventDefault(); update(el('#height').valueAsNumber); };
+  el('#reset').onclick = ()=>update(null);
+}

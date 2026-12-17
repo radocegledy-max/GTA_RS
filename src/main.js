@@ -1,3 +1,6 @@
+import { useMeasuredHeights } from './engine/surveyHeights.js';
+import { applyHeights } from './engine/heights.js';
+import { applyPhotoBuildings } from './engine/photoBuildings.js';
 /**
  * GTA: Rimavská Sobota Edition 4.0 — Studio WebGL2 3D City Simulator
  * 1:1 Real OpenStreetMap (5,664 buildings, 1,041 roads, 177 park lawns) + Real Terrarium DEM + 2K Orthophoto
@@ -97,22 +100,28 @@ async function boot() {
   // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam reálny 2026 3D sken Rimavskej Soboty + 3D autá a hudbu...';
-  const [osm, demJson, buildings3d, scanFacades, scanManifest, gltfAssets] = await Promise.all([
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
     fetch('/data/rs-buildings-3d.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rs-scan-facades.json?v=27', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
-    fetchScanManifest('v27'),
+    fetch('/data/rs-scan-facades.json?v=30', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetchScanManifest('v28'),
+    fetch('/data/rs-bu.json?v=30').then(r=>r.json()),
     loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
 
   const dem = new DemField(demJson);
-  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v27');
+  const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Hollywood Solid Photo-Baked Film Mode (press [G] to inspect raw LiDAR point cloud!)
-  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null);
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, scanFacades);
+  const teatrium = {i:2351, h:survey[2351]?.h ?? 5};
+  applyHeights([teatrium]);
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h);
+  useMeasuredHeights(buildings3d,survey,scanFacades?.facades);
+  applyHeights(buildings3d);
+  document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2795");
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades));
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
@@ -1410,7 +1419,13 @@ async function boot() {
   }
 }
 
-boot().catch((err) => {
+async function launch() {
+  const params = new URLSearchParams(location.search);
+  if (params.has('obec')) return (await import('./engine/cadastral3d.js')).openMunicipality();
+  if (params.has('budovy')) return (await import('./engine/editor.js')).openEditor();
+  return boot();
+}
+launch().catch((err) => {
   console.error('[GTA-RS] Boot error:', err);
   const el = document.getElementById('loading-status');
   if (el) el.textContent = `Chyba načítania: ${err.message}`;

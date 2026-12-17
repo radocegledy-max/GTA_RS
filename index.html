@@ -100,6 +100,11 @@
         <button id="btn-install-pwa" type="button" class="btn-secondary hidden">＋ Inštalovať na plochu</button>
       </div>
 
+      <nav class="survey-nav" aria-label="Mapy a údaje">
+        <a href="/parcely.html">Parcely C a E</a>
+        <a href="/?obec=1">Celé mesto v 3D</a>
+        <a href="/?budovy=2802">Editor budov</a>
+      </nav>
       <div class="splash-controls-note">
         <span><b>WASD / Šípky</b> jazda</span>
         <span><b>I</b> itinerár</span>
@@ -122,6 +127,8 @@
       <div class="hud-pill">
         <button id="tb-itinerary" type="button" class="hud-btn accent-gold">🗺️ Itinerár <kbd>I</kbd></button>
         <button id="tb-map" type="button" class="hud-btn">Mapa <kbd>M</kbd></button>
+        <a class="hud-btn" style="text-decoration:none" href="/parcely.html">Parcely</a>
+        <button id="tb-buildings" type="button" class="hud-btn">Budovy</button>
         <button id="tb-ads" type="button" class="hud-btn">3D Nápisy <kbd>B</kbd></button>
         <button id="tb-mood" type="button" class="hud-btn"><span id="tb-mood-label">Deň</span> <kbd>N</kbd></button>
         <button id="tb-cam" type="button" class="hud-btn">Kamera <kbd>C</kbd></button>
@@ -652,7 +659,7 @@
       <div class="map-modal-head">
         <div>
           <h2>Mapa Rimavskej Soboty — Rýchly presun</h2>
-          <p>Klikni na ľubovoľné miesto na mape alebo si vyber lokalitu vpravo</p>
+          <p><a style="color:#8ce5ff" href="/parcely.html">Mapa parciel C a E</a> · <a style="color:#8ce5ff" href="/?obec=1">Stavby v 3D</a> · Ortofoto a odvodené farby striech © GKÚ Bratislava, NLC</p>
         </div>
         <button id="btn-close-map" class="hud-btn">Zavrieť <kbd>M</kbd></button>
       </div>
