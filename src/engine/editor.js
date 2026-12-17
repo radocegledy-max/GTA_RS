@@ -198,6 +198,8 @@ export async function openEditor(embedded) {
         }
         el('#origin').append(details);
       }
+    }else if (id===2924) {
+      el('#origin').textContent='Tompova 8 · dve podlažia, tri komíny a šesť okien na dvoch uličných stenách podľa farebného skenu. Vstup z dvora je odhad.';
     }else if (id===2972) {
       el('#origin').textContent='Dva štíty vymodelované podľa skenu. Detaily okien a strechy sú odhadnuté.';
     } else if (items.has(id)) {

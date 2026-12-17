@@ -2923,7 +2923,7 @@
 2921,,Fučíkova 789/3,house,model,review,122.028,173.684,48.3811398,20.0238505,178.84,5.26,8.78,6.89,Odkvap odhadnutý zo skenu,-1.5,7934,6,5,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",
 2922,,Tompova 654/2,house,model,ok,179.865,0.435,48.3826961,20.0246328,212.37,5.61,7.97,,Odkvap odhadnutý zo skenu,0.71,11373,1,4,True,1,0,0,,
 2923,,Tompova 656/6,house,model,ok,212.688,24.37,48.3824811,20.0250768,161.46,4.51,8.69,6.87,Odvodená z výšky ZBGIS,0.67,9964,4,5,True,2,2,0,,
-2924,,Tompova 657/8,house,model,ok,226.997,32.991,48.3824036,20.0252703,103.61,8.18,11.28,,Odhad zo skenu,0.49,16477,0,5,True,2,0,0,,
+2924,,Tompova 657/8,house,model,ok,226.997,32.991,48.3824036,20.0252703,103.61,8.18,12.39,,Odhad zo skenu,0.49,16477,0,5,True,2,0,0,,
 2925,,Šrobárova 739/21,house,model,ok,152.788,-4.81,48.3827432,20.0242666,165.82,7.04,12.15,,Odhad zo skenu,-0.11,2859,1,2,True,1,1,0,,
 2926,,,house,model,ok,173.59,-8.377,48.3827753,20.0245479,34.43,3.8,5.25,,Modelový odhad,0.61,1334,0,3,True,1,0,0,,
 2927,,,house,model,review,193.35,7.9,48.382629,20.0248152,44.93,3.8,5.25,,Modelový odhad,0.9,1790,25,2,True,1,1,0,"Skupina bodov nad modelom, overiť pri pohľade",

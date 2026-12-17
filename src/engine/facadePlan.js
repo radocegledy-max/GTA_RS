@@ -12,7 +12,26 @@ export function measuredPaint(id,i) {
   return hues[id+'_'+i];
 }
 
+// Two perpendicular views of the registered SRF1 returns. Y is relative
+// to the street, U starts at the model edge's first vertex. These six
+// buildings have taller storeys than the generic window spacing assumes.
+// [survey eave, [centre Y, window height, width, edge -> centre U list]...]
+// Omitted edges inherit the observed row heights, with inferred spacing.
+const surveyedRows = {
+  1490: [5.12, [2.16, 1.52, 1.72, {2:[1.82,6.57]}]],
+  2812: [5.08, [2.69, 1.68, 1.76, {9:[2.59,7.06]}]],
+  4048: [7.23, [3.27, 2.12, .91, {9:[2.48,4.83,11.18]}]],
+  4641: [6.66, [3.49, 2.23, 1.03, {1:[1.53,3.83,7.39]}]],
+  4642: [6.66, [3.49, 2.23, 1.03, {7:[2.31,5.63,7.59]}]],
+  // Both long office elevations have two courses of windows. Leave
+  // the entrance at 11.2 m on edge 0 clear beneath the stair glazing.
+  5138: [7.72,
+    [2.21, 1.37, 2.24, {0:[4.33,7.66,14.99,18.43], 2:[3.49,7.04,10.72,14.35,17.92]}],
+    [5.15, 1.48, 2.24, {0:[4.33,7.66,11.2,14.99,18.43], 2:[3.49,7.04,10.72,14.35,17.92]}]],
+};
+
 export function isShop(b,street){
+  if (b.i===5138) return false;
   if (b.use==='publicServices'||b.use==='residential'||b.use==='individualResidence')return false;
   return b.h>3.1 && (b.c==='retail'||(street&&(b.c==='historic'||(b.c==='commercial'&&b.h<=8.4))));
 }
@@ -33,6 +52,26 @@ export function layout(b, edge, length, groundAt, street, entry) {
     if(cells.every(v=>distance(v,rect)>space)) cells.push(rect);
   };
   if(L<1.26 || h<2.1)return cells;
+  const profile=surveyedRows[b.i];
+  if (profile) {
+    // Scale vertical positions only when the editor changes the wall.
+    const scale=h/profile[0];
+    for (let row=1;row<profile.length;row++) {
+      const [y,wh,w,edges]=profile[row];
+      const centers=edges[edge];
+      if (centers) {
+        for (const x of centers) insert('window',x,y*scale,w,wh*scale,'survey');
+      } else if (L>=2.45) {
+        const count=Math.max(1,Math.round(L/3.65));
+        const spacing=L/count;
+        for (let j=0;j<count;j++) {
+          if (entry && row===1 && j===0) continue;
+          insert('window',(j+.5)*spacing,y*scale,Math.min(w,spacing-.76),wh*scale,'model');
+        }
+      }
+    }
+    return cells;
+  }
   // A registered run of glazing takes precedence over an inferred grid.
   // Reference V is normalized to the original (sometimes oversized) height.
   const H=Math.min(b.referenceHeight||h,h*1.065);

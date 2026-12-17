@@ -1,3 +1,4 @@
+import {tompovaRoof,tompovaElevation} from './tompova.js';
 import {rowRoof} from './squareRoof.js';
 import {elevations} from './squareElevations.js';
 import {buildElevation} from './squareMasonry.js';
@@ -281,7 +282,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
 
     const cat = b.c;
-    const entry = wallDetails.entrances[idx];
+    const entry = idx===5138 ? 0 : wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
     const measured = roofSurvey[idx];
     const roofRgb = measured ? measured.map(c => c / 1000) : null;
@@ -360,7 +361,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u1 = (uAcc + seg) / uvM;
       uAcc += seg;
 
-      const plan=elevations[idx+'_'+i];
+      const plan=idx===2924 ? tompovaElevation(i) : elevations[idx+'_'+i];
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
         buildElevation(bldBuilder,plan,idx,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,terrain);
@@ -502,7 +503,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(access && !rectified && b.h>2.12){
         const doorW=workshop ? Math.min(3.8,seg-.8) : shop?1.32:1.04;
         // Choose a clear part of the ground floor without covering measured windows.
-        const start=shop||workshop?seg/2:Math.min(1.65,seg/2);
+        const start=idx===5138 && i===0 ? 11.2 : shop||workshop ? seg/2 : Math.min(1.65,seg/2);
         const options=[start,...Array.from({length:Math.floor(seg/.35)},(_,j)=>.35*j+.75)];
         const u=options.find(v=>v-doorW/2>.16 && v+doorW/2<seg-.16 &&
           bays.every(q=>q.l>v+doorW/2+.18 || q.r<v-doorW/2-.18 || q.b>groundAt(v)+2.36));
@@ -548,7 +549,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const eavePts = rf.e || pts;
 
     // Emit clean roof soffit (underside closing eave overhang gap when looking up from street!)
-    if (rf.e && rf.e.length === pts.length) {
+    if (idx!==2924 && rf.e && rf.e.length === pts.length) {
       for (let i = 0; i < pts.length; i++) {
         const j = (i + 1) % pts.length;
         const d0 = Math.hypot(eavePts[i][0] - pts[i][0], eavePts[i][1] - pts[i][1]);
@@ -570,6 +571,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if(rowRoof(bldBuilder,b,yTop,roofKey,roofRgb))continue;
     if (rf.m === 'hip') {
       let bestLen = 0, ux = 1, uz = 0;

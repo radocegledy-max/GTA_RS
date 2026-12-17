@@ -64,7 +64,13 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   const firstSill=Math.min(h,...upper.map(q=>q.b));
   const belt=firstSill>endGround+.2?endGround+(firstSill-endGround)*.48:h;
   const foundation=Math.min(-2.6,...bays.map(q=>q.b-.2));
-  if(belt<h-.12){
+  if(plan.style==='house'){
+    perforatedWall(builder,origin,tangent,n,len,base,foundation,h,bays,front);
+    if(plan.corners){
+      band(trim,0,.32,plinth,h,.036);
+      band(trim,len-.32,len,plinth,h,.036);
+    }
+  }else if(belt<h-.12){
     perforatedWall(builder,origin,tangent,n,len,base,foundation,belt,floor0,lower);
     perforatedWall(builder,origin,tangent,n,len,base,belt,h,upper,front);
     run(shadow,belt-.11,belt-.074,.073);
@@ -91,7 +97,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   for(const [index,q] of bays.entries()){
     const {l,r,b,t,entry,type}=q, w=r-l, x=(r+l)/2;
     const shop=type==='shop', arch=type==='arch'||type==='portal';
-    const short=t-b<1.1,casement=modern||entry||shop?dark:(id%3?lime:wood);
+    const short=t-b<1.1,casement=plan.style==='house'?lime:modern||entry||shop?dark:(id%3?lime:wood);
     const surround=ornate&&w>1&&!short;
     const jamb=Math.min(w*.095,entry?.102:.066);
     const recess=entry?-.285:-.166;

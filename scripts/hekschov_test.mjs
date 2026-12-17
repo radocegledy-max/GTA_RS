@@ -89,3 +89,17 @@ for(let pass=0;pass<2;pass++){
   },house,house.h,'roofTerra',null));
   assert.ok(Math.abs(roof-15.1)<.01 && Math.abs(mast-21.31)<.01);
 }
+import {tompovaElevation} from '../src/engine/tompova.js';
+for(const [edge,count,len] of [[10,4,10.36],[11,2,7]]){
+  const cells=squareBays(tompovaElevation(edge),8.18,len,()=>0);
+  assert.equal(cells.length,count);
+  assert.ok(cells.every(q=>!q.entry));
+  assert.equal(new Set(cells.map(q=>q.b)).size,2);
+}
+import {layout,isShop} from '../src/engine/facadePlan.js';
+const office=byID.get(5138);
+assert.equal(isShop(office,true),false);
+const officeFront=layout(office,0,21.47,()=>0,true,true);
+assert.equal(officeFront.length,9);
+assert.equal(layout(office,2,21.56,()=>0,true,false).length,10);
+assert.ok(officeFront.every(c=>c.l>11.8||c.r<10.6||c.b>2.36));
