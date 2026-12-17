@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>GTA: Rimavská Sobota Edition — 3D Simulátor Mesta</title>
-  <meta name="description" content="Verný 3D simulátor Rimavskej Soboty na skutočných OpenStreetMap, satelitnej ortofotomape a DEM výškových dátach — Hlavné námestie, Kostol sv. Jána Krstiteľa, fontána, 5 664 budov, BMW M3 E30, Ferrari 458, Mercedes GLE 63 a Tesla Model 3." />
+  <meta name="description" content="Verný 3D simulátor Rimavskej Soboty na skutočných OpenStreetMap, satelitnej ortofotomape a DEM výškových dátach — Hlavné námestie, Kostol sv. Jána Krstiteľa, fontána, modely budov, BMW M3 E30, Ferrari 458, Mercedes GLE 63 a Tesla Model 3." />
   <meta name="theme-color" content="#0d131c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -23,7 +23,7 @@
     <div class="splash-card">
       <div class="splash-kicker">INTERAKTÍVNA 3D HRA &amp; SPRIEVODCA MESTOM • RIMAVSKÁ SOBOTA</div>
       <h1 class="splash-title">GTA: Rimavská Sobota</h1>
-      <p class="splash-sub" id="loading-status">Načítavam reálne 3D mesto (5 664 budov, foto-fasády, 4 autá, hudba a herný itinerár)...</p>
+      <p class="splash-sub" id="loading-status">Načítavam reálne 3D mesto (budovy, laserové skeny, 4 autá, hudba a herný itinerár)...</p>
 
       <div class="splash-section-label">1. Vyber si, ako chceš mesto zažiť</div>
       <div class="splash-exp-grid" id="splash-exp-picker">
@@ -31,7 +31,7 @@
           <span class="exp-icon">🎯</span>
           <span class="exp-text">
             <strong>Herný itinerár</strong>
-            <small>8 zastávok s prehľadom trasy &amp; zlatou šípkou</small>
+            <small>8 zastávok s prehľadom trasy &amp; navigáciou</small>
           </span>
         </button>
         <button type="button" class="exp-card" data-exp="autopilot">
@@ -721,8 +721,8 @@
                 </svg>
               </div>
               <div>
-                <strong>2 608+ fasád</strong>
-                <span>Skutočné fotky miestnych domov</span>
+                <strong id="rs-facade-count">Fasády mesta</strong>
+                <span>Steny s podkladmi zo skenu alebo panorámy</span>
               </div>
             </div>
             <div class="itin-stat-tile">
@@ -734,7 +734,7 @@
               </div>
               <div>
                 <strong>8 hlavných miest</strong>
-                <span>Zlatá GPS šípka ťa povedie</span>
+                <span>Smer pri vzdialenosti k cieľu</span>
               </div>
             </div>
             <div class="itin-stat-tile">
@@ -777,14 +777,14 @@
             <img class="itin-illo-img" src="/textures/itinerary/illo_hero_tour.jpg?v=27" alt="3D prehliadka Hlavného námestia so zlatým kruhom" />
             <div class="itin-illo-copy">
               <span class="itin-illo-tag">HERNÁ TRASA MESTOM</span>
-              <h3>Zlatý kruh na ceste &amp; šípka nad autom</h3>
+              <h3>Zlatý kruh na ceste &amp; smer v navigácii</h3>
               <p>Stačí prejsť autom alebo pešo do žltého kruhu na zastávke — okamžite získaš <b>+150 XP</b>, otvorí sa vizuálna karta miesta a môžeš pokračovať ďalej.</p>
             </div>
           </div>
 
           <div class="itin-section-head">
             <h3>Tvoja interaktívna trasa mestom</h3>
-            <p>Klikni na ľubovoľnú zastávku — hra ťa tam hneď presunie alebo zapne zlatú šípku nad strechou.</p>
+            <p>Klikni na ľubovoľnú zastávku — hra ťa tam hneď presunie alebo ukáže smer pri vzdialenosti k cieľu.</p>
           </div>
 
           <div id="itin-timeline-list" class="itin-timeline-list"></div>
@@ -920,7 +920,7 @@
             <img class="itin-illo-img" src="/textures/itinerary/illo_controls_game.jpg?v=27" alt="Zlatá 3D GPS šípka nad športovým autom v Rimavskej Sobote" />
             <div class="itin-illo-copy">
               <span class="itin-illo-tag">OVLÁDANIE ZA 10 SEKÚND</span>
-              <h3>Sleduj zlatú šípku nad autom alebo zapni autopilota</h3>
+              <h3>Sleduj smer pri vzdialenosti k cieľu alebo zapni autopilota</h3>
               <p>Hru ovládaš rovnako ľahko na počítači aj na mobile. Ak nechceš vôbec šoférovať, v karte trasy vľavo stlač <b>Autopilot</b> a mesto sa ti samo ukáže ako film.</p>
             </div>
           </div>

@@ -1,0 +1,7 @@
+#city-views{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:4px;padding:5px;border:1px solid #ffffff36;border-radius:16px;background:#0d1e29eb;color:white;box-shadow:0 6px 24px #0004;max-width:98vw;font:600 14px/1.35 system-ui}
+#city-views a,#city-views select,#city-views button{font:inherit;text-decoration:none;background:none;border:0;color:inherit;padding:10px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;min-height:40px}
+#city-views select{color:#102834;background:#f6faf9}
+#city-views button{color:#ffd590}
+#city-views a:hover,#city-views button:hover{background:#ffffff1a}
+#city-views :focus-visible{outline:2px solid #ffd590}
+@media(max-width:470px){#city-views{font-size:12px;gap:0}#city-views a,#city-views select,#city-views button{padding:9px 5px}}

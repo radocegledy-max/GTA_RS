@@ -11,7 +11,7 @@ import { fitFronts } from '../src/engine/photoGeometry.js';
 const models = new Map(read('rs-buildings-3d').map(b=>[b.i,b]));
 import { useMeasuredHeights } from '../src/engine/surveyHeights.js';
 const survey=read('rs-bu');
-useMeasuredHeights([...models.values()],survey,read('rs-scan-facades').facades);
+useMeasuredHeights([...models.values()],survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
 const scans = fitFronts([...models.values()],read('rs-scan-facades'),()=>{});
 const mats = new Proxy({}, {get: (_,key)=>({name:key})});
 const grid = {addPolygon(){},addOrientedBox(){}};
@@ -20,8 +20,8 @@ for (const [i,raw] of osm.entries()) {
     h:i===2351?4.58:raw.h||5,c:raw.t,w:'plasterClean',r:'roofSlate',rf:{m:'flat'}};
   const faces=[];
   const builder={
-    addTri(k,a,b,c,u,v,w,n){ faces.push([k,[a,b,c],[u,v,w],n]); },
-    addQuad(k,a,b,c,d,u,v,w,q,n){ faces.push([k,[a,b,c,d],[u,v,w,q],n]); },
+    addTri(k,a,b,c,u,v,w,n,rgb){ faces.push([k,[a,b,c],[u,v,w],n,rgb]); },
+    addQuad(k,a,b,c,d,u,v,w,q,n,rgb){ faces.push([k,[a,b,c,d],[u,v,w,q],n,rgb]); },
   };
   // Canvas shop signage is generated only by the browser.
   if (i===2351) {
@@ -43,5 +43,5 @@ for (const [i,raw] of osm.entries()) {
   }
   const group=buildLoD3Buildings([{...b,s:null}],dem,mats,builder,grid,scans);
   const boxes=group.children.filter(m=>m.isInstancedMesh).map(m=>[m.material.name,Array.from(m.instanceMatrix.array)]);
-  console.log(JSON.stringify({i,calibrated:b.calibrated||i===2351,name:raw.n,base:b.yg??b.y0,category:b.c||"building",source:models.has(i)?'model':'OSM',faces,boxes}));
+  console.log(JSON.stringify({i,estimatedRidge:b.surveyRidge,estimate:b.estimate,calibrated:b.calibrated||i===2351,name:raw.n,base:b.yg??b.y0,category:b.c||"building",source:b.zbgis?'ZBGIS':models.has(i)?'model':'OSM',faces,boxes}));
 }

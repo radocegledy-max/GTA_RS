@@ -59,6 +59,18 @@ export class BucketBuilder {
     bucket.idx.push(base, base + 1, base + 2);
   }
 
+  addPanel(key,positions,uv,index,n,rgb) {
+    const bucket=this._get(key),base=bucket.pos.length/3;
+    bucket.hasCol=!!rgb || bucket.hasCol;
+    for(let i=0;i<positions.length;i++){
+      bucket.pos.push(...positions[i]);
+      bucket.nrm.push(...n);
+      bucket.uv.push(...uv[i]);
+      bucket.col.push(...(rgb||[1,1,1]));
+    }
+    for (const j of index)bucket.idx.push(base+j);
+  }
+
   addQuad(key, p0, p1, p2, p3, uv0, uv1, uv2, uv3, desiredN, rgb = null, useGeoNormal = false) {
     this.addTri(key, p0, p1, p2, uv0, uv1, uv2, desiredN, rgb, useGeoNormal);
     this.addTri(key, p0, p2, p3, uv0, uv2, uv3, desiredN, rgb, useGeoNormal);
@@ -561,26 +573,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   };
 
   // =========================================================================
-  // 2. ALL 5,528 REAL OSM BUILDINGS — 3D LoD3 Architectural Compiler (Shapely + Mapbox Earcut)
+  // 2. Buildings from OSM and ZBGIS
   // =========================================================================
   const bldBuilder = new BucketBuilder();
-  if (scanFacades && Array.isArray(scanFacades.atlases)) {
-    const atlasLoader = new THREE.TextureLoader();
-    for (let ai = 0; ai < scanFacades.atlases.length; ai++) {
-      const key = `scanAtlas_${ai}`;
-      if (!mats[key]) {
-        const tex = atlasLoader.load(`/textures/scan-atlases/${scanFacades.atlases[ai]}?v=30`);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
-        tex.generateMipmaps = true;
-        mats[key] = new THREE.MeshStandardMaterial({
-          map: tex,
-          roughness: 0.80,
-          metalness: 0.04,
-          envMapIntensity: 0.45,
-        });
-      }
-    }
+  // Only rectified views with fitted openings are used in the city. The full
+  // survey archive is accessible on demand from the editor.
+  const pages=new Set(Object.keys(scanFacades?.surveyViews||{}).map(k=>scanFacades.facades[k]?.[0]).filter(Number.isInteger));
+  const loader = new THREE.TextureLoader();
+  for(const page of pages) {
+    const map=loader.load('/textures/scan-atlases/'+scanFacades.atlases[page]+'?v=32');
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.anisotropy=8;
+    mats['scanAtlas_'+page]=new THREE.MeshStandardMaterial({map,roughness:.8});
   }
   if (buildings3d && buildings3d.length) {
     const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades);
@@ -1100,7 +1104,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
     const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, maxTrees * CARDS_PER_TREE);
-    leafInst.castShadow = false;
+    leafInst.castShadow = true;
     leafInst.receiveShadow = true;
 
     // Soft dappled ground shadow disc under every tree (zero GPU shadow-pass cost!)
@@ -1124,7 +1128,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     const dummy = new THREE.Object3D();
     const leafColor = new THREE.Color();
-    const leafPalette = [0x92c462, 0x7cb34c, 0x6ba642, 0xa2cf6e, 0x5c9638];
+    const leafPalette = [0xe7eece, 0xd4e1ce, 0xf8f2cd, 0xd4d8c0, 0xd4e2c2];
 
     let cardIdx = 0;
     for (let i = 0; i < maxTrees; i++) {

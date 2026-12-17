@@ -5,7 +5,7 @@ import {readFileSync as read, writeFileSync} from 'node:fs';
 import {extname} from 'node:path';
 
 const out=process.argv[2] || 'RS-budovy.html';
-const names=['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels'];
+const names=['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates'];
 const data=Object.fromEntries(names.map(name=>[name,JSON.parse(read('public/data/'+name+'.json'))]));
 const files=[...read('src/engine/materials.js','utf8').matchAll(/['"]([\w.-]+\.(?:jpg|png|webp))['"]/g)].map(m=>m[1]);
 files.push(...data['rs-scan-facades'].atlases.map(n=>'scan-atlases/'+n));

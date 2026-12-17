@@ -16,6 +16,6 @@ export function applyHeights(models) {
   const values = readHeights();
   for (const b of models) {
     const h = values[b.i];
-    if (Number.isFinite(h) && h >= 2.5 && h <= 100) b.h = h;
+    if (Number.isFinite(h) && h >= (b.zbgis || b.estimate || b.calibrated ? 1 : 2.5) && h <= 100) b.h = h;
   }
 }

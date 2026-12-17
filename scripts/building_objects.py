@@ -16,6 +16,9 @@ scene.unit_settings.system='METRIC'
 materials={}
 collections={}
 
+def wall(key):
+    return key.startswith('sv') or key=='plasterClean'
+
 def material(key):
     if key in materials:return materials[key]
     m=bpy.data.materials.new(key)
@@ -25,18 +28,42 @@ def material(key):
     bs=nodes.get('Principled BSDF')
     bs.inputs['Roughness'].default_value=.82
     tex=None
-    if key=='scanAtlas_photo_2795_3':tex=root/'src/photos/2795_3.jpg'
+    if key.startswith('gateSteel'):
+        tex=textures/'steel'/(key+'.tga')
+        bs.inputs['Metallic'].default_value=.18
+        bs.inputs['Roughness'].default_value=.69
+    elif key=='scanAtlas_photo_2795_3':tex=root/'src/photos/2795_3.jpg'
     elif key.startswith('scanAtlas_'):tex=textures/'scan-atlases'/atlas[int(key.split('_')[1])]
     elif 'roof' in key.lower():tex=textures/('T_HF_Roof_Terracotta.jpg' if 'Terra' in key else 'T_HF_Roof_Slate.jpg')
     elif key.startswith('winGlass'):tex=textures/'T_HF_Window_Modern.jpg'
     elif key.startswith('shop'):tex=textures/'T_HF_Shopfront_Interior.jpg'
-    elif key.startswith('sv') or key=='plasterClean':tex=textures/'T_HF_Plaster_Stucco.jpg'
+    elif wall(key):tex=textures/'T_HF_Plaster_Stucco.jpg'
     if tex:
         node=nodes.new('ShaderNodeTexImage')
         node.image=bpy.data.images.load(str(tex),check_existing=True)
         node.location=(-450,300)
         m.node_tree.links.new(node.outputs[0],bs.inputs['Base Color'])
         roofs_blender.link(key,m,node,bs)
+        if wall(key):
+            node.location=(-800,300)
+            attr=nodes.new('ShaderNodeVertexColor')
+            attr.layer_name='rs_wall'
+            attr.location=(-800,0)
+            tint=nodes.new('ShaderNodeVectorMath')
+            tint.operation='MULTIPLY'
+            tint.location=(-320,300)
+            m.node_tree.links.new(node.outputs['Color'],tint.inputs[0])
+            m.node_tree.links.new(attr.outputs['Color'],tint.inputs[1])
+            m.node_tree.links.new(tint.outputs[0],bs.inputs['Base Color'])
+    elif key.startswith('balcony') and key!='balconyIron':
+        bs.inputs['Base Color'].default_value={
+          'balconyPanel':(.66,.65,.6,1),'balconyPanelDark':(.22,.19,.16,1),
+          'balconyClay':(.45,.095,.045,1),'balconyLeaf':(.062,.128,.03,1)
+        }[key]
+    elif key=='garageWall':
+        bs.inputs['Base Color'].default_value=(.24,.27,.3,1)
+        bs.inputs['Metallic'].default_value=.32
+        bs.inputs['Roughness'].default_value=.55
     elif key in ('anthraciteMetal','winFrameDark','balconyIron'):
         bs.inputs['Base Color'].default_value=(.06,.07,.08,1)
     return m
@@ -45,7 +72,8 @@ cube=[(x,y,z) for z in (-.5,.5) for y in (-.5,.5) for x in (-.5,.5)]
 sides=[(0,2,3,1),(4,5,7,6),(0,1,5,4),(1,3,7,5),(3,2,6,7),(2,0,4,6)]
 def build(r):
     coords=[]; polys=[]; uv=[]; slots={}; ids=[]; lookup={}
-    def face(k,pts,tex,n=None):
+    colors=[]
+    def face(k,pts,tex,n=None,rgb=None):
         if k in ('sidewalk','parkingLot'):return
         if n and (Vector(pts[1])-Vector(pts[0])).cross(Vector(pts[2])-Vector(pts[0])).dot(Vector(n))<0:
             pts=pts[::-1];tex=tex[::-1]
@@ -56,6 +84,7 @@ def build(r):
                 lookup[v]=len(coords);coords.append(v)
             indices.append(lookup[v])
         if len(set(indices))<len(indices):return
+        colors.extend([*(rgb or [1,1,1]),1.]*len(indices))
         polys.append(indices)
         ids.append(slots.setdefault(k,len(slots)))
         for u,v in tex:uv.extend((u,v))
@@ -74,6 +103,9 @@ def build(r):
     for k in slots:mesh.materials.append(material(k))
     mesh.polygons.foreach_set('material_index',ids)
     mesh.uv_layers.new().data.foreach_set('uv',uv)
+    if any(wall(key) for key in slots):
+        layer=mesh.color_attributes.new(name='rs_wall',type='BYTE_COLOR',domain='CORNER')
+        layer.data.foreach_set('color',colors)
     mesh.update()
     obj=bpy.data.objects.new(name,mesh)
     obj.location=(cx,cy,r['base'])
@@ -85,10 +117,17 @@ def build(r):
         meta=survey[ref]
         obj['ZBGIS_height_m']=meta['h']
         obj['ZBGIS_ref']=meta['ref']
-        obj['ZBGIS_height_applied']=r['calibrated']
+        obj['ZBGIS_height_applied']=bool(r.get('calibrated'))
+    if r.get('estimatedRidge'):
+        obj['LiDAR_ridge_above_street_m']=r['estimatedRidge']
+    if r.get('estimate'):
+        info=r['estimate']
+        obj['estimated_eave_height_m']=info['h']
+        obj['estimate_source']=info['source']
+        if info.get('ref'):obj['estimate_reference']=info['ref']
     obj['source']=r['source']
     obj['scan']=any(k.startswith('scanAtlas_') for k in slots)
-    group='OSM - zjednodušené' if r['source']=='OSM' else ('Fasády zo skenov' if obj['scan'] else 'Ostatné budovy')
+    group='ZBGIS - nové objekty' if r['source']=='ZBGIS' else 'OSM - zjednodušené' if r['source']=='OSM' else ('Fasády zo skenov' if obj['scan'] else 'Ostatné budovy')
     if group not in collections:
         collections[group]=bpy.data.collections.new(group)
         scene.collection.children.link(collections[group])

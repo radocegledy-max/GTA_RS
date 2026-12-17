@@ -1,3 +1,6 @@
+import { lindenTexture } from './linden.js';
+import { garageDoors } from './garageDoors.js';
+import { installApartmentLights } from './apartmentLights.js';
 /**
  * Studio PBR Texture Loader + Calibrated Photographic Sky & Cloud Dome + Fast SDR PMREM Environment Map.
  * Eliminates HDR whiteout so clearcoat cars, baroque church plaster, cobblestones, grass, and blue sky
@@ -35,24 +38,15 @@ function makeSkyCloudEquirectTexture(mood) {
   ctx.fillStyle = sg;
   ctx.fillRect(0, 0, w, h);
 
-  // Deterministic fluffy European cumulus clouds (or crisp stars at night)
+  // Deterministic fluffy European cumulus clouds
   let seed = 2026;
   const rand = () => {
     seed = (seed * 16807) % 2147483647;
     return (seed - 1) / 2147483646;
   };
 
-  if (mood.isNight) {
-    for (let i = 0; i < 320; i++) {
-      const x = rand() * w;
-      const y = rand() * h * 0.45;
-      const r = 0.6 + rand() * 1.4;
-      ctx.fillStyle = `rgba(230,240,255,${(0.35 + rand() * 0.65).toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  } else {
+  // The blue-hour sky is still bright. Avoid oversized stars on the low-resolution dome.
+  if (!mood.isNight) {
     for (let i = 0; i < 42; i++) {
       const cx = rand() * w;
       const cy = h * (0.10 + rand() * 0.30);
@@ -183,9 +177,9 @@ export function createEnvironmentRig(renderer, scene) {
       clock: '21:30',
       elevation: 18,
       azimuth: 140,
-      skyZenith: '#070d1a',
-      skyMid: '#101d35',
-      skyHorizon: '#1e3252',
+      skyZenith: '#102242',
+      skyMid: '#224983',
+      skyHorizon: '#5984ae',
       groundHorizon: '#101622',
       groundBottom: '#080b12',
       sunGlowCore: 'rgba(215,232,255,0.80)',
@@ -193,14 +187,14 @@ export function createEnvironmentRig(renderer, scene) {
       cloudTop: 'rgba(55,75,110,0.4)',
       cloudMid: 'rgba(30,45,70,0.2)',
       sunColor: 0x86a8e8,
-      sunIntensity: 0.42,
-      hemiSky: 0x20355c,
-      hemiGround: 0x0e1218,
-      hemiIntensity: 0.48,
-      fogColor: 0x111c30,
+      sunIntensity: 0.74,
+      hemiSky: 0x93afe5,
+      hemiGround: 0x536282,
+      hemiIntensity: 1.08,
+      fogColor: 0x294a71,
       fogDensity: 0.00095,
-      envIntensity: 0.25,
-      exposure: 0.90,
+      envIntensity: 0.56,
+      exposure: 1.08,
       isNight: true,
     },
   ];
@@ -321,7 +315,7 @@ export function createMaterialLibrary(renderer) {
     return new THREE.MeshStandardMaterial(cfg);
   };
 
-  const branchTex = loadTex('T_RS_Tree_Branch_Alpha.png', true);
+  const branchTex = lindenTexture(maxAniso);
   branchTex.wrapS = THREE.ClampToEdgeWrapping;
   branchTex.wrapT = THREE.ClampToEdgeWrapping;
 
@@ -1157,15 +1151,12 @@ export function createMaterialLibrary(renderer) {
       const ctx = cv.getContext('2d');
       ctx.fillStyle = '#d4d1c9';
       ctx.fillRect(0, 0, 256, 256);
-      // Clean concrete/plaster surround + realistic sectional steel garage door
-      ctx.fillStyle = '#5c646e';
-      ctx.fillRect(36, 48, 184, 208);
-      ctx.fillStyle = '#737c86';
-      for (let y = 56; y < 252; y += 26) {
-        ctx.fillRect(42, y, 172, 22);
+      // One sectional steel gate per 3D panel. Frames and handles are geometry.
+      for (let i=0;i<6;i++) {
+        const y=i*256/6, g=ctx.createLinearGradient(0,y,0,y+256/6);
+        for (const [at,c] of [[0,'#444a4f'],[.045,'#b3b7b9'],[.14,'#939b9f'],[.86,'#858d92'],[.95,'#6a7278'],[1,'#363e42']]) g.addColorStop(at,c);
+        ctx.fillStyle=g;ctx.fillRect(0,y,256,44);
       }
-      ctx.fillStyle = '#3c424a';
-      ctx.fillRect(118, 170, 20, 6);
       const t = new THREE.CanvasTexture(cv);
       t.wrapS = THREE.RepeatWrapping;
       t.wrapT = THREE.RepeatWrapping;
@@ -1204,9 +1195,9 @@ export function createMaterialLibrary(renderer) {
       side: THREE.DoubleSide,
       roughness: 0.72,
       metalness: 0.0,
-      color: 0xf6ffe8,
-      emissive: new THREE.Color(0x224012),
-      emissiveIntensity: 0.36,
+      color: 0xffffff,
+      emissive: new THREE.Color(0x1d2512),
+      emissiveIntensity: 0.15,
     }),
 
     // Street furniture & lamps
@@ -1273,5 +1264,25 @@ export function createMaterialLibrary(renderer) {
           #include <color_fragment>`);
     };
   }
+  const panel=document.createElement('canvas');
+  panel.width=512;
+  panel.height=32;
+  const ctx=panel.getContext('2d');
+  for(let x=0;x<512;x+=16){
+    const rib=ctx.createLinearGradient(x,0,x+16,0);
+    for(const [a,c] of [[0,'#999896'],[.11,'#e6e3de'],[.62,'#dad8d3'],[.75,'#a4a4a0'],[1,'#a3a39d']])
+      rib.addColorStop(a,c);
+    ctx.fillStyle=rib;
+    ctx.fillRect(x,0,16,32);
+  }
+  const sheet=new THREE.CanvasTexture(panel);
+  sheet.colorSpace=THREE.SRGBColorSpace;
+  sheet.anisotropy=maxAniso;
+  mats.balconyPanel=new THREE.MeshStandardMaterial({map:sheet,roughness:.58,metalness:.18});
+  mats.balconyPanelDark=new THREE.MeshStandardMaterial({map:sheet,color:0x81796f,roughness:.65,metalness:.19});
+  mats.balconyLeaf=new THREE.MeshStandardMaterial({color:0x446032,roughness:.92});
+  mats.balconyClay=new THREE.MeshStandardMaterial({color:0xa84b32,roughness:.84});
+  garageDoors(maxAniso).forEach((mat,i)=>{mats['gateSteel'+i]=mat;});
+  installApartmentLights(mats.winGlassModern);
   return mats;
 }

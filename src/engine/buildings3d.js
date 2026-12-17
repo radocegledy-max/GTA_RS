@@ -1,26 +1,30 @@
-/**
- * 3D LoD3 Architectural Building Compiler for GTA: Rimavská Sobota (v20).
- * Powered by Mapbox Earcut + Shapely-precompiled footprints/roofs + GPU InstancedMesh.
- *
- * Replaces blurry 256px Street View photo-wallpapers with crisp real 3D architecture:
- *  - Street-anchored stone plinths (zero floating facades on sloped terrain)
- *  - Real 3D roof cornices & inter-floor belt courses on exposed facades only (0 party-wall clashes)
- *  - Real 3D instanced windows (trim surround, sill, lintel, dark mullions, reflective glass)
- *  - Real 3D street-level glazed shopfronts, portals, wrought-iron balconies & crisp 3D shop signs
- *  - Watertight Mapbox-earcut + Shapely overhang hip & mansard roofs with true 3D slope normals
- */
+import { apartmentBalcony } from './apartmentBalcony.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
-import { addReveals } from './facadeRelief.js';
+import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
+import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop, planBalconies, blockElevation } from './facadePlan.js';
+import { buildHouse2972 } from './house2972.js';
 import { roofSurvey } from './roofSurvey.js';
 
-// Express the ridge in the plane of each roof face. A shorter ridge must
-// not stretch the last rows of shingles to the full length of the eave.
-function ridgeUV(p, x0, z0, x1, z1, length, height) {
-  const dx = (x1 - x0) / Math.max(length, 1e-6);
-  const dz = (z1 - z0) / Math.max(length, 1e-6);
-  const x = p[0] - x0, z = p[2] - z0;
-  return [(x * dx + z * dz) / 3.2, Math.hypot(x * dz - z * dx, height) / 3.2];
+// Map shingle rows along the horizontal edge and measure V in the
+// slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
+// A common origin keeps the phase continuous across coplanar triangles.
+const ROOF_REPEAT_M = 3.2;
+function pitchUV(a, b, c, origin, eaveY) {
+  const [p, q, tip] = a[1] === b[1] ? [a,b,c] : b[1] === c[1] ? [b,c,a] : [c,a,b];
+  const dx = q[0] - p[0], dz = q[2] - p[2];
+  const length = Math.hypot(dx, dz);
+  const rise = tip[1] - p[1];
+  if (!length || !rise) {
+    return [a,b,c].map(v => [(v[0]-origin[0])/ROOF_REPEAT_M, (v[2]-origin[1])/ROOF_REPEAT_M]);
+  }
+  const run = ((tip[0] - p[0]) * dz - (tip[2] - p[2]) * dx) / length;
+  const along = (run * rise < 0 ? -1 : 1) / (length * ROOF_REPEAT_M);
+  const uphill = Math.hypot(rise, run) / (Math.abs(rise) * ROOF_REPEAT_M);
+  return [a,b,c].map(v => [
+    ((v[0] - origin[0]) * dx + (v[2] - origin[1]) * dz) * along,
+    (v[1] - eaveY) * uphill,
+  ]);
 }
 
 function triangulateEarcut(outerRing, holeRings = []) {
@@ -99,6 +103,21 @@ class InstancePool {
   buildMesh(geo, mat, castShadow = false, receiveShadow = true) {
     const count = this.transforms.length / 7;
     if (!count) return null;
+    // Group large city pools in spatial cells to skip off-camera geometry.
+    if(count>4500) {
+      const blocks=new Map();
+      for(let i=0;i<this.transforms.length;i+=7) {
+        const key=Math.floor(this.transforms[i]/320)*1000+Math.floor(this.transforms[i+2]/320);
+        if(!blocks.has(key))blocks.set(key,new InstancePool());
+        const a=blocks.get(key).transforms;
+        for(let j=0;j<7;j++) a.push(this.transforms[i+j]);
+      }
+      if(blocks.size>1) {
+        const group=new THREE.Group();
+        for(const block of blocks.values())group.add(block.buildMesh(geo,mat,castShadow,receiveShadow));
+        return group;
+      }
+    }
     const im = new THREE.InstancedMesh(geo, mat, count);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < count; i++) {
@@ -108,6 +127,11 @@ class InstancePool {
       dummy.scale.set(this.transforms[o + 3], this.transforms[o + 4], this.transforms[o + 5]);
       dummy.updateMatrix();
       im.setMatrixAt(i, dummy.matrix);
+      if (mat?.isMaterial && mat.userData.glazing) {
+        const q=Math.sin(dummy.position.x*36.3+dummy.position.z*91.7+dummy.position.y*5.2)*1000;
+        const shade=.55+.45*(q-Math.floor(q));
+        im.setColorAt(i,new THREE.Color(shade,shade,shade));
+      }
     }
     im.instanceMatrix.needsUpdate = true;
     im.castShadow = castShadow;
@@ -131,45 +155,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const shopBookPool = new InstancePool();
   const shopDoorPool = new InstancePool();
   const ironPool = new InstancePool();
+  const gatePool = new InstancePool();
+  const gateVariants=Array.from({length:6},()=>new InstancePool());
+  const balconyPools={trimWhite:trimPool,winFrameDark:framePool,balconyIron:ironPool};
+  for(const key of ['balconyPanel','balconyPanelDark','balconyClay','balconyLeaf'])balconyPools[key]=new InstancePool();
   const shopSignsGroup = new THREE.Group();
-
-  const addWindow3D = (wx, wy, wz, nx, nz, tx, tz, rotY, w, h, style, variant = 0) => {
-    // 1) Photorealistic UV-mapped Higgsfield window pane (alternating lace-curtain oak, sunlit-sky walnut, or modern white PVC!)
-    const gx = wx + nx * 0.052;
-    const gz = wz + nz * 0.052;
-    if (style === 'historic' || style === 'house') {
-      if ((variant & 1) === 1) glassHistBPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
-      else glassHistPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
-    } else {
-      glassModPool.pushBox(gx, wy, gz, w - 0.04, h - 0.04, 0.05, rotY);
-    }
-
-    // 2) Subtle dark 3D recessed outer reveal frame (no opaque inner cross-bars covering photorealistic mullions/curtains!)
-    const fx = wx + nx * 0.068;
-    const fz = wz + nz * 0.068;
-    const fw = 0.048;
-    framePool.pushBox(fx - tx * (w * 0.5 - fw * 0.5), wy, fz - tz * (w * 0.5 - fw * 0.5), fw, h, 0.075, rotY);
-    framePool.pushBox(fx + tx * (w * 0.5 - fw * 0.5), wy, fz + tz * (w * 0.5 - fw * 0.5), fw, h, 0.075, rotY);
-    framePool.pushBox(fx, wy + h * 0.5 - fw * 0.5, fz, w, fw, 0.075, rotY);
-    framePool.pushBox(fx, wy - h * 0.5 + fw * 0.5, fz, w, fw, 0.075, rotY);
-
-    // 3) 3D White stucco architectural surround (sill + lintel/pediment + side pilasters for historic!)
-    const sx = wx + nx * 0.118;
-    const sz = wz + nz * 0.118;
-    // Projecting window sill
-    trimPool.pushBox(sx, wy - h * 0.5 - 0.045, sz, w + 0.24, 0.10, 0.19, rotY);
-    if (style === 'historic') {
-      // Molded side architraves & classical lintel cornice above every historic window!
-      const px = wx + nx * 0.058;
-      const pz = wz + nz * 0.058;
-      trimPool.pushBox(px - tx * (w * 0.5 + 0.065), wy, pz - tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.095, rotY);
-      trimPool.pushBox(px + tx * (w * 0.5 + 0.065), wy, pz + tz * (w * 0.5 + 0.065), 0.13, h + 0.12, 0.095, rotY);
-      trimPool.pushBox(sx, wy + h * 0.5 + 0.09, sz, w + 0.34, 0.14, 0.21, rotY);
-    } else {
-      // Clean modern top trim bar
-      trimPool.pushBox(wx + nx * 0.072, wy + h * 0.5 + 0.05, wz + nz * 0.072, w + 0.14, 0.08, 0.12, rotY);
-    }
-  };
 
   const addShopfrontBay3D = (wx, yStreet, wz, nx, nz, tx, tz, rotY, w, h, isDoor, shopKind = 0) => {
     const baseY = isDoor ? yStreet + 0.02 : yStreet + 0.32;
@@ -288,7 +278,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
 
     const cat = b.c;
-    const isLoD3 = b.l === 1;
+    const entry = wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
     const measured = roofSurvey[idx];
     const roofRgb = measured ? measured.map(c => c / 1000) : null;
@@ -312,20 +302,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
-    const wallH = Math.max(2.2, yTop - yPlinth);
-
-    // Clean vertex tint RGB from Street View color
-    tmpColor.set(b.x || '#eae2d2');
-    const wallRgb = [tmpColor.r, tmpColor.g, tmpColor.b];
-
-    // Decide wall material: LoD3 uses crisp pure plasterClean + real 3D instanced windows/cornices!
-    // Outer non-LoD3 buildings keep clean tiled PBR textures (zero blurry 256px SV wallpapers anywhere!)
-    let wallMatKey = isLoD3 ? 'plasterClean' : (mats[b.w] ? b.w : 'svHouse');
-    if (cat === 'industrial') wallMatKey = 'industrialWall';
-    else if (cat === 'garage') wallMatKey = 'garageWall';
-    else if (cat === 'supermarket' && mats[b.w]) wallMatKey = b.w;
-
-    const usePureLoD3Wall = isLoD3 && wallMatKey === 'plasterClean';
+    if (idx===2972) {
+      buildHouse2972(b,bldBuilder,roofKey,roofRgb);
+      continue;
+    }
+    const measuredTones=pts.map((_,edge)=>measuredPaint(idx,edge)).filter(Boolean);
+    const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
+    const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
     // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls over longer side alleys!)
@@ -374,29 +357,28 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u1 = (uAcc + seg) / uvM;
       uAcc += seg;
 
-      // REAL 2026 5cm/PIXEL PHOTO-PROJECTED FACADE FROM CECO'S 1.2 TB LIDAR SCAN!
-      const sf = (!isParty && scanFacades && scanFacades.facades) ? scanFacades.facades[`${idx}_${i}`] : null;
-      if (sf && mats[`scanAtlas_${sf[0]}`]) {
-        const [atlasIdx, su0, sv0, su1, sv1] = sf;
-        // Grounded stone skirt below yStreet so sloped streets never show gaps
-        bldBuilder.addQuad(
-          'plinthArch',
-          [x0, yBase, z0], [x1, yBase, z1], [x1, yStreet, z1], [x0, yStreet, z0],
-          [u0, 0], [u1, 0], [u1, 0.25], [u0, 0.25],
-          outN
-        );
-        // Solid watertight facade mapped 1:1 to real 2026 photographed LiDAR atlas!
-        bldBuilder.addQuad(
-          `scanAtlas_${atlasIdx}`,
-          [x0, yStreet, z0], [x1, yStreet, z1], [x1, yTop, z1], [x0, yTop, z0],
-          [su0, sv0], [su1, sv0], [su1, sv1], [su0, sv1],
-          outN
-        );
-        addReveals(bldBuilder, idx, i, x0, z0, x1, z1, yStreet, yTop);
-        // Subtle 3D roof cornice cap for sharp Hollywood silhouette & sun shadow
-        if (seg >= 0.8) {
-          const corniceMat = (cat === 'tower' || cat === 'commercial') ? 'anthraciteMetal' : 'trimWhite';
-          addHorizontalBand(corniceMat, x0, z0, x1, z1, nx, nz, yTop - 0.22, yTop + 0.04, 0.18);
+      // Preserve the independently surveyed, segmented storefront at Billa.
+      // All other camera and LiDAR images are measurements in the editor.
+      const panel = idx===2795 && scanFacades?.facades?.[idx+'_'+i];
+      if (panel?.[0]==='photo_2795_3' && mats.scanAtlas_photo_2795_3) {
+        const [,a,c,d,e]=panel;
+        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+          [0,0],[1,0],[1,1],[0,1],outN);
+        bldBuilder.addQuad('scanAtlas_photo_2795_3',[x0,yStreet,z0],[x1,yStreet,z1],[x1,yTop,z1],[x0,yTop,z0],
+          [a,c],[d,c],[d,e],[a,e],outN);
+        continue;
+      }
+
+      const key=idx+'_'+i;
+      const atlas=scanFacades?.facades?.[key];
+      const rectified=!isParty && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
+      const glazing=rectified ? registeredBays(key,seg,b.h) : [];
+      if (glazing.length) {
+        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+          [0,0],[1,0],[1,1],[0,1],outN);
+        fittedFront(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,glazing,atlas);
+        if(seg>.8){
+          addHorizontalBand('trimWhite',x0,z0,x1,z1,nx,nz,yTop-.09,yTop,.12);
         }
         continue;
       }
@@ -409,179 +391,142 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         outN
       );
 
-      // Main wall face
-      let vTop;
-      if (usePureLoD3Wall) vTop = wallH / 4.2;
-      else if (cat === 'garage') vTop = 1.0;
-      else if (cat === 'cinziak') vTop = Math.max(0.55, wallH / 16.5);
-      else if (cat === 'tower') vTop = Math.max(1.2, wallH / 15.2);
-      else if (cat === 'house') vTop = wallH < 4.7 ? 0.52 : 1.0;
-      else vTop = Math.max(0.5, wallH / 9.8);
+      const tone = measuredPaint(idx,i)||wallDetails.colors[idx+'_'+i];
+      const tint = tone ? tmpColor.set(tone).toArray() : wallRgb;
+      const street = isStreet || i===primaryStreetEdge;
+      const access = (entry??primaryStreetEdge)===i && seg>=2.4;
+      const groundAt = u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
+      const bays = isParty || cat==='garage' || rectified ? [] : layout(b,i,seg,groundAt,street,access);
+      const block=cat==='tower'||cat==='cinziak';
+      if(block && !isParty){
+        if(street || seg>17)planBalconies(bays,seg,idx,i);
+        blockElevation(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,tint,idx);
+      } else {
+        perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,tint);
+      }
+      if (isParty) continue;
 
-      bldBuilder.addQuad(
-        wallMatKey,
-        [x0, yPlinth, z0], [x1, yPlinth, z1], [x1, yTop, z1], [x0, yTop, z0],
-        usePureLoD3Wall ? [0, 0] : [u0, 0],
-        usePureLoD3Wall ? [seg / 4.2, 0] : [u1, 0],
-        usePureLoD3Wall ? [seg / 4.2, vTop] : [u1, vTop],
-        usePureLoD3Wall ? [0, vTop] : [u0, vTop],
-        outN,
-        (usePureLoD3Wall || wallMatKey.startsWith('sv')) ? wallRgb : null
-      );
+      if (cat === 'garage') {
+        // Only the likely access edge gets a gate. Party walls stay clear.
 
-      // Skip all 3D facade ornament on interior party walls touching neighbors!
-      if (isParty || !usePureLoD3Wall) continue;
-
-      // 3D Stone plinth molding cap & 3D Roof cornice on every exposed LoD3 facade!
-      if (seg >= 0.8) {
-        addHorizontalBand('plinthArch', x0, z0, x1, z1, nx, nz, yPlinth - 0.08, yPlinth + 0.02, 0.07);
-        const corniceMat = (cat === 'tower' || cat === 'commercial') ? 'anthraciteMetal' : 'trimWhite';
-        addHorizontalBand(corniceMat, x0, z0, x1, z1, nx, nz, yTop - 0.26, yTop + 0.04, 0.22);
+        if (i===entry && seg>=2.35 && b.h>=1.8) {
+          const n=Math.max(1,Math.min(16,Math.round(seg/3.45)));
+          const width=Math.min(3.15,seg/n-.34);
+          const angle=Math.atan2(nx,nz);
+          for(let j=0;j<n;j++){
+            const along=(j+.5)*seg/n, x=x0+tx*along, z=z0+tz*along;
+            // Long garage rows can cross several metres of relief.
+            const base=dem.surfaceAt(x+.038*nx,z+.038*nz);
+            const height=Math.min(2.42,yTop-base-.18);
+            if (height<1.5) continue;
+            const y=base+height*.5;
+            const palette=[0,0,1,2,3,3,4,4,5];
+            const paint=palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
+            gateVariants[paint].pushBox(x+.038*nx,y,z+.038*nz,width,height,.085,angle);
+            for(const sign of [-1,1]) {
+              const u=sign*(width*.5+.026);
+              ironPool.pushBox(x+.068*nx+tx*u,y,z+.068*nz+tz*u,.064,height,.15,angle);
+            }
+            ironPool.pushBox(x+.077*nx,base+height+.042,z+.077*nz,width+.16,.084,.18,angle);
+            ironPool.pushBox(x+.095*nx,base+height*.39,z+.095*nz,.19,.04,.056,angle);
+            for (const sign of [-1,1]) for (const yPin of [.21,.78]){
+              const u=sign*width*.483;
+              ironPool.pushBox(x+.09*nx+tx*u,base+height*yPin,z+.09*nz+tz*u,.033,.146,.039,angle);
+            }
+          }
+        }
+        continue;
       }
 
-      // 3D Inter-floor belt course separating ground floor from upper stories on historic/commercial buildings
-      const groundH = (cat === 'historic' || cat === 'commercial') ? Math.min(3.75, b.h * 0.46) : 3.0;
-      if ((cat === 'historic' || cat === 'commercial') && b.h >= 6.0 && seg >= 1.2) {
-        addHorizontalBand('trimWhite', x0, z0, x1, z1, nx, nz, yStreet + groundH - 0.12, yStreet + groundH + 0.12, 0.14);
+      const rotY=Math.atan2(nx,nz);
+      const old=cat==='historic', house=cat==='house', apartment=cat==='tower'||cat==='cinziak';
+      const groundH=Math.min(3.55,b.h*.94);
+      const workshop=cat==='industrial'||cat==='hall';
+      const shop=isShop(b,street);
+      const box = (pool, u, y, d, w, h, depth) =>
+        pool.pushBox(x0+tx*u+nx*d,yStreet+y,z0+tz*u+nz*d,w,h,depth,rotY);
+      if(seg>.7) {
+        // Roof edge, downpipe and drip ledge. Limit trim to exposed edges.
+        box(old?trimPool:ironPool,seg/2,b.h-.055,.056,seg,.11,.13);
+        if(old) box(trimPool,seg/2,b.h-.18,.088,seg,.15,.19);
+        if((house || old) && seg>=4 && street && b.h>2.65){
+          box(ironPool,seg-.11,b.h*.50,.076,.065,b.h-.18,.07);
+        }
+        if (old && b.h>6 && !bays.some(q=>q.b<groundH+.1&&q.t>groundH-.1))
+          box(trimPool,seg/2,groundH,.07,seg,.17,.15);
       }
 
-      // Real 3D Instanced Windows, Shopfronts, Balconies & 3D Shop Signs!
-      if (seg < 2.4) continue;
-      const rotY = Math.atan2(nx, nz);
+      for (let j=0;j<bays.length;j++){
+        const cell=bays[j], w=cell.r-cell.l,h=cell.t-cell.b;
+        const u=(cell.l+cell.r)/2, y=(cell.b+cell.t)/2;
+        const isShop=cell.kind==='shop';
+        const glass=isShop?[shopGlassPool,shopBoutiquePool,shopBookPool][idx%3] :
+          old ? (idx%2?glassHistBPool:glassHistPool) : glassModPool;
+        const depth=old?.205:house?.16:.125;
+        // Set glazing behind the facade, with four solid reveals and a sill.
+        // Leave the UVs of the inner pane independent of the building height.
+        const reveal=(old||house||apartment) ? trimPool : framePool;
+        const fw=Math.min(.052,w*.07,h*.07);
+        box(glass,u,y,-depth,w-.015,h-.015,.028);
+        for (const sign of [-1,1]){
+          box(reveal,u+sign*(w-fw)/2,y,-depth/2,fw,h+.004,depth+.045);
+          box(reveal,u,y+sign*(h-fw)/2,-depth/2,w-2*fw+.003,fw,depth+.045);
+        }
+        box(old?trimPool:ironPool,u,cell.b-.019,.035,w+.116,.046,.16);
+        if(old){
+          box(trimPool,u,cell.t+.043,.055,w+.21,.084,.116);
+          for(const sign of [-1,1])box(trimPool,u+sign*(w+.084)/2,y,.03,.084,h+.05,.07);
+        }
+        if(cell.balcony) {
+          apartmentBalcony((key,...args)=>box(balconyPools[key],...args),u,cell.b-.04,2.52,
+            idx*100003+i*467+j);
+        } else if (apartment && cell.source==='model' && w>1.3 && (idx*19+i*11+j*7)%13===2) {
+          // A few partly lowered roller blinds, fitted inside the jambs.
+          const drop=h*(.22+.12*((idx+j)%4));
+          box(trimPool,u,cell.t-drop*.5,-.029,w-2*fw,drop,.026);
+          box(ironPool,u,cell.t-drop,-.024,w-2*fw,.021,.036);
+        }
+      }
+      if(access && !rectified && b.h>2.12){
+        const doorW=workshop ? Math.min(3.8,seg-.8) : shop?1.32:1.04;
+        // Choose a clear part of the ground floor without covering measured windows.
+        const start=shop||workshop?seg/2:Math.min(1.65,seg/2);
+        const options=[start,...Array.from({length:Math.floor(seg/.35)},(_,j)=>.35*j+.75)];
+        const u=options.find(v=>v-doorW/2>.16 && v+doorW/2<seg-.16 &&
+          bays.every(q=>q.l>v+doorW/2+.18 || q.r<v-doorW/2-.18 || q.b>groundAt(v)+2.36));
+        if(u!==undefined){
+          const base=groundAt(u),free=b.h-base-.23;
+          if(workshop){
+            const h=Math.min(3.45,free,...bays.filter(s=>s.l<u+doorW/2&&s.r>u-doorW/2).map(s=>s.b-base-.15));
+            if(h>=1.8)box(gatePool,u,base+h/2,.045,doorW,h,.10);
+          } else if (free>1.78) {
+            addShopfrontBay3D(x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,rotY,doorW,Math.min(free,2.16),true);
+          }
+        }
+      }
+      if (i === primaryStreetEdge && b.s && b.h>=4.2 && seg>3.1 && typeof document!=='undefined') {
+        const [title, sub, bgHex, fgHex, hasBalc] = b.s;
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        const signW = Math.min(5.2, Math.max(2.8, seg * 0.52));
+        const signH = Math.min(hasBalc ? 0.72 : 0.84, signW * 0.20);
+        const signY = yStreet + Math.min(groundH - (hasBalc ? 0.58 : 0.48), hasBalc ? 2.96 : 3.10);
+        const tex = makeShopSignTexture(title, sub, bgHex, fgHex);
+        const sMat = new THREE.MeshStandardMaterial({
+          map: tex,
+          roughness: 0.42,
+          polygonOffset: true,
+          polygonOffsetFactor: -2,
+          polygonOffsetUnits: -2,
+        });
+        const signMesh = new THREE.Mesh(new THREE.BoxGeometry(signW, signH, 0.14), sMat);
+        signMesh.position.set(mx + nx * 0.16, signY, mz + nz * 0.16);
+        signMesh.rotation.y = rotY;
+        signMesh.castShadow = true;
+        shopSignsGroup.add(signMesh);
 
-      if (cat === 'historic') {
-        const bayW = 2.65;
-        const nCols = Math.max(1, Math.min(18, Math.floor((seg - 0.9) / bayW)));
-        const step = (seg - 0.9) / nCols;
-        const startS = 0.45 + step * 0.5;
-        const hasShopfront = isStreet || i === primaryStreetEdge;
-
-        // Ground floor: real 3D glazed shopfronts (3 distinct interior styles!) + central oak entry portal grounded on sidewalk!
-        if (hasShopfront && b.h >= 4.2) {
-          const doorCol = Math.floor(nCols * 0.5);
-          const sfH = Math.min(2.65, groundH - 0.72);
-          const shopTitle = (b.s && b.s[0] ? String(b.s[0]) : '').toUpperCase();
-          let shopKind = idx % 3;
-          if (/KNÍH|KNIŽ|GALÉR|MATICA|ÚRAD/.test(shopTitle)) shopKind = 2;
-          else if (/MEDTEX|STYLE|SALÓN|LEKÁREŇ|TETA|OPTIKA|ZLATN|BANKA|RE\/MAX/.test(shopTitle)) shopKind = 1;
-          else if (/KAVIAREŇ|BISTRO|CUBANA|KVETY/.test(shopTitle)) shopKind = 0;
-          for (let c = 0; c < nCols; c++) {
-            const s = startS + c * step;
-            const wx = x0 + tx * s, wz = z0 + tz * s;
-            const bayWidth = Math.min(1.88, step * 0.74);
-            addShopfrontBay3D(wx, yStreet, wz, nx, nz, tx, tz, rotY, bayWidth, sfH, c === doorCol, shopKind);
-          }
-          // Crisp 3D vector shop sign + optional 3D wrought-iron balcony on primary square facade!
-          if (i === primaryStreetEdge && b.s) {
-            const [title, sub, bgHex, fgHex, hasBalc] = b.s;
-            const mx = (x0 + x1) * 0.5;
-            const mz = (z0 + z1) * 0.5;
-            const signW = Math.min(5.2, Math.max(2.8, seg * 0.52));
-            const signH = Math.min(hasBalc ? 0.72 : 0.84, signW * 0.20);
-            const signY = yStreet + Math.min(groundH - (hasBalc ? 0.58 : 0.48), hasBalc ? 2.96 : 3.10);
-            const tex = makeShopSignTexture(title, sub, bgHex, fgHex);
-            const sMat = new THREE.MeshStandardMaterial({
-              map: tex,
-              roughness: 0.42,
-              polygonOffset: true,
-              polygonOffsetFactor: -2,
-              polygonOffsetUnits: -2,
-            });
-            const signMesh = new THREE.Mesh(new THREE.BoxGeometry(signW, signH, 0.14), sMat);
-            signMesh.position.set(mx + nx * 0.16, signY, mz + nz * 0.16);
-            signMesh.rotation.y = rotY;
-            signMesh.castShadow = true;
-            shopSignsGroup.add(signMesh);
-
-            if (hasBalc && b.h >= 6.8 && seg >= 5.5) {
-              addBalcony3D(mx, yStreet + groundH + 0.10, mz, nx, nz, tx, tz, rotY, Math.min(3.5, seg * 0.36), 0.88);
-            }
-          }
-        } else {
-          // Courtyard / side ground-floor windows
-          const wy0 = yPlinth + 1.45;
-          if (wy0 + 0.9 < yTop - 0.5) {
-            for (let c = 0; c < nCols; c++) {
-              const s = startS + c * step;
-              addWindow3D(x0 + tx * s, wy0, z0 + tz * s, nx, nz, tx, tz, rotY, 1.15, 1.55, 'historic', idx + c);
-            }
-          }
-        }
-
-        // Upper story classical 3D windows with architraves, sills & lintels (natural building-to-building variety!)
-        const upperStart = yStreet + groundH + 0.16;
-        const upperSpan = (yTop - 0.42) - upperStart;
-        const nUpper = Math.max(0, Math.round(upperSpan / 3.35));
-        if (nUpper > 0) {
-          const flStep = upperSpan / nUpper;
-          for (let flIdx = 0; flIdx < nUpper; flIdx++) {
-            const wy = upperStart + (flIdx + 0.52) * flStep;
-            const winH = Math.min(1.92, flStep * 0.62);
-            for (let c = 0; c < nCols; c++) {
-              const s = startS + c * step;
-              addWindow3D(x0 + tx * s, wy, z0 + tz * s, nx, nz, tx, tz, rotY, 1.18, winH, 'historic', idx + flIdx);
-            }
-          }
-        }
-      } else if (cat === 'cinziak' || cat === 'tower') {
-        const bayW = 3.1;
-        const nCols = Math.max(1, Math.min(18, Math.floor((seg - 1.2) / bayW)));
-        const step = (seg - 1.2) / nCols;
-        const startS = 0.6 + step * 0.5;
-        const nFloors = Math.max(2, Math.round((yTop - yPlinth - 0.6) / 2.95));
-        const flStep = (yTop - yPlinth - 0.6) / nFloors;
-        for (let flIdx = 0; flIdx < nFloors; flIdx++) {
-          const wy = yPlinth + 0.25 + (flIdx + 0.52) * flStep;
-          for (let c = 0; c < nCols; c++) {
-            const s = startS + c * step;
-            const wx = x0 + tx * s, wz = z0 + tz * s;
-            const isBalcCol = flIdx >= 1 && nCols >= 3 && (c % 3 === 1);
-            addWindow3D(wx, wy, wz, nx, nz, tx, tz, rotY, 1.55, 1.38, 'modern');
-            if (isBalcCol && isStreet) {
-              addBalcony3D(wx, wy - 0.92, wz, nx, nz, tx, tz, rotY, Math.min(2.35, step * 0.78), 0.72);
-            }
-          }
-        }
-      } else if (cat === 'commercial') {
-        const bayW = 3.0;
-        const nCols = Math.max(1, Math.min(16, Math.floor((seg - 1.0) / bayW)));
-        const step = (seg - 1.0) / nCols;
-        const startS = 0.5 + step * 0.5;
-        const doorCol = Math.floor(nCols * 0.5);
-        for (let c = 0; c < nCols; c++) {
-          const s = startS + c * step;
-          addShopfrontBay3D(x0 + tx * s, yStreet, z0 + tz * s, nx, nz, tx, tz, rotY, Math.min(2.15, step * 0.76), Math.min(2.7, groundH - 0.6), c === doorCol);
-        }
-        const upperStart = yStreet + groundH + 0.2;
-        const upperSpan = (yTop - 0.45) - upperStart;
-        const nUpper = Math.max(0, Math.round(upperSpan / 3.2));
-        if (nUpper > 0) {
-          const flStep = upperSpan / nUpper;
-          for (let flIdx = 0; flIdx < nUpper; flIdx++) {
-            const wy = upperStart + (flIdx + 0.5) * flStep;
-            for (let c = 0; c < nCols; c++) {
-              const s = startS + c * step;
-              addWindow3D(x0 + tx * s, wy, z0 + tz * s, nx, nz, tx, tz, rotY, 1.75, 1.45, 'modern');
-            }
-          }
-        }
-      } else if (cat === 'house') {
-        const bayW = 3.1;
-        const nCols = Math.max(1, Math.min(8, Math.floor((seg - 1.2) / bayW)));
-        const step = (seg - 1.2) / nCols;
-        const startS = 0.6 + step * 0.5;
-        const nFloors = b.h >= 5.8 ? 2 : 1;
-        const flStep = (yTop - yPlinth - 0.45) / nFloors;
-        for (let flIdx = 0; flIdx < nFloors; flIdx++) {
-          const wy = yPlinth + 0.18 + (flIdx + 0.52) * flStep;
-          for (let c = 0; c < nCols; c++) {
-            const s = startS + c * step;
-            if (flIdx === 0 && isStreet && c === 0 && nCols >= 2) {
-              addShopfrontBay3D(x0 + tx * s, yStreet, z0 + tz * s, nx, nz, tx, tz, rotY, 1.05, 2.15, true);
-            } else {
-              addWindow3D(x0 + tx * s, wy, z0 + tz * s, nx, nz, tx, tz, rotY, 1.28, 1.24, 'modern');
-            }
-          }
+        if (hasBalc && b.h >= 6.8 && seg >= 5.5) {
+          addBalcony3D(mx, yStreet + groundH + 0.10, mz, nx, nz, tx, tz, rotY, Math.min(3.5, seg * 0.36), 0.88);
         }
       }
     }
@@ -608,6 +553,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     }
 
+    const pitchTriangle = (a, b, c) => {
+      const [uv0, uv1, uv2] = pitchUV(a, b, c, eavePts[0], yTop);
+      bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
+    };
+
     if (rf.m === 'hip') {
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < eavePts.length; i++) {
@@ -630,7 +580,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const spanU = maxU - minU;
       const spanV = maxV - minV;
       const midV = 0.5 * (minV + maxV);
-      const ridgeH = Math.min(3.2, Math.max(1.45, Math.min(spanU, spanV) * 0.24));
+      const ridgeH = b.rise ?? Math.min(3.2, Math.max(1.45, Math.min(spanU, spanV) * 0.24));
 
       if (spanU > spanV * 1.24) {
         const inset = Math.min(spanV * 0.45, spanU * 0.32);
@@ -642,16 +592,19 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         for (let i = 0; i < eavePts.length; i++) {
           const [x0, z0] = eavePts[i];
           const [x1, z1] = eavePts[(i + 1) % eavePts.length];
-          const seg = Math.hypot(x1 - x0, z1 - z0);
           const t0 = Math.max(0, Math.min(1, ((x0 * ux + z0 * uz) - uA) / dU));
           const t1 = Math.max(0, Math.min(1, ((x1 * ux + z1 * uz) - uA) / dU));
           const pR0 = [rA[0] + (rB[0] - rA[0]) * t0, yTop + ridgeH, rA[2] + (rB[2] - rA[2]) * t0];
           const pR1 = [rA[0] + (rB[0] - rA[0]) * t1, yTop + ridgeH, rA[2] + (rB[2] - rA[2]) * t1];
           const rDist = Math.hypot(pR1[0] - pR0[0], pR1[2] - pR0[2]);
-          if (rDist < 0.25) {
-            bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR0, [0, 0], [seg / 3.2, 0], ridgeUV(pR0, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
+          const left = [x0, yTop, z0], right = [x1, yTop, z1];
+          if (rDist < 0.00001) {
+            pitchTriangle(left, right, pR0);
           } else {
-            bldBuilder.addQuad(roofKey, [x0, yTop, z0], [x1, yTop, z1], pR1, pR0, [0, 0], [seg / 3.2, 0], ridgeUV(pR1, x0, z0, x1, z1, seg, ridgeH), ridgeUV(pR0, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
+            // Same diagonal as BucketBuilder.addQuad. A skewed eave and
+            // ridge need separate UV frames even when they share vertices.
+            pitchTriangle(left, right, pR1);
+            pitchTriangle(left, pR1, pR0);
           }
         }
       } else {
@@ -659,14 +612,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         for (let i = 0; i < eavePts.length; i++) {
           const [x0, z0] = eavePts[i];
           const [x1, z1] = eavePts[(i + 1) % eavePts.length];
-          const seg = Math.hypot(x1 - x0, z1 - z0);
-          bldBuilder.addTri(roofKey, [x0, yTop, z0], [x1, yTop, z1], peak, [0, 0], [seg / 3.2, 0], ridgeUV(peak, x0, z0, x1, z1, seg, ridgeH), [0, 1, 0], roofRgb, true);
+          pitchTriangle([x0, yTop, z0], [x1, yTop, z1], peak);
         }
       }
     } else if (rf.m === 'mansard' && rf.k && rf.k.length) {
       // Watertight Shapely-buffer + Mapbox-earcut ring-with-holes sloped mansard!
       // Outer ring vertices sit at yTop; every inner Shapely deck ring vertex is lifted to yTop + mH!
-      const mH = Math.min(2.4, Math.max(1.05, (rf.d || 1.2) * 1.18));
+      const mH = b.rise ?? Math.min(2.4, Math.max(1.05, (rf.d || 1.2) * 1.18));
       const deckExteriors = rf.k.map((dk) => dk[0]);
 
       // 1) Sloped skirt: earcut(eavePts, deckExteriors) guarantees 0 holes & 0 self-intersections!
@@ -678,12 +630,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         const ya = i0 < outerCount ? yTop : yTop + mH;
         const yb = i1 < outerCount ? yTop : yTop + mH;
         const yc = i2 < outerCount ? yTop : yTop + mH;
-        bldBuilder.addTri(
-          roofKey,
-          [a[0], ya, a[1]], [bb[0], yb, bb[1]], [c[0], yc, c[1]],
-          [a[0] / 3.4, a[1] / 3.4], [bb[0] / 3.4, bb[1] / 3.4], [c[0] / 3.4, c[1] / 3.4],
-          [0, 1, 0], roofRgb, true
-        );
+        pitchTriangle([a[0], ya, a[1]], [bb[0], yb, bb[1]], [c[0], yc, c[1]]);
       }
 
       // 2) Upper roof deck(s) at yTop + mH
@@ -701,9 +648,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     } else {
       // Flat roof with crisp parapet rim + Mapbox earcut watertight cap
-      if (cat !== 'garage') {
-        const yParapet = yTop + 0.42;
-        const rimMat = (cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'trimWhite';
+      {
+        const yParapet = yTop + (cat === 'garage' ? 0.08 : 0.42);
+        const rimMat = (cat === 'garage' || cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'trimWhite';
         for (let i = 0; i < pts.length; i++) {
           const [x0, z0] = pts[i];
           const [x1, z1] = pts[(i + 1) % pts.length];
@@ -753,6 +700,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   // Build batched GPU InstancedMeshes (10 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
   const unitBox = new THREE.BoxGeometry(1, 1, 1);
+  if(mats.winGlassModern?.isMaterial)mats.winGlassModern.userData.glazing=true;
   const trimMesh = trimPool.buildMesh(unitBox, mats.trimWhite, false, true);
   const frameMesh = framePool.buildMesh(unitBox, mats.winFrameDark, false, true);
   const glassHistMesh = glassHistPool.buildMesh(unitBox, mats.winGlassArch, false, false);
@@ -764,6 +712,16 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const shopDoorMesh = shopDoorPool.buildMesh(unitBox, mats.shopDoorArch, false, false);
   const ironMesh = ironPool.buildMesh(unitBox, mats.balconyIron, false, true);
 
+  for(let i=0;i<gateVariants.length;i++) {
+    const mesh=gateVariants[i].buildMesh(unitBox,mats['gateSteel'+i],true,true);
+    if(mesh)root.add(mesh);
+  }
+  for(const key of ['balconyPanel','balconyPanelDark','balconyClay','balconyLeaf']){
+    const mesh=balconyPools[key].buildMesh(unitBox,mats[key],true,true);
+    if(mesh)root.add(mesh);
+  }
+  const gateMesh = gatePool.buildMesh(unitBox, mats.garageWall, false, true);
+  if (gateMesh) root.add(gateMesh);
   if (trimMesh) root.add(trimMesh);
   if (frameMesh) root.add(frameMesh);
   if (glassHistMesh) root.add(glassHistMesh);

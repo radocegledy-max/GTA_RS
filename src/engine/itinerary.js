@@ -369,25 +369,7 @@ export function createItineraryEngine({
     return { idx, st, group: g, ringMesh, ringMat, beamMesh, beamMat, gemMesh, gemMat, baseY: gy + 0.08 };
   });
 
-  // Overhead 3D Golden GPS Compass Arrow above player/car
-  const gpsGroup = new THREE.Group();
-  gpsGroup.name = 'ItineraryGPSArrow';
-  const arrowMat = new THREE.MeshStandardMaterial({
-    color: 0xfacc15,
-    emissive: 0xd97706,
-    emissiveIntensity: 0.65,
-    roughness: 0.25,
-    metalness: 0.4,
-  });
-  const arrowStem = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.14, 0.72), arrowMat);
-  arrowStem.position.z = -0.18;
-  const arrowTip = new THREE.Mesh(new THREE.ConeGeometry(0.36, 0.68, 12), arrowMat);
-  arrowTip.rotation.x = Math.PI * 0.5;
-  arrowTip.position.z = 0.42;
-  gpsGroup.add(arrowStem, arrowTip);
-  gpsGroup.visible = false;
-  scene.add(gpsGroup);
-
+  // Turn guidance is anchored to the distance in the HUD.
   function getRankTitle(count = visitedIds.size) {
     if (count >= ITINERARY_STOPS.length) return '🏆 Legenda Rimavskej Soboty';
     if (count >= 6) return '🌟 Znalec mesta';
@@ -454,6 +436,7 @@ export function createItineraryEngine({
     const absR = Math.abs(rel);
     if (absR < 0.4) return '↑';
     if (absR > 2.7) return '↓';
+    if (Math.abs(absR-Math.PI/2)<.38) return rel>0 ? '←' : '→';
     if (rel > 0) return absR < 1.9 ? '↖' : '↙';
     return absR < 1.9 ? '↗' : '↘';
   }
@@ -883,7 +866,7 @@ export function createItineraryEngine({
     document.body.classList.remove('autopilot-on');
     autoBannerEl?.classList.add('hidden');
     if (!silent) {
-      onToast?.('🚗 Prevzal si riadenie — choď podľa zlatej šípky nad autom!');
+      onToast?.('🚗 Prevzal si riadenie — sleduj smer pri vzdialenosti k cieľu.');
     }
   }
 
@@ -1013,19 +996,6 @@ export function createItineraryEngine({
     const activeStop = ITINERARY_STOPS[activeIndex];
     const distActive = curPos ? Math.hypot(activeStop.x - curPos.x, activeStop.z - curPos.z) : 999;
 
-    // Overhead 3D Golden GPS Compass Arrow above player/car
-    if (showMarkers && started && !autopilotActive && !modalOpen && distActive > 11.5 && curPos) {
-      gpsGroup.visible = true;
-      gpsGroup.position.set(
-        curPos.x,
-        curPos.y + (inCar ? 2.85 : 2.35) + Math.sin(elapsed * 3.2) * 0.08,
-        curPos.z
-      );
-      gpsGroup.rotation.y = Math.atan2(activeStop.x - curPos.x, activeStop.z - curPos.z);
-    } else {
-      gpsGroup.visible = false;
-    }
-
     if (started && curPos) {
       updateQuestHudUI(curPos, heading);
     }
@@ -1121,7 +1091,7 @@ export function createItineraryEngine({
     setCleanMode: (flag) => {
       cleanMode = !!flag;
       rootGroup.visible = !cleanMode && questActive;
-      if (cleanMode) gpsGroup.visible = false;
+
     },
     getState: () => ({
       visitedIds: Array.from(visitedIds),

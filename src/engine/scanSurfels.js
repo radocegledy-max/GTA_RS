@@ -61,9 +61,9 @@ function decodeSrf1(rawBuf) {
     ay = (ay + dy[i]) & 0xffff;
     az = (az + dz[i]) & 0xffff;
     const p3 = i * 3;
-    positions[p3] = minX + ax * sx;
+    positions[p3] = minX + ax * sx + .428;
     positions[p3 + 1] = minY + ay * sy;
-    positions[p3 + 2] = minZ + az * sz;
+    positions[p3 + 2] = minZ + az * sz + .236;
 
     const c4 = i * 4;
     colors[c4] = r[i];
@@ -77,14 +77,14 @@ function decodeSrf1(rawBuf) {
   const colAttr = new THREE.BufferAttribute(colors, 4, true); // normalized Uint8 -> [0..1]
   geo.setAttribute('aColorShade', colAttr);
 
-  const cx = minX + spanX * 0.5;
+  const cx = minX + spanX * 0.5 + .428;
   const cy = minY + spanY * 0.5;
-  const cz = minZ + spanZ * 0.5;
+  const cz = minZ + spanZ * 0.5 + .236;
   const rad = 0.5 * Math.hypot(spanX, spanY, spanZ) + voxelSize;
   geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, cy, cz), rad);
   geo.boundingBox = new THREE.Box3(
-    new THREE.Vector3(minX, minY, minZ),
-    new THREE.Vector3(minX + spanX, minY + spanY, minZ + spanZ)
+    new THREE.Vector3(minX+.428, minY, minZ+.236),
+    new THREE.Vector3(minX + spanX+.428, minY + spanY, minZ + spanZ+.236)
   );
   return { geo, n, voxelSize };
 }

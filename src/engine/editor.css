@@ -23,3 +23,6 @@ body.rs-editor{display:grid;grid-template-columns:310px 1fr;height:100dvh;color:
 .rs-editor #wallDetail header{display:flex;gap:14px;align-items:center;justify-content:space-between;margin-bottom:12px}
 .rs-editor #wallDetail canvas{display:block;max-width:min(86vw,1300px);max-height:70dvh;width:auto;height:auto;margin:auto}
 .rs-editor #wallDetail small{display:block;margin-top:8px;color:#506478;overflow-wrap:anywhere}
+.rs-editor #compare:not(:empty){display:flex;flex-flow:row wrap;gap:8px;margin:12px 0 22px}
+.rs-editor #compare small{font-size:13px;line-height:1.4}
+.rs-editor #walls:not(:empty){margin-top:5px}

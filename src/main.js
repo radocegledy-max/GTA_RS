@@ -1,3 +1,4 @@
+import { setApartmentTime } from './engine/apartmentLights.js';
 import { useMeasuredHeights } from './engine/surveyHeights.js';
 import { applyHeights } from './engine/heights.js';
 import { applyPhotoBuildings } from './engine/photoBuildings.js';
@@ -78,6 +79,8 @@ function initSpeedometerSVG() {
 }
 
 async function boot() {
+  const params=new URLSearchParams(location.search);
+  const inspection=params.has('pohlad');
   initSpeedometerSVG();
 
   const isTouchCapable = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
@@ -94,34 +97,42 @@ async function boot() {
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.55, 2800);
 
   const envRig = createEnvironmentRig(renderer, scene);
+  setApartmentTime(envRig.getMood());
   const mats = createMaterialLibrary(renderer);
   const sound = new SoundEngine();
 
   // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
-  statusEl.textContent = 'Načítavam reálny 2026 3D sken Rimavskej Soboty + 3D autá a hudbu...';
-  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, gltfAssets] = await Promise.all([
-    fetch('/data/rimavska-sobota-osm.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
+  statusEl.textContent = 'Načítavam model Rimavskej Soboty…';
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, gltfAssets] = await Promise.all([
+    fetch('/data/rimavska-sobota-osm.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
-    fetch('/data/rs-buildings-3d.json?v=27', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rs-scan-facades.json?v=30', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/data/rs-buildings-3d.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rs-scan-facades.json?v=32', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     fetchScanManifest('v28'),
-    fetch('/data/rs-bu.json?v=30').then(r=>r.json()),
-    loadAllAAAModels((done, total) => {
+    fetch('/data/rs-bu.json?v=32').then(r=>r.json()),
+    fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
+    inspection?null:loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
 
   const dem = new DemField(demJson);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
-  scanEngine.setEnabled(false); // Default OFF: Hollywood Solid Photo-Baked Film Mode (press [G] to inspect raw LiDAR point cloud!)
+  scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
   const teatrium = {i:2351, h:survey[2351]?.h ?? 5};
   applyHeights([teatrium]);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h);
-  useMeasuredHeights(buildings3d,survey,scanFacades?.facades);
+  useMeasuredHeights(buildings3d,survey,scanFacades?.facades,estimates);
+  const numberOfWalls=Object.keys(scanFacades?.facades || {}).length;
+  document.getElementById('rs-facade-count').textContent=numberOfWalls.toLocaleString('sk-SK')+' stien';
   applyHeights(buildings3d);
-  document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2795");
+  document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades));
+  if(inspection) {
+    const {cityViews}=await import('./engine/cityViews.js');
+    return cityViews(scene,camera,renderer,envRig,mats,dem,params);
+  }
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
@@ -527,6 +538,7 @@ async function boot() {
   // Toolbar actions
   function toggleMood() {
     const m = envRig.cycleMood();
+    setApartmentTime(m);
     document.getElementById('tb-mood-label').textContent = m.name.split(' ')[0];
     document.getElementById('hud-clock').textContent = m.clock;
     mats.streetLampBulb.emissiveIntensity = m.isNight ? 3.2 : 0.35;

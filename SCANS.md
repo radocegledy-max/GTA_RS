@@ -2,9 +2,9 @@
 
 ## Ako otvoriť model
 
-V samostatnom súbore RS-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa textúra použitá v modeli. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
+V samostatnom súbore RS-v32-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa snímka steny. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-v32-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
 
-Na spustenie celej aplikácie rozbaľ RS-ZBGIS-web.zip. V priečinku s index.html spusti v Termináli tento príkaz pre Python 3.
+Na spustenie celej aplikácie rozbaľ RS-v32-web.zip. V priečinku s index.html spusti v Termináli tento príkaz pre Python 3.
 
 ```sh
 python3 -m http.server 8080 --bind 127.0.0.1
@@ -13,6 +13,8 @@ python3 -m http.server 8080 --bind 127.0.0.1
 Nechaj Terminál otvorený a použi aktuálny prehliadač s WebGL 2. Pri pomalšej grafike otváraj najprv jednotlivé budovy. Server ukončíš klávesmi Ctrl+C.
 
 - [Vstup do mesta](http://127.0.0.1:8080/) · kláves G prepína skeny
+- [Rohový dom](http://127.0.0.1:8080/?pohlad=dom&cas=den) · myšou otáčaj pohľad, tlačidlom s časom prepni deň, podvečer a večer. V ponuke nájdeš aj garáže, sídlisko, vežiaky a námestie.
+- [Dom 2972 a jeho sken](http://127.0.0.1:8080/?budovy=2972) · vo webovom editore prepína tlačidlo **Sken LiDAR** medzi modelom a dostupnými bodmi. Samostatný súbor editora neobsahuje objemné bodové dlaždice.
 - [Budova 2802](http://127.0.0.1:8080/?budovy=2802) · textúry z dvoch čistých pohľadov
 - [Mapa pokrytia fasád](http://127.0.0.1:8080/pokrytie.html) · klikni na pôdorys a otvoríš model
 - [Parcela C 1670/237](http://127.0.0.1:8080/parcely.html?id=852422_1670%2F237.C) · **Doplniť údaje z ESKN** načíta dostupné aktuálne údaje
@@ -20,10 +22,12 @@ Nechaj Terminál otvorený a použi aktuálny prehliadač s WebGL 2. Pri pomalš
 
 ## Čo je skutočne zmerané
 
-- Model mesta pokrýva najmä územie približne 4 × 4 km. Obsahuje 5 664 objektov z pôdorysov OpenStreetMap. Na 1 338 z nich je aspoň jedna stena s fotografiou. Ďalších 693 má farby zo skenu. Na 3 497 sú typové materiály, 135 pôdorysov je zjednodušených a Teátrium má samostatný model. Mapa pokrytia udáva najlepší zdroj aspoň na jednej stene.
-- Skeny obsahujú 151 222 272 bodových prvkov v 931 dlaždiciach. Fasády sú projekciami zo zošitých panorám a farebných skenov. Výber záberov vylučuje známu snímku s operátorom. Kontrola podľa farby reflexnej bundy nezachytí každú osobu. Na iných miestach môžu zostať stopy po pohybe, autách, stromoch a švoch panorám. Pri oprave sa pôvodné snímky na Disku nemenili.
-- Pre 4 951 striech je odvodený odtieň. Veľkosť okien, parapety, tvar striech a zakryté časti sú čiastočne odhadnuté. Na 631 objektoch sa použila výška ZBGIS s prihliadnutím na terén a strechu. Výška po odkvap sa môže líšiť od výšky po vrchol.
-- Rimavska-Sobota-ZBGIS.blend obsahuje 5 664 herných objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Webový editor ponecháva 135 zjednodušených objektov v režime náhľadu. Blender umožňuje upravovať aj tieto objekty.
+- Herná oblasť má približne 4 × 4 km a 6 057 objektov. K 5 664 pôvodným objektom pribudlo 393 stavieb so samostatným pôdorysom zo ZBGIS. Z toho spolu 5 921 objektov používa generátor geometrie, 135 má zjednodušený tvar a Teátrium má vlastný model.
+- Webový výber skenov obsahuje 151 222 272 bodových prvkov v 931 dlaždiciach. Pozície 55 budov boli upravené podľa stien v skene. Pri 726 budovách sa dal určiť odkvap z profilu steny. Na 529 sa dal odvodiť hrebeň. Tieto skupiny sa prekrývajú. Ďalšie výšky vychádzajú zo ZBGIS, ostatných bodov, fotografií, spoločnej výšky skupiny alebo z odhadu podľa typu stavby.
+- Dom 2972 má odkvap vo výške 5 m a hlavný hrebeň približne 8,55 m nad ulicou podľa skenu. V ZBGIS je uvedených 7 m. Podrobnosti vrátane vstupu a schodov sú rekonštrukciou.
+- K 4 534 stenám na 2 203 budovách sú v editore podklady. Na 2 081 stenách sú fotografie a na 2 453 farebné skeny. V meste sú fotografie priamo na vybraných častiach 30 budov. Inde slúžia spolu so skenmi na určenie farieb a rozmiestnenia prvkov. Z ortofota sa odvodil odtieň 5 252 striech. Údaje z mapy pokrytia opisujú dostupnosť podkladov.
+- Zakryté steny, viaceré strechy, okná, dvere, balkóny a farby zostávajú čiastočne odhadnuté. Osvetlenie bytov sa simuluje. Výber záberov vylučuje známu snímku s operátorom. Na ďalších záberoch môžu ostať stopy po osobách, autách, stromoch a švoch panorám. Pôvodné snímky na Disku zostali zachované.
+- Rimavska-Sobota-v32.blend obsahuje 6 057 objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Webový editor ponecháva 135 zjednodušených objektov v režime náhľadu. Blender umožňuje upravovať aj tieto objekty.
 - Rimavska-Sobota-obec.blend zachytáva širšie územie obce. Obsahuje 5 717 objemov s výškou zo ZBGIS, 1 717 rovinných obrysov a 73 bodových značiek. Výšky začínajú od spoločnej referenčnej roviny. Vrstvy sa geograficky prekrývajú s herným modelom. Ich počty nesčítavaj. Súbory Blenderu a web si zmeny automaticky neprenášajú.
 
 ## Parcely a stavby
@@ -52,12 +56,16 @@ Na overenie alebo opätovné vytvorenie doplnkových súborov použi podľa potr
 
 ```sh
 python3 scripts/check_facades.py
-python3 scripts/coverage.py report.json
-node scripts/standalone_editor.mjs RS-budovy.html
-python3 scripts/standalone_parcely.py
+python3 scripts/coverage.py --output RS-v32-pokrytie.html
+node scripts/architecture_test.mjs
+node scripts/roofs_test.mjs
+node scripts/standalone_editor.mjs RS-v32-budovy.html
+python3 scripts/standalone_parcely.py && mv RS-parcely.html RS-v32-parcely.html
 node scripts/building_objects.mjs > buildings.ndjson
-blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-ZBGIS.blend
+blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-v32.blend
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/municipality_blender.py -- Rimavska-Sobota-obec.blend
 ```
 
-Pri opätovnom spracovaní fotografií z Disku je potrebné mať pôvodné JPG a panoramicPoses.csv. Po základnom importe spusti `python3 scripts/project_facades.py priecinok_s_panoramami projekcie`, vizuálne skontroluj výstupy a až potom spusti `python3 scripts/pack_projections.py projekcie`. Znovu vytvor pokrytie s príslušnou správou o importe a over textúry. Samotné pôvodné archívy skenov nie sú v zdrojovom balíku.
+Web používa už vypočítané podklady. Výpočet profilov vychádza z dlaždíc SRF1 a skriptov `eave_survey.py`, `ridge_survey.py` a `wall_survey.py`. Skript `wall_alignment.py` pri prepínači `--apply` mení súradnice. Posuny už sú v distribuovaných dátach.
+
+Pri opätovnom spracovaní fotografií treba pôvodné JPG a panoramicPoses.csv. Základná projekcia je v `project_facades.py`, výber doplnkových záberov v `select_drive_views.py` a `selection-drive.json`. Skript `extend_atlases.py` rozširuje základný atlas. Pôvodné archívy skenov, panorámy a pracovné medzivýsledky nie sú súčasťou zdrojového balíka.

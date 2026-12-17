@@ -1,3 +1,5 @@
+import { installScanInspector } from './inspectScan.js';
+import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
 import { createTeatrium } from './landmarks.js';
 import { useMeasuredHeights } from './surveyHeights.js';
 import * as THREE from 'three';
@@ -12,22 +14,22 @@ import './editor.css';
 
 export async function openEditor(embedded) {
   const offline = !!embedded;
-  const data = async name => offline ? embedded[name] : (await fetch('/data/'+name+'.json?v=30')).json();
-  const [osm, elevation, models, scan, survey, links] = await Promise.all(
-    ['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels']
+  const data = async name => offline ? embedded[name] : (await fetch('/data/'+name+'.json?v=32')).json();
+  const [osm, elevation, models, scan, survey, links, estimates] = await Promise.all(
+    ['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates']
       .map(data));
   const photos = new Set(scan.photoKeys || []);
   const dem = new DemField(elevation);
-  useMeasuredHeights(models,survey,scan.facades);
+  useMeasuredHeights(models,survey,scan.facades,estimates);
   const items = new Map(models.map(b => [b.i,b]));
   const renderer = new THREE.WebGLRenderer({antialias:true});
   document.body.className = 'rs-editor';
   document.body.innerHTML = `
     <aside>${offline ? '<b>Rimavská Sobota</b>' : '<a href="/">← Späť do mesta</a>'}
-    <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/pokrytie.html">Mapa pokrytia fasád →</a>'}
+    <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/pokrytie.html">Mapa podkladov →</a>'}
     <form id="lookup"><input placeholder="ID alebo názov" aria-label="ID alebo názov" required list="names"><datalist id="names"></datalist><button>Otvoriť</button></form>
     <div><button id="prev" aria-label="Predošlá">←</button><strong id="number"></strong><button id="next" aria-label="Ďalšia">→</button></div>
-    <h2></h2><p id="origin"></p><nav id="walls" aria-label="Detail fasád"></nav>
+    <h2></h2><p id="origin"></p><section id="compare"></section><nav id="walls" aria-label="Detail fasád"></nav>
     <nav id="parcels"></nav><small id="source"></small>
     <label for="height">Výška po odkvap (m)</label>
     <form id="edit"><input id="height" type="number" step="any" min="2.5" max="100" required><button>Uložiť</button></form>
@@ -40,16 +42,19 @@ export async function openEditor(embedded) {
   const stage = el('main');
   stage.append(renderer.domElement);
   const scene = new THREE.Scene();
+  renderer.shadowMap.enabled=true;
+  renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   scene.background = new THREE.Color(0xdce5eb);
   const camera = new THREE.PerspectiveCamera(36,1,.1,5000);
   const controls = new OrbitControls(camera,renderer.domElement);
-  const light = new THREE.DirectionalLight(0xffefd6,2.1);
-  light.position.set(6,9,-4);
-  scene.add(light,new THREE.HemisphereLight(0xffffff,0xcca988,1.9));
+  const light = new THREE.DirectionalLight(0xfff1de,2.35);
+  light.position.set(6,9,4);
+  scene.add(light,new THREE.HemisphereLight(0xe4eeff,0xd9baa1,1.65));
   const draw = ()=> renderer.render(scene,camera);
   controls.addEventListener('change',draw);
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   const mats = createMaterialLibrary(renderer);
+  const inspect=offline ? null : installScanInspector({scene, draw, host:el('#compare')});
   const facades = applyPhotoBuildings(models,mats,scan);
   const loader = new THREE.TextureLoader();
   const total = osm.buildings.length;
@@ -67,7 +72,7 @@ export async function openEditor(embedded) {
     canvas.width = Math.ceil(u1 * texture.width) - x;
     canvas.height = Math.ceil((1-v0) * texture.height) - y;
     canvas.getContext('2d').drawImage(texture,x,y,canvas.width,canvas.height,0,0,canvas.width,canvas.height);
-    el('#wallDetail strong').textContent = 'Fasáda '+key;
+    el('#wallDetail strong').textContent = 'Podklad steny '+key;
     const frames = scan.surveyViews?.[key];
     el('#wallDetail small').textContent = frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
       frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
@@ -95,7 +100,11 @@ export async function openEditor(embedded) {
       parcels.append(a);
     }
     const match=survey[id];
-    el('#source').textContent=match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
+    el('#height').min=b.zbgis || b.estimate || b.calibrated ? '1' : '2.5';
+    el('#source').textContent=b.estimate ?
+      'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS'}[b.estimate.source])+' · '+b.estimate.h+' m' :
+      b.zbgis ? 'Výška ZBGIS po vrchol '+match.h+' m' : match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
+    if(b.surveyRidge)el('#source').textContent+=' · hrebeň z LiDAR '+b.surveyRidge+' m nad ulicou';
     el('label').textContent=id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
     el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
     el('h2').textContent = raw.n || 'Budova '+id;
@@ -109,12 +118,17 @@ export async function openEditor(embedded) {
       if (typeof uv[0] === 'string' && uv[1] !== 0) return;
       const button = document.createElement('button');
       button.textContent = 'Stena '+i;
-      button.title = 'Zobraziť použitú textúru '+key;
+      button.title = 'Zobraziť podklad '+key;
       button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
       el('#walls').append(button);
     });
-    el('#origin').textContent = id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
-      b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'Fasáda z pôvodnej panorámy' : refs.length ? 'Fasáda zo skenu' : 'Model s typovými materiálmi';
+    el('#origin').textContent = id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
+      b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
+    if (id===2972) {
+      el('#origin').textContent='Dva štíty vymodelované podľa skenu. Detaily okien a strechy sú odhadnuté.';
+    } else if (items.has(id)) {
+      el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
+    }
     el('#height').value = b.h;
     for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = id!==2351 && !items.has(id);
     el('[role=status]').textContent = 'Ťahaním otáčaj, kolieskom približuj.';
@@ -125,7 +139,7 @@ export async function openEditor(embedded) {
     for (const [a] of refs) {
       const key = 'scanAtlas_'+a;
       if (mats[key]) continue;
-      const map = loader.load('/textures/scan-atlases/'+scan.atlases[a]+'?v=30',draw);
+      const map = loader.load('/textures/scan-atlases/'+scan.atlases[a]+'?v=32',draw);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
       mats[key] = new THREE.MeshStandardMaterial({map,roughness:.8});
@@ -137,12 +151,36 @@ export async function openEditor(embedded) {
     renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0,1,0),-(id===2351?root.position.y:(b.yg ?? b.y0)))];
     root.add(builder.buildMeshes(mats));
     scene.add(root);
+    const extent=new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
+    const range=Math.max(5,extent.radius*1.1);
+    light.target.position.copy(extent.center);
+    scene.add(light.target);
+    light.position.set(.9,1.4,.62).multiplyScalar(range*1.8).add(extent.center);
+    light.castShadow=true;
+    light.shadow.mapSize.set(2048,2048);
+    light.shadow.bias=-.00015;
+    light.shadow.normalBias=.018;
+    Object.assign(light.shadow.camera,{left:-range,right:range,top:range,bottom:-range,near:.1,far:range*6});
+    light.shadow.camera.updateProjectionMatrix();
+    inspect?.(b,root);
     if (reframe) {
       const sphere = new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
       controls.target.copy(sphere.center);
       // Fit the projected footprint and height, including the depth of the nearest corner.
+      const candidates = b.p.map(([x,z],i)=>{
+        const [u,v]=b.p[(i+1)%b.p.length], normal=new THREE.Vector3(z-v,0,u-x);
+        const key=id+'_'+i;
+        const score = photos.has(key) ? normal.length()+2000 :
+          scan.facades[key] ? 1000+normal.length() :
+          wallDetails.entrances[id]===i ? 500 : b.f?.[i]&2 ? normal.length() : 0;
+        return {normal,score};
+      }).sort((a,b)=>b.score-a.score);
+      const front=candidates[0];
       const direction = id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
-        id===2802 ? new THREE.Vector3(.87,.15,.49).normalize() : new THREE.Vector3(.55,.32,-1).normalize();
+        id===2972 ? new THREE.Vector3(.37,.23,1).normalize() :
+        id===2802 ? new THREE.Vector3(.87,.15,.49).normalize() :
+        front?.score && id!==2795 ? front.normal.normalize().applyAxisAngle(camera.up,.23).setY(.21).normalize() :
+        new THREE.Vector3(.55,.32,-1).normalize();
       const right = new THREE.Vector3().crossVectors(camera.up,direction).normalize();
       const up = new THREE.Vector3().crossVectors(direction,right);
       const slope = Math.tan(camera.fov*Math.PI/360);
