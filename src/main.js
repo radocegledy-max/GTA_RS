@@ -1,16 +1,18 @@
+import {liveWeather} from './engine/liveWeather.js';
+import {weatherLight, streetWeather} from './engine/weatherLight.js';
 import { setApartmentTime } from './engine/apartmentLights.js';
 import { useMeasuredHeights } from './engine/surveyHeights.js';
 import { applyHeights } from './engine/heights.js';
 import { applyPhotoBuildings } from './engine/photoBuildings.js';
 /**
  * GTA: Rimavská Sobota Edition 4.0 — Studio WebGL2 3D City Simulator
- * 1:1 Real OpenStreetMap (5,664 buildings, 1,041 roads, 177 park lawns) + Real Terrarium DEM + 2K Orthophoto
+ * OpenStreetMap and ZBGIS footprints, LiDAR, terrain model and orthophotos
  * Playable on foot (rigged skeletal human) & in 4 AAA high-poly cars (BMW M3 E30, Ferrari 458, Mercedes GLE 63, Tesla Model 3)
  */
 import * as THREE from 'three';
 import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
-import { buildRimavskaSobotaLandmarks } from './engine/landmarks.js';
+import { buildRimavskaSobotaLandmarks, churchTips } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
@@ -81,6 +83,11 @@ function initSpeedometerSVG() {
 async function boot() {
   const params=new URLSearchParams(location.search);
   const inspection=params.has('pohlad');
+  let conditions=null,refreshWeather=null;
+  const weather=inspection?null:liveWeather([document.getElementById('splash-weather'),document.getElementById('tb-weather')],state=>{
+    conditions=state;
+    refreshWeather?.();
+  });
   initSpeedometerSVG();
 
   const isTouchCapable = window.matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints || 0) > 0;
@@ -121,8 +128,9 @@ async function boot() {
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
   const teatrium = {i:2351, h:survey[2351]?.h ?? 5};
-  applyHeights([teatrium]);
-  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h);
+  const towers = Object.entries(churchTips).map(([id,h])=>({i:Number(id),h}));
+  applyHeights([teatrium,...towers]);
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])));
   useMeasuredHeights(buildings3d,survey,scanFacades?.facades,estimates);
   const numberOfWalls=Object.keys(scanFacades?.facades || {}).length;
   document.getElementById('rs-facade-count').textContent=numberOfWalls.toLocaleString('sk-SK')+' stien';
@@ -536,14 +544,33 @@ async function boot() {
   });
 
   // Toolbar actions
-  function toggleMood() {
-    const m = envRig.cycleMood();
+  const effects=streetWeather(scene,camera,mats);
+  let autoLights;
+  function showLighting(m){
+    const lights=m.isNight || (conditions?.fog > .55) || (conditions?.rain > .4) || (conditions?.snow > .3);
     setApartmentTime(m);
-    document.getElementById('tb-mood-label').textContent = m.name.split(' ')[0];
+    document.getElementById('tb-mood-label').textContent = conditions ? 'Ručný čas' : m.name.split(' ')[0];
     document.getElementById('hud-clock').textContent = m.clock;
     mats.streetLampBulb.emissiveIntensity = m.isNight ? 3.2 : 0.35;
     adStudio.setNight(m.isNight);
-    for (const v of vehicles) v.setHeadlights(m.isNight);
+    if(lights!==autoLights){
+      for(const v of vehicles)v.setHeadlights(lights);
+      autoLights=lights;
+    }
+  }
+  refreshWeather=()=>{
+    effects.set(conditions);
+    showLighting(envRig.applyWeather(conditions ? weatherLight(conditions) : null));
+  };
+  if(conditions)refreshWeather();
+  function toggleMood() {
+    if(weather.isOn()){
+      weather.disable();
+      showToast('Obnovený ručný čas');
+      return;
+    }
+    const m=envRig.cycleMood();
+    showLighting(m);
     showToast(`Čas dňa: ${m.name} (${m.clock})`);
   }
 
@@ -1087,6 +1114,7 @@ async function boot() {
     enterVehicle: (idx) => enterVehicle(vehicles[idx]),
     exitVehicle,
     toggleMood,
+    getWeather: () => ({live:weather.isOn(),conditions,mood:envRig.getMood()}),
     cycleCam,
     teleportTo,
     setPaused: (p) => {
@@ -1169,6 +1197,7 @@ async function boot() {
     try {
     const dt = Math.min(0.05, clock.getDelta());
     const elapsed = clock.elapsedTime;
+    effects.update(dt);
 
     landmarks.update(elapsed);
 

@@ -1,4 +1,4 @@
-import { createTeatrium } from '../src/engine/landmarks.js';
+import { createTeatrium, createCatholicChurch, createReformedChurch } from '../src/engine/landmarks.js';
 import * as THREE from 'three';
 // Run with node scripts/building_objects.mjs > buildings.ndjson
 import fs from 'node:fs';
@@ -15,6 +15,11 @@ useMeasuredHeights([...models.values()],survey,read('rs-scan-facades').facades,r
 const scans = fitFronts([...models.values()],read('rs-scan-facades'),()=>{});
 const mats = new Proxy({}, {get: (_,key)=>({name:key})});
 const grid = {addPolygon(){},addOrientedBox(){}};
+const landmarks = new Map([
+  [2351, () => createTeatrium(dem,mats,survey[2351].h)],
+  [2165, () => createCatholicChurch(dem,mats)],
+  [2099, () => createReformedChurch(dem,mats)],
+]);
 for (const [i,raw] of osm.entries()) {
   const b = models.get(i) ?? {i,p:raw.p,yg:dem.heightAt(...raw.p[0]),y0:dem.heightAt(...raw.p[0]),
     h:i===2351?4.58:raw.h||5,c:raw.t,w:'plasterClean',r:'roofSlate',rf:{m:'flat'}};
@@ -24,21 +29,25 @@ for (const [i,raw] of osm.entries()) {
     addQuad(k,a,b,c,d,u,v,w,q,n,rgb){ faces.push([k,[a,b,c,d],[u,v,w,q],n,rgb]); },
   };
   // Canvas shop signage is generated only by the browser.
-  if (i===2351) {
-    const tea=createTeatrium(dem,mats,survey[i].h);
-    tea.updateMatrixWorld(true);
-    tea.traverse(mesh=>{
+  if (landmarks.has(i)) {
+    const landmark=landmarks.get(i)();
+    landmark.updateMatrixWorld(true);
+    landmark.traverse(mesh=>{
       if(!mesh.isMesh) return;
       const {geometry:g}=mesh;
       const {position,uv}=g.attributes;
       for(let j=0;j<(g.index?.count??position.count);j+=3) {
         const ids=[0,1,2].map(n=>g.index?g.index.getX(j+n):j+n);
         const points=ids.map(v=>new THREE.Vector3().fromBufferAttribute(position,v).applyMatrix4(mesh.matrixWorld).toArray());
-        const tex=ids.map(v=>[uv.getX(v),uv.getY(v)]);
-        faces.push([mesh.material.name||'anthraciteMetal',points,tex,null]);
+        const tex=uv ? ids.map(v=>[uv.getX(v),uv.getY(v)]) : [[0,0],[1,0],[0,1]];
+        const slot=Array.isArray(mesh.material)
+          ? g.groups.find(group=>j>=group.start && j<group.start+group.count)?.materialIndex ?? 0 : null;
+        const mat=slot===null ? mesh.material : mesh.material[slot];
+        faces.push([mat?.name||'anthraciteMetal',points,tex,null]);
       }
     });
-    console.log(JSON.stringify({i,name:raw.n,source:'landmark',base:tea.position.y,calibrated:true,faces,boxes:[]}));
+    console.log(JSON.stringify({i,name:raw.n,category:'landmark',source:'landmark',
+      base:landmark.position.y,calibrated:i===2351,faces,boxes:[]}));
     continue;
   }
   const group=buildLoD3Buildings([{...b,s:null}],dem,mats,builder,grid,scans);

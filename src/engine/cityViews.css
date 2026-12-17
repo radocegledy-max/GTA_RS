@@ -4,4 +4,4 @@
 #city-views button{color:#ffd590}
 #city-views a:hover,#city-views button:hover{background:#ffffff1a}
 #city-views :focus-visible{outline:2px solid #ffd590}
-@media(max-width:470px){#city-views{font-size:12px;gap:0}#city-views a,#city-views select,#city-views button{padding:9px 5px}}
+@media(max-width:470px){#city-views{font-size:12px;gap:0}#city-views select{min-width:0;max-width:34vw}#city-views a,#city-views select,#city-views button{padding:9px 5px}}

@@ -5,7 +5,7 @@ const installed = new WeakSet();
 
 export function setApartmentTime(mood) {
   // The night rig uses a positive elevation for the moon. Test isNight first.
-  twilight.value = mood?.isNight ? 1 : mood?.clock === '18:50' ? 0.55 : 0;
+  twilight.value = mood?.night ?? (mood?.isNight ? 1 : mood?.clock === '18:50' ? 0.55 : 0);
 }
 
 const vertex = /* glsl */ `

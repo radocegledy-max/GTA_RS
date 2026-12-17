@@ -1,0 +1,44 @@
+.rs-weather {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:center;
+  gap:4px 10px; font:600 13px/1.35 system-ui,sans-serif; color:#f5f8fa;
+  pointer-events:auto; font-variant-numeric:tabular-nums;
+}
+.rs-weather .wx-toggle {
+  display:inline-flex; align-items:center; gap:9px; color:inherit; border:0;
+  background:none; padding:6px 3px; border-radius:9px; cursor:pointer;
+  font:inherit; min-width:0; width:auto; letter-spacing:normal; text-transform:none;
+  white-space:nowrap; touch-action:manipulation;
+}
+.rs-weather .wx-toggle:focus-visible {outline:2px solid #edb34e;outline-offset:1px}
+.rs-weather .wx-knob {
+  display:inline-flex; padding:3px; width:36px; height:21px; box-sizing:border-box;
+  background:#647487; border-radius:15px; flex-shrink:0;
+}
+.rs-weather .wx-knob::before{
+  content:""; width:15px; height:15px; border-radius:50%; background:white;
+  box-shadow:0 1px 3px #0005; transition:transform .18s;
+}
+.rs-weather.is-live .wx-knob{background:#00896d}
+.rs-weather.is-live .wx-knob::before{transform:translateX(15px)}
+.rs-weather .wx-info,.rs-weather a.wx-source {font-size:12px; color:inherit; white-space:nowrap;}
+.rs-weather a.wx-source {font-size:11px;opacity:.85;text-decoration:underline;text-underline-offset:2px}
+.rs-weather:not(.is-live) :is(.wx-info,.wx-source){display:none}
+#splash-weather{margin:8px 0;}
+#view-weather {
+  position:fixed; z-index:6; top:max(14px,env(safe-area-inset-top)); left:50%;
+  transform:translateX(-50%); width:max-content; max-width:calc(100vw - 28px);
+  background:#0d1e29e8; border:1px solid #ffffff36; padding:4px 14px;
+  border-radius:16px; box-shadow:0 6px 24px #0003;
+}
+#tb-weather{flex:none;flex-wrap:nowrap;gap:7px;padding:0 7px;border-right:1px solid #ffffff30;}
+.hud-pill {min-width:0;overflow-x:auto;scrollbar-width:thin;white-space:nowrap}
+.hud-meta-pill{flex-shrink:0;white-space:nowrap}
+#editor-weather,#obec-weather {justify-content:flex-start;color:#154e4b;margin:6px 0}
+#editor-weather .wx-info,#obec-weather .wx-info{font-size:11px}
+@media(max-width:700px){
+  #view-weather.is-live .wx-toggle{width:100%;justify-content:center}
+  #view-weather{padding:4px 9px 7px}
+  #tb-weather .wx-label{font-size:0}
+  #tb-weather .wx-label:after{content:"Počasie";font-size:12px}
+  #tb-weather .wx-info{font-size:11px}
+}

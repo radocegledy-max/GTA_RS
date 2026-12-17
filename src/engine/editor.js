@@ -1,6 +1,9 @@
+import {liveWeather} from './liveWeather.js';
+import {weatherLight,streetWeather} from './weatherLight.js';
+import {setApartmentTime} from './apartmentLights.js';
 import { installScanInspector } from './inspectScan.js';
 import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
-import { createTeatrium } from './landmarks.js';
+import { createTeatrium, createCatholicChurch, createReformedChurch, churchTips } from './landmarks.js';
 import { useMeasuredHeights } from './surveyHeights.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -27,6 +30,7 @@ export async function openEditor(embedded) {
   document.body.innerHTML = `
     <aside>${offline ? '<b>Rimavská Sobota</b>' : '<a href="/">← Späť do mesta</a>'}
     <h1>Budovy</h1>${offline ? '<small>Samostatný editor · '+osm.buildings.length+' objektov</small>' : '<a href="/pokrytie.html">Mapa podkladov →</a>'}
+    ${offline?'':'<div id="editor-weather"></div>'}
     <form id="lookup"><input placeholder="ID alebo názov" aria-label="ID alebo názov" required list="names"><datalist id="names"></datalist><button>Otvoriť</button></form>
     <div><button id="prev" aria-label="Predošlá">←</button><strong id="number"></strong><button id="next" aria-label="Ďalšia">→</button></div>
     <h2></h2><p id="origin"></p><section id="compare"></section><nav id="walls" aria-label="Detail fasád"></nav>
@@ -49,7 +53,8 @@ export async function openEditor(embedded) {
   const controls = new OrbitControls(camera,renderer.domElement);
   const light = new THREE.DirectionalLight(0xfff1de,2.35);
   light.position.set(6,9,4);
-  scene.add(light,new THREE.HemisphereLight(0xe4eeff,0xd9baa1,1.65));
+  const sky=new THREE.HemisphereLight(0xe4eeff,0xd9baa1,1.65);
+  scene.add(light,sky);
   const draw = ()=> renderer.render(scene,camera);
   controls.addEventListener('change',draw);
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
@@ -78,13 +83,46 @@ export async function openEditor(embedded) {
       frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
     detail.showModal();
   }
-  let id, root;
+  let id,root,live,frame,previous=0;
+  let range=1;
+  const effects=streetWeather(scene,camera,mats);
+  function illuminate(){
+    if(!root)return;
+    const state=root.visible?live:null;
+    const mood=state?weatherLight(state):null;
+    const aim=mood ? new THREE.Vector3().setFromSphericalCoords(1,
+      THREE.MathUtils.degToRad(90-mood.elevation),THREE.MathUtils.degToRad(mood.azimuth)) :
+      new THREE.Vector3(.9,1.4,.62).normalize();
+    light.position.copy(light.target.position).addScaledVector(aim,range*3);
+    light.color.setHex(mood?.sunColor??0xfff1de);
+    light.intensity=mood?.sunIntensity??2.35;
+    sky.color.setHex(mood?.hemiSky??0xe4eeff);
+    sky.groundColor.setHex(mood?.hemiGround??0xd9baa1);
+    sky.intensity=mood?mood.hemiIntensity*1.35:1.65;
+    scene.background.setHex(mood?.fogColor??0xdce5eb);
+    setApartmentTime(mood);
+    effects.set(state);
+    cancelAnimationFrame(frame);
+    if(state?.rain || state?.snow){
+      const animate=now=>{
+        effects.update(Math.min(.08,(now-previous)/1000));
+        previous=now;
+        draw();
+        frame=requestAnimationFrame(animate);
+      };
+      frame=requestAnimationFrame(animate);
+    }
+    draw();
+  }
   function show(index, reframe=true) {
     id = (index+total)%total;
     if (!offline) history.replaceState(null,'','?budovy='+id);
     const raw = osm.buildings[id];
     const y = dem.heightAt(...raw.p[0]);
     const b = {...(items.get(id) ?? {i:id,p:raw.p,yg:y,y0:y,h:raw.h||5,c:raw.t,w:'plasterClean',r:'roofSlate',rf:{m:'flat'}})};
+    const church = id===2165 ? createCatholicChurch : id===2099 ? createReformedChurch : null;
+    const landmark = id===2351 ? createTeatrium : church;
+    if (church) b.h=churchTips[id];
     if(id===2351) b.h=survey[id]?.h ?? 5;
     applyHeights([b]);
     const parcels = el('#parcels');
@@ -105,7 +143,7 @@ export async function openEditor(embedded) {
       'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS'}[b.estimate.source])+' · '+b.estimate.h+' m' :
       b.zbgis ? 'Výška ZBGIS po vrchol '+match.h+' m' : match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
     if(b.surveyRidge)el('#source').textContent+=' · hrebeň z LiDAR '+b.surveyRidge+' m nad ulicou';
-    el('label').textContent=id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
+    el('label').textContent=church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
     el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
     el('h2').textContent = raw.n || 'Budova '+id;
     const refs = [];
@@ -122,7 +160,7 @@ export async function openEditor(embedded) {
       button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
       el('#walls').append(button);
     });
-    el('#origin').textContent = id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
+    el('#origin').textContent = church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
     if (id===2972) {
       el('#origin').textContent='Dva štíty vymodelované podľa skenu. Detaily okien a strechy sú odhadnuté.';
@@ -130,7 +168,7 @@ export async function openEditor(embedded) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
     }
     el('#height').value = b.h;
-    for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = id!==2351 && !items.has(id);
+    for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = !landmark && !items.has(id);
     el('[role=status]').textContent = 'Ťahaním otáčaj, kolieskom približuj.';
     if (root) {
       scene.remove(root);
@@ -145,17 +183,17 @@ export async function openEditor(embedded) {
       mats[key] = new THREE.MeshStandardMaterial({map,roughness:.8});
     }
     const builder = new BucketBuilder();
-    root = id===2351 ? createTeatrium(dem,mats,b.h) : buildLoD3Buildings([{...b,s:null}],dem,mats,builder,{addPolygon(){},addOrientedBox(){}},facades);
+    root = landmark ? landmark(dem,mats,b.h) : buildLoD3Buildings([{...b,s:null}],dem,mats,builder,{addPolygon(){},addOrientedBox(){}},facades);
     builder.buckets.delete('parkingLot');
     builder.buckets.delete('sidewalk');
-    renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0,1,0),-(id===2351?root.position.y:(b.yg ?? b.y0)))];
+    renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0,1,0),-(landmark?root.position.y:(b.yg ?? b.y0)))];
     root.add(builder.buildMeshes(mats));
     scene.add(root);
     const extent=new THREE.Box3().setFromObject(root).getBoundingSphere(new THREE.Sphere());
-    const range=Math.max(5,extent.radius*1.1);
+    range=Math.max(5,extent.radius*1.1);
     light.target.position.copy(extent.center);
     scene.add(light.target);
-    light.position.set(.9,1.4,.62).multiplyScalar(range*1.8).add(extent.center);
+
     light.castShadow=true;
     light.shadow.mapSize.set(2048,2048);
     light.shadow.bias=-.00015;
@@ -176,7 +214,9 @@ export async function openEditor(embedded) {
         return {normal,score};
       }).sort((a,b)=>b.score-a.score);
       const front=candidates[0];
-      const direction = id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
+      const direction = id===2165 ? new THREE.Vector3(-.25,.25,1).normalize() :
+        id===2099 ? new THREE.Vector3(1,.26,.12).normalize() :
+        id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
         id===2972 ? new THREE.Vector3(.37,.23,1).normalize() :
         id===2802 ? new THREE.Vector3(.87,.15,.49).normalize() :
         front?.score && id!==2795 ? front.normal.normalize().applyAxisAngle(camera.up,.23).setY(.21).normalize() :
@@ -194,7 +234,7 @@ export async function openEditor(embedded) {
       camera.position.copy(sphere.center).addScaledVector(direction,distance);
       controls.update();
     }
-    draw();
+    illuminate();
   }
   function resize() {
     renderer.setSize(stage.clientWidth,stage.clientHeight);
@@ -206,6 +246,11 @@ export async function openEditor(embedded) {
   window.addEventListener('resize',resize);
   const initial = Number(new URLSearchParams(location.search).get('budovy') ?? (offline ? 2802 : 2795));
   show(Number.isInteger(initial)&&initial>=0&&initial<total ? initial : 2795);
+  if(!offline){
+    liveWeather([el('#editor-weather')],state=>{live=state;illuminate();});
+    // A point inspection must always be free of weather particles.
+    new MutationObserver(illuminate).observe(el('#compare'),{subtree:true,attributes:true,attributeFilter:['aria-pressed']});
+  }
   THREE.DefaultLoadingManager.onLoad = draw;
   osm.buildings.forEach((b,i)=>{ if(b.n) el('#names').append(new Option(b.n,String(i))); });
   el('#lookup').onsubmit = e=>{

@@ -174,39 +174,42 @@ function makeGableRoof(width, length, ridgeH, roofMat, wallMat, overhang = 0.75)
   return grp;
 }
 
-function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28) {
+function makeHippedRoof(width, length, ridgeH, roofMat, overhang = 0.28, backInset, frontInset) {
   const hw = width * 0.5 + overhang;
   const hl = length * 0.5 + overhang;
   const inset = Math.min(hw * 0.88, hl * 0.65);
   const rz = Math.max(0.15, hl - inset);
+  const rear = backInset == null ? -rz : -hl + backInset;
+  const front = frontInset == null ? rz : hl - frontInset;
 
   // 4 eave corners (y=0) + 2 ridge vertices (y=ridgeH) along Z
   const pFL = [-hw, 0,  hl];
   const pFR = [ hw, 0,  hl];
   const pBR = [ hw, 0, -hl];
   const pBL = [-hw, 0, -hl];
-  const rF  = [  0, ridgeH,  rz];
-  const rB  = [  0, ridgeH, -rz];
+  const rF  = [  0, ridgeH, front];
+  const rB  = [  0, ridgeH, rear];
 
   const pos = [];
   const uv = [];
   const slopeW = Math.hypot(hw, ridgeH);
-  const slopeZ = Math.hypot(hl - rz, ridgeH);
+  const slopeFront = Math.hypot(hl - front, ridgeH);
+  const slopeRear = Math.hypot(hl + rear, ridgeH);
   const pushTri = (a, b, c, ua, ub, uc) => {
     pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     uv.push(ua[0], ua[1], ub[0], ub[1], uc[0], uc[1]);
   };
   const tile = 3.2;
   // +X (East) trapezoidal slope
-  pushTri(pFR, pBR, rB, [0, 0], [(2 * hl) / tile, 0], [(hl + rz) / tile, slopeW / tile]);
-  pushTri(pFR, rB,  rF, [0, 0], [(hl + rz) / tile, slopeW / tile], [(hl - rz) / tile, slopeW / tile]);
+  pushTri(pFR, pBR, rB, [0, 0], [(2 * hl) / tile, 0], [(hl - rear) / tile, slopeW / tile]);
+  pushTri(pFR, rB,  rF, [0, 0], [(hl - rear) / tile, slopeW / tile], [(hl - front) / tile, slopeW / tile]);
   // -X (West) trapezoidal slope
-  pushTri(pBL, pFL, rF, [0, 0], [(2 * hl) / tile, 0], [(hl + rz) / tile, slopeW / tile]);
-  pushTri(pBL, rF,  rB, [0, 0], [(hl + rz) / tile, slopeW / tile], [(hl - rz) / tile, slopeW / tile]);
+  pushTri(pBL, pFL, rF, [0, 0], [(2 * hl) / tile, 0], [(hl + front) / tile, slopeW / tile]);
+  pushTri(pBL, rF,  rB, [0, 0], [(hl + front) / tile, slopeW / tile], [(hl + rear) / tile, slopeW / tile]);
   // +Z (Front) hip triangle
-  pushTri(pFL, pFR, rF, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeZ / tile]);
+  pushTri(pFL, pFR, rF, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeFront / tile]);
   // -Z (Back) hip triangle
-  pushTri(pBR, pBL, rB, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeZ / tile]);
+  pushTri(pBR, pBL, rB, [0, 0], [(2 * hw) / tile, 0], [hw / tile, slopeRear / tile]);
 
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -360,35 +363,32 @@ export function createTeatrium(dem, mats, height=5) {
   return tea;
 }
 
-export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = null, teatriumHeight = 5) {
-  const root = new THREE.Group();
-  root.name = 'RS_Landmarks_Root';
-  const colliders = [];
-  const animatedFountainJets = [];
-  const lampLights = [];
+// SRF1 returns, registered +0.428 X, +0.236 Z. Heights refer to the original
+// DEM anchors below. Both tips are modelled: #2165 has a lone hit at 44.36 m
+// above continuous returns to 42.38 m. #2099 reaches 52.31 m at the import
+// cutoff (52 m above local terrain), so the real finial may extend higher.
+// The editor can override these defaults without changing the horizontal fit.
+export const churchTips = {2165:44.4, 2099:52.4};
 
-  // =========================================================================
-  // 1. KOSTOL SV. JÁNA KRSTITEĽA — EXACT REAL OSM ORIENTATION (-61.3° SW -> NE!)
-  //    Center: (-322.0, -104.5), Bell tower on SW facing Hlavné námestie, Apse on NE!
-  // =========================================================================
-  {
+function placeChurch(group, angle, towerX, towerZ, localZ, ground) {
+  group.rotation.y = angle;
+  group.position.set(towerX - Math.sin(angle) * localZ, ground, towerZ - Math.cos(angle) * localZ);
+}
+
+export function createCatholicChurch(dem, mats, height=churchTips[2165]) {
     const church = new THREE.Group();
     church.name = 'Landmark_CatholicChurch';
-    const kx = -322.0;
-    const kz = -104.5;
-    const ky = dem.heightAt(kx, kz);
-    church.position.set(kx, ky, kz);
-    // Exact real OSM axis vector (-21.6, +11.8) -> local +Z points SW (-X, +Z)!
-    const churchRotY = Math.atan2(-21.6, 11.8);
-    church.rotation.y = churchRotY;
+    const tz = 15;
+    placeChurch(church, Math.atan2(-21.6, 11.8), -334.95, -95.69, tz, dem.heightAt(-322, -104.5));
 
-    // Clean low limestone skirting (not a dark bunker wall!)
-    addBox(church, mats.stonePlinth, 0, -0.4, 0, 15.6, 2.2, 29.5);
-    addBox(church, mats.churchPlaster, 0, 7.0, 0, 15.2, 12.6, 29.0);
-    addBox(church, mats.churchWhite, 0, 13.45, 0, 16.1, 0.55, 29.9);
+    // The main ridge runs to 21 m behind the tower, then steps down
+    // to the lower chancel roof.
+    addBox(church, mats.stonePlinth, 0, -0.5, 4.5, 17.6, 2.4, 21.3);
+    addBox(church, mats.churchPlaster, 0, 7.0, 4.5, 17.2, 12.6, 21);
+    addBox(church, mats.churchWhite, 0, 13.25, 4.5, 18.0, 0.55, 21.6);
 
-    const roof = makeGableRoof(15.2, 29.0, 6.2, mats.roofChurchTerra, mats.churchPlaster, 0.75);
-    roof.position.y = 13.65;
+    const roof = makeGableRoof(17.2, 21, 9.35, mats.roofChurchTerra, mats.churchPlaster, 0.7);
+    roof.position.set(0, 13.4, 4.5);
     church.add(roof);
 
     // Authentic baroque-classicist front gable (štítové priečelie) framing the bell tower on SW facade!
@@ -404,50 +404,42 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       new THREE.ExtrudeGeometry(gableShape, { depth: 0.9, bevelEnabled: false }),
       mats.churchPlaster
     );
-    frontGable.position.set(0, 13.4, 14.0);
+    frontGable.position.set(0, 13.4, 14.85);
     frontGable.castShadow = true;
     church.add(frontGable);
     for (const sx of [-7.3, 7.3]) {
       const finial = new THREE.Mesh(new THREE.SphereGeometry(0.42, 10, 8), mats.churchWhite);
-      finial.position.set(sx, 14.8, 14.45);
+      finial.position.set(sx, 14.8, 15.3);
       church.add(finial);
     }
 
     for (const side of [-1, 1]) {
-      for (const dz of [-6.0, 5.5]) {
+      for (const dz of [-1.0, 9.5]) {
         const dormer = new THREE.Mesh(new THREE.ConeGeometry(0.9, 1.25, 4), mats.roofSlate);
-        dormer.position.set(side * 4.2, 17.0, dz);
+        dormer.position.set(side * 4.2, 18.65, dz);
         dormer.rotation.y = Math.PI * 0.25;
         church.add(dormer);
       }
     }
 
-    // Polygonal Sanctuary Apse at NE end (-Z)
-    const apse = new THREE.Mesh(new THREE.CylinderGeometry(5.4, 5.6, 11.2, 6), mats.churchPlaster);
-    apse.position.set(0, 6.4, -16.2);
-    apse.castShadow = true;
-    apse.receiveShadow = true;
-    church.add(apse);
-
-    const apsePlinth = new THREE.Mesh(new THREE.CylinderGeometry(5.7, 5.8, 1.2, 6), mats.stonePlinth);
-    apsePlinth.position.set(0, 0.3, -16.2);
-    church.add(apsePlinth);
-
-    const apseRoof = new THREE.Mesh(new THREE.ConeGeometry(6.2, 4.5, 6), mats.roofChurchTerra);
-    apseRoof.position.set(0, 13.8, -16.2);
-    apseRoof.castShadow = true;
-    church.add(apseRoof);
+    // Lower NE chancel, measured ridge at 19.2 m with a hipped end.
+    addBox(church, mats.stonePlinth, -0.55, -0.5, -13.5, 13.4, 2.4, 15.3);
+    addBox(church, mats.churchPlaster, -0.55, 6.65, -13.5, 13, 12.1, 15);
+    addBox(church, mats.churchWhite, -0.55, 12.55, -13.5, 13.5, 0.5, 15.4);
+    const chancel = makeHippedRoof(13, 15, 6.5, mats.roofChurchTerra, 0.45, 3.75, 0);
+    chancel.position.set(-0.55, 12.7, -13.5);
+    church.add(chancel);
 
     // Classicist pilasters & tall arched windows along NW and SE sides
     for (const side of [-1, 1]) {
       for (let i = 0; i < 6; i++) {
-        const zOff = -11.0 + i * 4.4;
-        addBox(church, mats.churchWhite, side * 7.82, 6.9, zOff, 0.56, 12.6, 0.72);
-        addBox(church, mats.churchWhite, side * 7.90, 12.9, zOff, 0.68, 0.42, 0.88);
+        const zOff = -5.3 + i * 3.9;
+        addBox(church, mats.churchWhite, side * 8.82, 6.9, zOff, 0.56, 12.6, 0.72);
+        addBox(church, mats.churchWhite, side * 8.90, 12.9, zOff, 0.68, 0.42, 0.88);
         if (i < 5) {
-          const wz = zOff + 2.2;
+          const wz = zOff + 1.95;
           const win = makeArchedWindow(1.5, 5.1, 0.22, mats.churchWhite, mats.cathedralGlass);
-          win.position.set(side * 7.52, 5.0, wz);
+          win.position.set(side * 8.52, 5.0, wz);
           win.rotation.y = side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
           church.add(win);
         }
@@ -455,7 +447,6 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     }
 
     // Baroque-Classicist Bell Tower at SW front (+Z facing Hlavné námestie!)
-    const tz = 14.8;
     addBox(church, mats.stonePlinth, 0, -0.2, tz, 7.6, 2.0, 7.6);
     addBox(church, mats.churchPlaster, 0, 15.2, tz, 7.2, 28.8, 7.2);
     // Authentic horizontal rusticated banding (horizontálne pásovanie) on lower half of tower!
@@ -472,7 +463,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     }
 
     // 4 Real Tower Clock Dials + Curved Clock Cornice Pediments (korunná rímsa s terčíkom s hodinami!)
-    const clockMat = new THREE.MeshStandardMaterial({ map: makeClockDialTexture(), roughness: 0.45 });
+    const clockMat = typeof document === "undefined" ? mats.churchWhite : new THREE.MeshStandardMaterial({ map: makeClockDialTexture(), roughness: 0.45 });
     const clockGeo = new THREE.CylinderGeometry(1.12, 1.12, 0.16, 24);
     const crownArchGeo = new THREE.CylinderGeometry(1.55, 1.55, 0.35, 18, 1, false, 0, Math.PI);
     for (const [cx, cz, ry] of [
@@ -515,7 +506,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     addBox(church, mats.churchWhite, 0, 5.35, tz + 3.75, 3.4, 0.32, 0.52);
     for (const sx of [-5.5, 5.5]) {
       const niche = makeArchedWindow(1.3, 3.7, 0.2, mats.churchWhite, mats.cathedralGlass);
-      niche.position.set(sx, 4.6, 14.45);
+      niche.position.set(sx, 4.6, 14.98);
       church.add(niche);
     }
 
@@ -529,134 +520,123 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       new THREE.Vector2(1.7, 6.2),
     ];
     const onionDome = new THREE.Mesh(new THREE.LatheGeometry(domePts, 28), mats.copperPatina);
-    onionDome.position.set(0, 29.8, tz);
+    onionDome.position.set(0, 29.65, tz);
     onionDome.castShadow = true;
     church.add(onionDome);
 
-    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 2.5, 12), mats.churchWhite);
-    lantern.position.set(0, 37.1, tz);
+    const lantern = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, 1.65, 12), mats.churchWhite);
+    lantern.position.set(0, 36.55, tz);
     lantern.castShadow = true;
     church.add(lantern);
 
     const spirePts = [
       new THREE.Vector2(2.0, 0.0),
-      new THREE.Vector2(2.1, 0.9),
-      new THREE.Vector2(1.2, 2.3),
-      new THREE.Vector2(0.40, 4.4),
-      new THREE.Vector2(0.08, 6.8),
+      new THREE.Vector2(2.1, 0.65),
+      new THREE.Vector2(1.2, 1.45),
+      new THREE.Vector2(0.40, 2.9),
+      new THREE.Vector2(0.08, 4.65),
     ];
     const spire = new THREE.Mesh(new THREE.LatheGeometry(spirePts, 20), mats.copperPatina);
-    spire.position.set(0, 38.3, tz);
+    spire.position.set(0, 37.3, tz);
     spire.castShadow = true;
     church.add(spire);
 
     const orb = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), mats.goldCross);
-    orb.position.set(0, 45.3, tz);
+    orb.position.set(0, 42.1, tz);
     church.add(orb);
-    addBox(church, mats.goldCross, 0, 46.8, tz, 0.2, 2.6, 0.2);
-    addBox(church, mats.goldCross, 0, 47.3, tz, 1.4, 0.2, 0.2);
+    addBox(church, mats.goldCross, 0, 43.35, tz, 0.2, 2.1, 0.2);
+    addBox(church, mats.goldCross, 0, 43.75, tz, 1.4, 0.2, 0.2);
 
-    root.add(church);
-    // Exact rotated polygon collider matching Kostol sv. Jána Krstiteľa's real SW->NE footprint!
-    colliders.push({ type: 'obox', cx: kx, cz: kz, hw: 8.1, hd: 18.2, rotY: churchRotY });
-  }
+    church.scale.y = height / churchTips[2165];
+    return church;
+}
 
-  // =========================================================================
-  // 2. REFORMOVANÝ KOSTOL (1784) — MATCHED 1:1 TO CECO'S DRONE PHOTO!
-  //    Bright terracotta roof, peach-cream plaster w/ white trim, BLACK neo-Gothic spire + 4 black corner pinnacles + Ferenczy Mausoleum!
-  // =========================================================================
-  {
+export function createReformedChurch(dem, mats, height=churchTips[2099]) {
     const ref = new THREE.Group();
     ref.name = 'Landmark_ReformedChurch';
-    const rx = -362.7;
-    const rz = -14.8;
-    const ry = dem.heightAt(rx, rz);
-    ref.position.set(rx, ry, rz);
-    const refRotY = Math.atan2(-16.8, 14.0);
-    ref.rotation.y = refRotY;
+    const rtz = -18;
+    placeChurch(ref, Math.atan2(-16.8, 14), -352.11, -26.69, rtz, dem.heightAt(-362.7, -14.8));
 
-    addBox(ref, mats.stonePlinth, 0, -0.3, 0, 14.4, 1.8, 24.4);
-    addBox(ref, mats.churchPlaster, 0, 6.8, 0, 14.0, 11.8, 24.0);
-    addBox(ref, mats.churchWhite, 0, 12.6, 0, 14.6, 0.45, 24.6);
-    // Bright orange-red terracotta pitched roof (exact match to drone photo!)
-    const roof = makeGableRoof(14.0, 24.0, 6.2, mats.roofChurchTerra, mats.churchPlaster, 0.65);
-    roof.position.y = 12.7;
+    // Ridge 9–34 m from the tower, measured section falling about
+    // 1.15 m per metre to either side. The rear roof slopes down too.
+    addBox(ref, mats.stonePlinth, 0, -0.55, 4.3, 19.2, 2.4, 37.7);
+    addBox(ref, mats.churchPlaster, 0, 6.9, 4.3, 18.8, 12.6, 37.4);
+    addBox(ref, mats.churchWhite, 0, 13.15, 4.3, 19.4, 0.45, 37.8);
+    const roof = makeHippedRoof(18.8, 37.4, 11.35, mats.roofChurchTerra, 0.5, 5.9, 7.5);
+    roof.position.set(0, 13.3, 4.3);
     ref.add(roof);
 
     for (const side of [-1, 1]) {
       for (let i = 0; i < 4; i++) {
         const w = makeArchedWindow(1.4, 4.4, 0.20, mats.churchWhite, mats.cathedralGlass);
-        w.position.set(side * 6.96, 4.6, -7.5 + i * 5.0);
+        w.position.set(side * 9.36, 4.6, -9.5 + i * 9.2);
         w.rotation.y = side > 0 ? Math.PI * 0.5 : -Math.PI * 0.5;
         ref.add(w);
       }
     }
-    // Classical corner pilasters, horizontal stringcourse & twin arched windows on SW rear gable (+Z)
-    for (const sx of [-6.85, -2.5, 2.5, 6.85]) {
-      addBox(ref, mats.churchWhite, sx, 6.8, 12.02, 0.55, 11.6, 0.24, false);
+    // Classical corner pilasters, horizontal stringcourse & twin arched windows on SW rear wall (+Z)
+    for (const sx of [-9.2, -3.2, 3.2, 9.2]) {
+      addBox(ref, mats.churchWhite, sx, 6.8, 23.02, 0.55, 12.4, 0.24, false);
     }
-    addBox(ref, mats.churchWhite, 0, 6.4, 12.04, 14.3, 0.34, 0.24, false);
-    for (const wx of [-4.6, 0.0, 4.6]) {
+    addBox(ref, mats.churchWhite, 0, 6.4, 23.04, 18.9, 0.34, 0.24, false);
+    for (const wx of [-6.2, 0.0, 6.2]) {
       const rw = makeArchedWindow(1.25, 3.6, 0.20, mats.churchWhite, mats.cathedralGlass);
-      rw.position.set(wx, 7.2, 12.02);
+      rw.position.set(wx, 7.2, 23.02);
       ref.add(rw);
     }
-    const rGableWin = makeArchedWindow(1.15, 2.1, 0.18, mats.churchWhite, mats.cathedralGlass);
-    rGableWin.position.set(0, 13.6, 12.02);
-    ref.add(rGableWin);
 
-    // Tall slender tower facing NE onto Hlavné námestie
-    const rtz = -12.4;
-    addBox(ref, mats.churchPlaster, 0, 14.2, rtz, 6.4, 28.4, 6.4);
+    // Dense vertical tower walls to about 36 m, then much narrower returns.
+    addBox(ref, mats.stonePlinth, 0, -0.55, rtz, 7.8, 2.4, 7.8);
+    addBox(ref, mats.churchPlaster, 0, 18.3, rtz, 7.4, 35.4, 7.4);
     // Crisp white corner trim pilasters & horizontal cornices
-    for (const sx of [-3.1, 3.1]) {
-      for (const sz of [-3.1, 3.1]) {
-        addBox(ref, mats.churchWhite, sx, 14.2, rtz + sz, 0.52, 28.4, 0.52, false);
+    for (const sx of [-3.6, 3.6]) {
+      for (const sz of [-3.6, 3.6]) {
+        addBox(ref, mats.churchWhite, sx, 18.3, rtz + sz, 0.52, 35.4, 0.52, false);
       }
     }
-    for (const bh of [8.2, 16.5, 27.9]) {
-      addBox(ref, mats.churchWhite, 0, bh, rtz, 7.0, 0.52, 7.0);
+    for (const bh of [10.4, 21.2, 35.85]) {
+      addBox(ref, mats.churchWhite, 0, bh, rtz, 8.0, 0.52, 8.0);
     }
     // Twin arched belfry windows + entrance portal facing NE (-Z)
     const refPortal = makeArchedWindow(2.0, 3.6, 0.28, mats.churchWhite, mats.darkOak);
-    refPortal.position.set(0, 0.6, rtz - 3.25);
+    refPortal.position.set(0, 0.6, rtz - 3.68);
     refPortal.rotation.y = Math.PI;
     ref.add(refPortal);
     for (const wx of [-0.9, 0.9]) {
       const bw = makeArchedWindow(0.85, 3.2, 0.22, mats.churchWhite, mats.cathedralGlass);
-      bw.position.set(wx, 17.6, rtz - 3.22);
+      bw.position.set(wx, 25.6, rtz - 3.68);
       bw.rotation.y = Math.PI;
       ref.add(bw);
     }
 
     // Iconic 4 BLACK neo-Gothic corner pinnacles (4 čierne nárožné vežičky) + white parapet!
-    for (const sx of [-2.95, 2.95]) {
-      for (const sz of [-2.95, 2.95]) {
+    for (const sx of [-3.35, 3.35]) {
+      for (const sz of [-3.35, 3.35]) {
         const pinBase = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 1.8, 8), mats.churchWhite);
-        pinBase.position.set(sx, 29.0, rtz + sz);
+        pinBase.position.set(sx, 36.85, rtz + sz);
         ref.add(pinBase);
         const pinCap = new THREE.Mesh(new THREE.ConeGeometry(0.54, 2.8, 8), mats.darkSpireMetal);
-        pinCap.position.set(sx, 31.3, rtz + sz);
+        pinCap.position.set(sx, 39.15, rtz + sz);
         ref.add(pinCap);
       }
     }
-    // Tall slender CHARCOAL-BLACK bell-shaped spire (exact drone photo silhouette!)
+    // Tall slender CHARCOAL-BLACK bell-shaped spire (modelled above the scanned tower)
     const refSpirePts = [
-      new THREE.Vector2(3.15, 0.0),
+      new THREE.Vector2(3.7, 0.0),
       new THREE.Vector2(2.65, 2.2),
       new THREE.Vector2(1.95, 4.6),
       new THREE.Vector2(1.85, 6.2),
-      new THREE.Vector2(1.15, 9.2),
-      new THREE.Vector2(0.35, 13.8),
-      new THREE.Vector2(0.08, 17.5),
+      new THREE.Vector2(0.7, 8.3),
+      new THREE.Vector2(0.35, 12.6),
+      new THREE.Vector2(0.08, 15.95),
     ];
     const rSpire = new THREE.Mesh(new THREE.LatheGeometry(refSpirePts, 8), mats.darkSpireMetal);
-    rSpire.position.set(0, 28.2, rtz);
+    rSpire.position.set(0, 36.0, rtz);
     rSpire.rotation.y = Math.PI * 0.125;
     rSpire.castShadow = true;
     ref.add(rSpire);
     const rOrb = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), mats.goldCross);
-    rOrb.position.set(0, 46.0, rtz);
+    rOrb.position.set(0, 52.08, rtz);
     ref.add(rOrb);
 
     // Small octagonal Ferenczy Mausoleum (Mauzóleum Istvána Ferenczyho) tucked right against SE side of tower!
@@ -669,9 +649,28 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     mausRoof.castShadow = true;
     ref.add(mausRoof);
 
-    root.add(ref);
-    // Exact rotated polygon collider leaving Svätoplukova street 100% open for driving!
-    colliders.push({ type: 'obox', cx: rx, cz: rz, hw: 7.4, hd: 14.8, rotY: refRotY });
+    ref.scale.y = height / churchTips[2099];
+    return ref;
+}
+
+export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = null, teatriumHeight = 5, tips=churchTips) {
+  const root = new THREE.Group();
+  root.name = 'RS_Landmarks_Root';
+  const colliders = [];
+  const animatedFountainJets = [];
+  const lampLights = [];
+
+  // Separate local rectangles avoid blocking the pavement by either tower.
+  const churches = [
+    [createCatholicChurch(dem,mats,tips[2165]), [[0,4.5,8.85,10.6],[-0.55,-13.5,6.65,7.5],[0,15,3.8,3.8]]],
+    [createReformedChurch(dem,mats,tips[2099]), [[0,4.3,9.6,18.85],[0,-18,3.8,3.8],[-5,-17.5,2.4,2.4]]],
+  ];
+  for (const [building, parts] of churches) {
+    root.add(building);
+    for (const [x,z,hw,hd] of parts) {
+      const centre = building.localToWorld(new THREE.Vector3(x,0,z));
+      colliders.push({type:'obox',cx:centre.x,cz:centre.z,hw,hd,rotY:building.rotation.y});
+    }
   }
 
   // =========================================================================

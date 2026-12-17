@@ -27,7 +27,7 @@ function makeSkyCloudEquirectTexture(mood) {
   ctx.fillRect(0, 0, w, h);
 
   // Soft solar glow disk on the horizon/sky
-  const sunU = (((mood.azimuth % 360) + 360) % 360) / 360;
+  const sunU = mood.sunU ?? (((mood.azimuth % 360) + 360) % 360) / 360;
   const sunV = 0.5 - (mood.elevation / 180);
   const sx = sunU * w;
   const sy = sunV * h;
@@ -47,7 +47,7 @@ function makeSkyCloudEquirectTexture(mood) {
 
   // The blue-hour sky is still bright. Avoid oversized stars on the low-resolution dome.
   if (!mood.isNight) {
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < (mood.cloudCount ?? 42); i++) {
       const cx = rand() * w;
       const cy = h * (0.10 + rand() * 0.30);
       const baseR = 24 + rand() * 54;
@@ -200,6 +200,7 @@ export function createEnvironmentRig(renderer, scene) {
   ];
 
   let moodIndex = 0;
+  let current = MOODS[0];
 
   function applySkyAndEnv(tex) {
     skyDomeMat.map = tex;
@@ -216,7 +217,11 @@ export function createEnvironmentRig(renderer, scene) {
 
   function applyMood(idx) {
     moodIndex = ((idx % MOODS.length) + MOODS.length) % MOODS.length;
-    const m = MOODS[moodIndex];
+    return applyLighting(MOODS[moodIndex]);
+  }
+
+  function applyLighting(m) {
+    current=m;
 
     const skyTex = makeSkyCloudEquirectTexture(m);
     if (curSkyTex) curSkyTex.dispose();
@@ -245,7 +250,7 @@ export function createEnvironmentRig(renderer, scene) {
           loaded.colorSpace = THREE.SRGBColorSpace;
           loaded.mapping = THREE.EquirectangularReflectionMapping;
           photoSkyTex = loaded;
-          if (MOODS[moodIndex].usePhotoSky) {
+          if (current.usePhotoSky) {
             applySkyAndEnv(photoSkyTex);
           }
         });
@@ -261,19 +266,21 @@ export function createEnvironmentRig(renderer, scene) {
     const sx = Math.round(playerPos.x / snap) * snap;
     const sz = Math.round(playerPos.z / snap) * snap;
     sun.target.position.set(sx, playerPos.y, sz);
-    const sunElev = Math.max(0.24, sunDir.y);
+    const sunElev = Math.max(current.live ? .026 : .24, sunDir.y);
     sun.position.set(sx + sunDir.x * 160, playerPos.y + sunElev * 160, sz + sunDir.z * 160);
     sun.target.updateMatrixWorld();
 
     skyDome.position.set(playerPos.x, 0, playerPos.z);
-    skyDome.rotation.y += dt * 0.0018;
+    if(current.live)skyDome.rotation.y=0;
+    else skyDome.rotation.y += dt * 0.0018;
   }
 
   applyMood(0);
   return {
     applyMood,
     cycleMood: () => applyMood(moodIndex + 1),
-    getMood: () => MOODS[moodIndex],
+    applyWeather: mood => mood ? applyLighting(mood) : applyMood(moodIndex),
+    getMood: () => current,
     updateAnchor,
     sun,
   };

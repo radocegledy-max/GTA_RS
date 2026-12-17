@@ -1,3 +1,4 @@
+import {liveWeather} from './liveWeather.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -164,6 +165,7 @@ export async function openMunicipality() {
   document.body.innerHTML=`
     <aside><nav><a href="/">← Do mesta</a><a id="back">Mapa parciel</a></nav>
     <p class="eyebrow">RIMAVSKÁ SOBOTA</p><h1>Stavby v 3D</h1>
+    <div id="obec-weather"></div>
     <section id="views"><button id="center">Centrum</button><button id="all">Celá obec</button></section>
     <button id="parcel" hidden></button><p id="notice"></p>
     <div class="legend">
@@ -283,4 +285,9 @@ export async function openMunicipality() {
     if(id) el('notice').textContent='Parcelu sa nepodarilo nájsť.';
     el('center').click();
   }
+  // Keep the cadastral measurements and colour key legible at all times.
+  liveWeather([el('obec-weather')],state=>{
+    scene.background.setHex(0xedf1ee).lerp(new THREE.Color(0x192e46),state?.night??0);
+    draw();
+  });
 }

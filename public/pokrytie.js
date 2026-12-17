@@ -5,7 +5,7 @@ const sk=new Intl.NumberFormat('sk-SK');
 const format=n=>sk.format(n);
 const paths=[], items=[], groups=[], byID=new Map(), pointers=new Map();
 const colors=['#047658','#327bb8','#bb7029','#788590','#954978','#717197'];
-const labels=['Máme fotografiu','Len farebný sken','Bez priradeného podkladu','Iba pôdorys','Samostatný model Teátria','Bez započítaných stien'];
+const labels=['Máme fotografiu','Len farebný sken','Bez priradeného podkladu','Iba pôdorys','Samostatný model dominanty','Bez započítaných stien'];
 const names=['Máme fotografiu','Len farebný sken','Bez priradeného podkladu'];
 const offline=Boolean(el('embedded'));
 const title=b=>b.name?b.name+' · '+b.ref:b.ref;
@@ -246,7 +246,7 @@ async function start(){
         edges.push([p[i],d,kind]);count[kind]++;
       });
     }
-    const group=count[0]?0:count[1]?1:id===2351?4:!model?3:!edges.length?5:2;
+    const group=count[0]?0:count[1]?1:[2351,2165,2099].includes(id)?4:!model?3:!edges.length?5:2;
     const xs=p.map(a=>a[0]),zs=p.map(a=>a[1]);
     const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),d=Math.max(...zs);
     x0=Math.min(l,x0);x1=Math.max(r,x1);z0=Math.min(t,z0);z1=Math.max(d,z1);

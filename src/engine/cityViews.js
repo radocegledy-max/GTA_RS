@@ -1,3 +1,5 @@
+import {liveWeather} from './liveWeather.js';
+import {weatherLight, streetWeather} from './weatherLight.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {setApartmentTime} from './apartmentLights.js';
@@ -9,7 +11,9 @@ const places=[
   ['garaze','Garáže',640,[-801.68,.02,79.99],[-792.1,-1.04,67.69]],
   ['sidlisko','Sídlisko',602,[-786.16,8.4,-26.04],[-754.62,5.6,-22.56]],
   ['veziaky','Vežiaky',2310,[-496.66,11.45,315.88],[-501.21,9.79,284.49]],
-  ['centrum','Námestie',2351,[-290,20,5],[-325,3,-70]]
+  ['centrum','Námestie',2165,[-306,14,-27],[-322,18,-104.5]],
+  ['kostol','Reformovaný kostol',2099,[-313,12,-21],[-362.7,19,-14.8]],
+  ['teatrium','Teátrium',2351,[-77,1.3,423.3],[-102.23,-1.7,422.05]]
 ];
 const hours=[['den','Deň'],['podvecer','Podvečer'],['vecer','Večer']];
 export function cityViews(scene,camera,renderer,env,mats,dem,params){
@@ -26,20 +30,67 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params){
   controls.maxDistance=140;
   let time=hours.findIndex(h=>h[0]===params.get('cas'));
   if(time<0) time=0;
-  let request=0;
-  const repaint=()=>{
-    if(request)return;
-    request=requestAnimationFrame(()=>{
-      request=0;
+  const host=document.createElement('div');
+  host.id='view-weather';
+  // The tour camera often stays still. Reuse its resolved colour image
+  // and preserved depth instead of redrawing the city for every raindrop.
+  const particles=new THREE.Scene();
+  const effects=streetWeather(particles,camera,mats);
+  const buffer=new THREE.Vector2();
+  const quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({
+    uniforms:{image:{value:null}},depthTest:false,depthWrite:false,
+    vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader:'uniform sampler2D image;varying vec2 v;void main(){gl_FragColor=texture2D(image,v);}'
+  }));
+  quad.frustumCulled=false;
+  const copy=new THREE.Scene();
+  copy.add(quad);
+  let frame=null,request=0,wet=false,last=0,dirty=true;
+  const schedule=()=>{
+    if(!request)request=requestAnimationFrame(draw);
+  };
+  function draw(now){
+    request=0;
+    if(dirty){
       env.updateAnchor(controls.target,0);
       renderer.render(scene,camera);
-    });
-  };
-  function lighting(){
-    const mood=env.applyMood(time);
+      dirty=false;
+      if(wet){
+        renderer.getDrawingBufferSize(buffer);
+        if(!frame || buffer.x!==frame.image.width || buffer.y!==frame.image.height){
+          frame?.dispose();
+          frame=new THREE.FramebufferTexture(buffer.x,buffer.y);
+          quad.material.uniforms.image.value=frame;
+        }
+        renderer.copyFramebufferToTexture(frame);
+      }else if(frame){
+        frame.dispose();
+        frame=quad.material.uniforms.image.value=null;
+      }
+    }else if(wet){
+      renderer.autoClear=false;
+      renderer.render(copy,camera);
+      renderer.autoClear=true;
+    }
+    if(wet){
+      effects.update(Math.min(.08,(now-last)/1000));
+      last=now;
+      renderer.autoClear=false;
+      renderer.render(particles,camera);
+      renderer.autoClear=true;
+      schedule();
+    }
+  }
+  const repaint=()=>{dirty=true;schedule();};
+  canvas.addEventListener('webglcontextrestored',repaint);
+  function lighting(state=null){
+    wet=!!(state?.rain || state?.snow);
+    effects.set(state);
+    const mood=state?env.applyWeather(weatherLight(state)):env.applyMood(time);
     setApartmentTime(mood);
     mats.streetLampBulb.emissiveIntensity=mood.isNight?3.2:.35;
-    button.textContent=hours[time][1];
+    button.textContent=state?'Ručný čas':hours[time][1];
+    button.title=state?'Vypnúť počasie podľa reality':'Zmeniť čas';
     updateAddress();
     repaint();
   }
@@ -68,13 +119,14 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params){
     p.y=Math.max(p.y,dem.surfaceAt(p.x,p.z)+.68);
     repaint();
   });
-  button.onclick=()=>{time=(time+1)%hours.length;lighting();};
+  button.onclick=()=>{if(weather.isOn())return weather.disable();time=(time+1)%hours.length;lighting();};
   list.onchange=move;
   addEventListener('resize',resize);
   THREE.DefaultLoadingManager.onLoad=repaint;
-  document.body.replaceChildren(canvas,nav);
+  document.body.replaceChildren(canvas,nav,host);
   list.value=places.find(p=>p[0]===params.get('pohlad'))?.[0]||'dom';
   move();
   resize();
   lighting();
+  const weather=liveWeather([host],lighting);
 }

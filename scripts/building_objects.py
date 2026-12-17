@@ -16,6 +16,14 @@ scene.unit_settings.system='METRIC'
 materials={}
 collections={}
 
+# Colour, surface roughness and metallic fraction from the church materials.
+landmark_finishes={
+    'churchPlaster':('f4e4cb',.82,0), 'churchWhite':('f6f4ee',.78,0),
+    'stonePlinth':('c2bcb0',.88,0), 'copperPatina':('3b8672',.36,.55),
+    'darkSpireMetal':('1d2128',.34,.62), 'goldCross':('e6b830',.20,.90),
+    'darkOak':('5c381f',.76,0), 'cathedralGlass':('162638',.10,.12),
+}
+
 def wall(key):
     return key.startswith('sv') or key=='plasterClean'
 
@@ -27,6 +35,14 @@ def material(key):
     nodes=m.node_tree.nodes
     bs=nodes.get('Principled BSDF')
     bs.inputs['Roughness'].default_value=.82
+    if key in landmark_finishes:
+        tint,roughness,metal=landmark_finishes[key]
+        linear=tuple(((x/255+.055)/1.055)**2.4 for x in bytes.fromhex(tint))+(1.,)
+        m.diffuse_color=linear
+        bs.inputs['Base Color'].default_value=linear
+        bs.inputs['Roughness'].default_value=roughness
+        bs.inputs['Metallic'].default_value=metal
+        return m
     tex=None
     if key.startswith('gateSteel'):
         tex=textures/'steel'/(key+'.tga')
