@@ -222,9 +222,7 @@ wall('2827_23','dfc490',[bank([1,6.85,12.6,18.43,24.3],1.17,[1.55,3.33],[5.7,7.5
 // registered street scan, including the unequal spacings along Daxnerova.
 const cream='dfd2b9';
 wall('4844_15','d1a996',[bank([5.96,7.62,8.85],.66,[4.62,5.25])]);
-wall('4844_12',cream,[bank([3.18,9.34],2.08,[.87,2.1],[3.57,5.11],[7.25,8.57])]);
-wall('4844_0',cream,[bank([1.66],1.2,[1.15,2.46],[3.65,5.38])]);
-wall('4844_8',cream,[bank([4.07],1.25,[3.64,5.32])]);
+// 4844_0, _8 and _12 with cellar grilles are in centreFaces58.
 period('4928_0',5.15,['#eee7d9','#c9b9ad','#ede4d6'],
   floor(2.26,4.92,windows([3.15,6.46,13.55],1.41,'arch'),
     pane(1.05,1.31,'portal'),pane(10.31,1.28,'portal'),pane(16,1.19,'portal')));

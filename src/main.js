@@ -165,6 +165,7 @@ async function boot() {
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i));
   if(inspection) {
+    partitionDriveGeometry(city.cityRoot);
     const {cityViews}=await import('./engine/cityViews.js');
     const lighting=cityViews(scene,camera,renderer,envRig,mats,dem,params,weather,weatherHost);
     refreshWeather=()=>lighting(conditions);

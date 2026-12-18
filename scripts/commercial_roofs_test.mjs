@@ -58,6 +58,14 @@ for(const b of reviewed) {
     close(b.surveyRidge,workshop[id][1],id);
     close(b.h+b.rise,workshop[id][1],id);
     pitched++;
+  } else if(id===2435){
+    // J. Fábryho 4. The measured gable replaces the old level ridge deck.
+    assert.ok(b.centreRoof58,id);
+    assert.equal(b.rf.m,'gable');
+    assert.deepEqual(b.rf.e,b.p);
+    close(b.surveyRidge,10.92,id);
+    close(b.h+b.rise,10.92,id);
+    pitched++;
   } else if(id===2527){
     assert.ok(b.skolska55,id);
     assert.equal(b.rf.m,'hip');
@@ -127,7 +135,7 @@ for(const b of reviewed) {
       triangles++;
     }
   },grid,null);
-  close(maxY-b.yg-.14,workshop[id]?.[2]??profiles54[id]??(id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  close(maxY-b.yg-.14,workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);

@@ -1,4 +1,5 @@
 import {roofBox} from './rimava.js';
+import {civicPanels58} from './civicPanels58.js';
 
 // SRF1 cross-sections. Coordinates are in the original building frame,
 // heights above yg + .14. Narrow ridge decks follow the observed hip
@@ -157,7 +158,11 @@ export function renderReviewedRoofs(b,builder,base){
   for(const [l,r,n,f,top,rows=0,lo=deck] of rooms[b.i]||[]){
     const u=(l+r)/2,v=(n+f)/2,w=r-l,d=f-n;
     box(u,v,lo,top-.12,w,d,'plasterClean',[.74,.71,.67]);
-    box(u,v,top-.13,top,w+.13,d+.13,'anthraciteMetal');
+    if(b.i===4926&&rows){
+      civicPanels58(box,b.reviewedEave+.08,[l,r,n,f,top]);
+    }else{
+      box(u,v,top-.13,top,w+.13,d+.13,b.i===4926?'roofFlatWhite':'anthraciteMetal');
+    }
     // Keep service and lift enclosures blind. The raised wings use a
     // regular window module where only the outline of each row survived.
     for(let j=0;j<rows;j++){

@@ -62,9 +62,34 @@ for(const id of ids){
       },
     },base,dem),id+'_'+i);
   }
+  // The two older sash plans for 1608_4 and _6 are still checked above.
+  // The final model uses the two steel gates and six grille windows on
+  // 1608_2, _4 and _6. Check actual positions and window material.
+  const grilles=[];
   buildLoD3Buildings([b],dem,mats,{
-    addPanel(){},addTri(){},addQuad(key){if(key==='sashPane')actual++;},
+    addPanel(){},addTri(){},addQuad(key,p,q,r,s){
+      if(key==='sashPane')actual++;
+      if(id===1608&&key==='winGlassModern'){
+        assert.ok([p,q,r,s].flat().every(Number.isFinite));
+        grilles.push([(p[0]+r[0])*.5,(p[2]+r[2])*.5]);
+      }
+    },
   },{addPolygon(){collisions++;}},scan);
+  if(id===1608){
+    assert.equal(expected,6);
+    assert.equal(actual,0,'obsolete 1608 panes layered under new grilles');
+    for(const [i,centres]of [[2,[7.63]],[4,[2.07,8.57]],[6,[1.66,3.97,6.38]]]){
+      const [x,z]=b.p[i],[u,v]=b.p[i+1],a=u-x,c=v-z,L=Math.hypot(a,c);
+      for(const mid of centres){
+        const index=grilles.findIndex(([X,Z])=>
+          Math.abs(((X-x)*a+(Z-z)*c)/L-mid)<.01&&Math.abs(((Z-z)*a-(X-x)*c)/L+.124)<.01);
+        assert.ok(index>=0,'1608_'+i+' grille at '+mid);
+        grilles.splice(index,1);
+        actual++;
+      }
+    }
+    assert.equal(grilles.length,0);
+  }
   assert.equal(actual,expected,id+' dispatch');
   assert.equal(collisions,id===2774?2:1,id+' collider');
   glazing+=actual;

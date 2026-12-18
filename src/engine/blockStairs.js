@@ -6,6 +6,8 @@
 // rise, width, landing depth, recess under the projecting core, trim
 // thickness. Values in metres. Stair counts and metalwork are estimates.
 const profiles={
+  // Školská 865/3. Two short steps: SRF1 returns at .37, .53, .69 m.
+  2985:[.32,2.1,.64,0,.03],
   // I. Hatvaniho 1602. 2201_21: upper step at y≈1.6 m,
   // foot about y=.4 m. Repeat the visible rise on obscured flights.
   2201:[1.21,3.15,.84,0,.045],
@@ -136,7 +138,7 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
     count--;
   }
   if(count<2 || step>.185)return;
-  if(base+2.67>b.h || base<at(0,0)+.4)return;
+  if(base+2.67>b.h || base<at(0,0)+(b.i===2985 ? .27 : .4))return;
   // Include the complete canopy and clearance to each side. Clamp
   // narrow returns where an entrance is split across map segments.
   let half=Math.min(span/2,u-.16,length-u-.16);

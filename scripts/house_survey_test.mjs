@@ -1,3 +1,4 @@
+import sections58 from '../src/data/house-sections58.json' with {type:'json'};
 import sections49 from '../src/data/house-sections49.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -70,6 +71,10 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
   if(i===1484)b.h=6.51;
   if(i===4831)b.h=3.8;
+  if(sections58[i]){
+    assert.equal(audit.get(i).h,sections58[i].h,key);
+    if(!roofs[i])b.h=sections58[i].previous[0];
+  }
   const correction=markusa.find(([id])=>id===i);
   if(correction)b.h=correction[1];
   if(eaves47[i])b.measuredEave47=b.h;

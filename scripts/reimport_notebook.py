@@ -108,7 +108,9 @@ def original(name,destination):
 
 print('Hranice v metroch', tiles.SCAN_BOUNDS,flush=True)
 summary=run(source,output,spec['expected'],{n:(v[0],original) for n,v in spec['extra'].items()})
-print('Dokončený import',len(summary['scans']),'skenov, prečítaných',sum(summary['readBytes'].values()),'bajtov ZIP')
+if summary['outside']:
+    print('Mimo hraníc terénu zostáva',len(summary['outside']),'skenov. Sú samostatne v Mimo_terenu a nie sú vo webovom modeli.')
+print('Import na aktuálnom teréne',len(summary['scans']),'skenov, prečítaných',sum(summary['readBytes'].values()),'bajtov ZIP')
 print(summary['exports'])
 """)
     notebook=dict(nbformat=4,nbformat_minor=4,metadata=dict(kernelspec=dict(name='python3',display_name='Python 3'),

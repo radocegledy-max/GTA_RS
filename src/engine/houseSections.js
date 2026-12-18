@@ -73,6 +73,7 @@ function closeGables(b,yTop,builder,vertices,walls,ironPool) {
       const [l,p]=cuts[i-1],[r,q]=cuts[i];
       if(r-l<.00001)continue;
       if(Math.max(p[1],q[1])>yTop &&
+         !wall?.cutStrip?.(l,r,yTop,p[1],q[1]) &&
          !houseUpper49(b,j,l,r,yTop,p[1],q[1],builder,wall?.tint??fallback) &&
          !(b.i===1155 && houseUpper48(b,j,l,r,yTop,p[1],builder,wall?.tint??fallback))) {
         builder.addQuad('plasterClean',[p[0],yTop,p[2]],[q[0],yTop,q[2]],q,p,

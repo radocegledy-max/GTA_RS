@@ -255,6 +255,15 @@ const DEFAULT_SLOTS = [
     imageData: '', url: '',
     ...defaultScheduleFields('B'),
   },
+  // SRF1 1797_1. The square wall panel is at U=12.24 m.
+  {
+    id:'hala_1797_1', label:'Hala 4466 · štvorcový banner pri ihrisku',
+    builtin:true, enabled:false,
+    x:-1498.25, z:234.84, yOff:6.66, rotY:2.38717, w:9.78, h:9.68,
+    viewX:-1485.29, viewZ:221.05,
+    mode:'text', title:'', subtitle:'', bg:'#c0c6c8', fg:'#ffffff',
+    glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
+  },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
   ...roadsideSlots.map(slot => ({...slot, ...defaultScheduleFields('B')})),
 ];

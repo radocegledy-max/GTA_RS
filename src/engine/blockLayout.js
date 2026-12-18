@@ -221,7 +221,7 @@ export function blockEntrance(b,preferred,terrain,portal) {
   }
   let best=null;
   for(const e of info.edges) {
-    if(e.party||e.blind||e.len<2.4||e.ref?.landing||e.ref?.windows?.length===0||portal?.limits(e.i))continue;
+    if(e.party||e.blind||e.len<2.4||e.ref?.noDoor||e.ref?.landing||e.ref?.windows?.length===0||portal?.limits(e.i))continue;
     const [x,z]=b.p[e.i];
     const ground=u=>terrain(x+e.tx*u,z+e.tz*u);
     const cells=apartmentLayout(b,e.i,ground);

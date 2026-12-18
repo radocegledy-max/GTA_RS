@@ -79,6 +79,8 @@ for(const id of ids){
       for(const i of walls){
         if(p[0][0]!==b.p[i][0]||p[0][2]!==b.p[i][1])continue;
         assert.ok(!seen.has(i),id+'_'+i);
+        // 1776946236.837885 shows a condenser on a solid wall.
+        if(+id===2702&&i===4)assert.equal(p.length,4);
         seen.add(i);
       }
     },
@@ -89,6 +91,11 @@ for(const id of ids){
     assert.equal(b.westGates[8].length,1);
     assert.equal(b.sectionWindows[8][1].length,1);
     expected++;
+  }
+  if(+id===2702){
+    assert.equal(expected,1);
+    assert.ok(seen.has(4));
+    expected=0;
   }
   assert.equal(actual,expected,String(id));
   assert.equal(seen.size,walls.length,String(id));

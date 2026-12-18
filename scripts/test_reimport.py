@@ -81,6 +81,55 @@ class ImportTest(unittest.TestCase):
                 self.assertIn('west/'+(original or merged),progress['errors'])
                 self.assertEqual('west/'+merged in progress['skipped'],bool(original))
 
+    def test_outlying_kurinec_is_lossless_and_separate(self):
+        las = laspy.create(point_format=3, file_version='1.2')
+        las.header.scales=np.full(3,.001)
+        i=np.arange(128)
+        las.x,las.y=tiles._T_W2K.transform(tiles.ORIGIN_LON+(i-350)/tiles.M_LON,
+                                         tiles.ORIGIN_LAT-(3700+i)/tiles.M_LAT)
+        las.z=232.+i/100
+        las.red,las.green,las.blue=i,i*3,i*9
+        las.intensity=i*17
+        with tempfile.TemporaryDirectory() as tmp:
+            src,out=Path(tmp)/'sources',Path(tmp)/'work'
+            root=src/'RS_obi'/'kurinec_skuska_20'
+            root.mkdir(parents=True)
+            side=root/'project_data'
+            side.mkdir()
+            for f in ('poses.csv','gnss.csv'):
+                (side/f).write_text('test-'+f)
+            file=root/'kurinec_skuska_20_test.las'
+            las.write(file)
+            _,raw=wall_fixture()
+            west=src/'RS_zapad'
+            west.mkdir()
+            (west/'west.las').write_bytes(raw)
+            with contextlib.redirect_stdout(io.StringIO()):
+                result=city.run(src,out,{})
+            self.assertTrue(result['terrainComplete'])
+            self.assertFalse(result['complete'])
+            self.assertEqual(len(result['scans']),1)
+            self.assertEqual(len(result['outside']),1)
+            token,record=next(iter(result['outside'].items()))
+            self.assertEqual(record['points'],len(i))
+            self.assertGreater(record['rawBounds'][1],tiles.SCAN_BOUNDS[3])
+            self.assertFalse((out/'parts'/(token+'.zip')).exists())
+            saved=out/'Mimo_terenu'/token
+            restored=laspy.read(saved/'points.laz')
+            self.assertEqual(restored.points.array.tobytes(),las.points.array.tobytes())
+            self.assertEqual((saved/'poses.csv').read_bytes(),(side/'poses.csv').read_bytes())
+            with patch.object(city,'compile_scan',side_effect=AssertionError):
+                self.assertEqual(city.run(src,out,{}),result)
+            (saved/'points.laz').write_bytes(b'truncated')
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(city.run(src,out,{}),result)
+            name=str(file.relative_to(src/'RS_obi'))
+            job=dict(name=name,bytes=file.stat().st_size,sidecars=[None,None])
+            with city.reads(src/'RS_obi') as read:
+                for reason in ('Chýba trajektória', f'{file.name}: no points inside terrain {tiles.SCAN_BOUNDS}, raw bounds [0, 0, 10, 10]'):
+                    with patch.object(city,'compile_scan',side_effect=ValueError(reason)), self.assertRaises(ValueError):
+                        city.compile_or_preserve(read,job,out/'parts'/'invalid.zip')
+
     def test_roundtrip(self):
         wall, raw = wall_fixture()
         with tempfile.TemporaryDirectory() as tmp:

@@ -1,3 +1,4 @@
+import {renderTrzna58} from './estateFacades58.js';
 import {renderStreetPhoto55} from './houseFronts55.js';
 import {Color} from 'three';
 import {measuredPaint,perforatedWall} from './facadePlan.js';
@@ -92,7 +93,11 @@ const rows={
   '2042_0':[[2.37,3.73,1.77,2.57,6.63]],
   '2471_6':[[2.52,4.7,1.11,.68,2.64],[.38,.93,.8,2.5]],
   '2471_4':[[2.49,4.59,1.27,1.03]],
-  '2623_4':[[.45,1.19,.86,5.8,12.58,16.08],[0,2.93,2.07,9.2],[2.78,4.53,1.51,2.27,5.8,12.58,16.08],[5.85,7.6,1.51,2.27,5.8,12.58,16.08],[8.93,10.68,1.51,2.27,5.8,12.58,16.08],[4.25,5.88,1.22,9.2]],
+  '2623_4':[[.45,1.19,.86,5.8,12.58,16.08],[0,2.74,1.31,9.2],[2.78,4.53,1.51,2.27,5.8,12.58,16.08],[5.85,7.6,1.51,2.27,5.8,12.58,16.08],[8.93,10.68,1.51,2.27,5.8,12.58,16.08],[4.25,5.88,1.22,9.2],[7.32,8.95,1.22,9.2]],
+  // Tržná 978/1. Rear SRF1 returns and frames 1776946514.365147,
+  // 1776946515.664341. Blank end walls retain their 51 survey.
+  '2623_6':[[2.78,4.53,1.51,5.86,9.23,12.69],[5.85,7.6,1.51,5.86,9.23,12.69],[8.93,10.68,1.51,5.86,9.23,12.69],
+    [2.03,4.53,2.26,2.36,16.18],[5.1,7.6,2.26,2.36,16.18],[8.18,10.68,2.26,2.36,16.18]],
   '2658_2':[], '2662_0':[], '2668_2':[],
   '2702_4':[[2.75,3.2,.84,3.87]], '2710_5':[], '2710_7':[],
   '2714_2':[[1.74,3.13,1.09,1.96]],
@@ -134,6 +139,7 @@ const rows={
 // panorama crops. Range along original edge, approximate depth and
 // walking levels. Split loggias have the wall pier between the rails.
 const ledges={
+  '2623_6':[[.88,3.84,.85,2.03,5.10,8.18],[14.7,17.66,.85,2.03,5.10,8.18]],
   '5075_4':[[.07,8.63,.98,2.4]],
   '5078_3':[[.2,9.92,.94,2.61]],
   '5079_0':[[4.16,11.43,.88,2.14,5.14]],
@@ -162,13 +168,14 @@ const glass=linear('#536772'),shade=linear('#303030');
 // blue-grey glazing. The return 5098_1 is continuous plaster. Among its
 // 1,725 red SRF1 returns at 2.5–7 m, median sRGB is (199,87,104). Both
 // the small side windows and the opposite return confirm the same finish.
-const plaster={5098:linear('#c75768')};
+const plaster={2623:linear('#e6c6b7'),5098:linear('#c75768')};
 
 // Porches are independent from balcony slabs. Each location is measured
 // along the wall, followed by depth, spring line, rise and segment count.
 // Full-height SRF sections resolve the ledges. The street crops distinguish
 // the shallow curved hood on 550/25 from its neighbour's two-pitch cover.
 const porches={
+  '2623_4':[7.76,10.64,1.02,3.04,0,1],
   '3044_1':[4.27,7.36,.94,3.26,0,1],
   '3044_3':[.32,3.39,.97,3.26,0,1],
   '5096_3':[1.52,4.59,1.52,2.61,.62,2],
@@ -282,6 +289,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
       face(grey,(l+r)/2+.061,(l+r)/2+.096,y+.78,y+1.12,d+.068);
     }else strip(frame,l-.057,r+.057,y-.062,y,.104);
   }
+  if(b.i===2623)renderTrzna58(b,i,builder,base,bays,ground);
   if((b.i===2042 && i===0) || (b.i===2990 && i===2))renderStreetPhoto55(b,i,builder,base,bays);
   const porch=porches[b.i+'_'+i];
   if(porch && porch[1]<=len && porch[3]+porch[4]<b.h && bays.some(q=>q.kind==='door')){

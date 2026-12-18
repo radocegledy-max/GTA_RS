@@ -4,6 +4,8 @@ Run on the machine with RS_notebook mounted. The catalog scan and the full
 byte pass are separate, so reading a ZIP directory never counts as 1.65 TB.
 """
 import hashlib
+import math
+import tempfile
 import json
 import os
 import shutil
@@ -170,6 +172,99 @@ def full_read(path, output, info, block=BLOCK):
     return state['bytes']
 
 
+def file_hash(path):
+    with path.open('rb') as f:
+        digest = hashlib.sha256()
+        while data := f.read(4 << 20):
+            digest.update(data)
+        return digest.hexdigest()
+
+
+def preserve_cloud(work, folder, read, job, bounds):
+    """Archive only original point records. Never place out-of-map data on a city tile."""
+    folder.mkdir(exist_ok=True, parents=True)
+    las, laz = work/'source.las', work/'points.laz'
+    if not las.exists():
+        read(job['name'], las)
+    if las.stat().st_size != job['bytes']:
+        raise ValueError('Neúplný zdroj mimo terénu')
+    count, digest = 0, hashlib.sha256()
+    with tiles.laspy.open(las) as src:
+        header = src.header
+        with tiles.laspy.open(laz, mode='w', header=header, do_compress=True) as dst:
+            for chunk in src.chunk_iterator(250000):
+                digest.update(chunk.array.tobytes())
+                count += len(chunk)
+                dst.write_points(chunk)
+            if header.evlrs:
+                dst.write_evlrs(header.evlrs)
+    check = hashlib.sha256()
+    with tiles.laspy.open(laz) as reader:
+        if (count != reader.header.point_count or not count or count != header.point_count
+                or header.point_format != reader.header.point_format
+                or list(header.scales) != list(reader.header.scales)
+                or list(header.offsets) != list(reader.header.offsets)):
+            raise ValueError('Chyba v hlavičke LAZ mimo terénu')
+        for chunk in reader.chunk_iterator(250000):
+            check.update(chunk.array.tobytes())
+    if check.digest() != digest.digest():
+        raise ValueError('Kontrola bodov LAZ zlyhala')
+    hashes = {}
+    for name, source in [('points.laz',None), *zip(['poses.csv','gnss.csv'],job['sidecars'])]:
+        if source:
+            read(source, work/name)
+        elif name != 'points.laz':
+            continue
+        hashes[name] = file_hash(work/name)
+        partial = folder/(name+'.partial')
+        shutil.copyfile(work/name, partial)
+        if file_hash(partial) != hashes[name]:
+            raise IOError('Kontrola kópie zlyhala: '+name)
+        partial.replace(folder/name)
+    record = dict(job, status='outside', rawBounds=bounds, terrain=list(tiles.SCAN_BOUNDS),
+                  points=count, pointSHA256=digest.hexdigest(), files=hashes)
+    save(folder/'record.json', record)
+    return record
+
+
+def compile_or_preserve(read, job, target):
+    # The Kurinec trials are wholly south of the envelope. Avoid a second
+    # read of the large Drive ZIP if the terrain compiler confirms this.
+    name = job['name']
+    if not Path(name).stem.casefold().startswith('kurinec_skuska_'):
+        return compile_scan(read, name, job['sidecars'], target)
+    folder = target.parent.parent/'Mimo_terenu'/target.stem
+    marker = folder/'record.json'
+    if marker.is_file():
+        record = json.loads(marker.read_text())
+        files = record.get('files',{})
+        if (record.get('terrain') == list(tiles.SCAN_BOUNDS) and record.get('status')=='outside'
+                and all(record.get(k)==v for k,v in job.items())
+                and set(files)=={'points.laz'}|{n for n,s in zip(('poses.csv','gnss.csv'),job['sidecars']) if s}
+                and all((folder/n).is_file() and file_hash(folder/n)==v for n,v in files.items())):
+            return record
+    with tempfile.TemporaryDirectory() as tmp:
+        work = Path(tmp)
+        def capture(n, path):
+            read(n, path)
+            if n==name:
+                try:
+                    os.link(path, work/'source.las')
+                except OSError:
+                    pass  # Re-read only the out-of-bounds scan if hard links aren't available.
+        try:
+            return compile_scan(capture, name, job['sidecars'], target)
+        except ValueError as exc:
+            prefix = f'{Path(name).name}: no points inside terrain {tiles.SCAN_BOUNDS}, raw bounds '
+            if not str(exc).startswith(prefix):
+                raise
+            bounds = json.loads(str(exc)[len(prefix):])
+            if (not isinstance(bounds, list) or len(bounds)!=4 or not all(map(math.isfinite,bounds))
+                    or bounds[0]>bounds[2] or bounds[1]>bounds[3] or bounds[1]<=tiles.SCAN_BOUNDS[3]):
+                raise
+            return preserve_cloud(work,folder,read,job,bounds)
+
+
 def run(source, output, expected, extra=None):
     report,jobs=inventory(source,output,expected)
     skipped = {label+'/'+n:detail for label,info in report['sources'].items()
@@ -193,7 +288,7 @@ def run(source, output, expected, extra=None):
     work.mkdir(exist_ok=True)
     status=output/'progress.json'
     summary=dict(revision=revision,total=len(jobs),scans={},errors=report['errors'].copy(),
-                 skipped=skipped,exports={},archiveBytes=report['archiveBytes'],readBytes={})
+                 skipped=skipped,outside={},exports={},archiveBytes=report['archiveBytes'],readBytes={})
     save(status,summary)
     parts,west=[],[]
     def bundle(label, group, photos=False):
@@ -240,7 +335,12 @@ def run(source, output, expected, extra=None):
                     stats=compile_scan(extras[name],name,job['sidecars'],part)
                 else:
                     with reads(source/label) as read:
-                        stats=compile_scan(read,name,job['sidecars'],part)
+                        stats=compile_or_preserve(read,job,part)
+                    if stats.get('status')=='outside':
+                        summary['outside'][token]=stats
+                        print('Mimo terénu, uložené samostatne:',name,stats['points'],flush=True)
+                        save(status,summary)
+                        continue
                 stats.update(job,partBytes=part.stat().st_size)
                 save(done,stats)
             parts.append(part)
@@ -268,9 +368,10 @@ def run(source, output, expected, extra=None):
         except Exception as e:
             summary['errors']['read/'+n]=str(e)
         save(status,summary)
-    summary['complete']=(not summary['errors'] and len(parts)==len(jobs) and
+    summary['terrainComplete']=(not summary['errors'] and len(parts)+len(summary['outside'])==len(jobs) and
         sum(summary['readBytes'].values())==summary['archiveBytes'] and 'Mesto' in summary['exports'])
+    summary['complete']=summary['terrainComplete'] and not summary['outside']
     save(status,summary)
-    if not summary['complete']:
+    if not summary['terrainComplete']:
         raise RuntimeError(f"Neúplný import, pozri {status}: {summary['errors']}")
     return summary
