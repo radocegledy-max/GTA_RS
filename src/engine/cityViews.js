@@ -6,6 +6,11 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['tomasikova','Tomášikova 396/1',4542,[-446,5,-143],[-447,4,-164]],
+  ['zapad-garaze','Západ · garážové brány',6075,[-1918,8.5,-167.6],[-1930,2.8,-172.4]],
+  ['sobotka-6','Sobôtka · tri krytiny',6064,[-2334,46,-909],[-2366,17,-926]],
+  ['stavbarov','Stavbárov · vikiere',4313,[-373,21,-719],[-411,13,-737]],
+  ['cerencianska','Čerenčianska 221/24',4352,[-613,13,-695],[-577,10,-727]],
   ['hatvaniho','Hatvaniho 2',2182,[-436.074, 1.14, -130.198],[-419.168, 4.65, -123.702]],
   ['roh','Hekschov roh',2182,[-398.88,4.55,-86.85],[-399.2,8.9,-110]],
   ['orol','Čierny orol',6057,[-373,4.7,-103],[-398,5.68,-81]],

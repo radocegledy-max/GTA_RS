@@ -1,4 +1,5 @@
 import {driveTimeline} from './engine/driveTimeline.js';
+import {partitionDriveGeometry} from './engine/driveGeometry.js';
 import {bindTouchControls,movementCode} from './engine/drivingInput.js';
 import {clampToWorld} from './engine/worldBounds.js';
 import {westMap,mapX,mapZ,mapPoint} from './engine/westMap.js';
@@ -173,6 +174,7 @@ async function boot() {
   camera.near = .19;
   camera.updateProjectionMatrix();
   const vehicleGround = createVehicleGround(city.cityRoot, mats, dem);
+  partitionDriveGeometry(city.cityRoot);
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets, vehicleGround, city.colliderGrid);
 
   // Minimap image

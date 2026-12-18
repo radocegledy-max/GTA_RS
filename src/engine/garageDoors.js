@@ -6,6 +6,7 @@ const W = 512, H = 416;
 const paints = [
   [139, 58, 47], [79, 111, 130], [213, 201, 168],
   [98, 68, 55], [163, 83, 63], [102, 124, 125],
+  [255, 255, 255], // Neutral sheet, tinted per instance from the Západ 4 scan.
 ];
 const clamp = x => Math.min(1,Math.max(0,x));
 const byte = x => Math.min(255,Math.max(0,Math.round(x)));
@@ -153,8 +154,8 @@ function enamel([red,green,blue],index,{shade,fitting}) {
   const stain=noise(random,45,59), rain=noise(random,4,87);
   const chip=noise(random,5,4), ripple=noise(random,68,12);
   const data=new Uint8Array(4*W*H);
-  const patina=[.95,.47,.77,.72,.56,.85][index];
-  const secondLeaf=[.973,1.036,.947,.96,1.02,.918][index];
+  const patina=[.95,.47,.77,.72,.56,.85,.25][index];
+  const secondLeaf=[.973,1.036,.947,.96,1.02,.918,.985][index];
   const streaks=Float32Array.from({length:H},()=>random()-.5);
   for (let y=0,p=0;y<H;y++) {
     for (let x=0;x<W;x++,p++) {

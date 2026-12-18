@@ -162,6 +162,47 @@ function solar6089(builder,pts,eave,rise) {
   }
 }
 
+// #6064. Both GKÚ/NLC and RS_Sobotka_Ortho show the two main slope
+// bands continuing to the ends, and changes of cover ~13 and ~33 m
+// along the east eave. Retain the BU peak and the central wing valleys.
+// Tints from GKÚ/NLC median sRGB [171,125,120], [168,180,178],
+// [192,114,97] using sobotka_homes.tint on the original tile material.
+function gables6064(builder,key,v,pts,yTop,peak) {
+  const [x,,z]=v[5], dx=v[4][0]-x, dz=v[4][2]-z, length=Math.hypot(dx,dz);
+  const station=([a,,b])=>((a-x)*dx+(b-z)*dz)/length;
+  function cut(i,j,d) {
+    const t=(d-station(v[i]))/(station(v[j])-station(v[i]));
+    return v[i].map((a,k)=>a+(v[j][k]-a)*t);
+  }
+  // v[0..7] are the reversed eaves, v[8..13] the source skeleton.
+  // Extend only tips 12 (south) and 10 (north). Keep the T-junction.
+  for(const [a,b,i,j] of [[5,6,12,1],[3,4,10,3]]) {
+    v[i]=[(v[a][0]+v[b][0])/2,peak,(v[a][2]+v[b][2])/2];
+    // The BU wall is inset from the eave. Close the gable up to
+    // the underside of both slopes, including the strip over the wall.
+    const [u,w]=pts[j],[s,t]=pts[j+1], width=Math.hypot(s-u,t-w);
+    const top=peak-(peak-v[a][1])*width/Math.hypot(v[a][0]-v[b][0],v[a][2]-v[b][2]);
+    const n=[(w-t)/width,0,(s-u)/width];
+    const l=[u,top,w], r=[s,top,t], tint=[.82,.74,.63];
+    builder.addQuad('plasterClean',[u,yTop,w],[s,yTop,t],r,l,
+      [0,0],[width/10,0],[width/10,(top-yTop)/10],[0,(top-yTop)/10],n,tint);
+    builder.addTri('plasterClean',l,r,[(s+u)/2,peak,(w+t)/2],
+      [0,0],[width/10,0],[width/20,(peak-top)/10],n,tint);
+  }
+  // Each cross section adds east eave, west eave and ridge in that order.
+  // Reuse vertices 14..19 on both sides to avoid cracks in the slopes.
+  v.push(cut(5,4,13.4),cut(6,7,13.4),cut(12,13,13.4),
+         cut(5,4,33.2),cut(2,3,33.2),cut(11,10,33.2));
+  const parts=[
+    [[1.110,1.617,2.338],[[14,5,12,16],[6,15,16,12]]],
+    [[1.028,3.232,5.084],[[17,14,16,13,11,19],[15,7,9,13,16],
+      [2,18,19,11],[0,1,8],[1,2,11,13,9,8],[7,0,8,9]]],
+    [[1.390,1.362,1.542],[[4,17,19,10],[18,3,10,19]]],
+  ];
+  for(const [color,faces] of parts)for(const face of faces)
+    slope(builder,key,face.map(i=>v[i]),color);
+}
+
 export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   const plan=homes[b.i];
   if (!plan || (b.c!=='house' && b.c!=='ancillary') || !b.west) return false;
@@ -199,7 +240,8 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   if (lip) rim(builder,edge,yTop,yTop+lip,'anthraciteMetal');
   const vertices=edge.map(([x,z])=>[x,yTop+lip,z]).reverse();
   for(const [x,z,t] of plan.ridges) vertices.push([x,yTop+lip+t*(rise-lip),z]);
-  for(const face of plan.faces) slope(builder,key,face.map(i=>vertices[i]),rgb);
+  if(b.i===6064) gables6064(builder,key,vertices,pts,yTop,yTop+rise);
+  else for(const face of plan.faces) slope(builder,key,face.map(i=>vertices[i]),rgb);
   return true;
 }
 

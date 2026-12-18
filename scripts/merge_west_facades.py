@@ -89,16 +89,22 @@ def extract(folder, source, keys):
 
 
 def pack(images, page):
-    # Three columns of up to 512 px and three rows of up to 256 px.
+    # Keep a 5 px replicated border on every side of each wall.
     # Fresh pixels only: no EXIF, source JPEG blocks, padding, adjacent
     # images or other files from the export survive this operation.
     target = np.full((SIZE,SIZE,3),146,dtype=np.uint8)
     refs = {}
-    for i,(key,wall) in enumerate(images.items()):
+    x=y=5
+    row=0
+    for key,wall in images.items():
         h,w = wall.shape[:2]
-        x,y = 5+522*(i%3), 5+266*(i//3)
+        if x+w+5>SIZE:
+            x,y,row=5,y+row+10,0
+        require(y+h+5<=SIZE,'Not enough space in the survey atlas')
+        row=max(row,h)
         target[y-5:y+h+5, x-5:x+w+5] = np.pad(wall, ((5,5),(5,5),(0,0)), 'edge')
         refs[key] = [page,(x+.5)/SIZE,1-(y+h-.5)/SIZE,(x+w-.5)/SIZE,1-(y+.5)/SIZE]
+        x+=w+10
     stream = io.BytesIO()
     Image.fromarray(target).save(stream, format='PNG')
     return refs, stream.getvalue()

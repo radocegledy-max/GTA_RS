@@ -1,3 +1,4 @@
+import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {catholicPlan} from './catholicChurch.js';
 import {reformedPlan} from './reformedChurch.js';
 import {blockInfo} from './blockLayout.js';
@@ -198,11 +199,18 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Amfiteáter · obrysy a hľadisko podľa ortofota, rozmery podľa dostupných skenov. Výška stupňov a vybavenie sú odhadnuté.';
     }else if(id===4042 || id===4267){
       el('#origin').textContent='Mestská záhrada · strechy a solárne panely podľa ortofota. Fasády a výška zadného krídla sú odhadnuté.';
+    }else if(b.tomasikova){
+      el('#origin').textContent='Tomášikova 396/1 · dve uličné fasády podľa fotiek a skenu. Časť hrebeňa je zakrytá, vrchol strechy je odhadnutý.';
+    }else if(id===4352){
+      el('#origin').textContent='Čerenčianska 221/24 · bočné krídla, stred a uličné otvory podľa skenu. Rámy, farby a zábradlia sú približné.';
+    }else if(id===4313 || id===4346){
+      el('#origin').textContent='Stavbárov · sedlová strecha s vikiermi podľa skenu. Hrúbky ostení a odtiene sú odhadnuté.';
     }else if(b.west){
       const plan=b.west.startsWith('ortho/')?'ortofoto GKÚ/NLC 2024':b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
       const source=b.estimate?.source==='scan'?'Výška odvodená z LiDARu.':b.calibrated?'Výška podľa ZBGIS.':'Odhad výšky.';
       const assessment={
         6139:'Kaštieľ · krídla a nádvoria podľa parcely C 2889/2 a ortofotomapy. Výška po hrebeň 13 m podľa ZBGIS. Okná a sklon strechy sú odhadnuté.',
+        6064:'Štíty a tri úseky strešnej krytiny podľa ortofotomapy GKÚ/NLC. Fasády sú odhadnuté.',
         6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
         6092:'Odkvap a hrebeň podľa spodného profilu LiDAR. Druhý prejazd zobrazuje vyššie posunutú kópiu. Vstupy a okná sú odhady.',
         6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
@@ -218,7 +226,7 @@ export async function openEditor(embedded) {
       const detail=[6327,6408,6422].includes(id)?'Ortofotomapa nepotvrdzuje strechu. Zobrazený je odhad podľa registra.':
         b.sobotkaWork?'Tvar strechy podľa ortofotomapy a dostupných meraní. Neviditeľné časti fasády sú odhadnuté.':
         'Členenie fasády a sklon strechy sú odhadnuté.';
-      el('#origin').textContent=assessment[id] ?? ('Sobôtka · pôdorys '+plan+'. '+source+' '+detail);
+      el('#origin').textContent=measuredGates[id+'_'+b.garageEntry] ? 'Západ · farba brány odvodená z farebných bodov skenu. Tieň ovplyvňuje odtieň. Kovania sú odhadnuté.' : assessment[id] ?? ('Sobôtka · pôdorys '+plan+'. '+source+' '+detail);
     }else if(b.shopParts){
       el('#origin').textContent='Potraviny na Rybárskej · bočné steny podľa fotografií 917_1 a 917_3. Prístrešok a vstup podľa LiDARu. Písmo a členenie skla sú odhadnuté.';
     }else if(b.restaurant){

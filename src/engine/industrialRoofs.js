@@ -34,7 +34,9 @@ const roofs={
   2558:flat(10.72),
   2562:raised(-176.876,12.5,[17.9,48.95,4.65,21.42,12.5,22.35]),
   2568:flat(8.35),
-  2604:profile(-54.187,[[0,4.52],[3,4.52],[10,6.74],[12,9.05],[17.22,6.74]]),
+  // Nová 886/2. End sections at v=0 and 31.5 m both reach 8.15 m
+  // before the local ground correction. Higher returns are two flues.
+  2604:profile(-54.187,[[0,3.8],[3,4.24],[3,5.25],[13,7.61],[17.22,6.65]],'roofTerra'),
   3140:flat(8.5),
   3837:raised(-45.075,8.46,[51,52.5,11.3,13.7,8.46,13.38]),
   3843:profile(-45.113,[[0,3.4],[2.2,3.4],[8.18,5.86],[14.19,3.4]]),
@@ -60,8 +62,10 @@ const roofs={
   4170:profile(-177.754,[[0,5.9],[3.8,5.9],[3.8,8.96],[20.4,8.13],[20.4,5.9],[34,5.9]]),
   4171:step(2.215,42.15,10.66,6.69),
   4263:arch(45.644,12.59,3.82,7.58),
-  4313:gable(33.196,9.87,7.36,10.94,4.8,'roofTerra'),
-  4346:gable(33.473,11.32,10.21,12.88,5.66,'roofTerra'),
+  // Stavbárov. Common street pitch, 0.578 m/m on the unobstructed
+  // red planes. Ignore the dormer fronts when fitting the slope.
+  4313:gable(33.196,9.87,7.27,10.31,4.61,'roofTerra'),
+  4346:gable(33.473,11.32,9.36,12.88,5.22,'roofTerra'),
   4895:raised(178.061,7.38,[20.62,24.96,24.28,30.48,7.38,12.72]),
   5274:gable(226.498,15.71,7.15,8.9,7.35),
   5439:gable(140.405,6.45,5.46,6.84,3.2,'roofTerra'),
@@ -92,7 +96,7 @@ export function prepareIndustrialRoofs(models){
 
 export function industrialRoof(b,builder,yTop,roofKey,roofRgb){
   if(!b.industrialRoof)return false;
-  return drawSection(b,builder,yTop,roofKey,roofRgb);
+  return drawSection(b,builder,yTop,roofKey,roofRgb,roofs[b.i]);
 }
 
 // Clip each convex Earcut triangle separately. Intersecting a concave
@@ -111,8 +115,7 @@ function cut(poly,t,sign){
   return out;
 }
 
-function drawSection(b,builder,yTop,key,rgb){
-  const {angle,points,boxes=[]}=roofs[b.i];
+export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[]}){
   const theta=angle*Math.PI/180,tx=Math.cos(theta),tz=Math.sin(theta);
   const pos=b.p.map(([x,z])=>x*tx+z*tz),origin=Math.min(...pos);
   const p=b.p.map(([x,z],i)=>[x,z,pos[i]-origin]);

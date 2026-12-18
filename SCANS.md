@@ -185,3 +185,13 @@ blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/municipality_b
 Web používa už vypočítané podklady. Pri zmene záberov alebo pôdorysov skontroluj aj čísla stien a ručne odčítané rozmery v `scripts/block_survey.py`, `scripts/house_review.txt`, `src/engine/civicSurvey.js` a `src/engine/retailSurvey.js`. Súbory meraní vytvárajú `scripts/block_survey.py`, `scripts/house_survey.py` a `scripts/civic_survey.py`. Výpočet profilov vychádza z dlaždíc SRF1 a skriptov `eave_survey.py`, `ridge_survey.py` a `wall_survey.py`. Skript `wall_alignment.py` pri prepínači `--apply` mení súradnice. Posuny už sú v distribuovaných dátach.
 
 Pri opätovnom spracovaní fotografií treba pôvodné JPG a panoramicPoses.csv. Základná projekcia je v `project_facades.py`, výber doplnkových záberov v `select_drive_views.py` a `selection-drive.json`. Skript `extend_atlases.py` rozširuje základný atlas. Pôvodné archívy skenov, panorámy a pracovné medzivýsledky nie sú súčasťou zdrojového balíka.
+
+## Mestská jazda a doplnené merania v42.2
+
+Na začiatku platí limit 40 km/h, pri cúvaní približne 13 km/h. Na klávesnici podrž Shift pre športový režim, na dotykovej obrazovke prepni **Viac → Jazda**. Mestský režim rozlišuje krátku korekciu a držanie volantu. Pri dlhšom držaní opačného pedála zaradí po zastavení spiatočku. Medzerník alebo tlačidlo Ručná zastaví bez cúvania.
+
+[Tomášikova](https://gta.cegledy.sk/?pohlad=tomasikova&cas=den) · [Stavbárov](https://gta.cegledy.sk/?pohlad=stavbarov&cas=den) · [Čerenčianska](https://gta.cegledy.sk/?pohlad=cerencianska&cas=den) · [Sobôtka](https://gta.cegledy.sk/?pohlad=sobotka-6&cas=den) · [Garáže](https://gta.cegledy.sk/?pohlad=zapad-garaze&cas=den)
+
+Zo štvrtého prejazdu po Západe pribudlo osem dlaždíc s 722 256 bodmi. Staršie prekryvy ostali zachované. Pre 96 stien garáží je v editore k dispozícii farebná projekcia LiDARu. Skript `scripts/west_garages.py` číta kontrolný ZIP z priečinka `parts`. S prepínačom `--apply` pridá iba chýbajúce referencie. Odtiene 87 brán vychádzajú z mediánu farby vnútorných buniek. Záznam obsahuje aj vplyv tieňa. Kovania sú modelované.
+
+Na Tomášikovej sa zhodujú dve zachytené fasády s výškou rímsy okolo 10,3 m. Vrchol strechy je odhad. Na Stavbárov má dom 4313 meranie časti prednej steny, na dome 4346 vychádza zo skenu len strecha. Na Sobôtke pri dome 6064 potvrdzuje ortofotomapa štíty a tri úseky krytiny. Rozloženie okien zostáva odhadnuté.

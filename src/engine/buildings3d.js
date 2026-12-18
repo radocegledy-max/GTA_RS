@@ -10,6 +10,7 @@ import {renderAirborneRoof} from './airborneRoofs.js';
 import {renderTatraRoof} from './tatraRoof.js';
 import {renderRybarskaShop} from './rybarskaShop.js';
 import {renderHouseSection} from './houseSections.js';
+import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {renderGarageSurvey} from './garageSurvey.js';
 import {renderStation} from './stationRoofs.js';
 import {renderCampusRoof} from './campusRoofs.js';
@@ -23,6 +24,7 @@ import {renderStairs,stairOpening} from './blockStairs.js';
 import {renderSlabDetails} from './slabDetails.js';
 import {renderBlockRoof} from './blockRoofs.js';
 import {industrialRoof} from './industrialRoofs.js';
+import {renderCityFront42,renderCityProfile42} from './cityProfiles42.js';
 import {renderBodona} from './bodona.js';
 import {renderRoznavska} from './roznavska.js';
 import {renderMalo} from './malo.js';
@@ -33,6 +35,7 @@ import {addPassage,driveBaySupports} from './passage.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
 import {houseEntry} from './houseSurvey.js';
 import {retailLayout,retailDoor,retailPaint,retailTrim} from './retailSurvey.js';
+import {tomasikovaFacade,renderTomasikovaTrim} from './tomasikova.js';
 import {tompovaRoof,tompovaElevation} from './tompova.js';
 import {rowRoof} from './squareRoof.js';
 import {elevations} from './squareElevations.js';
@@ -194,7 +197,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const shopDoorPool = new InstancePool();
   const ironPool = new InstancePool();
   const gatePool = new InstancePool();
-  const gateVariants=Array.from({length:6},()=>new InstancePool());
+  const gateTints=[];
+  const gateVariants=Array.from({length:7},()=>new InstancePool());
   const balconyPools={trimWhite:trimPool,winFrameDark:framePool,balconyIron:ironPool};
   for(const key of ['balconyPanel','balconyPanelRed','balconyClay','balconyLeaf'])balconyPools[key]=new InstancePool();
   const shopSignsGroup = new THREE.Group();
@@ -401,12 +405,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u0 = uAcc / uvM;
       uAcc += seg;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem)) continue;
+      if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem)) continue;
       if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
 
-      const plan=idx===2924 ? tompovaElevation(i) : elevations[idx+'_'+i] ?? historicElevation(b,i);
+      const plan=idx===2924 ? tompovaElevation(i) : tomasikovaFacade(b,i) ?? elevations[idx+'_'+i] ?? historicElevation(b,i);
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
         buildElevation(bldBuilder,plan,idx,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,terrain);
+        if(b.tomasikova)renderTomasikovaTrim(b,i,bldBuilder,yStreet);
         continue;
       }
 
@@ -489,7 +495,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             if (height<1.5) continue;
             const y=base+height*.5;
             const palette=[0,0,1,2,3,3,4,4,5];
-            const paint=palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
+            const rgb=b.west && measuredGates[idx+'_'+i]?.[j];
+            if(rgb)gateTints.push(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace));
+            const paint=rgb?6:palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
             gateVariants[paint].pushBox(x+.038*nx,y,z+.038*nz,width,height,.085,angle);
             for(const sign of [-1,1]) {
               const u=sign*(width*.5+.026);
@@ -664,7 +672,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (b.airborneRoof) {
       renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
-    } else if (industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
+    } else if (renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
       // The measured section replaces the roof only. Keep the apron below.
     } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {
@@ -827,6 +836,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   for(let i=0;i<gateVariants.length;i++) {
     const mesh=gateVariants[i].buildMesh(unitBox,mats['gateSteel'+i],true,true);
+    if(mesh && i===6)gateTints.forEach((colour,j)=>mesh.setColorAt(j,colour));
     if(mesh)root.add(mesh);
   }
   for(const key of ['balconyPanel','balconyPanelRed','balconyClay','balconyLeaf']){
