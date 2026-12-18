@@ -1,3 +1,4 @@
+import {renderCivicDetail55} from './civicDetails55.js';
 import {Color} from 'three';
 import {perforatedWall} from './facadePlan.js';
 import {buildElevation} from './squareMasonry.js';
@@ -105,8 +106,8 @@ wall('4503_1','f2bfb0');
 wall('4503_2','c54c3d');
 wall('4503_3','edb4a1',[
   bank([2.59,6.37,9.78],.96,[6.53,8.1]),bank([4.87],.81,[2.67,4.36]),
-  door(7.01,1.81,3.94),door(10.03,1.39,3.94)],
-  band('bc453c',[5.83,10.8,.45,4.96],[.09,1.63,.32,9.88]),[5.62,10.79,4.98,1.32]);
+  pane(7.01,1.81,'door',1.31,3.53),pane(10.03,1.39,'door',1.31,3.53)],
+  band('bc453c',[5.83,10.8,.45,4.96],[.09,1.63,.32,9.88]),[5.62,10.79,5.02,2.02]);
 wall('4503_13',yellow,[
   bank([5.23,8.19,11.23,14.21,17.22],2.08,[7.31,8.34],[10.78,11.77]),
   bank([5.38,8.8,11.4,16.65],.99,[3.71,4.87]),door(14.03,1.89,4.87)],
@@ -277,6 +278,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       for(const u of [1.87,4.37])bar('plasterClean',u-.09,u+.09,4.18,5.13,.09,.24,sand);
       face('plasterClean',2.24,4,.32,1.79,-.105,burgundy);
     }
+    if(key==='4801_91'||key==='3111_1')renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c]);
     if(key==='3111_38')bar('plasterClean',5.49,9.43,5.61,5.81,.16,.4,sand);
     if(b.i===4801){
       bar('plasterClean',0,len,10.38,10.54,.07,.19,sand);
@@ -355,6 +357,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
         [0,0],[1,0],[1,1],n,soft);
     }
   }
+  if(key==='4503_3')renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c]);
   if(key==='2087_7'){
     // The section along U=14.5 drops from 1.38 at V=2.1 to .07 at
     // V=5.0. The number of treads is estimated from the measured flight.

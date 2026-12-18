@@ -1,0 +1,60 @@
+"""Build the separate, untextured photo comparisons from locally held surveys.
+
+    python scripts/project_reviews.py /path/to/survey /path/to/staging
+
+Keep the original frames private. Visually check each rectified view in staging
+for occlusions and personal information before copying to textures/wall-reviews.
+"""
+import json
+from pathlib import Path
+import sys
+import cv2
+import select_drive_views as sv
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def rectify(key, w, spec, panorama, pose, datum):
+    left, right, base, top = [spec[k] for k in ('left','right','base','top')]
+    if not (0 <= left < right <= 1 and top > base):
+        raise ValueError(f'Invalid geometry for {key}')
+    slope, offset, _, n = sv.surface(w)
+    if n < 50 or abs(slope) > .16 or abs(slope-spec['slope']) > .015 or abs(offset-spec['offset']) > .07:
+        raise ValueError(f'Check plane fit for {key}')
+    # The source height is in Bpv, while the reference rectangle starts
+    # at street level. Older atlases assumed a constant camera height.
+    # At 2864 the survey lawn and cornice are both elevated by 2.10 m
+    # relative to the game's local ground. Keep the same image rays.
+    cam_height = pose[0][1] - datum - w['y0'] - spec.get('groundLift',0)
+    if not 0 < cam_height < 5:
+        raise ValueError(f'Unexpected camera level for {key}')
+    plane = dict(spec, cameraHeight=float(cam_height), span=right-left)
+    image = sv.project(dict(w, h=top-base), plane, panorama, pose, 63)
+    if sv.blocked(image):
+        raise ValueError(f'Possible foreground obstruction in {key}')
+    return image
+
+
+def produce(specs, paths, poses, dest):
+    dest.mkdir(exist_ok=True, parents=True)
+    datum = json.loads((ROOT/'public/data/rimavska-sobota-dem.json').read_text())['center_m']
+    walls = {w['key']: w for w in sv.load_walls() if w['key'] in specs}
+    for key, spec in specs.items():
+        name = spec['image']
+        if name in sv.EXCLUDED_PANORAMAS or name not in poses:
+            raise ValueError(f'No eligible pose for {key}')
+        panorama = cv2.imread(str(paths[name]))
+        if panorama is None or abs(panorama.shape[1]/panorama.shape[0]-2) > .05:
+            raise ValueError(f'Unusable panoramic camera image {name}')
+        image = rectify(key, walls[key], spec, panorama, poses[name], datum)
+        if not cv2.imwrite(str(dest/(key+'.jpg')), image, [cv2.IMWRITE_JPEG_QUALITY,94]):
+            raise OSError(key)
+        print(key, image.shape[:2], flush=True)
+
+
+if __name__ == '__main__':
+    source = Path(sys.argv[1])
+    specs = json.loads((ROOT/'src/data/wall-reviews.json').read_text())
+    names = {s['image'] for s in specs.values()}
+    paths = {f.name:f for f in source.rglob('*.jpg') if f.name in names}
+    produce(specs, paths, sv.read_poses(source), Path(sys.argv[2]))

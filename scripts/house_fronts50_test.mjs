@@ -18,7 +18,14 @@ const ids=new Set();
 let windows=0,solid=0,doors=0,views=0;
 for(const [key,wall] of Object.entries(fronts)){
   const [id,edge]=key.split('_').map(Number),[height,openings,door,source]=wall;
-  const b=models.find(q=>q.i===id);
+  let b=models.find(q=>q.i===id);
+  if(key==='2042_1'){
+    // The later XGRIDS projection corrects both sill and window height.
+    // Verify the live replacement, then exercise the superseded profile.
+    assert.deepEqual(b.sectionWindows[edge][1],[[6.06,2.41,7.79,3.74]]);
+    assert.deepEqual(b.sectionWindows[edge][6],openings);
+    b={...b,sectionWindows:{...b.sectionWindows,[edge]:wall}};
+  }
   assert.ok(b.c==='house' && !b.square && !isShop(b,true,edge),key);
   assert.equal(b.h,height,key);
   assert.deepEqual(b.sectionWindows[edge],wall,key);

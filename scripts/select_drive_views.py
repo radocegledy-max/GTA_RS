@@ -46,13 +46,13 @@ def project(w, spec, panorama, pose, ppm):
     c,R = pose
     plane=spec['slope'],spec['offset']
     scale=min(ppm,2024/max(w['seg'],w['h']))
-    width=round(w['seg']*scale)
+    width=round(w["seg"]*scale*spec.get("span",1))
     height=round(w['h']*scale)
     along=np.linspace(w['seg']*spec.get('left',0), w['seg']*spec.get('right',1), width, dtype=np.float32)
     normal=plane[0]*along+plane[1]
     x=w['x0']+along*w['tx']+normal*w['nx']-np.float32(c[0])
     z=w['z0']+along*w['tz']+normal*w['nz']-np.float32(c[2])
-    y=np.linspace(spec['top'],spec['base'],height,dtype=np.float32)[:,None]-1.9
+    y=np.linspace(spec['top'],spec['base'],height,dtype=np.float32)[:,None]-spec.get("cameraHeight",1.9)
     # The 3D basis includes the rotation between the survey and local grid.
     a,b,d=[q[0]*x + q[1]*y + q[2]*z for q in np.linalg.inv(R).astype(np.float32)]
     az=(.5+np.arctan2(a,d)/(2*np.pi))*panorama.shape[1]

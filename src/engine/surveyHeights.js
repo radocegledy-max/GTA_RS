@@ -1,3 +1,9 @@
+import {prepareSkolska55} from './skolska55.js';
+import {prepareStreetSurvey55} from './streetSurvey55.js';
+import {prepareMlynska55} from './mlynska55.js';
+import {prepareHouseFronts55} from './houseFronts55.js';
+import {prepareWestSections55} from './westSections55.js';
+import {prepareCentreFronts55} from './centreFronts55.js';
 import {prepareHouseFronts54} from './houseFronts54.js';
 import {prepareIndustrial54} from './industrial54.js';
 import {prepareWestGarages54} from './westGarages54.js';
@@ -5,6 +11,7 @@ import {prepareSmallRoofs54} from './smallRoofs54.js';
 import {prepareBlueHalls53} from './blueHalls53.js';
 import {prepareHouseFronts53} from './houseFronts53.js';
 import {prepareSmallRoofs53} from './smallRoofs53.js';
+import {prepareCentreRoofs55} from './centreRoofs55.js';
 import {prepareWorkshop53} from './workshop53.js';
 import {prepareHouseFronts52} from './houseFronts52.js';
 import {prepareHouseSections52} from './houseSections52.js';
@@ -202,7 +209,7 @@ const scannedProfiles = {
 function applyRoofSections(models) {
   for (const b of models) {
     const section = roofSections[b.i] ?? reviewedSections[b.i];
-    if (!section || !b.rf || b.i === 2182) continue;
+    if (!section || !b.rf || b.i === 2182 || (b.roof46 && b.sectionEave!=null)) continue;
     if (b.estimate?.source === 'scan' && b.surveyRidge && !section.deck) continue;
     if (section.block) {
       b.c = 'cinziak';
@@ -238,6 +245,9 @@ function applyRoofSections(models) {
 }
 
 export function useMeasuredHeights(models,survey,facades,estimates={}) {
+  // An existing fitted section keeps its registered eave, rise and ridge
+  // on a second pass. Applying generic BU and atlas estimates over it
+  // can lower only the walls and leave a gap below the roof.
   const observed=new Set(Object.keys(facades||{}).map(k=>Number(k.split('_')[0])));
   for(const b of models) {
     b.referenceHeight??=b.h;
@@ -245,6 +255,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.use=survey[b.i]?.use;
     const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
+    if (b.roof46 && b.sectionEave!=null) continue;
     if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     if (b.zbgis) continue;
     const profile = scannedProfiles[b.i];
@@ -296,6 +307,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   }
   for(const b of models) {
     // Keep an explicitly fitted roof, including individual outbuildings.
+    if (b.roof46 && b.sectionEave!=null) continue;
     if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     const top=ridges[b.i];
     if(!top || b.zbgis || !['hip','mansard'].includes(b.rf?.m))continue;
@@ -308,6 +320,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   applyFrontSurvey(models);
   prepareCivic(models);
   for(const b of models) {
+    if (b.roof46 && b.sectionEave!=null) continue;
     const roof=houseRoofs[b.i];
     if(!roof || b.c!=='house'||b.zbgis||b.square)continue;
     b.h=roof.h;
@@ -363,6 +376,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
   preparePublicRoofs51(models);
+  prepareSkolska55(models);
   prepareCivicRoofs54(models);
   prepareCivicRoofs53(models);
   preparePublicRoofs52(models);
@@ -376,6 +390,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareShops52(models);
   prepareWorkshop53(models);
   prepareIndustrial54(models);
+  prepareMlynska55(models);
   prepareBlueHalls53(models);
   prepareWorkshops48(models);
   prepareRetail47(models);
@@ -408,11 +423,16 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareUtility49(models);
   prepareSmallRoofs50(models);
   prepareSmallRoofs51(models);
+  prepareCentreRoofs55(models);
   prepareSmallRoofs52(models);
   prepareSmallRoofs53(models);
   prepareSmallRoofs54(models);
   prepareHouseFronts53(models);
   prepareHouseFronts54(models);
+  prepareHouseFronts55(models);
+  prepareWestSections55(models);
+  prepareStreetSurvey55(models);
+  prepareCentreFronts55(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

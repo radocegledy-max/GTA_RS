@@ -2,13 +2,16 @@ import * as THREE from 'three';
 
 // An atlas was baked against the original plan. Editing the height of the
 // model must not move the camera or change the extent of the reference.
-export function wallCamera(source,edge){
+export function wallCamera(source,edge,crop){
   const [x,z]=source.p[edge], [u,v]=source.p[(edge+1)%source.p.length];
-  const width=Math.hypot(u-x,v-z),height=source.h;
-  if(!(width>0 && height>0 && Number.isFinite(source.yg)))return null;
-  const center=new THREE.Vector3((x+u)/2,source.yg+.14+height/2,(z+v)/2);
+  const {left=0,right=1,base=0,top=source.h}=crop??{};
+  const length=Math.hypot(u-x,v-z),width=length*(right-left),height=top-base;
+  if(!(left>=0 && right<=1 && width>0 && height>0 &&
+      [length,height,source.yg,base].every(Number.isFinite)))return null;
+  const mid=(left+right)/2;
+  const center=new THREE.Vector3(x+(u-x)*mid,source.yg+.14+base+height/2,z+(v-z)*mid);
   const c=new THREE.OrthographicCamera(-width/2,width/2,height/2,-height/2,.01,12);
-  c.position.set((z-v)/width,0,(u-x)/width).multiplyScalar(6).add(center);
+  c.position.set((z-v)/length,0,(u-x)/length).multiplyScalar(6).add(center);
   c.lookAt(center);c.updateMatrixWorld();
   return {camera:c,aspect:width/height};
 }

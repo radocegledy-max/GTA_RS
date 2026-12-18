@@ -57,7 +57,7 @@ export function layout(b, edge, length, groundAt, street, entry) {
   if(L<1.26 || h<2.1)return cells;
   if(apartment)return apartmentLayout(b,edge,groundAt,entry);
   // This measured wall supersedes the older three-window row.
-  if (b.i===4048 && edge===9 && b.sectionWindows?.[edge]) return houseLayout(b,edge,L,groundAt);
+  if (b.i===4048 && (edge===8 || edge===9) && b.sectionWindows?.[edge]) return houseLayout(b,edge,L,groundAt);
   const profile=surveyedRows[b.i];
   if (profile) {
     // Scale vertical positions only when the editor changes the wall.

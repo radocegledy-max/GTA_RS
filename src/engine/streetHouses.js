@@ -1,3 +1,4 @@
+import {renderStreetPhoto55} from './houseFronts55.js';
 import {Color} from 'three';
 import {measuredPaint,perforatedWall} from './facadePlan.js';
 
@@ -88,7 +89,7 @@ const rows={
   '5336_1':[[1.39,2.88,2,1.8],[0,2.49,2.61,5.59],[null,2.3,2.26,9.13]],
 
   // Historic houses and narrow returns. No repetition onto other walls.
-  '2042_0':[[1.8,3.25,1.8,2.64,6.78]],
+  '2042_0':[[2.37,3.73,1.77,2.57,6.63]],
   '2471_6':[[2.52,4.7,1.11,.68,2.64],[.38,.93,.8,2.5]],
   '2471_4':[[2.49,4.59,1.27,1.03]],
   '2623_4':[[.45,1.19,.86,5.8,12.58,16.08],[0,2.93,2.07,9.2],[2.78,4.53,1.51,2.27,5.8,12.58,16.08],[5.85,7.6,1.51,2.27,5.8,12.58,16.08],[8.93,10.68,1.51,2.27,5.8,12.58,16.08],[4.25,5.88,1.22,9.2]],
@@ -100,7 +101,7 @@ const rows={
   '2850_5':[[1.47,2.89,1.73,5.03]],
   '2866_1':[[1.19,2.6,1.97,7.89],[4.01,5.36,1.98,7.89]],
   '2884_2':[[.89,2.35,1.62,1.9],[0,1.99,.91,4.51]],
-  '2990_2':[[0,3.21,1.04,1.22],[1.45,3.35,.93,3.23,10.72,12.67],[1.45,3.35,1.77,6.92]],
+  '2990_2':[[0,3.96,1.04,1.5],[2.04,3.94,.97,3.47,10.91,13.16],[2.04,3.94,1.79,7.14]],
   '3003_2':[[1.92,3.44,1.78,2.94]],
   '3017_1':[[1.95,3.93,1.09,1.67,5.05,7.14,10.61],[.43,.83,.68,7.14,10.61]],
   '3046_6':[[1.21,2.64,.52,3.09,4.21]],
@@ -278,6 +279,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
       face(grey,(l+r)/2+.061,(l+r)/2+.096,y+.78,y+1.12,d+.068);
     }else strip(frame,l-.057,r+.057,y-.062,y,.104);
   }
+  if((b.i===2042 && i===0) || (b.i===2990 && i===2))renderStreetPhoto55(b,i,builder,base,bays);
   const porch=porches[b.i+'_'+i];
   if(porch && porch[1]<=len && porch[3]+porch[4]<b.h && bays.some(q=>q.kind==='door')){
     entryRoof(porch,at,quad,n,left,right);
@@ -311,6 +313,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
 // perpendicular faces. Ignore chimney peaks and lower balcony fronts.
 // Mixed-level plans (e.g. 5099, 5103, 5116) retain the existing roof.
 export const measuredParapets={
+  2634:4.45, // Školská. Long SRF1 parapet run at 4.4 m, also visible on the return.
   5075:5.9,5078:6.7,5079:9.1,5080:6.2,5081:6.6,5082:6.1,5083:6.6,
   5085:6.3,5086:8.8,5087:8.6,5088:6.2,5093:9.2,5094:8.8,5096:7.1,
   5097:7.7,5098:7.9,5101:7.9,5104:7.9,5105:7.1,5111:8.2,5114:7.4,5300:9.1,

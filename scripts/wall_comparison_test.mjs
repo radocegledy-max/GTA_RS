@@ -23,3 +23,34 @@ for(const [key,rect] of Object.entries(atlas.facades)){
 }
 assert.ok(checked>4200 && withPhoto>1900);
 console.log({checked,withPhoto});
+
+// For new panoramic crops verify both axes of the real model's orthographic
+// camera. A crop can include the gable above the original eave.
+const reviews=JSON.parse(readFileSync(new URL('../src/data/wall-reviews.json',import.meta.url)));
+const report=new Map(data('rs-city-audit').buildings.map(r=>[r.id,r]));
+assert.ok(Object.keys(reviews).length>=16);
+for(const [key,crop] of Object.entries(reviews)){
+  const [id,edge]=key.split('_').map(Number),b=originals.get(id);
+  const {left,right,base,top}=crop;
+  const [x,z]=b.p[edge],[u,v]=b.p[(edge+1)%b.p.length];
+  const view=wallCamera(b,edge,crop);
+  assert.ok(report.get(id).photoCrops.includes(edge),key);
+  assert.ok(view?.aspect>0 && Math.abs(crop.slope)<=.16,key);
+  const image=readFileSync(new URL('../public/textures/wall-reviews/'+key+'.jpg',import.meta.url));
+  assert.equal(image.readUInt16BE(),0xffd8,key);
+  // JPEG dimensions from the baseline/extended frame, independent of EXIF.
+  let j=2;
+  while(j+9<image.length && ![0xc0,0xc1,0xc2].includes(image[j+1])){
+    assert.equal(image[j],0xff,key);
+    j+=2+image.readUInt16BE(j+2);
+  }
+  const h=image.readUInt16BE(j+5),w=image.readUInt16BE(j+7);
+  assert.ok(w>50 && h>50 && Math.abs(view.aspect*h-w)<(1+view.aspect)*.501,key);
+  for(const [xu,t] of [[-1,left],[1,right]]) for(const [yv,h] of [[-1,base],[1,top]]){
+    const p=new THREE.Vector3(x+(u-x)*t,b.yg+.14+h,z+(v-z)*t).project(view.camera);
+    assert.ok(Math.abs(p.x-xu)<1e-6 && Math.abs(p.y-yv)<1e-6 && Math.abs(p.z)<1,key);
+  }
+  assert.equal(wallCamera(b,edge,{...crop,base:top}),null);
+  assert.equal(wallCamera(b,edge,{...crop,left:right}),null);
+}
+console.log({panoramicCrops:Object.keys(reviews).length});

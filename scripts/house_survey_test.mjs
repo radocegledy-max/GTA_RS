@@ -29,6 +29,9 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   // #4043 has dedicated louvres and grilles now (utility49_test).
   if(i===4043)Object.assign(b,{c:"house",h:3.9});
   // The newer roof survey has separate openings for these two walls.
+  // The earlier single flat wall on Mlynská has since been replaced
+  // by a plaster gable with an attic opening (street_survey55_test).
+  if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
   if(i===1484)b.h=6.51;
   if(i===4831)b.h=3.8;
   if(eaves47[i])b.measuredEave47=b.h;

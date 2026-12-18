@@ -89,7 +89,16 @@ def report(models):
         raise ValueError('Refresh Sobôtka distances using scripts/sobotka_coverage.py')
     origin = osm['origin']
     lon_scale = 111320*math.cos(math.radians(origin['lat']))
-    scans,photos = map(by_id,[atlas['facades'],atlas['photoKeys']])
+    # Rectified photo crops use separately measured SRF1 planes and are
+    # only shown for comparison. Count each wall once across both sources.
+    crops = json.loads((ROOT/'src/data/wall-reviews.json').read_text())
+    edges = collections.defaultdict(list)
+    for key in crops:
+        i, edge = map(int,key.split('_'))
+        edges[i].append(edge)
+        assert (ROOT/'public/textures/wall-reviews'/(key+'.jpg')).is_file(), key
+    scans = by_id(set(atlas['facades']).union(crops))
+    photos = by_id(set(atlas['photoKeys']).union(crops))
     instances = {b['i']:b for b in models}
     assert len(instances)==len(models), 'Multiple models sharing the same ID'
     rows,plans = [],[]
@@ -136,6 +145,8 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if i in edges:
+            row['photoCrops'] = sorted(edges[i])
         if b.get('buFootprint') or i == 6535:
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.

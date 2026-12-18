@@ -1,3 +1,4 @@
+import {renderCivicDetail55} from './civicDetails55.js';
 import {roofBox} from './rimava.js';
 import {Color} from 'three';
 import {schoolFace} from './schoolFronts.js';
@@ -171,6 +172,7 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
     builder.addQuad('plasterClean',[X,base+t,Z],[A,base+t,C],[A,base+b.h,C],[X,base+b.h,Z],
       [0,0],[1,0],[1,1],[0,1],[-dz,0,dx],color(mint));
   }
+  if(key==='5579_1')renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c]);
   if(key==='5579_0'){
     const ink=color('422f29');
     // Stroke outlines in local metres. The letters read top to bottom.

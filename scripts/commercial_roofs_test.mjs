@@ -48,10 +48,16 @@ for(const b of reviewed) {
   assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(b.estimate?.source,id===2395||id===2156?'airborne':'scan',id);
-  assert.equal(b.h,id===4120?7.81:id===2156?4.39:id===2811?8.11:oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
+  assert.equal(b.h,id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
-  if(profiles54[id]){
+  if(id===2527){
+    assert.ok(b.skolska55,id);
+    assert.equal(b.rf.m,'hip');
+    close(b.surveyRidge,section.crest,id);
+    close(b.h+b.rise,section.crest,id);
+    pitched++;
+  } else if(profiles54[id]){
     assert.ok(b.roof54,id);
     close(b.surveyRidge,profiles54[id],id);
     close(b.h+b.rise,profiles54[id],id);

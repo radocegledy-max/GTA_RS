@@ -24,7 +24,7 @@ function area(outline){
 }
 
 // Finer measured roofs keep these eaves but replace the coarse decks.
-const revised={2813:10.9673,3078:12.0814,4486:7.7651,4635:10.109};
+const revised={2770:7.2829,4979:7.681,2813:10.9673,3078:12.0814,4486:7.7651,4635:10.109};
 for(let pass=0;pass<2;pass++){
   useMeasuredHeights(models,...inputs);
   for(const [id,s] of Object.entries(sections)){
@@ -65,7 +65,18 @@ for(const [id,s] of Object.entries(sections)){
     }
   },grid,null);
   close(highest-base,revised[id]??s.crest,id);
-  close(covered,area(b.rf.e),id);
+  if(id==='2770' || id==='4979'){
+    // Survey vertices are stored to six decimals. Compare the rendered
+    // projections to the triangle file at full precision and bound
+    // the difference from the original polygon by 1 µm times perimeter.
+    const {v,t}=b.roof46;
+    close(covered,t.reduce((a,f)=>a+area(f.map(j=>v[j])),0),id);
+    const perimeter=b.p.reduce((l,[x,z],i)=>{
+      const [u,w]=b.p[(i+1)%b.p.length];
+      return l+Math.hypot(u-x,w-z);
+    },0);
+    assert.ok(Math.abs(covered-area(b.p))<=perimeter*1e-6,id);
+  }else close(covered,area(b.rf.e),id);
   before+=s.before*s.testCells;
   after+=s.after*s.testCells;
   cells+=s.testCells;

@@ -1,4 +1,5 @@
 import {wallCamera,renderWall} from './wallComparison.js';
+import reviews from '../data/wall-reviews.json' with {type:'json'};
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {catholicPlan} from './catholicChurch.js';
 import {reformedPlan} from './reformedChurch.js';
@@ -87,9 +88,11 @@ export async function openEditor(embedded) {
   el('#wallDetail button').onclick = () => detail.close();
   const slider=el('#wallScrub input');
   slider.oninput=()=>el('#wallWipe').style.setProperty('--split',slider.value+'%');
-  function showWall(key, uv) {
+  let wallRequest=0;
+  function showWall(key, uv, image=null) {
+    ++wallRequest;
     const [atlas, u0, v0, u1, v1] = uv;
-    const texture = mats['scanAtlas_'+atlas]?.map?.image;
+    const texture = image ?? mats['scanAtlas_'+atlas]?.map?.image;
     if (!texture?.width) {
       el('[role=status]').textContent = 'Textúra sa ešte načítava. Skús znova o chvíľu.';
       return;
@@ -98,7 +101,7 @@ export async function openEditor(embedded) {
     const original=sourcePlans.get(id),edge=Number(key.split('_')[1]);
     // The Billa photo and its subdivided wall keys use a separate projection.
     const view=original?.p[edge] && id!==2795 && typeof atlas==='number'
-      ? wallCamera(original,edge) : null;
+      ? wallCamera(original,edge,image ? reviews[key] : undefined) : null;
     const x = Math.floor(u0 * texture.width), y = Math.floor((1-v1) * texture.height);
     const w=Math.ceil(u1*texture.width)-x, h=Math.ceil((1-v0)*texture.height)-y;
     const model=el('#wallModel'),wipe=el('#wallWipe');
@@ -117,7 +120,8 @@ export async function openEditor(embedded) {
     wipe.classList.toggle('comparing',comparison);
     el('#wallDetail strong').textContent = 'Podklad steny '+key;
     const frames = scan.surveyViews?.[key];
-    el('#wallDetail small').textContent = frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
+    el('#wallDetail small').textContent = image ? 'Výrez z panorámy podľa roviny steny a polohy kamery' :
+      frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
       frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
     if(comparison)el('#wallDetail small').textContent+=' · Porovnávame výrez v rozsahu pôvodného merania. Zarovnanie je približné.';
     detail.showModal();
@@ -199,22 +203,43 @@ export async function openEditor(embedded) {
     el('#model-address').title=id===38||id===41?'OpenStreetMap · Dúžavská cesta':'Register adries MV SR · priestorová zhoda s pôdorysom je odhad';
     el('#model-address').hidden=!addresses[id];
     const refs = [];
+    ++wallRequest;
     el('#walls').replaceChildren();
     b.p.forEach((p,i)=>{
       const key=id+'_'+i, uv=facades.facades[key];
+      if(!offline && reviews[key]){
+        const button=document.createElement('button');
+        button.dataset.edge=i;
+        button.dataset.source='photo';
+        button.textContent='Foto '+i;
+        button.title='Porovnať výrez z panorámy s modelom';
+        button.onclick=async()=>{
+          const current=++wallRequest;
+          const image=new Image();
+          image.src='/textures/wall-reviews/'+key+'.jpg';
+          try{ await image.decode(); }
+          catch{
+            if(current===wallRequest)el('[role=status]').textContent='Fotografiu sa nepodarilo načítať. Skús znova.';
+            return;
+          }
+          if(current===wallRequest)showWall(key,[0,0,0,1,1],image);
+        };
+        el('#walls').append(button);
+      }
       if (!uv || (b.f?.[i] & 1)) return;
       refs.push(uv);
       // The Billa panorama is rendered on a row of adjacent panels.
       if (typeof uv[0] === 'string' && uv[1] !== 0) return;
       const button = document.createElement('button');
       button.dataset.edge=i;
+      button.dataset.source='atlas';
       button.textContent = (photos.has(key)?'Foto ':'Stena ')+i;
       button.title = 'Zobraziť podklad '+key;
       button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
       el('#walls').append(button);
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
-      b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
+      b.p.some((_,i)=>photos.has(id+'_'+i) || (!offline && reviews[id+'_'+i])) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
     if(id===610){
       el('#origin').textContent='Športová 1 · výšky podľa skenu, skladba striech podľa ortofotomapy. Skryté fasády a vstupy sú odhadnuté.';
     }else if(id===2166){
@@ -404,7 +429,8 @@ export async function openEditor(embedded) {
   THREE.DefaultLoadingManager.onLoad = ()=>{
     draw();
     if(initialWall!==null && /^\d+$/.test(initialWall) && id===initial){
-      el('#walls [data-edge="'+initialWall+'"]')?.click();
+      const source=new URLSearchParams(location.search).get('zdroj')==='sken'?'[data-source="atlas"]':'';
+      el('#walls [data-edge="'+initialWall+'"]'+source)?.click();
     }
     initialWall=null;
   };

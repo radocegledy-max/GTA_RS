@@ -1,0 +1,138 @@
+import {Color} from 'three';
+import {perforatedWall} from './facadePlan.js';
+import {drawSection} from './industrialRoofs.js';
+import {localFacade47} from './retail47.js';
+
+const paint=h=>new Color('#'+h).toArray();
+const chalk=paint('edece7'),ash=paint('98969b'),slate=paint('5a595b');
+const clay=paint('945e52'),rust=paint('82594d'),brown=paint('684d43');
+
+// Face direction follows the stored polygon, before any audit rewinding.
+// [edge, oriented endpoints, previous eave, fitted eave, fitted crest].
+// On 2864 the lawn reads +2.1 m and on 3186 the path reads +0.46 m
+// relative to the existing model datum. Use the local wall-to-ground
+// difference. The depth of the rear roof folds is approximate.
+const houses={
+  2864:[0,[303.9,832,298.7,841.8],10.27,5.28,9.56],
+  3129:[2,[160.5,369.6,154.2,380.6],3.92,3.92,4.24],
+  3186:[1,[203.7,760.7,201,757.5],5.9,2.88,4.02]
+};
+
+export function prepareMlynska55(models){
+  for(const b of models){
+    const row=houses[b.i];
+    if(!row||b.c!=='house'||b.zbgis||b.square||b.west||b.ho?.length||b.sectionEave||
+       b.p.length!==(b.i===2864?8:4)||Math.abs(b.h-row[2])>.01)continue;
+    const [i,ends,,h,peak]=row;
+    if(![...b.p[i],...b.p[(i+1)%b.p.length]].every((v,k)=>Math.abs(v-ends[k])<.001))continue;
+    Object.assign(b,{h,r:'roofFlatWhite',rf:{m:'flat'},surveyRidge:peak,
+      rise:+(peak-h).toFixed(2),calibrated:false,estimate:{source:'scan',h},mlynska55:true});
+  }
+}
+
+function flue(f,l,r,d,e,h,t){
+  f.box(l,r,h,t-.09,d,e,clay);
+  f.box(l-.035,r+.035,t-.09,t,d-.035,e+.035,slate);
+}
+
+function hip(b,f,key,rgb){
+  // The scanning run recorded a short ridge, the fold towards the
+  // back wing and the chimney. The front metal sheets end on the hips.
+  const {p,builder}=f;
+  const vertices=b.p.map(([x,z])=>[x,b.yg+.14+b.h,z]);
+  vertices.push(p(2.92,9.56,-4.49),p(7.07,9.56,-4.49),p(8.65,7.94,-8.59));
+  const uv=([x,,z])=>[x/4,z/4];
+  for(const indices of [
+    [0,1,9],[0,9,8],[1,2,9],[2,3,10],[3,4,10],[2,10,9],
+    [4,5,10],[5,6,10],[6,8,10],[8,9,10],[6,7,8],[7,0,8]
+  ]){
+    const q=indices.map(i=>vertices[i]);
+    builder.addTri(key,...q,...q.map(uv),[0,1,0],rgb,true);
+  }
+  const pitch=b.rise/4.49;
+  for(let u=.48;u<f.L;u+=.63){
+    const d=Math.min(4.49,u*4.49/2.92,(f.L-u)*4.49/(f.L-7.07))-.07;
+    if(d<.1)continue;
+    const left=u-.018,right=u+.018,low=b.h+.026,high=low+d*pitch;
+    builder.addQuad('plasterClean',p(left,low,0),p(right,low,0),p(right,high,-d),p(left,high,-d),
+      [0,0],[1,0],[1,1],[0,1],[-f.c*.69,.724,f.a*.69],rust);
+  }
+  flue(f,5.69,6.32,-5.56,-4.5,8.36,10.44);
+  return true;
+}
+
+export function renderMlynskaRoof55(b,builder,top,key,rgb){
+  if(!b.mlynska55)return false;
+  const f=localFacade47(b,houses[b.i][0],builder,top-b.h);
+  if(b.i===2864)return hip(b,f,key,rgb);
+  const angle=Math.atan2(f.c,f.a)*180/Math.PI;
+  const points=b.i===3129?[[0,b.h],[5.55,b.surveyRidge],[12.77,b.h]]
+    :[[0,b.surveyRidge],[4.25,b.h]];
+  if(b.i===3186)flue(f,.31,.77,-5.45,-5.01,3.53,6.38);
+  return drawSection(b,builder,top,key,rgb,{angle,points});
+}
+
+// Local observations in wall metres. The horizontal transom is specified
+// only where seen. On 3186 it crosses the left light and stops at the post.
+const pane=(x,w,b,t,n=1,rail)=>({l:x-w/2,r:x+w/2,b,t,n,rail});
+const fronts={
+  '2864_0':[paint('ccc2be'),brown,.89,[pane(5.04,.46,3.19,3.96),pane(8.5,1.41,2.43,3.96,2)]],
+  '2864_7':[paint('ccc2be'),brown,.89,[pane(2.96,1.74,2.41,3.94,2),pane(5.67,1.67,2.41,3.94,2)]],
+  '3129_2':[paint('eee9e5'),slate,.44,[2.65,5.56,8.47].map(x=>pane(x,2.04,.94,3.03,3,2.32))],
+  '3186_1':[paint('c39876'),brown,.35,[pane(2.6,2.22,1.03,2.24,2,1.56)]],
+  // The low return at Mlynská 1030/4. Six upper lights continue to
+  // the party wall. A closed leaf on the left, three lower vents.
+  '2024_2':[paint('b9a7a4'),ash,.24,[1.6,3.1,4.6,6.1,7.6,9.05].map(x=>pane(x,.72,2.64,3.85))]
+};
+
+function windowFrame(f,s,id){
+  const {l,r,b,t,n,rail}=s,d=-.143;
+  f.side(l,b,t,d,0,1,ash);f.side(r,b,t,d,0,-1,ash);
+  f.slab(l,r,t,d,0,[0,-1,0],ash);f.slab(l,r,b,d,0,[0,1,0],ash);
+  f.face(l,r,b,t,d,id===2024?slate:chalk);
+  const w=(r-l-.06)/n;
+  for(let i=0;i<n;i++){
+    const a=l+.07+w*i,c=l+w*(i+1)-.01;
+    const cut=rail&&(id!==3186||i===0);
+    const glass=(lo,hi)=>f.face(a,c,lo,hi,d+.012,undefined,'winGlassModern');
+    if(cut){glass(b+.07,rail-.04);glass(rail+.04,t-.07);}
+    else glass(b+.07,t-.07);
+  }
+  f.box(l-.045,r+.045,b-.058,b,-.01,.108,id===2024?slate:chalk);
+  if(id===3129){
+    f.box(l-.18,l,b+.25,t,.001,.052,chalk);
+    f.box(r,r+.18,b+.25,t,.001,.052,chalk);
+    f.box(l-.18,r+.18,t,t+.13,.001,.052,chalk);
+    f.box(l-.18,r+.18,b-.18,b-.058,.001,.19,chalk);
+  }
+}
+
+export function renderMlynskaFace55(b,i,builder,base){
+  const row=fronts[b.i+'_'+i];
+  if(!row||b.f?.[i]&1)return false;
+  if(b.i===2024){
+    if(b.c!=='industrial'||b.p.length!==6||b.h<4||b.p[i][0]!==23)return false;
+  }else if(!b.mlynska55)return false;
+  const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L,box}=f;
+  const [col,plinth,h,openings]=row;
+  if(openings.some(s=>s.l<.01||s.r>L-.01||s.t>b.h-.05))return false;
+  perforatedWall(builder,[x,z],[a,c],n,L,base,h,b.h,openings,col);
+  f.face(0,L,-3,h,0,plinth);
+  for(const s of openings)windowFrame(f,s,b.i);
+  if(b.i===2864&&i===0){
+    box(0,L,b.h-.08,b.h+.025,-.03,.15,slate);
+    for(const u of [.16,5.88])box(u-.055,u+.055,.16,b.h,.011,.106,slate);
+    box(5.57,6.19,.08,.84,.114,.43,paint('be9c7d'));
+  }
+  if(b.i===3129){
+    box(10.62,10.71,-.06,b.h,.002,.091,ash);
+    box(5.44,5.7,3.5,3.87,.002,.095,chalk);
+  }
+  if(b.i===2024){
+    box(.11,1.01,-.12,2.07,.003,.064,slate);
+    f.face(.16,.96,-.11,2.02,.079,ash);
+    for(const u of [3.13,6.1,8.34])box(u-.16,u+.16,.91,1.31,.003,.082,slate);
+    box(5.33,5.43,.01,4.43,.003,.11,ash);
+  }
+  return true;
+}

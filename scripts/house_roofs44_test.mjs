@@ -13,6 +13,7 @@ import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 
 const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const models=read('rs-buildings-3d'), survey=read('rs-bu');
+const originalRoofs=new Map(models.map(b=>[b.i,b.rf]));
 const dem=new DemField(read('rimavska-sobota-dem'));
 const audit=new Map(read('rs-city-audit').buildings.map(b=>[b.id,b]));
 useMeasuredHeights(models,survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
@@ -27,7 +28,17 @@ function area(pts){
   },0)/2);
 }
 let changed=0, finishes=0, meshes=0, gables=0, cells=0, oldLoss=0,newLoss=0;
-for(const b of models) {
+for(const current of models) {
+  // Keep the original mesh topology test on all source rings. The new
+  // section surfaces are checked in house_fronts55 and street_survey55.
+  let b=current;
+  if(current.i===2758 && current.streetSurvey55)
+    b={...current,...current.streetSurvey55.previous,streetSurvey55:null,sectionEave:null};
+  if([1128,1503,2571,2806,2913,2920,4636,4943].includes(current.i)){
+    assert.equal(current.roof46.crest,current.surveyRidge,current.i);
+    assert.ok(Math.abs(current.roof46.crest-audit.get(current.i).top)<.006,current.i);
+    b={...current,rf:originalRoofs.get(current.i),roof46:null,sectionEave:null};
+  }
   const ref=records[b.i];
   if(!ref){
     assert.ok(!b.roofFinish44 && !b.roofMesh44);
