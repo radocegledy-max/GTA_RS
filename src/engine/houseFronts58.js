@@ -1,3 +1,5 @@
+import {prepareGarage60,renderHouseFront60} from './houseFronts60.js';
+import sections60 from '../data/house-sections60.json' with {type:'json'};
 import {Color} from 'three';
 import sections from '../data/house-sections58.json' with {type:'json'};
 import fronts from '../data/house-openings58.json' with {type:'json'};
@@ -18,7 +20,8 @@ const white=paint('eae3d9'),iron=paint('57443f'),grey=paint('8b8783');
 export function prepareHouseFronts58(models){
   for(const b of models){
     adjustCornice(b);
-    const s=sections[b.i]??sections59[b.i];
+    if(b.i===3207)prepareGarage60(b);
+    const s=sections[b.i]??sections59[b.i]??sections60[b.i];
     if(!s || !eligible(b) || b.sectionEave || b.roof46 || b.airborneRoof ||
        b.ringHeights || b.ho?.length || Math.abs(b.h-s.previous[0])>.001 ||
        b.p.length!==s.edges ||
@@ -258,7 +261,83 @@ function mladFront59(b,builder,base,walls){
   return true;
 }
 
+// Mládeže 27, opposite gable and dormer. Registered SRF1 returns and views
+// 1776946331.379043, 1776946333.877490, 1776946338.574565, 1776946340.073631.
+// Clip each upper opening in all roof strips it crosses. Keep the low street
+// wall datum and the surveyed ridge independent from the old 6.2 m photo.
+function mladSides60(b,i,builder,base,walls){
+  if(!walls || !eligible(b) || (i!==2&&i!==3) || b.p.length!==4 || (b.f?.[i]&1) ||
+     b.h!==4.29 || b.roof46?.crest!==8.8668 || b.sectionWindows?.[i] ||
+     [224,724.6,231.9,731.2,239.2,722.6,231.2,715.8].some((v,j)=>Math.abs(v-b.p[j>>1][j%2])>.002))return false;
+  const f=localFacade47(b,i,builder,base),{box,L,p}=f;
+  const plaster=paint('eee3c5'),trim=paint('ebdecd'),rim=paint('ad8b65');
+  const tile=paint('6e3d34'),shadow=paint('5c4750');
+  const opening=(l,r,b,t,...posts)=>({l,r,b,t,posts});
+  const lower=i===2?[
+    opening(4.78,5.72,1.98,3.04,.5),opening(6.48,7.61,.71,3.08,.32,.64),
+    opening(7.76,8.35,2.50,3.13,.5)
+  ]:[opening(2.84,4.43,1.99,3.15,.42),opening(7.06,8.65,1.99,3.15,.46)];
+  const upper=i===2?[opening(4.68,6.17,5.08,6.22,.33,.67)]:[
+    opening(4.04,4.58,4.82,5.64),opening(4.58,6.67,4.82,6.35),
+    opening(6.67,7.21,4.82,5.64)
+  ];
+  f.base=base;
+  walls[i]={tint:plaster,street:true,exposed:true,
+    cutStrip:(...args)=>upperStrip(f,upper,plaster,...args)};
+  perforatedWall(builder,f.at(0,0),[f.a,f.c],f.n,L,base,-3,b.h,lower,plaster);
+  relief(f,lower,0,L,-.47,1.32,paint('8e7259'),.009);
+  for(const q of [...lower,...upper]){
+    inset(f,q,trim,rim);
+    if(i===3 && q.b>4)continue;
+    const {l,r,b:s,t}=q;
+    box(l-.115,l,s-.08,t+.11,.003,.05,rim);
+    box(r,r+.115,s-.08,t+.11,.003,.05,rim);
+    box(l,r,t,t+.11,.003,.05,rim);
+    if(i===2 && s<2.1)for(let y=t-.37;y>s+.17;y-=.35)
+      box(l,r,y-.021,y+.021,-.131,-.08,trim);
+  }
+  if(i===3){
+    // Four tall panes, two clipped outer lights, trapezoidal transom.
+    const wedge=(a,b,c)=>builder.addTri('plasterClean',p(...a,-.06),p(...b,-.06),p(...c,-.06),
+      [0,0],[1,0],[0,1],f.n,trim);
+    wedge([4.04,5.23],[4.58,5.64],[4.04,5.64]);
+    wedge([6.67,5.64],[7.21,5.23],[7.21,5.64]);
+    box(4.04,4.58,5.64,5.77,.002,.025,plaster);
+    box(6.67,7.21,5.64,5.77,.002,.025,plaster);
+    for(const u of [5.1,5.625,6.15])box(u-.032,u+.032,4.84,5.87,-.136,-.092,trim);
+    box(4.58,6.67,5.87,6.01,-.079,-.036,trim);
+    box(4.58,4.91,6.01,6.35,-.079,-.036,trim);
+    box(6.34,6.67,6.01,6.35,-.079,-.036,trim);
+    wedge([4.91,6.01],[5.16,6.35],[4.91,6.35]);
+    wedge([6.09,6.35],[6.34,6.01],[6.34,6.35]);
+    box(3.57,8.02,4.72,4.82,-.016,.091,tile);
+    return true;
+  }
+  // AC and its conduit above the rear window.
+  unit(f,6.01,6.62);
+  box(4.08,8.19,6.47,6.51,.01,.067,grey);
+  box(6.42,6.46,6.47,6.63,.02,.067,grey);
+  // Return over the entrance. The projecting eaves follow the 3.34 m band
+  // 2.0 m out from the wall. The two end hips are inferred from parallax.
+  const quad=(a,b,c,d)=>{
+    const A=p(...a),B=p(...b),C=p(...c),D=p(...d);
+    const [x,y,z]=B.map((v,k)=>v-A[k]),[r,s,t]=C.map((v,k)=>v-A[k]);
+    const v=[y*t-z*s,z*r-x*t,x*s-y*r],m=Math.hypot(...v)*Math.sign(v[1]);
+    builder.addQuad('roofBrownTile',A,B,C,D,[0,0],[1,0],[1,.65],[0,.65],v.map(h=>h/m));
+  };
+  const a=[3.04,3.34,2],c=[L,3.34,2],d=[9.58,4.71,.04],e=[6.13,4.71,.04];
+  quad(a,c,d,e);
+  quad([3.04,3.34,-.03],a,e,[6.13,4.71,-.03]);
+  quad(c,[L,3.34,-.03],[9.58,4.71,-.03],d);
+  box(3.04,L,3.25,3.34,1.94,2,tile);
+  for(const u of [3.04,L-.07])box(u,u+.07,3.25,3.34,0,1.96,tile);
+  f.slab(3.04,L,3.25,0,1.99,[0,-1,0],shadow);
+  return true;
+}
+
 export function renderHouseFront58(b,i,builder,base,sectionWalls){
+  if((b.i===3207||b.i===4933)&&renderHouseFront60(b,i,builder,base,sectionWalls))return true;
+  if(b.i===2670 && (i===2||i===3))return mladSides60(b,i,builder,base,sectionWalls);
   if(b.i===2670 && i===0)return mladFront59(b,builder,base,sectionWalls);
   const key=b.i+'_'+i,w=fronts[key]??fronts59[key];
   if(!w || !eligible(b) || Math.abs(w.h-b.h)>.005 || !b.p[i] ||

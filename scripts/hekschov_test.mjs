@@ -58,7 +58,7 @@ for(const [key,plan] of Object.entries(elevations)){
   assert.equal(windows.length,plan.floors.flatMap(q=>q.openings).length,key);
   total+=windows.length;
 }
-assert.equal(total,366);
+assert.equal(total,367); // 2167_8 has two shop panes flanking the centre entrance.
 console.log({towerReturns:count,height:maxHeight-home.position.y,fronts:Object.keys(elevations).length,openings:total});
 
 // Regression checks for surveyed structures above roof level and the

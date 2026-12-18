@@ -54,3 +54,22 @@ for(const [key,crop] of Object.entries(reviews)){
   assert.equal(wallCamera(b,edge,{...crop,left:right}),null);
 }
 console.log({panoramicCrops:Object.keys(reviews).length});
+
+// The Cukrovarská 38 gate is beside the replacement building footprint.
+// Keep both its side and the three windows in the same comparison frame.
+import {captureWallPlans} from '../src/engine/wallComparison.js';
+import {prepareHousesBu60} from '../src/engine/housesBu60.js';
+import {DemField} from '../src/engine/dem.js';
+{
+  const b=structuredClone(originals.get(4272)),plans=captureWallPlans([b]);
+  const before=wallCamera(b,3);
+  assert.ok(photos.has('4272_3'));
+  prepareHousesBu60([b],[],new DemField(data('rimavska-sobota-dem')));
+  captureWallPlans([b],plans);
+  assert.equal(b.p.length,5);
+  assert.equal(plans.get(4272).p.length,8);
+  assert.ok(Math.abs(wallCamera(b,3).aspect-before.aspect)>.1);
+  const kept=wallCamera(plans.get(4272),3);
+  assert.equal(kept.aspect,before.aspect);
+  assert.deepEqual(kept.camera.matrixWorld,before.camera.matrixWorld);
+}

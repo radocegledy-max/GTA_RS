@@ -21,11 +21,19 @@ const profiles={
   2910:{c:'commercial', n:30, h:12.01, angle:36.08,
     nodes:[[4.8,6.84,15.89],[10.49,6.84,16.29],[10.44,17.92,16.29],[10.43,20.55,18.64],[10.45,25.15,18.64],[10.47,27.82,16.29],[10.56,38.67,16.29],[4.92,38.67,15.92]],
     triangles:[1,35,34,33,32,28,28,29,0,28,34,33,1,28,0,34,28,1,35,2,36,2,35,1,2,3,37,37,36,2,3,4,37,4,5,36,36,37,4,5,6,36,6,7,36,36,8,35,8,36,7,8,9,35,35,10,34,10,35,9,10,11,34,34,12,33,12,34,11,12,13,33,13,14,32,32,33,13,14,15,32,15,16,31,31,32,15,16,17,31,17,18,31,18,19,31,19,20,31,20,21,31,21,22,23,23,31,21,23,24,31,24,25,30,30,31,24,25,26,30,30,27,31,27,30,26,27,28,32,32,31,27]},
-  // Šrobárova. The lower, continuous scan follows the red roof.
-  // Discard the duplicated pass at +5 m above the school.
+  // Šrobárova. The repeated red roof planes above the side wing are
+  // separate from the steep central bay (SRF1 Y = 1.325 U − .030 V + 12.782).
   3111:{c:'historic', n:39, h:12.15, angle:-152.939,
-    nodes:[[7,5.58,16.62],[15.2,5.52,16.62],[7.03,27.91,16.62],[7.01,33.34,16.73],[9.66,33.42,15.15],[20.33,33.51,15.15],[39.69,33.51,15.15],[7.26,39.04,16.62],[7.36,61.74,16.62],[26.63,61.69,16.62],[29.47,59.18,14.76],[2.62,33.45,15.82]],
-    triangles:[50,1,46,46,42,50,1,50,0,5,3,4,5,6,47,2,46,1,3,5,2,46,2,47,2,5,47,6,7,48,48,47,6,7,8,49,49,48,7,8,9,49,10,11,48,10,49,9,49,10,48,11,12,13,14,15,16,47,48,11,14,16,47,47,11,13,13,14,47,16,17,46,46,47,16,17,18,42,42,46,17,18,19,43,43,42,18,19,20,44,44,43,19,20,21,22,20,45,44,45,20,22,22,23,45,23,24,25,25,44,45,45,23,25,44,26,43,26,44,25,43,27,42,27,43,26,42,28,41,28,42,27,41,29,39,29,41,28,29,30,40,40,39,29,30,31,40,31,32,39,39,40,31,33,34,35,39,32,33,33,35,39,36,37,41,39,35,36,36,41,39,37,38,50,50,42,41,41,37,50,38,0,50]},
+    nodes:[[7,5.58,16.62],[15.2,5.52,16.62],[7.03,27.91,16.62],[6.78,33.86,20.75],
+      [10.18,33.42,16.24],[20.33,33.51,15.15],[39.69,33.51,15.15],[7.26,39.04,16.62],
+      [7.36,61.74,16.62],[26.63,61.69,16.62],[29.47,59.18,14.76],[3.35,33.86,16.21],
+      [3.35,30.45,16.31],[3.35,37.27,16.11],[10.18,30.45,16.24],[10.18,37.27,16.24]],
+    triangles:[5,3,4,5,6,47,2,46,1,3,5,2,46,2,47,2,5,47,6,7,48,48,47,6,7,8,49,49,48,7,8,9,49,10,11,48,10,49,9,49,10,48,
+      11,12,13,14,15,16,47,48,11,14,16,47,47,11,13,13,14,47,16,17,46,46,47,16,18,19,43,19,20,44,44,43,19,20,21,22,20,45,44,45,20,22,
+      22,23,45,23,24,25,25,44,45,45,23,25,44,26,43,26,44,25,27,43,26,41,29,39,29,41,28,29,30,40,40,39,29,30,31,40,31,32,39,39,40,31,33,34,35,39,32,33,33,35,39,36,37,41,39,35,36,36,41,39,
+      38,0,50,38,50,51,50,0,52,1,0,52,1,52,46,37,38,51,51,41,37,
+      46,52,54,41,51,53,46,54,18,46,18,17,18,54,43,27,41,53,27,53,43,41,27,28,
+      42,51,50,42,50,52,42,52,54,42,54,43,42,43,53,42,53,51]},
 };
 const annexTop=4.03;
 
@@ -56,7 +64,7 @@ function vertices(b,base){
   const dx=Math.cos(theta),dz=Math.sin(theta);
   const a=Math.min(...b.p.map(([x,z])=>x*dx+z*dz));
   const c=Math.min(...b.p.map(([x,z])=>z*dx-x*dz));
-  return [...b.p.map(([x,z])=>[x,base+b.h,z]), ...p.nodes.map(([u,v,h])=>[
+  return [...b.p.map(([x,z],i)=>[x,base+b.h+(b.i===3111&&(i===38||i===0)?1.87:0),z]), ...p.nodes.map(([u,v,h])=>[
     dx*(a+u)-dz*(c+v),base+b.h+(h-p.h),dz*(a+u)+dx*(c+v)])];
 }
 
@@ -70,6 +78,10 @@ function panel(builder,a,c,y0,y1,color){
 // grey metal deck. The return at U=42.28 carries the upper classroom floors.
 // The collision ring stays at street level. No cuts assumed on the blind return.
 export function renderPublicAnnex46(b,i,builder,base){
+  if(b.publicRoof46&&b.i===3111&&i===38){
+    tompaCrown(b,builder,base,vertices(b,base));
+    return false; // The entrance and both storeys below still use the school frontage.
+  }
   if(!b.publicRoof46||b.i!==2529||i>3)return false;
   const a=b.p[i],c=b.p[i+1];
   panel(builder,[a[0],0,a[1]],[c[0],0,c[1]],base-3,base+annexTop,[.54,.56,.27]);
@@ -78,6 +90,62 @@ export function renderPublicAnnex46(b,i,builder,base){
     for(const [a,c] of [[0,26],[26,4]])panel(builder,v[a],v[c],base+annexTop,base+b.h,[.41,.53,.23]);
   }
   return true;
+}
+
+// The upper strip on the main front is 1.87 m taller than the wings.
+// SRF1 defines its coping, pediment, four short projections and narrow
+// finial. Hidden returns, mouldings, finish and pole taper are estimates.
+function tompaCrown(b,builder,base,v){
+  const cream=[.91,.75,.55],stone=[.94,.85,.7],clay=[.76,.46,.29];
+  const [x,z]=b.p[38], [a,c]=b.p[0], L=Math.hypot(a-x,c-z);
+  const dx=(a-x)/L,dz=(c-z)/L,frame={dx,dz,x,z};
+  const point=(u,y,r)=>[x+dx*u-dz*r,base+y,z+dz*u+dx*r];
+  const block=(u,w,r,d,lo,hi,rgb)=>roofBox(builder,frame,u,r,base+lo,base+hi,w,d,'plasterClean',rgb);
+  panel(builder,v[38],v[0],base+b.h,base+14.02,cream);
+  for(const [i,j,k] of [[37,38,38],[0,1,0]]){
+    const l=v[i],r=v[j],d=Math.hypot(l[0]-r[0],l[2]-r[2]);
+    builder.addTri('plasterClean',[l[0],base+b.h,l[2]],[r[0],base+b.h,r[2]],v[k],
+      [0,0],[d/4,0],[k===j?d/4:0,1.87/4],[(l[2]-r[2])/d,0,(r[0]-l[0])/d],cream);
+  }
+  block(L/2,L+.1,.055,.17,12.17,12.35,stone);
+  block(L/2,L+.15,.09,.21,13.50,13.72,clay);
+  block(L/2,L+.25,.13,.31,13.72,13.91,stone);
+  block(L/2,L+.32,.14,.36,13.91,14.05,cream);
+  for(const u of [.48,4.90,10.07,L-.45]){
+    block(u,.52,.11,.46,12.34,14.61,cream);
+    block(u,.64,.13,.52,14.53,14.73,stone);
+    block(u,.48,.12,.43,14.73,14.83,clay);
+  }
+  // Apex at 7.46 m along edge 38, above the paired windows and entry.
+  const h=7.46,out=[-dz,0,dx];
+  const face=(depth,side)=>builder.addTri('plasterClean',point(h-2.37,13.86,depth),
+    point(h+2.37,13.86,depth),point(h,16,depth),[0,0],[1.18,0],[.59,.54],side,cream);
+  face(.23,out);
+  face(-.35,out.map(x=>-x));
+  const strip=(p,q,r,s,n,color)=>builder.addQuad('plasterClean',p,q,r,s,
+    [0,0],[.8,0],[.8,.14],[0,.14],n,color,true);
+  for(const sign of [-1,1]){
+    const end=h+2.37*sign;
+    strip(point(h,16,-.35),point(end,13.86,-.35),point(end,13.86,.23),point(h,16,.23),[0,1,0],stone);
+    const moulding=(y0,y1,back,front,color)=>{
+      const A=point(h,y0,front),B=point(end,y0-2.14,front);
+      const C=point(end,y1-2.14,front),D=point(h,y1,front);
+      const E=point(h,y0,back),F=point(end,y0-2.14,back);
+      const G=point(end,y1-2.14,back),H=point(h,y1,back);
+      strip(A,B,C,D,out,color);
+      strip(A,B,F,E,[0,-1,0],color);
+      strip(D,C,G,H,[0,1,0],color);
+      strip(E,F,G,H,out.map(x=>-x),color);
+      strip(B,C,G,F,[sign*dx,0,sign*dz],color);
+    };
+    moulding(15.67,15.9,.20,.27,clay);
+    moulding(15.9,16.1,-.38,.33,stone);
+  }
+  block(h,.4,.06,.6,15.94,16.37,stone);
+  // 16 returns in a 46 x 60 cm column above the pyramid.
+  const cap={...frame,x:v[42][0],z:v[42][2]};
+  for(const [lo,hi,w] of [[20.39,20.88,.37],[20.88,21.31,.16],[21.31,21.54,.28],[21.54,22.75,.085]])
+    roofBox(builder,cap,0,0,base+lo,base+hi,w,w,'anthraciteMetal');
 }
 
 export function renderPublicRoof46(b,builder,yTop,pitchTriangle){

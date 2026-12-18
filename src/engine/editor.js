@@ -1,4 +1,4 @@
-import {wallCamera,renderWall} from './wallComparison.js';
+import {wallCamera,renderWall,captureWallPlans} from './wallComparison.js';
 import reviews from '../data/wall-reviews.json' with {type:'json'};
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {catholicPlan} from './catholicChurch.js';
@@ -38,8 +38,9 @@ export async function openEditor(embedded) {
   links[OROL_ID] ??= ['852422_2060.C'];
   const photos = new Set(scan.photoKeys || []);
   const dem = new DemField(elevation);
+  const sourcePlans=captureWallPlans(models);
   addOutbuildings(models,osm.buildings,dem);
-  const sourcePlans=new Map(models.map(b=>[b.i,{p:b.p.map(q=>q.slice()),h:b.h,yg:b.yg}]));
+  captureWallPlans(models,sourcePlans);
   const requestedWall=new URLSearchParams(location.search).get('stena');
   useMeasuredHeights(models,survey,scan.facades,estimates);
   const items = new Map(models.map(b => [b.i,b]));
@@ -205,7 +206,8 @@ export async function openEditor(embedded) {
     const refs = [];
     ++wallRequest;
     el('#walls').replaceChildren();
-    b.p.forEach((p,i)=>{
+    const support=sourcePlans.get(id)??b;
+    support.p.forEach((p,i)=>{
       const key=id+'_'+i, uv=facades.facades[key];
       if(!offline && reviews[key]){
         const button=document.createElement('button');
@@ -226,7 +228,7 @@ export async function openEditor(embedded) {
         };
         el('#walls').append(button);
       }
-      if (!uv || (b.f?.[i] & 1)) return;
+      if (!uv || (support.f?.[i] & 1)) return;
       refs.push(uv);
       // The Billa panorama is rendered on a row of adjacent panels.
       if (typeof uv[0] === 'string' && uv[1] !== 0) return;
@@ -239,8 +241,10 @@ export async function openEditor(embedded) {
       el('#walls').append(button);
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
-      b.p.some((_,i)=>photos.has(id+'_'+i) || (!offline && reviews[id+'_'+i])) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if(id===610){
+      support.p.some((_,i)=>photos.has(id+'_'+i) || (!offline && reviews[id+'_'+i])) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
+    if(b.housesBu60 && id===4272){
+      el('#origin').textContent='Cukrovarská 38 · pôdorys ZBGIS, tri okná a samostatná brána podľa fotografie a skenu. Porovnanie zachováva pôvodný rozsah záberu.';
+    }else if(id===610){
       el('#origin').textContent='Športová 1 · výšky podľa skenu, skladba striech podľa ortofotomapy. Skryté fasády a vstupy sú odhadnuté.';
     }else if(id===2166){
       el('#origin').textContent='Dom kultúry · javisková veža a členenie objemov podľa skenu. Členenie presklenia je približné.';

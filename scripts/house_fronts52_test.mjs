@@ -74,7 +74,7 @@ console.log({houses:ids.size,walls:Object.keys(offsets).length,cameras,windows,d
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {MeshStandardMaterial,Vector3,Ray,Raycaster} from 'three';
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new MeshStandardMaterial({name:key})});
-for(const [id,edge] of [[2670,0],[2838,10]]){
+for(const [id,edge] of [[2670,0],[2670,2],[2670,3],[2838,10]]){
   const b=models.find(q=>q.i===id);
   const [x,z]=b.p[edge],[a,c]=b.p[(edge+1)%b.p.length];
   const length=Math.hypot(a-x,c-z),tx=(a-x)/length,tz=(c-z)/length;
@@ -103,6 +103,23 @@ for(const [id,edge] of [[2670,0],[2838,10]]){
     }
     assert.ok(result,id+' missing face at '+u+','+y);
     return result;
+  }
+  if(id===2670&&edge===2){
+    for(const u of [4.93,5.43,5.92])assert.equal(hit(u,5.66)[0],'winGlassModern');
+    assert.equal(hit(5.1,2.50)[0],'winGlassModern');
+    assert.equal(hit(6.7,1.87)[0],'winGlassModern');
+    assert.equal(hit(7.91,2.83)[0],'winGlassModern');
+    assert.equal(hit(7.4,3.98)[0],'roofBrownTile');
+    assert.ok(hit(6.78,6.93)[1]>.3);
+    continue;
+  }
+  if(id===2670&&edge===3){
+    for(const u of [4.29,4.85,5.34,5.87,6.40,6.94])
+      assert.equal(hit(u,5.12)[0],'winGlassModern');
+    for(const u of [5.26,5.63,6])assert.equal(hit(u,6.13)[0],'winGlassModern');
+    for(const u of [4.16,7.08])assert.equal(hit(u,5.55)[0],'plasterClean');
+    for(const u of [3.18,7.39])assert.equal(hit(u,2.43)[0],'winGlassModern');
+    continue;
   }
   if(id===2670){
     for(const u of [2.4,6.39])assert.equal(hit(u,2.4)[0],'winGlassModern');

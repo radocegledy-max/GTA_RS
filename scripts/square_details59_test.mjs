@@ -24,7 +24,7 @@ const cases=[
   [2167,1,'shop door shop portal shop door shop',7],
   [2167,3,'window window window window window',9],
   [2167,4,'door',1],
-  [2167,8,'door shop',3],
+  [2167,8,'shop door shop',3],
   [2167,12,'shop door shop',3],
   [2188,7,'arch door arch',5,1.13],
   [2189,5,'shop shop shop door',4,1.23],
@@ -123,5 +123,5 @@ for(const id of ids){
   assert.equal(initial,JSON.stringify([b.p,b.h,b.rf,b.rise,b.yg]));
 }
 assert.deepEqual(lettering,['KNÍHKUPECTVO','KÖNYVESBOLT','KVETY   •   VIRÁG','Jedáleň','ČSOB']);
-assert.deepEqual([cases.length,ids.size,panes,blind,signs],[17,11,117,16,4]);
+assert.deepEqual([cases.length,ids.size,panes,blind,signs],[17,11,118,16,4]);
 console.log({walls:cases.length,buildings:ids.size,panes,blind,details,signs});

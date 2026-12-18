@@ -150,7 +150,10 @@ def report(models):
         if b.get('buFootprint') or i == 6535:
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
-            ordered = [[round(x,4),round(z,4)] for x,z in b['p']]
+            # Snap each original vertex with GEOS as for shape above.
+            # Python round and GEOS disagree on half-grid ties (1837).
+            ordered = ring(sh.set_precision(sh.LinearRing(b['p']),1e-4,mode='pointwise'))
+            assert len(ordered) == len(b['p']), i
             assert sorted(row['p']) == sorted(ordered), i
             row['p'] = ordered
             if b.get('buFootprint'):

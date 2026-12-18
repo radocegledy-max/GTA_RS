@@ -168,7 +168,7 @@ export function skolska60(b,i,source,L,H,stripe){
 // Glaze the actual openings, including reveals at the back of each
 // recess. The rails are pool instances except for the tinted infill.
 export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
-  if(!c.skol60)return false;
+  if(!c.skol60&&!c.druz61)return false;
   const {l,r,b:y,t,recess=0,paint,panes}=c;
   const x=(l+r)/2,width=r-l;
   const f=c.balcony?localFacade47(b,i,builder,base):null;
@@ -197,7 +197,9 @@ export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
   }
   const d=c.reach-.067,left=x-c.deck/2,right=x+c.deck/2;
   const rail=b.i===2603||b.i===2598?trim:iron;
-  f.box(left,right,y-.145,y,.001,c.reach,profiles[b.i].band);
+  const slab=c.slabPaint??profiles[b.i].band;
+  f.box(left,right,y-.145,y,.001,c.reach,slab);
+  if(c.hood)f.box(left,right,t+.068,t+.159,.001,c.reach,slab);
   const post=sign=>x+sign*(c.deck-.085)*.5;
   for(const sign of [-1,1]){
     box(rail,post(sign),y+.54,d,.052,1.08,.054);

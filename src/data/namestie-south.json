@@ -483,19 +483,22 @@
     "style": "modern",
     "floors": [
       {
-        "bottom": 0.53,
+        "bottom": 0.23,
         "top": 2.85,
         "openings": [
           {
-            "x": 1.03,
-            "w": 1.47,
-            "type": "door",
-            "b": 0.21,
-            "t": 2.84
+            "x": 1.255,
+            "w": 1.67,
+            "type": "shop"
           },
           {
-            "x": 3.2,
-            "w": 2.31,
+            "x": 2.65,
+            "w": 1.04,
+            "type": "door"
+          },
+          {
+            "x": 3.97,
+            "w": 1.52,
             "type": "shop"
           }
         ]
@@ -522,7 +525,7 @@
         ]
       }
     ],
-    "notes": "Na zábere 2167_8 sú dve široké horné okná a medzi nimi úzke okno nad nápisom ČSOB. Vstup a bočné presklenie sú pri zemi sčasti zakryté.",
+    "notes": "Snímka 2167_8 ukazuje modré presklenie, medzi širokými poľami je úzky vstup pod stredným oknom. Dolný okraj je čiastočne zakrytý. Presný vzor polepu je odhad.",
     "casement": "#774f39"
   },
   "2167_12": {

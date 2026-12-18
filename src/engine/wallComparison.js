@@ -36,3 +36,12 @@ export function renderWall(renderer,scene,camera,canvas){
   for(let y=0;y<h;y++)image.data.set(data.subarray(y*stride,(y+1)*stride),(h-1-y)*stride);
   ctx.putImageData(image,0,0);
 }
+
+// A later cadastral fit may reorder, shorten or split edges. The scan atlas
+// is keyed to the original edge indices and the original street datum.
+export function captureWallPlans(models,plans=new Map()){
+  for(const {i,p,f,h,yg} of models){
+    if(!plans.has(i))plans.set(i,{p:p.map(q=>q.slice()),f:f?.slice(),h,yg});
+  }
+  return plans;
+}

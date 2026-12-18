@@ -1,3 +1,5 @@
+import {finishHurbanova60} from './hurbanova60.js';
+import {preparePlant60} from './plant60.js';
 import {prepareFoldedRoofs60} from './foldedRoofs60.js';
 import {prepareAnnexHalls59} from './annexHalls59.js';
 import {prepareCourtGates59} from './courtGates59.js';
@@ -418,6 +420,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareIndustrial54(models);
   prepareIndustrial57(models);
   prepareIndustrial58(models);
+  preparePlant60(models);
   preparePlant59(models);
   prepareWorkshop56(models);
   prepareWorks56b(models);
@@ -434,6 +437,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareYardSections54(models);
   prepareWestGarages54(models);
   prepareGarageBanks56(models);
+  finishHurbanova60(models);
   prepareCourtGates59(models);
   prepareSmallProfiles47(models);
   prepareSmallRoofs49(models);

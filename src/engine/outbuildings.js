@@ -1,3 +1,7 @@
+import {prepareWestGable60} from './westGable60.js';
+import {prepareDostojevskeho60} from './dostojevskeho60.js';
+import {prepareHurbanova60} from './hurbanova60.js';
+import {prepareHousesBu60} from './housesBu60.js';
 import {prepareCukrovarska59} from './cukrovarska59.js';
 import {preparePremises51} from './premises51.js';
 import {addYardDepot50} from './yardDepot50.js';
@@ -160,6 +164,10 @@ export function addOutbuildings(models, osmBuildings, dem) {
   addYardDepot50(models,osmBuildings,dem);
   preparePremises51(models,osmBuildings,dem);
   prepareCukrovarska59(models,osmBuildings,dem);
+  prepareWestGable60(models,osmBuildings,dem);
+  prepareDostojevskeho60(models,osmBuildings,dem);
+  prepareHurbanova60(models,osmBuildings,dem);
+  prepareHousesBu60(models,osmBuildings,dem);
   if(osmBuildings[917])osmBuildings[917]={...osmBuildings[917],p:rybarskaShopOutline()};
   // Search labels for photographed locations, without changing source files.
   for(const [id,n] of Object.entries(places)){
