@@ -1,3 +1,9 @@
+import {prepareNorthHalls49} from './northHalls49.js';
+import {prepareCentreRoofs49} from './centreRoofs49.js';
+import {prepareSmallRoofs49} from './smallRoofs49.js';
+import {prepareUtility49} from './utility49.js';
+import {prepareSobotkaSurvey49} from './sobotkaSurvey49.js';
+import {prepareHouseSections49} from './houseSections49.js';
 import {prepareUtility48} from './utility48.js';
 import {prepareWorkshops48} from './workshops48.js';
 import {preparePavilions48} from './pavilions48.js';
@@ -16,6 +22,7 @@ import {prepareTower1874} from './tower1874.js';
 import {preparePhotoGates} from './photoGates.js';
 import {prepareHouseReview45} from './houseReview45.js';
 import {prepareCommercial45} from './commercialSurvey45.js';
+import {prepareServices49} from './services49.js';
 import {prepareCampus47} from './campus47.js';
 import {preparePublicRoofs46} from './publicRoofs46.js';
 import {preparePublicRoofs45} from './publicRoofs45.js';
@@ -318,17 +325,21 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareCityProfiles42(models);
   prepareTomasikova(models);
   prepareApartmentEvidence(models);
+  prepareSobotkaSurvey49(models);
   for(const b of models)applyStreetHouseHeights(b);
   prepareHouseRoofs44(models);
   prepareHouseReview45(models);
   prepareHouseSections46(models);
   prepareHouseSections48(models);
+  prepareHouseSections49(models);
   prepareHouseFronts47(models);
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
   prepareCampus47(models);
+  prepareServices49(models);
   preparePavilions48(models);
   prepareServices48(models);
+  prepareNorthHalls49(models);
   prepareWorkshops48(models);
   prepareRetail47(models);
   prepareSurvey46(models);
@@ -337,6 +348,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareGarageProfiles46(models);
   prepareGarageProfiles47(models);
   prepareSmallProfiles47(models);
+  prepareSmallRoofs49(models);
   for(const b of models){
     if(b.i===2408)b.countyHouse46=true;
     if(b.i===4709){b.tompu47=true;b.c="historic";}
@@ -352,7 +364,9 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   }
   prepareBartok46(models);
   prepareCentreRoofs48(models);
+  prepareCentreRoofs49(models);
   prepareUtility48(models);
+  prepareUtility49(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

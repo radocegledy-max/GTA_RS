@@ -55,12 +55,19 @@ const roofs={
   4084:flat(29.7),
   4083:profile(-177.938,[[0,10.71],[48.8,10.71],[48.8,20.44],[79.6,20.44],[79.6,11.68],[123,11.68]]),
   4104:raised(-55.688,7.19,[85.12,98.92,12.45,52.49,7.19,10.46]),
-  4107:flat(10.5),
-  4110:profile(38.303,[[0,5.61],[1.56,7.05],[8.1,7.05],[11.82,5.61]]),
+  // GKÚ/NLC orthophoto, matching three roof lights across the bay.
+  // SRF1 returns at v=20.3 and 32.7 m reach 12.4 m. The third row is
+  // outside the near-side laser view and uses the same cross section.
+  4107:raised(-145.889,10.5,...[8.37,20.37,32.37].map(v=>[12.42,36.78,v,v+3.1,10.5,12.4])),
+  // 4110_2. The sheet rises continuously across the long warehouse:
+  // 5.72, 6.36, 6.84 m at 2.25, 4.25, 6.25 m across the span.
+  4110:profile(38.403,[[0,5.39],[2.25,5.72],[7.42,7.17],[11.9,5.7]],'roofFlatWhite'),
   4115:gable(3.721,15.33,5.48,7.27),
   5070:gable(-42.378,18.75,5.54,8.81,9.5,'roofTerra'),
   4170:profile(-177.754,[[0,5.9],[3.8,5.9],[3.8,8.96],[20.4,8.13],[20.4,5.9],[34,5.9]]),
-  4171:step(2.215,42.15,10.66,6.69),
+  // The small raised part at the left end is present in both SRF1
+  // and GKÚ/NLC. The spreading crown over the far end is excluded.
+  4171:{...step(2.331,42.15,10.66,6.69),boxes:[[15.11,16.98,2.7,6.29,10.66,15.7]]},
   4263:arch(45.644,12.59,3.82,7.58),
   // Stavbárov. Common street pitch, 0.578 m/m on the unobstructed
   // red planes. Ignore the dormer fronts when fitting the slope.

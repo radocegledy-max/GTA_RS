@@ -10,8 +10,8 @@ useMeasuredHeights(city,bu,read('rs-scan-facades').facades,read('rs-height-estim
 assert.deepEqual(bu,original);
 const projected=city.filter(b=>b.industrialRoof);
 console.log('Roof profiles',projected.map(b=>b.i));
-assert.equal(projected.length,34);
-for(const [id,peak] of [[1217,20.15],[5070,8.81]]){
+assert.equal(projected.length,35);
+for(const [id,peak] of [[1217,20.15],[5070,8.81],[4107,12.4],[4110,7.17],[4171,15.7]]){
   assert.equal(projected.find(b=>b.i===id)?.surveyRidge,peak);
 }
 const originals=read('rs-buildings-3d').filter(b=>projected.some(p=>p.i===b.i));
@@ -46,7 +46,7 @@ for(const b of projected){
   assert.ok(Math.abs(peak-b.surveyRidge-17)<1e-6,'crest '+b.i);
   assert.ok(walls>0);
 }
-for(const [i,top] of [[2558,10.72],[2568,8.35],[3140,8.50],[4077,8.78],[4081,29.7],[4084,29.7],[4107,10.5],[5593,6.78]]){
+for(const [i,top] of [[2558,10.72],[2568,8.35],[3140,8.50],[4077,8.78],[4081,29.7],[4084,29.7],[5593,6.78]]){
   const b=city.find(b=>b.i===i);
   assert.ok(Math.abs(b.h+.42-top)<1e-6);
   assert.equal(industrialRoof(b,null,0),false);

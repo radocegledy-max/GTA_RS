@@ -122,7 +122,13 @@ const geometry48 = new Set([
   2596,2666,2681,2930,2946,3036,3039,3082,3324,3509,3846,3893,3920,4070,4099,4137,4203,4332,4500,4512,4553,4558,4605,4648,
   4706,4707,4711,4857,4885,4928,5135,5295,5570,5576,
 ]);
+const geometry49 = new Set([
+  1031,1034,1059,1339,1359,1428,1448,1698,1703,1759,1863,1899,1949,2160,2192,2201,2203,2312,2360,2364,2653,2757,2811,2835,
+  2902,3124,3144,3147,3859,4043,4052,4107,4110,4120,4171,4209,4272,4417,4494,4518,4772,4923,4980,5017,5018,5024,5123,5348,
+  6185,6333,6353,6364,6385,6437,
+]);
 const sources = {
+  opravy49: ['42.9 · zmenená geometria', b => geometry49.has(b.id)],
   opravy48: ['42.8 · zmenená geometria', b => geometry48.has(b.id)],
   opravy47: ['42.7 · zmenená geometria', b => geometry47.has(b.id)],
   opravy46: ['42.6 · zmenená geometria', b => geometry46.has(b.id)],
@@ -373,7 +379,33 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "5348": "Fotografia zachytáva spodný rad troch úzkych okien a vstup. Sken dokladá ďalšie okná nad nimi a rímsu pri 10 m. Sklon zadnej strany strechy je odvodený z uličnej strany.",
+  "2811": "Na snímke 2811_7 vidno šesť osí na poschodí, nižšie okná a dva vchody. Prístavba má samostatnú nižšiu strechu.",
+  "6364": "Dve strešné nadstavby a tmavé pásy krytiny sú zachytené v skene a na leteckej snímke. Výška vrcholu a údaj z registra sa rozchádzajú.",
+  "6437": "Sken ukazuje zalomenú sedlovú strechu a vyššie jadro. Rozdiel voči výške z registra zostáva otvorený.",
+  "6333": "Prostredná hala má vlastnú sedlovú strechu.",
+  "6385": "V prednej strešnej rovine vidno dva vikiere.",
+  "6353": "Na svetlej krytine je plytký zlom. Sklon zakrytej časti je odhad.",
+  "6185": "Na krajnej streche sú dva tmavé panely a výduchy.",
+  "6497": "Ortofotografia zachytáva zemné práce a neskorší sken časť nosnej konštrukcie. Výška dokončenej strechy zostáva neoverená.",
+  "2192": "Tri výstupy nad strechu vidno zhora. Výšky dvoch mimo leteckého skenu sú odvodené z tretieho.",
+  "2201": "Na leteckej snímke je šesť výstupov. Časti mimo skenu sú výškovo odvodené zo zmeraných častí.",
+  "2203": "Valbovú strechu a šesť výstupkov potvrdzuje ortofotografia. Výškový profil nepokrytého konca vychádza z opačného konca.",
+  "3124": "Na streche nad bočným krídlom ostáva anténa vo výške 21,31 m.",
+  "3144": "Letecký sken a ortofotografia ukazujú osemhrannú nadstavbu.",
+  "3147": "Na hlavnej streche je deväť vikierov v troch skupinách. Členenie ich okien sa zo skenu nedá potvrdiť.",
+  "4518": "Hrebeň školy dosahuje 13,29 m. Obe bočné krídla sú nižšie.",
+  "4417": "Ortofotografia ukazuje záhon s kríkmi pred bytovkou. Kolízie sú obmedzené na výsadbu.",
+  "4494": "Plocha pred domom má nízky obrubník a rad kríkov. Priestor medzi oboma záhonmi zostáva priechodný.",
+  "4043": "Zábery stien 0 a 2 ukazujú mriežkové vráta rozvodne a dve menšie vetracie mriežky. Stena 1 je plná.",
+  "4107": "Na ortofotografii haly sú tri pásy svetlíkov. Sken zachytáva výšku dvoch z nich, tretí má rovnaký profil.",
+  "4120": "V mieste zmeny výšky fasády má strecha dva stupne vo výškach 7,81 a 11,16 m. Nadstavba siaha po 12,79 m.",
+  "5123": "V mieste zmeny farby plechu sa strecha znižuje o približne 1,4 m."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;

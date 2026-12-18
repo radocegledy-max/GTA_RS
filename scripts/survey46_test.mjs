@@ -15,7 +15,7 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
 },0))*.5;
 let faces=0;
-for(const [id,top] of Object.entries({...survey46Tops,4171:10.66})){
+for(const [id,top] of Object.entries({...survey46Tops,4171:15.7})){
   const b=blocks.get(+id),base=b.yg+.14,copy=structuredClone(b);
   prepareSurvey46([b]);
   assert.deepEqual(b,copy);

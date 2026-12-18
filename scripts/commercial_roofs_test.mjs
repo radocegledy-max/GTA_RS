@@ -46,12 +46,23 @@ for(const b of reviewed) {
   assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(b.estimate?.source,id===2395||id===2156?'airborne':'scan',id);
-  assert.equal(b.h,id===2156?4.39:serviceProfiles[id]?.[0]??section.h,id);
+  assert.equal(b.h,id===4120?7.81:id===2156?4.39:id===2811?8.11:serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
   if(id===2156){
     assert.ok(b.centreRoof48);
     assert.equal(b.surveyRidge,7.44);
+    pitched++;
+  } else if(id===2811){
+    assert.ok(b.services49,id);
+    close(b.surveyRidge,12.42,id);
+    close(b.h+b.rise,12.42,id);
+    assert.equal(b.rf.m,'hip');
+    pitched++;
+  } else if(id===4120){
+    assert.ok(b.northHall49);
+    close(b.surveyRidge,12.79,id);
+    close(b.h+b.rise,12.79,id);
     pitched++;
   } else if(measured){
     assert.ok(serviceProfiles[id]?b.services48:id===4165?b.retail47:gables[id]?b.bartok46:b.publicRoof46,id);
@@ -76,7 +87,7 @@ for(const b of reviewed) {
       triangles++;
     }
   },grid,null);
-  close(maxY-b.yg-.14,b.centreRoof48?.top??measured??section.crest??b.h+.08,id);
+  close(maxY-b.yg-.14,id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??measured??section.crest??b.h+.08,id);
   close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);

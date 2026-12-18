@@ -334,10 +334,10 @@
     "supportPct": 42.2,
     "points": 5084,
     "cells": 305,
-    "medianCm": 238.0,
-    "p90Cm": 250.0,
-    "biasCm": 238.0,
-    "within50Pct": 4.3
+    "medianCm": 2.4,
+    "p90Cm": 6.1,
+    "biasCm": 0.7,
+    "within50Pct": 100.0
   },
   "2193": {
     "coveragePct": 45.8,
@@ -364,20 +364,20 @@
     "supportPct": 15.6,
     "points": 3147,
     "cells": 220,
-    "medianCm": 293.0,
-    "p90Cm": 301.1,
-    "biasCm": 293.0,
-    "within50Pct": 6.8
+    "medianCm": 4.0,
+    "p90Cm": 11.2,
+    "biasCm": 0.7,
+    "within50Pct": 100.0
   },
   "2203": {
     "coveragePct": 73.4,
     "supportPct": 70.3,
     "points": 15327,
     "cells": 1000,
-    "medianCm": 119.0,
-    "p90Cm": 188.5,
-    "biasCm": -118.8,
-    "within50Pct": 2.9
+    "medianCm": 4.3,
+    "p90Cm": 15.0,
+    "biasCm": 0.8,
+    "within50Pct": 96.2
   },
   "2217": {
     "coveragePct": 100.0,
@@ -564,30 +564,30 @@
     "supportPct": 96.1,
     "points": 1862,
     "cells": 148,
-    "medianCm": 118.9,
-    "p90Cm": 226.7,
-    "biasCm": 118.9,
-    "within50Pct": 10.1
+    "medianCm": 2.2,
+    "p90Cm": 4.6,
+    "biasCm": 0.2,
+    "within50Pct": 100.0
   },
   "3144": {
     "coveragePct": 100.0,
     "supportPct": 77.6,
     "points": 1807,
     "cells": 125,
-    "medianCm": 458.0,
-    "p90Cm": 511.0,
-    "biasCm": 458.0,
-    "within50Pct": 0.0
+    "medianCm": 2.9,
+    "p90Cm": 29.2,
+    "biasCm": 0.8,
+    "within50Pct": 93.6
   },
   "3147": {
     "coveragePct": 100.0,
     "supportPct": 96.7,
     "points": 1985,
     "cells": 119,
-    "medianCm": 165.1,
-    "p90Cm": 248.2,
-    "biasCm": 164.0,
-    "within50Pct": 10.1
+    "medianCm": 3.9,
+    "p90Cm": 51.0,
+    "biasCm": 1.1,
+    "within50Pct": 89.9
   },
   "3214": {
     "coveragePct": 100.0,
@@ -744,10 +744,10 @@
     "supportPct": 96.4,
     "points": 9581,
     "cells": 610,
-    "medianCm": 116.0,
-    "p90Cm": 279.0,
-    "biasCm": -83.7,
-    "within50Pct": 21.5
+    "medianCm": 4.3,
+    "p90Cm": 10.8,
+    "biasCm": -0.2,
+    "within50Pct": 99.8
   },
   "4520": {
     "coveragePct": 100.0,
