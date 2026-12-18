@@ -7,6 +7,16 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['kastiel-tomasovska','Tomašovská · vežička a portikus',1664,[-1227,9,795],[-1247,8,826]],
+  ['trzna-19-lodzia','Tržná 19 · lodžia',2749,[175.16,-0.62,568.42],[183.1,-1.64,571.3]],
+  ['dukelskych-16-obluk','Dukelských hrdinov 16 · balkón',2841,[163.06,-0.37,672.32],[153.9,-2.07,676.7]],
+  ['mladeze-30-stit','Mládeže 30 · lodžia',2724,[195.83,-1.61,709.49],[202.2,-1.92,700.85]],
+  ['mlynska-13-lodzia','Mlynská 13 · lodžia',3074,[70.18,0.2,511.44],[81.2,-0.97,514.15]],
+  ['gorkeho-1674-schody','Gorkého 1674 · 11 stupňov',4885,[325.55,9.2,-330.24],[314.35,8.45,-326.35]],
+  ['cukrovarska-1604-dvor','Cukrovarská 1604 · dvor',4045,[-702.11,2.67,-215.98],[-718.8,2.52,-227.6]],
+  ['jednota-1851','COOP Jednota · vstupy',2352,[-140.78,0.62,484.14],[-134.95,-1.11,468.35]],
+  ['hatvaniho-2a','I. Hatvaniho 2A · rímsa',4540,[-468.47,4.73,-160.5],[-458.9,4.08,-171.35]],
+  ['rimava-banner','Rimava · reklamná plocha',2364,[-373.47,-0.39,495.53],[-366.15,-1.95,479.7]],
   ['skolska-15-vstup','Školská 15 · schodisko',2577,[441.02,2.52,470.25],[446.95,1.19,453.35]],
   ['svobodu-1751-lodzie','L. Svobodu 1751 · lodžie',930,[-1636.87,13.95,344.92],[-1600.6,12.05,326.1]],
   ['lidl-hostinskeho','P. Hostinského · Lidl',3208,[-8.65,3.47,309.16],[2.75,-0.88,337.7]],
@@ -15,8 +25,8 @@ const places=[
   ['centrum-obchodny-dom','Obchodný dom · striešky',2132,[-298.23,16.66,55.78],[-268.75,8.03,48.1]],
   ['bartoka-20-okna','B. Bartóka 20 · rímsy',2128,[-221.49,7.14,100.1],[-244.45,4.64,108.6]],
   ['roznavska-29-vstup','Rožňavská 29 · portál',2596,[567.69,2.56,180.26],[552.34,1.57,175.83]],
-  ['dobsinskeho-triedy-1282','P. Dobšinského · triedy',1282,[-710.01,2.51,339.25],[-698.3,1.21,356.78]],
-  ['tomasikova-4-komin','Tomášikova 4 · komín',4558,[-395.71,13.23,-182.71],[-403.1,6.08,-173.85]],
+  ['dobsinskeho-triedy-1282','P. Dobšinského · triedy',1282,[-712.60,1.31,355.34],[-702.38,1.21,362.83]],
+  ['tomasikova-4-komin','Tomášikova 4 · komín',4558,[-412.18,13.07,-171.3],[-404.79,6.82,-174.32]],
   ['dukelskych-9-stit','Dukelských hrdinov 9 · štít',2009,[182.07,0.44,694.64],[192.44,-2.66,690.18]],
   ['dukelskych-30-strecha','Dukelských hrdinov 30 · strecha',2073,[235.5,0.1,755.76],[228.93,-2.48,766.45]],
   ['vansovej-1750','T. Vansovej 1750 · lodžie',927,[-1556.54,11.59,325.21],[-1538.75,10.59,298.15]],

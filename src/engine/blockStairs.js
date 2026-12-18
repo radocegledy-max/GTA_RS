@@ -1,3 +1,6 @@
+import {courtyardDoors74,courtyardProfile74} from './estateApproaches74.js';
+import {stairProfile73} from './estateApproaches73.js';
+
 // Longitudinal sections through the entrance in SRF1. Measure the rise
 // from the *foot of the flight* to the landing, since the local DEM can
 // differ from the scanned pavement. Repeat within the same section where
@@ -97,8 +100,9 @@ export function surveyedEntries(b,edges){
   }
   const axes=landingAxes[b.i];
   if(!axes)return;
-  return Object.entries(axes).flatMap(([i,centres])=>
+  const street=Object.entries(axes).flatMap(([i,centres])=>
     centres.map(x=>({edge:Number(i),x,confirmed:true})));
+  return courtyardDoors74(b,street);
 }
 
 // The same rectangular stairwell appears on both pieces of a split
@@ -115,13 +119,13 @@ export function stairOpening(entries,i,len){
 
 // All heights returned here are relative to the same yStreet as the bays.
 export function planStairs(b,e,u,cells,terrain,length=e.len){
-  const profile=profiles[b.i];
+  const profile=courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
   if(!profile || e.party)return;
-  const [rise,span,landing,recess,skin]=profile;
+  const [rise,span,landing,recess,skin,run=.29]=profile;
   if(recess && cells.length)return;
   const [x,z]=b.p[e.i],{tx,tz}=e;
   const at=(du,v)=>terrain(x+tx*(u+du)-tz*v,z+tz*(u+du)+tx*v);
-  const run=.29,back=skin-recess,lip=back+landing;
+  const back=skin-recess,lip=back+landing;
   // A sloping pavement can move the sill relative to its upper landing
   // window. Leave room for the canopy beneath the lowest clear sill.
   let ceiling=Infinity;
@@ -138,7 +142,7 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
     count--;
   }
   if(count<2 || step>.185)return;
-  if(base+2.67>b.h || base<at(0,0)+(b.i===2985 ? .27 : .4))return;
+  if(base+2.67>b.h || base<at(0,0)+(b.i===2985||b.i===3333||b.i===4045&&rise<=.35 ? .27 : .4))return;
   // Include the complete canopy and clearance to each side. Clamp
   // narrow returns where an entrance is split across map segments.
   let half=Math.min(span/2,u-.16,length-u-.16);

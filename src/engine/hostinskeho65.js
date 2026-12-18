@@ -95,6 +95,9 @@ function curtain(f,end,ready){
 }
 function entrance(f,bottom,ready){
   f.face(0,f.L,-2,soffit,-.038,frame);
+  f.side(0,-2,soffit,-.038,0,1,frame);
+  f.side(f.L,-2,soffit,-.038,0,-1,frame);
+  f.slab(0,f.L,soffit,-.038,0,down,frame);
   const mid=f.L/2;
   for(const [l,r] of [[.06,1.58],[1.68,mid-.035],[mid+.035,f.L-1.68],[f.L-1.58,f.L-.06]]){
     const moving=l>1.6&&r<f.L-1.6;

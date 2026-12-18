@@ -81,13 +81,13 @@ for(const [i,count] of [[9,0],[10,14],[12,2],[15,1],[16,2],[18,6]]){
   assert.equal(openings,count);
 }
 
-for(const [id,edges] of [[2352,[1,9]],[2357,[1,5,8,9]]]){
+for(const [id,edges] of [[2352,[0,1,3,8,9]],[2357,[1,5,8,9]]]){
   const shop=models.find(m=>m.i===id),datum=shop.yg+.14;
   for(const i of edges){
     openings=0;panels=0;
     assert.ok(renderCentreFace57(shop,i,build,datum,dem));
     assert.equal(panels,1);
-    assert.equal(openings,id===2357 && i===9 ? 1:0);
+    assert.equal(openings,id===2352 ? ({1:9,3:2}[i]??0) : i===9 ? 1:0);
     for(const delta of [{p:[...shop.p.slice(1),shop.p[0]]},{square:true},{zbgis:true},{h:12}])
       assert.equal(renderCentreFace57({...shop,...delta},i,build,datum,dem),false);
   }

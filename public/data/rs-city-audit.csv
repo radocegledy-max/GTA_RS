@@ -1663,7 +1663,7 @@
 1661,,,house,model,ok,-1257.937,889.879,48.3747061,20.0051855,136.38,3.9,6.26,,Modelový odhad,2.28,0,0,0,False,0,0,0,,,,,,,,
 1662,Krajská Hvezdáreň a planetárium M. Hella,Tomašovská 20/63,commercial,model,ok,-1261.314,945.81,48.3742037,20.0051399,192.37,6.2,6.62,,Modelový odhad,6.57,0,0,1,False,0,0,0,,,,,,,,
 1663,,"Rimavská Sobota, súp. č. 3800",house,model,ok,-1244.017,985.898,48.3738436,20.0053738,47.82,3.9,5.73,,Modelový odhad,7.59,0,0,0,False,0,0,0,,,,,,,,
-1664,Kaštieľ Rimavská Sobota,Tomašovská 19/57,historic,model,review,-1246.721,828.288,48.3752594,20.0053372,331.56,10.61,16.35,11.56,Odhad zo skenu,-1.29,6798,7,8,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
+1664,Kaštieľ Rimavská Sobota,Tomašovská 19/57,historic,model,review,-1246.721,828.288,48.3752594,20.0053372,331.56,9.64,22.84,11.56,Odhad zo skenu,-1.29,6822,0,8,False,0,0,0,Výrazný rozdiel oproti výške ZBGIS,,,,,,,
 1665,,Tomašovská 1216/59,house,model,ok,-1288.539,839.797,48.375156,20.0047716,242.14,7.97,11.55,,Odvodená z výšky ZBGIS,0.72,5520,0,4,False,0,0,0,,,,,,,,
 1666,,"Rimavská Sobota, súp. č. 4751",house,model,ok,-1120.672,858.935,48.3749841,20.0070421,34.47,3.8,5.25,,Modelový odhad,-1.91,628,0,0,False,0,0,0,,,,,,,,
 1667,,Okružná 1469/80,house,model,ok,-1173.246,787.726,48.3756238,20.006331,169.91,3.6,6.39,,Odhad zo skenu,-2.66,3921,0,2,True,1,1,0,,,,,,,,
@@ -2351,7 +2351,7 @@
 2349,,"Rimavská Sobota, súp. č. 3772",garage,model,ok,-135.1,407.95,48.3790353,20.0203727,21.77,2.9,2.98,,Modelový odhad,-2.7,4,0,1,True,1,0,0,,,,,,,,
 2350,,Sídlisko Rimava 1065/4 · Sídlisko Rimava 1065/6 · Sídlisko Rimava 1065/8 · Sídlisko Rimava 1065/10 · Sídlisko Rimava 1065/12 · Sídlisko Rimava 1065/14 · Sídlisko Rimava 1065/16 · Sídlisko Rimava 1065/18 · Sídlisko Rimava 1065/20 · Sídlisko Rimava 1065/22 · Sídlisko Rimava 1065/24 · Sídlisko Rimava 1065/26,cinziak,model,ok,-245.576,365.063,48.3794206,20.0188784,2845.32,24.599999999999998,26.33,26.14,Odhad zo skenu,-1.36,189059,0,37,True,33,0,0,,,,,,,,
 2351,Teátrium,"Rimavská Sobota, súp. č. 2593",landmark,landmark,ok,-102.23,422.05,48.3789087,20.0208173,270.1,5,9.65,,Samostatný model,-4.093,7360,2,,False,0,0,0,,,,,,,7577,2
-2352,COOP Jednota,"Rimavská Sobota, súp. č. 1851",commercial,model,review,-127.244,460.774,48.3785608,20.0204789,591.39,6.52,6.94,5.59,Odhad zo skenu,-3.96,16336,55,6,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
+2352,COOP Jednota,"Rimavská Sobota, súp. č. 1851",commercial,model,review,-127.244,460.774,48.3785608,20.0204789,591.39,5.22,5.64,5.59,Odhad zo skenu,-3.96,16212,110,6,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
 2353,,"Rimavská Sobota, súp. č. 3042",house,model,ok,-396.368,201.662,48.3808884,20.0168389,44.7,5.68,6.1,,Odhad zo skenu,-3.56,1374,0,2,False,0,0,0,,,,,,,1382,0
 2354,,,cinziak,model,ok,-516.278,447.765,48.3786777,20.015217,510.16,17.58,20.13,18.85,Odkvap odhadnutý zo skenu,-4.7,24671,0,5,True,5,2,0,,,,,,,,
 2355,,P. Dobšinského 1092/30,cinziak,model,ok,-383.997,504.62,48.3781669,20.0170062,305.99,12.2,12.62,,Modelový odhad,-6.59,9758,3,6,True,1,0,0,,,,,,,,
@@ -2363,7 +2363,7 @@
 2361,,P. Dobšinského 1529/22 · P. Dobšinského 1529/24,cinziak,model,review,-467.1,471.6,48.3784636,20.0158822,510.68,17.81,24.34,18.69,Odhad zo skenu,-4.77,40641,5,4,True,4,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,20.13,,
 2362,,"Rimavská Sobota, súp. č. 1949",commercial,model,ok,-418.287,442.705,48.3787231,20.0165424,579.65,7.08,9.74,,Odhad zo skenu,-6.13,5845,2,7,True,3,1,0,,,,,,,,
 2363,,P. Dobšinského 1093/32 · P. Dobšinského 1093/34,cinziak,model,ok,-351.146,556.764,48.3776985,20.0174505,511.95,18.88,20.64,20.64,Odhad zo skenu,-5.65,29718,0,3,True,2,1,0,,,,,,,,
-2364,,"Rimavská Sobota, súp. č. 2638",commercial,model,review,-359.797,468.92,48.3784876,20.0173335,342.93,8.54,8.96,8.96,Kalibrácia podľa ZBGIS,-6.73,6802,5,3,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
+2364,,"Rimavská Sobota, súp. č. 2638",commercial,model,review,-359.797,468.92,48.3784876,20.0173335,342.93,8.54,10.4,8.96,Kalibrácia podľa ZBGIS,-6.73,6802,5,3,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,8.96,,
 2365,,"Rimavská Sobota, súp. č. 5383",garage,model,ok,-629.3,440.05,48.378747,20.0136883,17.89,2.4860000000000007,2.79,,Odhad zo skenu,-4.14,146,0,1,True,1,0,0,,,,,,,,
 2366,,"Rimavská Sobota, súp. č. 4419",garage,model,ok,-626.398,440.931,48.3787391,20.0137275,18.29,2.516,2.82,,Odhad zo skenu,-4.17,182,0,1,True,1,0,0,,,,,,,,
 2367,,"Rimavská Sobota, súp. č. 3176",garage,model,ok,-623.519,441.785,48.3787314,20.0137665,17.93,2.56,2.87,,Odhad zo skenu,-4.2,166,0,1,True,1,0,0,,,,,,,,
@@ -2723,7 +2723,7 @@
 2721,,,garage,model,ok,192.966,593.393,48.3773695,20.02481,8.99,2.6,2.68,,Odhad pre drobnú stavbu,-5.998,85,4,0,False,0,0,0,,,,,,,,
 2722,,Mládeže 943/28,house,model,ok,234.432,661.405,48.3767585,20.0253709,103.91,3.73,7.27,5.95,Odkvap odhadnutý zo skenu,-6.05,3545,3,3,True,2,2,0,,,,,,,,
 2723,,Tržná 980/5,house,model,ok,261.152,462.569,48.3785447,20.0257323,212.78,6.74,9.88,,Odkvap odhadnutý zo skenu,-4.58,9842,1,4,True,2,2,0,,,,,,,,
-2724,,Mládeže 944/30,house,model,ok,205.509,697.122,48.3764377,20.0249796,86.78,4.49,8.61,,Odhad zo skenu,-6.13,6083,0,4,True,3,3,0,,,,,,,,
+2724,,Mládeže 944/30,house,model,ok,205.509,697.122,48.3764377,20.0249796,86.78,4.49,8.91,,Odhad zo skenu,-6.13,6083,0,4,True,3,3,0,,,,,,,,
 2725,,Tržná 989/23,house,model,ok,165.177,610.708,48.3772139,20.0244341,72.13,3.68,8.46,,Odhad z panorámy,-6.05,4528,0,3,True,2,2,0,,,,,,,,
 2726,,Tržná 981/7,house,model,ok,250.921,481.406,48.3783755,20.0255939,127.44,3.74,8.62,,Odhad z panorámy,-4.99,8609,2,3,True,2,2,0,,,,,,,,
 2727,,Tržná 988/21,house,model,ok,175.899,594.05,48.3773636,20.0245792,95.83,4.27,6.63,,Odkvap odhadnutý zo skenu,-5.95,8804,1,3,True,1,1,0,,,,,,,,
@@ -3207,7 +3207,7 @@
 3205,,,garage,model,ok,306.616,43.757,48.3823069,20.0263472,17.7,2.8,2.88,,Modelový odhad,0.49,169,0,2,False,0,0,0,,,,,,,,
 3206,,"Rimavská Sobota, súp. č. 6084",garage,model,ok,330.65,634.85,48.3769971,20.0266723,63.38,2.9,2.98,,Modelový odhad,-6.53,23,0,0,False,0,0,0,,,,,,,,
 3207,,"Rimavská Sobota, súp. č. 6092",house,model,review,-365.737,746.221,48.3759966,20.0172532,224.88,4.84,6.16,,Odkvap odhadnutý zo skenu,-4.92,16170,88,3,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
-3208,Lidl,P. Hostinského 6098/1,retail,model,review,32.648,357.585,48.3794878,20.0226416,2366.06,6.25,7.49,,Odhad zo skenu,-4.42,48170,199,4,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,49051,223
+3208,Lidl,P. Hostinského 6098/1,retail,model,review,32.648,357.585,48.3794878,20.0226416,2366.06,6.25,10.26,,Odhad zo skenu,-4.42,48170,199,4,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,7.49,49051,223
 3209,,,bridge,model,ok,262.259,-33.789,48.3830035,20.0257472,48.6,7.15,7.15,,Odhad zo skenu,1.803,692,0,0,False,0,0,0,,,,,,,,
 3210,,,garage,model,ok,165.55,-56.6,48.3832084,20.0244392,15.89,2.8,2.88,,Modelový odhad,1.13,999,4,3,False,0,0,0,,,,,,,,
 3211,,,canopy,model,ok,161.596,-46.273,48.3831157,20.0243857,31.09,4.3,4.3,,Modelový odhad,0.75,2225,0,,False,0,0,0,,,,,,,,

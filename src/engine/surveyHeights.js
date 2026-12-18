@@ -1,3 +1,4 @@
+import {prepareBalconyEnds66} from './balconyEnds66.js';
 import {prepareKupelna64} from './kupelna64.js';
 import {prepareHostinskeho65} from './hostinskeho65.js';
 import {prepareService64} from './service64.js';
@@ -25,6 +26,7 @@ import {prepareWorks56b} from './works56b.js';
 import {preparePlant56b} from './plant56b.js';
 import {prepareGarageBanks56} from './garageBanks56.js';
 import {prepareHouseFronts56} from './houseFronts56.js';
+import {prepareManor65} from './manor65.js';
 import {prepareSkolska55} from './skolska55.js';
 import {prepareStreetSurvey55} from './streetSurvey55.js';
 import {prepareMlynska55} from './mlynska55.js';
@@ -411,6 +413,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePublicRoofs46(models);
   preparePublicRoofs51(models);
   prepareSkolska55(models);
+  prepareManor65(models);
   prepareCivicRoofs54(models);
   prepareCivicRoofs53(models);
   preparePublicRoofs52(models);
@@ -490,6 +493,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseFronts57(models);
   prepareHouseFronts61(models);
   prepareHouseFronts58(models);
+  prepareBalconyEnds66(models);
   prepareWestSections55(models);
   prepareFoldedRoofs60(models);
   prepareAnnexHalls59(models);

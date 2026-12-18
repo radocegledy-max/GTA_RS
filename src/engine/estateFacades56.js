@@ -93,7 +93,7 @@ export function renderEstateBay56(b,i,c,builder,base,box,trim,iron,glass){
   const f=localFacade47(b,i,builder,base);
   const {l,r,b:y,t}=c,x=(l+r)/2,w=r-l;
   const core=c.detail56==='core',d=core?-1.48:-1.38;
-  const render=core&&c.row!==4?ochre:buff;
+  const render=core&&c.row<(b.approach73?3:4)?ochre:buff;
   f.face(l,r,y,t,d,render);
   f.side(l,y,t,d,0,1,render);
   f.side(r,y,t,0,d,-1,render);

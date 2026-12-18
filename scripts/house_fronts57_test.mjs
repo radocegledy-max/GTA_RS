@@ -75,7 +75,23 @@ for(const id of ids){
   },{addPolygon(){}});
   assert.equal(points.size,0,'Rendering pass skipped part of '+id);
   if(!s)continue;
-  assert.deepEqual(b.roof46,s,id);
+  if(id===2841){
+    // The survey of the gable on the other side (wall 17) resolves
+    // the front hip. The original triangulation, rear and ridge remain.
+    assert.equal(b.balconyEnd66,true);
+    const [x,z]=b.p[17],[u,v]=b.p[0],L=Math.hypot(u-x,v-z);
+    let raised=0;
+    const original=b.roof46.v.map(([X,Z,h],j)=>{
+      const [a,c,y]=s.v[j];
+      assert.deepEqual([X,Z],[a,c]);
+      assert.ok(h>=y && h<=s.crest+.0001);
+      const depth=((X-x)*(v-z)-(Z-z)*(u-x))/L;
+      if(h!==y){assert.ok(depth>=-.00001 && depth<=3.7);raised++;}
+      return [X,Z,y];
+    });
+    assert.ok(raised>0);
+    assert.deepEqual({...b.roof46,v:original},s);
+  }else assert.deepEqual(b.roof46,s,id);
   assert.ok(s.rawAfter>s.rawBefore && s.after<s.before && s.within>s.prior,id);
   const cells=s.t.map(t=>area(t.map(j=>s.v[j])));
   assert.ok(cells.every(a=>a>1e-8),id);

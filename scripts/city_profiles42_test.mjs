@@ -13,7 +13,7 @@ const dem=new DemField(read('rimavska-sobota-dem'));
 const models=read('rs-buildings-3d'),survey=read('rs-bu'),original=structuredClone(survey);
 const expected=new Map([
   // [eave, roof peak excluding equipment, full geometry peak]
-  [2352,[6.52,6.60,6.94]], [2604,[3.8,7.61,9.1]], [2606,[3.41,4.69,4.69]],
+  [2352,[5.22,5.30,5.64]], [2604,[3.8,7.61,9.1]], [2606,[3.41,4.69,4.69]],
   [4313,[7.27,10.31,10.31]], [4346,[9.36,12.88,12.88]], [4352,[15.09,19.31,19.31]],
 ]);
 const plans=new Map(models.filter(b=>expected.has(b.i)).map(b=>[b.i,structuredClone(b.p)]));

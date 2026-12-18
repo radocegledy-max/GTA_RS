@@ -1,4 +1,6 @@
 import test from 'node:test';
+import {readFileSync as file} from 'node:fs';
+import {DemField} from '../src/engine/dem.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createTourBoards} from '../src/engine/adstudio.js';
@@ -120,4 +122,34 @@ test('Deferred artwork repaints the still camera and obeys current lighting',asy
   assert.equal(mat.emissiveIntensity,.95);
   tour.setNight(false);
   assert.equal(mat.emissiveIntensity,.22);
+});
+
+test('Súp. č. 2638 · vacant panel fits the short end',async t=>{
+  const id='rs_2364_4';
+  const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.url)));
+  const b=read('rs-buildings-3d').find(b=>b.i===2364);
+  const dem=new DemField(read('rimavska-sobota-dem'));
+  const [x,z]=b.p[4],[a,c]=b.p[5],len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
+  const {tour,face}=openTour(t);
+  await tour.ready;
+  const panel=face(id);
+  assert.ok(panel?.userData.vacant);
+  const {position:p,rotation:r}=panel.parent;
+  assert.ok(Math.abs(r.y-Math.atan2(-dz,dx))<1e-5);
+  const u=(p.x-x)*dx+(p.z-z)*dz,depth=(p.z-z)*dx-(p.x-x)*dz;
+  const y=dem.heightAt(p.x,p.z)+p.y-3-b.yg-.14;
+  assert.ok(Math.abs(u-10.56)<.001&&Math.abs(depth-.16)<.001&&Math.abs(y-5.94)<.001);
+  const {width:w,height:h}=panel.geometry.parameters;
+  assert.deepEqual([w,h],[5.14,4.2]);
+  assert.ok(u-w/2-.12>6.7&&u+w/2+.12<len);
+  assert.ok(y-h/2-.12>3.65&&y+h/2+.12<8.54);
+});
+
+test('Súp. č. 2638 · artwork replaces the vacant face',async t=>{
+  const id='rs_2364_4',imageData='data:image/png;base64,ZW1wdHk=';
+  const {tour,face,images}=openTour(t,{local:[{id,mode:'image',imageData}]});
+  await tour.ready;
+  assert.equal(images.length,1);
+  images[0].onload();
+  assert.equal(face(id).material.map.image,images[0]);
 });

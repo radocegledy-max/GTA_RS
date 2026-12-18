@@ -1,4 +1,5 @@
 import {renderCerencianska68} from './cerencianska68.js';
+import {coopPlan65} from './coop65.js';
 import {drawSection} from './industrialRoofs.js';
 import {roofBox} from './rimava.js';
 import {perforatedWall} from './facadePlan.js';
@@ -10,10 +11,10 @@ export function prepareCityProfiles42(models) {
   for (const b of models) {
     if (!b.rf || b.zbgis || b.square || b.ho?.length) continue;
     let eave;
-    if (b.i===2352 && b.c==='commercial') {
-      // COOP. The main wall starts on the 2.44 m car park trace, not on
-      // the isolated low returns under the south corner. Parapet 9.38.
-      eave=6.52;
+    if (coopPlan65(b)) {
+      // The ground at 2.40 m belongs to the lower 8.04 m trace.
+      // Using the upper trace instead overstates the height by 1.3 m.
+      eave=5.22;
       b.r='roofBitumen';
     } else if (b.i===2606 && b.c==='house' && b.rf.m==='mansard') {
       // Nová. In 58 adjacent pavement cells the median difference to DEM

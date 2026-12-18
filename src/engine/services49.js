@@ -80,21 +80,49 @@ export function renderServices49(b,builder,dem,grid){
     const strip=(l,r,b,t,color)=>({l,r,b,t,color});
     const rows=[[1.92,3.54],[5.53,7.12]];
     const end=dark?6.14:5.86;
-    wall(a,c,warm,bays([end],1.53,[[.94,3.39],[4.43,7.01]]),
-      [strip(end-.82,end+.82,3.38,h,rust),strip(0,14,-.4,.42,ash)]);
-    // Visible piers on the long sunny face at 1.7, 3.7, 5.7, 7.7 m
-    // and 13.7 to 23.7 m. Interpolate the obscured panes of each row.
-    const rhythm=regular(1.7,2,12);
-    wall(c,d,warm,[...bays(rhythm.filter((_,k)=>k!==4&&k!==5),1.33,rows),
+    // SRF1 39, 41 and 42 resolve the short ends independently.
+    // 2041 has two short openings left of the stair, and one above
+    // on the right. 2638 has a deeper, pale stair and a low vent.
+    const inset=(x,w,b,t,depth)=>({...panel(x,w,b,t),depth});
+    wall(a,c,warm,[
+      ...(dark?[inset(2.44,.78,1.96,3.54,.12),inset(4.27,.79,1.96,3.54,.12),
+        inset(8.21,.82,5.79,7.26,.15)]:[inset(2.57,1.04,1.66,3.54,.24)]),
+      inset(end,1.53,dark?.81:.59,dark?3.53:3.34,dark?.65:.56),
+      inset(end,1.53,dark?4.37:4.15,dark?7.27:7.16,dark?.65:.56)
+    ],[strip(end-.82,end+.82,3.33,h,dark?rust:ash),strip(0,14,-.4,.42,ash)]);
+    if(!dark){
+      const f=frame(a,c);
+      box(f,1.21,.016,.9,1.34,.96,.08,paint('56545a'));
+      for(let j=0;j<4;j++)box(f,1.21,.06,.935+.1*j,.969+.1*j,.91,.043,ash);
+    }
+    // The upper return on 2638 has one wide light between the two
+    // narrower ones. The joint at U=4.7 on 2041 remains solid.
+    const rhythm=regular(1.7,2,12).filter((_,k)=>k!==4&&k!==5);
+    const upper=dark?rhythm:rhythm.filter((_,k)=>k!==1&&k!==2);
+    wall(c,d,warm,[...bays(rhythm,1.33,[rows[0]]),...bays(upper,1.33,[rows[1]]),
+      ...(dark?[]:[inset(5.48,2.38,5.53,7.12,.19)]),
       panel(10.65,2.44,4.52,5.25),panel(10.65,2.26,0,2.81,'door')],
       [strip(0,26,-.45,.81,ash)]);
     const f=frame(c,d);
     box(f,10.65,.29,2.95,3.12,3.35,.76,ash);
-    wall(d,e,warm);
-    // 2360 has a broad blank return. The other building has 2 m
-    // spacing on the shaded return too, most legible on its upper row.
+    if(dark)box(f,f.len/2,.095,3.91,4.14,f.len,.24,ash);
+    // Pass 24 is vertically displaced. Use the local parapet as a
+    // datum, not its absolute height. Both river ends have a recessed
+    // strip 3.3 m wide. The sash divisions are approximate.
+    const rear=dark?8.7:8.55;
+    wall(d,e,warm,[
+      inset(rear,3.16,dark?2.45:2.33,dark?3.62:3.75,dark?.21:.32),
+      inset(rear,3.16,dark?5.84:5.86,dark?7.28:7.4,dark?.21:.32)
+    ],[strip(rear-1.72,rear+1.72,.53,h,dark?rust:ash)]);
+    // 2041 carries a blank raised face across the shaded return.
+    // On passes 41 and 42 the middle five metres project about a
+    // metre beyond the upper and lower strips, above vehicle height.
     wall(e,a,warm,dark?[]:bays(regular(1.5,2,12),1.32,rows),
       [strip(0,26,-.35,dark?2.45:.66,ash)]);
+    if(dark){
+      const side=frame(e,a);
+      box(side,side.len/2,.5,2.4,7.38,side.len,1.08,paint('c4c6cf'));
+    }
     const cap=paint('babdbb');
     for(let i=0;i<4;i++){
       const g=frame(ring[i],ring[(i+1)%4]);
@@ -102,6 +130,20 @@ export function renderServices49(b,builder,dem,grid){
     }
     builder.addQuad('roofFlatWhite',...ring.map(q=>at(q,h+.36)),[0,0],[3,0],[3,6],[0,6],[0,1,0],
       paint(dark?'938d88':'b0b3b0'));
+    if(!dark){
+      // Five vertical clusters on 2638. The two taller rods are
+      // visible separately above the banner on both passes. Section
+      // and brackets are estimates. Keep the BU parapet at 8.96 m.
+      const steel=paint('67696b');
+      const front=frame(a,c),side=frame(e,a);
+      builder.antennaPass?.(true);
+      for(const [g,u,depth,top] of [[front,2.5,-.27,10.4],[front,10.45,-.3,10.24],
+        [f,5.87,.35,9.76],[f,19.58,.26,9.76],[side,19.18,-.21,9.76]]){
+        if(depth>0)box(g,u,depth/2,h+.21,h+.29,.095,depth+.07,steel);
+        box(g,u,depth,h+(depth>0?.23:.34),top,.061,.061,steel);
+      }
+      builder.antennaPass?.(false);
+    }
     return true;
   }
 

@@ -1,3 +1,4 @@
+import {renderCoop65} from './coop65.js';
 import {Color} from 'three';
 import earcut from 'earcut';
 import {localFacade47,inset} from './retail47.js';
@@ -111,8 +112,9 @@ function band(f,bays,h,w){
   }
   if(x<f.L)f.box(x,f.L,h,h+w,-.005,.047,pale);
 }
-export function renderCentreFace57(b,i,builder,base,dem){
-  if(b.i===2352 || b.i===2357)return shopFront(b,i,builder,base,dem);
+export function renderCentreFace57(b,i,builder,base,dem,mats){
+  if(b.i===2352)return renderCoop65(b,i,builder,base,dem,mats);
+  if(b.i===2357)return shopFront(b,i,builder,base,dem);
   if(!active(b))return false;
   const f=localFacade47(b,i,builder,base),{box,face,L}=f;
   const bays=(openings[i]??[]).map(([l,r,y,t])=>({l,r,b:y??(dem.surfaceAt(...f.at((l+r)/2,0))-base-.04),t,
@@ -145,36 +147,24 @@ export function renderCentreFace57(b,i,builder,base,dem){
   return true;
 }
 
-// Both stores have flat roofs in the orthophoto. The car park at 2352
-// lies 2.44 m up in the local SRF1 section (see cityProfiles42).
-// Repeat only the continuous red strip seen at 5.2–6.0 m on both sides.
 // At 2357 the near pavement starts at 2.1 m and the high ribbon is
 // interrupted at both corners. Frame 2357_9 confirms the 2.5–5.0 m bay.
 const shops={
-  '2352_1':[-144.4,461.8,-125.5,474.9],
-  '2352_9':[-110.1,460,-126.1,448.9],
   '2357_1':[-405.8,449.9,-397.6,454.7],
   '2357_5':[-394.7,456.4,-387.5,460.6],
   '2357_8':[-386.4,464.6,-388.2,467.8],
   '2357_9':[-388.2,467.8,-376.9,474.3],
 };
 function shopFront(b,i,builder,base,dem){
-  const coords=shops[b.i+'_'+i],coop=b.i===2352;
-  if(!coords || b.h!==(coop?6.52:5.38) || b.rf?.m!=='flat'|| b.c!=='commercial' ||
+  const coords=shops[b.i+'_'+i];
+  if(!coords || b.h!==5.38 || b.rf?.m!=='flat'|| b.c!=='commercial' ||
      b.f?.[i]&1 || b.zbgis || b.square || b.west || b.airborneRoof || !b.p[i] ||
      ![...b.p[i],...b.p[(i+1)%b.p.length]].every((v,k)=>v===coords[k]))return false;
   const f=localFacade47(b,i,builder,base),{box,face,L}=f;
   const bays=[];
-  if(!coop && i===9)bays.push({l:2.52,r:5.04,b:dem.surfaceAt(...f.at(3.78,0))-base-.04,t:2.24,kind:'door'});
-  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,-3,b.h,bays,coop?paint('d9d7d4'):paint('d6c6b8'));
-  if(coop){
-    box(0,L,2.77,3.54,0,.048,paint('be2939'));
-    box(0,L,3.54,3.61,0,.094,gray);
-    box(0,L,-2,.18,0,.04,gray);
-    // The dark 2 m patch is flush with the surrounding material. It need
-    // not be a doorway. Do not add a shop window or a handle there.
-    if(i===1)face(5.96,8.05,.21,2.74,.01,paint('988e8e'));
-  }else if(i!==8){
+  if(i===9)bays.push({l:2.52,r:5.04,b:dem.surfaceAt(...f.at(3.78,0))-base-.04,t:2.24,kind:'door'});
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,-3,b.h,bays,paint('d6c6b8'));
+  if(i!==8){
     const l=i===9 ? .81 : i===1 ? .59 : .04,r=i===9 ? L-.84 : L-.05;
     box(l,r,2.24,3.19,0,.043,paint('564643'));
     box(l,r,3.19,3.28,0,.117,gray);

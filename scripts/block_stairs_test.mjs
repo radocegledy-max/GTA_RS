@@ -34,11 +34,11 @@ function checkApproach(grid,x,z,nx,nz,id) {
   }
 }
 
-test('95 scanned or repeated entrances have aligned landings, rails, doors and collision volumes',()=>{
+test('102 scanned or repeated entrances have aligned landings, rails, doors and collision volumes',()=>{
   const counts={2201:6,601:3,603:4,604:4,915:5,916:5,918:5,920:3,921:7,922:5,4055:6,5724:4,5783:6,5872:4,
     932:3,1205:1,1206:1,2199:1,2200:1,2317:1,2318:1,2319:1,2320:1,4044:1,
-    1277:3,2358:2,2361:2,2380:2,4045:7};
-  assert.equal(Object.values(counts).reduce((a,c)=>a+c,0),95);
+    1277:3,2358:2,2361:2,2380:2,4045:14};
+  assert.equal(Object.values(counts).reduce((a,c)=>a+c,0),102);
   for(const [id,n] of Object.entries(counts)){
     const b=models.find(q=>q.i===Number(id)), datum=b.yg+.14;
     const terrain=(x,z)=>dem.surfaceAt(x,z)-datum;

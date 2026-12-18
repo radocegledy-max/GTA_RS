@@ -9,6 +9,12 @@ const surveyed={
     [10.19,90,-.64,-1.05,.77],[10.99,46,-.57,-.75,1.81]],'commercial',-737.8,563.2],
   2527:[363.39,378.56,15.48,25.20,[
     [22.32,-44,.44,-1.17,.77],[23.28,1,-.17,-1.70,.64],[24.48,-25,.06,-.29,.77]],'commercial',396.5,405.1],
+  // Seven plain uprights on Lidl. Run 20 resolves two by the
+  // entrance and five following the slope and the high eave. Run 24
+  // confirms their positions relative to each other, not their datum.
+  3208:[-2.61,353.74,6.25,10.26,[],'retail',9.9,325.1,[
+    [-2.69,350.94,9.78],[4.25,358.08,8.98],[11.46,362.10,8.98],
+    [17.34,365.62,8.98],[1.87,341.92,8.66],[5.25,335.93,8.34]]],
   3859:[959.52,1006.99,9.59,16.16,[[13.96,45,0,-1.36,.43]],'house',960.4,1016.9],
   4372:[-490.33,-461.89,4.89,11.47,[[10.37,-86,-.58,-1.30,1.10]],'commercial',-495.7,-471.9],
   4635:[-550.61,-476.08,6.92,12.17,[[11.51,20,.64,-1.12,1.89]],'house',-550.8,-469.1],
@@ -25,6 +31,9 @@ const surveyed={
 };
 
 export function roofAerial66(b){
+  if(b.i===3208&&(!b.hostinskeho65||b.w!=='retailLidl'||b.h!==6.25||
+     b.surveyRidge!==7.49||b.rf?.m!=='shed'||b.p?.length!==7||
+     b.p[1][0]!==-4.4||b.p[1][1]!==350.3||b.p[2][0]!==-2.8||b.p[2][1]!==356))return;
   const entry=surveyed[b.i];
   if(entry&&b.c===entry[5]&&b.p?.[0]?.[0]===entry[6]&&b.p[0][1]===entry[7])return entry;
 }

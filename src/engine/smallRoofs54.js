@@ -35,6 +35,10 @@ export function renderSmallRoofs54(b,yTop,builder,key,rgb,walls,ironPool){
   if(!b.roof54 || !b.sectionEave)return false;
   upperLights(b,yTop-b.sectionEave,builder);
   if(b.i===2405)clinicHousing62(b,yTop,builder);
+  if(b.i===4540&&b.roof54===sections[4540]&&b.h===3.9&&b.p.length===4){
+    walls=walls?.slice()??[];
+    walls[3]={...walls[3],cutStrip:(l,r,y,y0,y1)=>hatvanihoUpper(b,builder,l,r,y,y0,y1)};
+  }
   return renderHouseSection({...b,c:'house',roof46:b.roof54},yTop,builder,key,rgb,walls,ironPool);
 }
 
@@ -48,7 +52,6 @@ const chalk=tone('e8e5de'),oak=tone('6d5747'),steel=tone('433f41');
 // or on the level above a registered storefront. Do not stretch the shop.
 const lights={
   2457:[8,[[6.94,7.79,.52,3.91,6.28]]],
-  4540:[3,[[4.47,5.08,1.58,2.44,4.87,7.33],[6.47,7.06,1.58,2.44,4.87,7.33]]],
   4567:[5,[[6.20,7.27,.83,8.12,9.96]]],
   5103:[2,[[5.15,6.36,1.13,1.05,4.21],[5.9,6.46,.36,6.12,7.75]]],
 };
@@ -70,7 +73,6 @@ function upperLights(b,base,builder){
     f.box(l-.12,r+.12,lo-.12,lo-.058,.01,.155,chalk);
     if(width>1)f.box(s-.026,s+.026,lo,hi,.061,.084,chalk);
   }
-  if(b.i===4540)for(const y of [5.26,7.41,8.08])f.box(0,f.L,y,y+.12,-.015,.15,chalk);
   if(b.i===5103){
     const g=localFacade47(b,4,builder,base);
     g.face(.41,2.97,1.26,3.54,.02,tone('979392'));
@@ -191,6 +193,38 @@ export function renderCentreFace54(b,edge,builder,base,dem,grid){
       f.box(q.l-.12,q.r+.12,q.b-.13,q.b,-.06,.15,chalk);
       f.face(q.l,q.r,q.t-.48,q.t-.43,-.109,chalk);
     }
+  }
+  return true;
+}
+
+// I. Hatvaniho 4383/2A. One tall upper row, with uninterrupted plaster
+// above the shop. The individual sections from runs 36 and 50 resolve
+// the same three recesses. Run 52 has a vertical offset and corroborates
+// the spacing only. Leave the low storefront and roof triangles alone.
+function hatvanihoUpper(b,builder,l,r,y,y0,y1){
+  const base=y-b.sectionEave,f=localFacade47(b,3,builder,base);
+  if(Math.abs(l)>.001||Math.abs(r-f.L)>.001||Math.min(y0,y1)-base<8.65)return false;
+  const wall=tone('77818e'),shade=tone('535d72'),frame=tone('59453f'),trim=tone('a4acbd');
+  const cells=[2.22,4.84,7.50].map(x=>({l:x-.59,r:x+.59,b:6.02,t:7.54}));
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,b.h,8.5,cells,wall);
+  builder.addQuad('plasterClean',f.p(0,8.5,0),f.p(f.L,8.5,0),
+    f.p(f.L,y1-base,0),f.p(0,y0-base,0),[0,0],[1,0],[1,1],[0,1],f.n,wall);
+  for(const {l,r,b:s,t} of cells){
+    const d=-.23;
+    f.side(l,s,t,d,0,1,shade);
+    f.side(r,s,t,d,0,-1,shade);
+    f.slab(l,r,s,d,0,[0,1,0],trim);
+    f.slab(l,r,t,d,0,[0,-1,0],shade);
+    f.face(l,r,s,t,d,frame);
+    f.face(l+.07,r-.07,s+.08,t-.08,d+.012,undefined,'winGlassModern');
+    f.box(l-.055,r+.055,s-.066,s,d,.08,trim);
+  }
+  // The head course and progressively projecting eave have distinct
+  // depth breaks on the transverse section. No band across the panes.
+  for(const [a,c,v,color] of [[4.92,5.16,.075,wall],[5.16,5.25,.1,trim],
+      [8.02,8.18,.08,wall],[8.18,8.33,.21,trim],[8.33,8.48,.33,shade],
+      [8.48,8.62,.45,wall],[8.62,8.70,.5,steel]]){
+    f.box(0,f.L,a,c,-.025,v,color);
   }
   return true;
 }

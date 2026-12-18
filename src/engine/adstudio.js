@@ -269,6 +269,16 @@ const DEFAULT_SLOTS = [
     mode:'text', title:'', subtitle:'', bg:'#c0c6c8', fg:'#ffffff',
     glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
   },
+  // 2638, wall 4. SRF1 41 and 42 resolve the blue panel up to
+  // the right corner. Leave the illegible artwork for the owner.
+  {
+    id:'rs_2364_4', label:'Súp. č. 2638 · banner na čele pri Rimave',
+    builtin:true, enabled:true, gable:true,
+    x:-362.89163, z:481.81257, yOff:6.097, rotY:-.534001, w:5.14, h:4.2,
+    viewX:-372.05, viewZ:497.31,
+    mode:'text', title:'', subtitle:'', bg:'#c3cfde', fg:'#24324c',
+    glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
+  },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),

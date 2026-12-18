@@ -20,6 +20,9 @@ const glazedLandings = {
   930: [0,4,8,12,16,20,24,30,34,39,44,49,53,58,63,69,73],
   931: [15,19],
   936: [32],
+  // The opposite stairs no longer project to the roof on Gorkého.
+  // The ochre recesses on 4885_9 and _13 and the split 4/5 remain.
+  4885: [4,9,13],
 };
 
 // Česká. Each lift shares a wide front wall with the adjacent stair.

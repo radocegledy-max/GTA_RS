@@ -30,14 +30,22 @@ assert.equal(b.h,6.25);assert.equal(b.surveyRidge,7.49);assert.equal(b.rf.m,'she
 for(const change of [{h:4},{rf:{m:'flat'}},{ho:[b.p]},{p:b.p.slice(1)},{f:[1]},{i:0}])
   assert.equal(renderHostinskeho65({...b,...change},null,base),false);
 const grid=new SpatialCollisionGrid(),f=b.p.map((p,i)=>localFacade47(b,i,null,base));
-const slopes=[],badges=[],openings=[];
+const slopes=[],badges=[],openings=[],mast=[],roof=[];
+let aerial=false;
 let footprint=0,light=0,glass=0,overhang=0,top=-Infinity;
 function measure(k,p){
   assert.ok(p.flat().every(Number.isFinite));
-  top=Math.max(top,...p.map(q=>q[1]-base));
+  if(aerial){
+    assert.equal(k,'anthraciteMetal');
+    assert.equal(p.length,4);
+    mast.push(p);
+  }else top=Math.max(top,...p.map(q=>q[1]-base));
   const [v,w,t]=p.map(q=>new THREE.Vector3(...q));
   assert.ok(w.sub(v).cross(t.sub(v)).length()>1e-8,'degenerate '+k);
-  if(k===b.r||k==='rs_'+b.r)footprint+=area(p.map(([x,,z])=>[x,z]));
+  if(k===b.r||k==='rs_'+b.r){
+    footprint+=area(p.map(([x,,z])=>[x,z]));
+    roof.push(new THREE.Triangle(...p.map(q=>new THREE.Vector3(...q))));
+  }
   if(k==='roofSoffit')overhang+=area(p.map(([x,,z])=>[x,z]));
   if(k==='lidlHostinskeho65')badges.push(p);
   if(k==='winGlassModern'){
@@ -48,7 +56,7 @@ function measure(k,p){
     Math.abs(area(p.map(([x,,z])=>[x,z]))-1.29*4.15)<.00001)light++;
 }
 buildLoD3Buildings([b],dem,mats,{
-  antennaPass(){},
+  antennaPass(on){assert.notEqual(on,aerial);aerial=on;},
   addTri(k,a,c,d){measure(k,[a,c,d]);},
   addQuad(k,a,c,d,e){measure(k,[a,c,d,e]);},
   addPanel(k,p,uv,ix){
@@ -63,6 +71,26 @@ assert.equal(slopes.length,21);
 assert.ok(slopes.every(q=>q[2][1]>q[3][1]));
 assert.equal(badges.length,3);assert.equal(light,8);assert.ok(glass>=52);
 close(footprint,area(b.p)+overhang);close(top,b.surveyRidge);
+assert.equal(aerial,false);
+const uprights=[[-2.61,353.74,10.26],[-2.69,350.94,9.78],[4.25,358.08,8.98],
+  [11.46,362.10,8.98],[17.34,365.62,8.98],[1.87,341.92,8.66],[5.25,335.93,8.34]];
+assert.equal(mast.length,6*uprights.length);
+assert.equal(roof.length,4);
+for(const [i,[u,v,height]] of uprights.entries()){
+  const vertices=mast.slice(6*i,6*i+6).flat();
+  const tip=Math.max(...vertices.map(p=>p[1]));
+  const foot=Math.min(...vertices.map(p=>p[1]));
+  close(tip-base,height);
+  close(foot-base,b.h-.12);
+  const caps=vertices.filter(p=>Math.abs(p[1]-tip)<.001);
+  close(caps.reduce((s,p)=>s+p[0],0)/caps.length,u);
+  close(caps.reduce((s,p)=>s+p[2],0)/caps.length,v);
+  for(const [x,y,z] of caps){
+    const ray=new THREE.Ray(new THREE.Vector3(x,y,z),new THREE.Vector3(0,-1,0));
+    const cuts=roof.map(t=>ray.intersectTriangle(t.a,t.b,t.c,false,new THREE.Vector3())).filter(Boolean);
+    assert.ok(cuts.some(q=>q.y>foot&&q.y-base>b.h&&q.y-base<7.49&&y-q.y>1.3));
+  }
+}
 assert.ok(overhang>8.6&&overhang<9);
 const [x,z]=f[1].at(2.96,1);
 close(grid.ceilingAlong({x,z},{x,z}),base+3.85);
@@ -74,4 +102,4 @@ for(const [i,s] of hostinskehoBoards65.entries()){
   close(dem.heightAt(x,z)+s.yOff,base+2.08);
   assert.ok(s.builtin&&s.enabled&&s.gable&&!s.title&&!s.imageData);
 }
-console.log({id:b.i,glass,sloped:slopes.length,skylights:light,footprint,overhang,boards:hostinskehoBoards65.length});
+console.log({id:b.i,glass,sloped:slopes.length,skylights:light,footprint,overhang,boards:hostinskehoBoards65.length,uprights:uprights.length});

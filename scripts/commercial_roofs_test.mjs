@@ -51,7 +51,7 @@ for(const b of reviewed) {
   assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(b.estimate?.source,id===2395||id===2156?'airborne':'scan',id);
-  assert.equal(b.h,id===3108?6.26:id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
+  assert.equal(b.h,id===1664?9.64:id===3108?6.26:id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
   if(id===3108){
@@ -74,6 +74,12 @@ for(const b of reviewed) {
     assert.deepEqual(b.rf.e,b.p);
     close(b.surveyRidge,10.92,id);
     close(b.h+b.rise,10.92,id);
+    pitched++;
+  } else if(id===1664){
+    assert.ok(b.manor65);
+    assert.equal(b.rf.m,'hip');
+    close(b.surveyRidge,22.84,id);
+    close(b.h+b.rise,22.84,id);
     pitched++;
   } else if(id===2527){
     assert.ok(b.skolska55,id);
@@ -170,7 +176,7 @@ for(const b of reviewed) {
     close(lowerArea,1223.749956,id);
     close(upperArea,275.045044,id);
   }
-  close(maxY-b.yg-.14,id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  close(maxY-b.yg-.14,id===1664?22.84:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   assert.equal(cheeks.size,0,id+' missing roof transition');
   close(covered,area(b.p),id);
 }

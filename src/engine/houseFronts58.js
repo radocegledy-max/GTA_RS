@@ -88,7 +88,7 @@ function unit(f,l,s){
 // The sloping upper wall is split wherever the roof triangulation intersects
 // its edge. Cut *each* strip, including short ones through the middle of a
 // window. The jambs, glazing and sill are then built only once per opening.
-function upperStrip(f,cuts,tint,l,r,yTop,pTop,qTop){
+export function upperStrip(f,cuts,tint,l,r,yTop,pTop,qTop){
   if(!cuts.some(q=>q.r>l && q.l<r))return false;
   const height=x=>pTop+(qTop-pTop)*(x-l)/(r-l)-f.base;
   const fill=(a,b,s,cap)=>{
@@ -144,7 +144,7 @@ function adjustCornice(b){
 
 // Paint the spans left between the jambs. Keep every opening clear,
 // including the basement lights and the short landings on Tržná.
-function relief(f,cuts,l,r,s,t,tint,d){
+export function relief(f,cuts,l,r,s,t,tint,d){
   const levels=[s,t,...cuts.flatMap(q=>[q.b,q.t]).filter(y=>y>s&&y<t)].sort((a,b)=>a-b);
   for(let i=1;i<levels.length;i++){
     const a=levels[i-1],b=levels[i];

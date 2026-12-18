@@ -72,5 +72,9 @@ export function renderHouseAerials61(b,builder,top){
     roofBox(builder,frame,0,offset/2,y-.04,y+.04,.085,Math.abs(offset)+.09,key,bracket);
     roofBox(builder,frame,(l+r)/2,offset,y-.024,y+.024,r-l,.048,key,steel);
   }
+  // Separate unbraced shafts recorded on the same roof.
+  for(const [u,v,t] of entry[8]??[]){
+    if(inside(b.p,u,v))roofBox(builder,{x:u,z:v,dx:1,dz:0},0,0,top-.12,base+t,.076,.076,key,steel);
+  }
   builder.antennaPass?.(false);
 }

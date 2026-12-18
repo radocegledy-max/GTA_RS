@@ -14,10 +14,10 @@ const models=read('rs-buildings-3d'),atlas=read('rs-scan-facades');
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,read('rs-bu'),atlas.facades,read('rs-height-estimates'));
 const mats=new Proxy({},{get:(_,name)=>({name})});
-const counts={607:3,854:5,2103:3,2202:2,2377:2,2383:1,3324:1,4605:3,4707:2,4711:3,4885:3};
+const counts={607:3,854:5,2103:3,2202:2,2377:2,2383:1,3324:1,4605:3,4707:2,4711:3,4885:6};
 const selected=models.filter(b=>b.i in counts);
 
-test('28 surveyed approaches line up with the actual door geometry across sloping terrain',()=>{
+test('31 surveyed approaches line up with the actual door geometry across sloping terrain',()=>{
   assert.equal(selected.length,Object.keys(counts).length);
   const old=structuredClone(selected);
   prepareEstateSurvey48(selected);
@@ -34,10 +34,10 @@ test('28 surveyed approaches line up with the actual door geometry across slopin
     },{addPolygon(){}},atlas);
     const doors=mesh.children.find(o=>o.material?.name==='shopDoorArch');
     assert.equal(doors.count,positions.length,b.i);
-    for(const {edge,x} of positions){
+    for(const {edge,x,setback73=0} of positions){
       const {tx,tz,party}=info.edges[edge],[a,c]=b.p[edge];
       assert.ok(!party);
-      const wx=a+tx*x,wz=c+tz*x;
+      const wx=a+tx*x+tz*setback73,wz=c+tz*x-tx*setback73;
       const transforms=doors.instanceMatrix.array;
       const match=Array.from({length:doors.count},(_,i)=>i*16).some(k=>
         Math.hypot(transforms[k+12]-wx+.055*tz,transforms[k+14]-wz-.055*tx)<.001);
