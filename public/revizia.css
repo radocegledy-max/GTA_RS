@@ -145,3 +145,15 @@ footer{bottom:0;right:0;font-size:11px;background:#ffffffdf;padding:2px 6px}
 #wallSteps button{font-size:23px;color:var(--deep);min-width:32px}
 #evidenceImage{background:#e8eeee;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:84px;gap:7px;overflow:hidden;border-radius:8px;margin:6px 0 10px;color:var(--muted)}
 #evidenceImage canvas{width:100%;height:auto;max-height:208px;object-fit:contain;touch-action:auto;cursor:auto}
+
+#profile{font-size:13px;border-block:1px solid var(--line);margin:7px 0}
+#profile summary{padding:9px 0;cursor:pointer;color:var(--deep);font-weight:650}
+#profileMsg:empty{display:none}
+#profilePlot [role=group]{display:flex;gap:4px;padding:3px;background:var(--paper);border-radius:10px}
+#profilePlot button{flex:1;background:transparent;color:var(--deep);min-height:36px}
+#profilePlot button[aria-pressed=true]{color:white;background:var(--deep)}
+#heightProfile{display:block;width:100%;height:auto;margin:8px 0}
+#profileKey{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px}
+#profileKey span::before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ink);margin-right:5px}
+#profileKey span:first-child::before{background:var(--ok);width:13px;height:3px;border-radius:0;vertical-align:middle}
+#profileKey span:last-child::before{background:var(--review)}

@@ -95,4 +95,4 @@ for(const [X,Y,Z] of glass.flat()){
 }
 assert.equal(renderBottovaDormer50({...b,i:2811}),false);
 assert.equal(renderBottovaDormer50({...b,rf:{m:'flat'}}),false);
-assert.deepEqual([ids.size,windows,solid,views,doors],[38,75,9,8,1]);
+assert.deepEqual([ids.size,windows,solid,views,doors],[37,74,9,8,1]);

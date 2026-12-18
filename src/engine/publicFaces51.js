@@ -1,0 +1,64 @@
+import {Color} from 'three';
+import {schoolFace} from './schoolFronts.js';
+
+// SRF1 cross-sections and available registered wall photographs.
+// Distance is measured from the first end of the original edge. Where
+// trees obscure part of a run the visible posts set the remaining pitch.
+const plans=new Map();
+const color=s=>new Color('#'+s).toArray();
+const seq=(x,d,n)=>Array.from({length:n},(_,i)=>x+d*i);
+const light=(x,w,b,t,type='light')=>({x,w,b,t,type});
+const door=(x,w,t)=>light(x,w,0,t,'door');
+const row=(xs,w,...levels)=>levels.flatMap(([b,t])=>xs.map(x=>light(x,w,b,t)));
+const band=(b,t,tint,l=0,r=100)=>({b,t,l,r,color:color(tint)});
+const add=(id,edges,tint,cells=[],bands=[],canopy)=>{
+  for(const j of edges)plans.set(id+'_'+j,{cells:cells.flat(),bands,color:color(tint),canopy});
+};
+
+// Hospital. Rendered plinth and solid end to the building with a white roof.
+add(2402,[11],'d9d8d6',[],[band(-.5,1.28,'906c66')]);
+add(2409,[0],'d7b275',[row([3.06,5.25,8.4],1.04,[.77,2.2],[3.86,5.34])],
+  [band(-.5,.57,'7b6552'),band(2.77,2.91,'dcbf86')]);
+add(5042,[0,2],'e7e5df',[],[band(-.5,.38,'aaa5a2')]);
+add(5043,[0],'d6d1c9',[
+  row([2.84,4.24,5.81],1.16,[2.43,3.54],[5.49,6.73]),
+  row([8.11,10.64,13.07,15.46],1.15,[1.72,2.97],[5.1,6.38])
+],[band(-.5,.67,'817674'),band(.65,7.85,'b3b0ae',3.54,5.09)]);
+add(5043,[2],'d8d2c9',[row([1.37,3.7,6.08,8.42],1.15,[5.08,6.38])],[band(-.5,.67,'817674')]);
+const shell=[band(-.5,.71,'838083')];
+add(5360,[2],'e2e0d9',[row([2.02,5.11,7.92],1.28,[4.32,5.82])],shell);
+add(5360,[5],'d9d4cd',[door(1.59,.88,2.16)],shell);
+add(5362,[12],'d5d3d0',[
+  row(seq(3.24,2.16,8),1.31,[2.41,3.8],[5.81,7.21],[9.15,10.59])
+],[band(-.5,1.65,'686463'),band(4.4,4.62,'c1bbb6'),band(7.86,8.08,'c1bbb6')]);
+
+// Hurbanova. The two flanks differ. One shutter is closed, only
+// the central projecting bay has slim sidelights.
+const base=[band(-.5,.92,'775654'),band(.92,1.05,'e1c4bd'),band(4.76,4.93,'ecd8d2')];
+const pink='d5b3ac';
+add(2472,[1],pink,[row([4.75,9.96,14.01],1.26,[2.04,3.96])],base);
+add(2472,[2],pink,[light(1.26,1.82,1.98,4.01)],[...base,band(1.97,4.02,'715953',2.93,4.68)]);
+add(2472,[4],pink,[light(2.66,1.13,1.98,4.01),row([1.59,3.75],.57,[1.98,4.01])],base);
+add(2472,[6],pink,[light(2.19,1.44,2.01,4.02)],base);
+add(2472,[3,5],pink,[],base);
+add(2472,[9],'d6c6bd',[row([.99,2.57,4.17],1.04,[1.9,3.42])],base);
+
+// Dom osvety. The side return is an unfenestrated rendered wall.
+add(4733,[1],'d0cfc5',[],[band(-.5,1.28,'757576')]);
+
+// Gym: blind end walls beyond the long high window band.
+add(2525,[4,6],'edd68d',[],[band(-.5,.63,'a5a18e')]);
+add(1624,[3],'d7d1ca',[door(5.19,1.43,2.46)],[band(-.5,.49,'857e77')]);
+add(1624,[5],'d7d1ca',[],[band(-.5,.49,'857e77')]);
+add(3037,[0],'a8acb3',[
+  row(seq(.57,1.06,12),.86,[.81,2.63],[3.83,6.15])
+],[band(-.5,.46,'666c76'),band(2.67,3.76,'676973',0,13.23)]);
+
+export const publicFaceKeys=Object.freeze([...plans.keys()]);
+const ids=new Set(publicFaceKeys.map(k=>parseInt(k,10)));
+export function renderPublicFace51(b,i,builder,base,dem){
+  if(!ids.has(b.i))return false;
+  const key=b.i+'_'+i,plan=plans.get(key);
+  if(!plan)return false;
+  return schoolFace(b,key,builder,base,dem,null,b.p[i],b.p[(i+1)%b.p.length],plan);
+}

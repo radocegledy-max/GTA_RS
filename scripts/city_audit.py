@@ -136,13 +136,14 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
-        if b.get('buFootprint'):
+        if b.get('buFootprint') or i == 6535:
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
             ordered = [[round(x,4),round(z,4)] for x,z in b['p']]
             assert sorted(row['p']) == sorted(ordered), i
             row['p'] = ordered
-            row['buFootprint'] = b['buFootprint']
+            if b.get('buFootprint'):
+                row['buFootprint'] = b['buFootprint']
         if i in plans_west:
             row.update(westPlan=plans_west[i],nearestCameraM=nearest[str(i)])
         if aerial.intersects(shape):

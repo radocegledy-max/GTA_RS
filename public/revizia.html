@@ -102,6 +102,19 @@
             <h3>Uličný LiDAR v pôdoryse</h3>
             <dl id="returns"></dl>
             <p id="returnNote"></p>
+            <details id="profile" hidden>
+              <summary>Porovnať výšky modelu a skenu</summary>
+              <p id="profileMsg" role="status"></p>
+              <div id="profilePlot" hidden>
+                <div role="group" aria-label="Smer pohľadu">
+                  <button type="button" id="profileAlong" aria-pressed="true">Pozdĺžny</button>
+                  <button type="button" id="profileAcross" aria-pressed="false">Priečny</button>
+                </div>
+                <canvas width="664" height="380" id="heightProfile" role="img"></canvas>
+                <div id="profileKey"><span>Model</span><span>Sken</span><span>Nad hranicou</span></div>
+                <p>Výšky sú od základne modelu. Profil spája všetky body v hĺbke pôdorysu. Oranžové body sú vyše 1,5 m nad výškou stavby. Vidno aj vegetáciu a posuny skenu. Šírka prvého pohľadu je rovnobežná s najdlhšou stenou. Veľmi tenké prvky, napríklad antény, môžu v profile chýbať.</p>
+              </div>
+            </details>
             <details id="measurement">
               <summary>Ako sme merali?</summary>
               <p id="range"></p>

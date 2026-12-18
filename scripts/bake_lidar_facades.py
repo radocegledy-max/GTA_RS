@@ -53,6 +53,25 @@ def building_plans():
         west = json.load(f)
     with open(os.path.join(ROOT, "public/data/rs-city-audit.json")) as f:
         audit = {b["id"]: b for b in json.load(f)["buildings"]}
+    # These three source plans changed after the offline 3D export.
+    # No legacy atlas frame uses them. Do not retain obsolete wall indices.
+    for model in models:
+        i = model['i']
+        if i not in (3849, 5798, 5809):
+            continue
+        row = audit[i]
+        p = row['p']
+        if row.get('buFootprint') != model['p'] or len(p) != 4:
+            raise ValueError(f"Rebuild city audit for updated footprint {i}")
+        # 3849 now has the true outline 4..7 and no closed facade planes.
+        # The two other indices are retained at the ends of the depot.
+        flags = {3849: [2, 2, 2, 0], 5798: [1, 0, 0, 1], 5809: [1, 1, 0, 0]}[i]
+        model.update(p=p, f=flags, c=row['category'], yg=row['baseY']-.14, h=row['h'])
+    depot = audit.get(6535)
+    if not depot or len(depot['p']) != 9 or depot['category'] != 'industrial':
+        raise ValueError("Rebuild city audit for the industrial hall at 2830/15")
+    models.append(dict(i=6535, p=depot['p'], f=[1, 1, 0, 1, 1, 0, 0, 0, 0],
+                       c=depot['category'], yg=depot['baseY']-.14, h=depot['h']))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

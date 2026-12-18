@@ -5,7 +5,7 @@ import {once} from 'node:events';
 import * as THREE from 'three';
 import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
-import {createCatholicChurch,createReformedChurch,createCivicBuilding} from '../src/engine/landmarks.js';
+import {buildRimavskaSobotaLandmarks,createCatholicChurch,createReformedChurch,createCivicBuilding} from '../src/engine/landmarks.js';
 import {createHekschov} from '../src/engine/hekschov.js';
 import {createOrolModel,OROL_ID} from '../src/engine/ciernyOrol.js';
 import {DemField} from '../src/engine/dem.js';
@@ -25,7 +25,19 @@ const byId=new Map(models.map(b=>[b.i,b]));
 const ctx=new Proxy({measureText:()=>({width:90})},{get:(target,key)=>target[key]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
 const mats=new Proxy({}, {get:(target,key)=>target[key]??=new THREE.MeshStandardMaterial({name:key,map:new THREE.Texture()})});
+// Local scene anchors for landmarks outside the flight swath. Other models
+// use their usual constructors above or the batched LoD3 pipeline below.
+const anchor={2046:[-40,-166],2166:[-165,102],4049:[-658,-350],2351:[-102,422],
+  2133:[-112,436],3213:[-62,445],3897:[877,926],3868:[820,685]};
+let special;
 function geometry(id){
+  if(anchor[id]){
+    const [x,z]=anchor[id];
+    special??=buildRimavskaSobotaLandmarks(new THREE.Scene(),dem,mats,null,read('rs-bu')[2351]?.h??5).root;
+    const matches=special.children.filter(o=>o.isGroup && Math.hypot(o.position.x-x,o.position.z-z)<2);
+    if(matches.length!==1)throw Error('Missing or ambiguous landmark '+id);
+    return matches[0];
+  }
   // Use the same entry points and default heights as the live landmark
   // group, so object identity is independent of name, location or order.
   if(id===2165)return createCatholicChurch(dem,mats);
@@ -41,7 +53,7 @@ function geometry(id){
   return root;
 }
 
-function triangles(id,baseY){
+function triangles(id,baseY,minimumHeight=1.5){
   const root=geometry(id),out=[];
   root.updateMatrixWorld(true);
   root.traverseVisible(mesh=>{
@@ -63,7 +75,7 @@ function triangles(id,baseY){
           throw Error('Non-finite mesh '+id);
         // Keep both windings. The upper envelope includes dormers, towers,
         // parapets, roof equipment and the real shapes of sloping surfaces.
-        if(Math.max(q[a+1],q[b+1],q[c+1])<baseY+1.5)continue;
+        if(Math.max(q[a+1],q[b+1],q[c+1])<baseY+minimumHeight)continue;
         const area2=(q[b]-q[a])*(q[c+2]-q[a+2])-(q[c]-q[a])*(q[b+2]-q[a+2]);
         if(Math.abs(area2)<1e-7)continue;
         out.push(id,q[a],q[a+1],q[a+2],q[b],q[b+1],q[b+2],q[c],q[c+1],q[c+2]);
@@ -73,6 +85,6 @@ function triangles(id,baseY){
   if(!out.length)throw Error('No geometry for '+id);
   return Buffer.from(new Float64Array(out).buffer);
 }
-for(const {id,baseY} of requested){
-  if(!process.stdout.write(triangles(id,baseY)))await once(process.stdout,'drain');
+for(const {id,baseY,minimumHeight} of requested){
+  if(!process.stdout.write(triangles(id,baseY,minimumHeight)))await once(process.stdout,'drain');
 }

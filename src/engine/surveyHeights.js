@@ -1,3 +1,6 @@
+import {prepareHouseFronts51} from './houseFronts51.js';
+import {prepareSmallRoofs51} from './smallRoofs51.js';
+import {preparePublicRoofs51} from './publicRoofs51.js';
 import {prepareYards50} from './yards50.js';
 import {prepareSmallRoofs50} from './smallRoofs50.js';
 import {prepareHouseFronts50} from './houseFronts50.js';
@@ -338,8 +341,10 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseSections49(models);
   prepareHouseFronts47(models);
   prepareHouseFronts50(models);
+  prepareHouseFronts51(models);
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
+  preparePublicRoofs51(models);
   prepareCivicRoofs50(models);
   prepareCampus47(models);
   prepareServices49(models);
@@ -375,6 +380,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareUtility48(models);
   prepareUtility49(models);
   prepareSmallRoofs50(models);
+  prepareSmallRoofs51(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

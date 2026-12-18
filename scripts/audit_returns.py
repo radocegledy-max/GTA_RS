@@ -76,7 +76,7 @@ class Dem:
         return ((1-a)*h[j,i]+a*h[j,i+1])*(1-b) + ((1-a)*h[j+1,i]+a*h[j+1,i+1])*b
 
 
-def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells):
+def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells, observe=None):
     with gzip.open(TILES / tile['file'], 'rb') as stream:
         magic,n,*bounds = HEADER.unpack(stream.read(HEADER.size))
         if magic != b'SRF1' or n != tile['n']:
@@ -111,6 +111,8 @@ def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells):
         if not len(ix):
             continue
         ix = ix[y[ix]>dem.height(x[ix],z[ix])+.48]
+        if observe is not None and len(ix):
+            observe(j,x[ix],y[ix],z[ix])
         counts[j] += len(ix)
         above = ix[y[ix]>top+1.5]
         if len(above):
@@ -128,7 +130,7 @@ def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells):
     return n
 
 
-def audit(rows):
+def audit(rows, observe=None):
     if len({r['id'] for r in rows}) != len(rows):
         raise ValueError('Duplicate building IDs')
     dem = Dem(read(DATA/'rimavska-sobota-dem.json'))
@@ -142,7 +144,7 @@ def audit(rows):
     tops = [float('inf') if row.get('top') is None else row.get('structureTop',row['top'])+row['baseY'] for row in rows]
     counts = np.zeros(len(rows), dtype=np.int64)
     cells = defaultdict(list)
-    total = sum(sample_tile(t,bias,plans,tree,tops,dem,counts,cells) for t in index['tiles'])
+    total = sum(sample_tile(t,bias,plans,tree,tops,dem,counts,cells,observe) for t in index['tiles'])
     if total != index['totalSurfels']:
         raise ValueError('Incomplete SRF1 tile index')
     result = {}

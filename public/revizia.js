@@ -133,7 +133,17 @@ const geometry50 = new Set([
   2921,2942,3023,3034,3035,3038,3046,3047,3055,3075,3078,3113,3136,3155,3333,3341,3832,3872,3922,3925,4045,4187,4347,4355,
   4388,4473,4657,4749,4751,4752,4844,4885,4936,4943,4947,4949,5009,5014,5016,5030,5136,5348,5798,5809,6057,6535,
 ]);
+const geometry51 = new Set([
+  821,822,825,826,836,837,839,934,1053,1066,1067,1068,1158,1171,1190,1199,1200,1362,1363,1398,1399,1432,1461,1464,
+  1478,1484,1508,1519,1547,1561,1578,1579,1599,1608,1621,1624,1632,1640,1656,1676,1689,1695,1745,1813,1823,1838,1873,1876,
+  1950,2013,2040,2115,2133,2351,2354,2356,2358,2361,2363,2376,2378,2379,2380,2384,2402,2404,2409,2420,2421,2425,2472,2480,
+  2511,2525,2537,2539,2585,2592,2623,2663,2672,2705,2726,2745,2763,2764,2805,2810,2850,2866,2914,2942,2943,3012,3014,3016,
+  3020,3037,3042,3074,3077,3081,3101,3102,3125,3208,3213,3668,3836,3849,3868,3897,3973,4049,4062,4063,4075,4176,4177,4178,
+  4232,4322,4431,4486,4502,4609,4614,4635,4731,4733,4763,4764,4766,4776,4779,4785,4831,4833,4843,4856,4858,4911,4929,4931,
+  4938,4940,4958,5027,5028,5034,5036,5039,5041,5042,5043,5046,5048,5069,5071,5283,5311,5324,5360,5362,
+]);
 const sources = {
+  opravy51: ['42.11 · úpravy modelov', b => geometry51.has(b.id)],
   opravy50: ['42.10 · úpravy modelov', b => geometry50.has(b.id)],
   opravy49: ['42.9 · zmenená geometria', b => geometry49.has(b.id)],
   opravy48: ['42.8 · zmenená geometria', b => geometry48.has(b.id)],
@@ -432,9 +442,125 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "4049": "Evanjelický kostol má pôdorys so 42 vrcholmi. Poloha veže a oboch bočných krídel sa zmenila podľa obrysu stavby. Vrchol veže je 46,94 m nad základňou.",
+  "2133": "Nad obchodným priestorom je atika vo výške 5,3 m a antény do 7,8 m. Uličný sken má pri zemi výškový posun. Na jeho základe sme nezvýšili celý objekt.",
+  "2351": "Teátrium má odlíšené vstupné priečelie a bočné okná, atiku vo výške 5,42 m a samostatnú anténu nad ňou.",
+  "3213": "Na priečelí Záboja sa opakuje päť radov po ôsmich oknách. Výška terénu sa medzi vrstvami skenu a modelom líši o niekoľko metrov. Stavba má atiku vo výške 19,2 m.",
+  "3868": "Mimesis má dve sedlové strechy, červené čelo a šesť skupín okien. Polohu hrebeňov sme porovnali s ortofotom.",
+  "3897": "Vyššie krídlo STK vedie cez celú šírku zadnej časti. Nižší trakt má mierny sklon strechy. Na boku sú brány.",
+  "3849": "Pôdorys prístrešku nezahŕňa zeleň v zadnej časti parcely. Dva rady po sedem stĺpov a vnútorná zástena majú vlastné kolízie. Svetlá výška pri nosníku je 3,84 m.",
+  "3208": "Na hlavnej fasáde je zasklený pás s pätnástimi poľami. Pri kraji je rohový vstup a na bočnej stene ďalšie dvere. Výškový rozdiel v skene zostáva otvorený.",
+  "3836": "Úroveň odkvapu určuje rovný pás v skene. Brána s presahom nad otvorom je široká 4,53 m.",
+  "2378": "Na Hostinského 32 až 36 je šesť obytných radov nad suterénom. Červený pás pri streche obopína horný rad okien.",
+  "2379": "Päť obytných radov nad suterénom a valbová strecha podľa ortofota a skenu kratšej strany.",
+  "2376": "V skene sa objavujú dva výškové profily. Osem obytných radov zodpovedá nižšiemu odkvapu a vrcholu ZBGIS.",
+  "3081": "Na Dobšinského 36 a 38 zostávajú dve vystupujúce šachty bez okien. Na obytných stenách sa opakuje osem radov.",
+  "5362": "Na dlhšej strane nemocničnej budovy sa opakujú tri rady po ôsmich oknách. Zadná časť má samostatnú zvýšenú strechu.",
+  "2404": "Strecha má tri krídla so stredovým traktom. Na miestach, kde uličný sken nevidí na hrebeň, ide o približný tvar.",
+  "2472": "Na Hurbanovej 15 je len jedno podlažie s valbovou strechou. Bočné steny výstupku sú plné, centrálne okno má úzke bočné časti.",
+  "3037": "Na západnej stene sa opakujú dva pásy po dvanástich častiach. Šírky otvorov a poloha medziokenného pásu vychádzajú zo skenu.",
+  "1484": "Na Letnej 8 sú pred fasádou dva vikiere, nižší odkvap a presah strechy. Úzke okno na bočnej stene patrí do štítu.",
+  "4931": "Štvorhranná veža má vlastnú vyvýšenú strechu. Vrchol je vo výške 13,08 m nad základňou.",
+  "2623": "Na troch stenách Tržnej 1 boli odstránené pravidelne opakované okná, ktoré v meraní chýbali.",
+  "2511": "Na Tompovej 25 boli obnovené dve dvojice okien podľa polohy otvorov v skene.",
+  "1171": "Na Okružnej 23F pribudli horné okná na pôvodne plnej časti steny."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-okna',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
+// Orthographic projections of the same returns counted in the table.
+// All depths overlap. Never infer a roof change or clear a flag from a dot.
+let profileData;
+function showProfile(b) {
+  const panel=el('profile');
+  panel.open=false;
+  panel.hidden=!!embedded || b.status!=='review' || !b.count || !b.top;
+  panel.ontoggle=null;
+  const graph=el('profilePlot'),message=el('profileMsg');
+  graph.hidden=true;
+  message.textContent='';
+  if (panel.hidden) return;
+  panel.ontoggle=async () => {
+    if (!panel.open || !graph.hidden) return;
+    message.textContent='Načítavam profil…';
+    try {
+      profileData ??= load('rs-street-profiles').catch(err=>{profileData=null;throw err;});
+      const data=(await profileData)[b.id];
+      if (selected!==b || !panel.open) return;
+      if (!data || data[0]!==b.count || data[1]!==b.top || data[2]!==b.highCells) {
+        message.textContent='K aktuálnej verzii modelu chýba zodpovedajúci profil.';
+        return;
+      }
+      const buttons=[el('profileAlong'),el('profileAcross')];
+      const draw=i=>{
+        const [width,low,high,text]=data[i+3];
+        const src=atob(text),W=192,H=104;
+        if (src.length!==W+W*H/8 || !(high>low)) throw new Error('profile');
+        const plot=el('heightProfile'),ctx=plot.getContext('2d');
+        const x=34,y=8,scale=1.5,right=x+W*scale,dy=(high-low)/H;
+        const Y=h=>y+(high-h)*scale/dy;
+        ctx.setTransform(2,0,0,2,0,0);
+        ctx.clearRect(0,0,332,190);
+        ctx.font='12px system-ui';
+        ctx.fillStyle=colors.all;
+        ctx.textAlign='right';
+        const step=[1,2,5,10,20,50].find(d=>d*5>=high-low) || 100;
+        for(let h=0;h<=high;h+=step) {
+          ctx.fillText(n(h),x-6,Y(h)+4);
+          ctx.fillStyle='#d5dfdf';
+          ctx.fillRect(x,Y(h),right-x,1);
+          ctx.fillStyle=colors.all;
+        }
+        ctx.fillText('šírka '+unit(width,'m'),right,184);
+        ctx.textAlign='left';
+        ctx.fillText('výška v m',x,184);
+        let last=0;
+        ctx.strokeStyle=colors.ok;
+        ctx.lineWidth=1.6;
+        ctx.beginPath();
+        for(let c=0;c<W;c++){
+          const index=src.charCodeAt(c),left=x+c*scale;
+          if (index) {
+            const start=y+(H-index+.5)*scale;
+            ctx.fillStyle='#207a702a';
+            ctx.fillRect(left,start,scale,Math.max(0,Y(0)-start));
+            if (!last) ctx.moveTo(left,start);
+            else ctx.lineTo(left,start);
+            ctx.lineTo(left+scale,start);
+          }
+          last=index;
+        }
+        const limit=(b.structureTop??b.top)+1.5;
+        for(let r=0;r<H;r++){
+          ctx.fillStyle=low+(r+.5)*dy>limit ? colors.review : '#142e3e';
+          for(let c=0;c<W;c++){
+            if(src.charCodeAt(W+((r*W+c)>>3)) & (1<<(c&7)))
+              ctx.fillRect(x+c*scale,y+(H-r-1)*scale,scale,scale);
+          }
+        }
+        // Trace the envelope last so dense returns cannot obscure the model.
+        ctx.strokeStyle="white";
+        ctx.lineWidth=4;
+        ctx.stroke();
+        ctx.strokeStyle=colors.ok;
+        ctx.lineWidth=2;
+        ctx.stroke();
+        buttons.forEach((button,j)=>button.setAttribute('aria-pressed',String(j===i)));
+        plot.setAttribute('aria-label',buttons[i].textContent+' pohľad na model a sken, šírka '+unit(width,'m')+', výšky od '+unit(low,'m')+' do '+unit(high,'m'));
+        graph.hidden=false;
+        message.textContent='';
+      };
+      buttons.forEach((button,i)=>button.onclick=()=>draw(i));
+      draw(0);
+    } catch {
+      if(selected===b) message.textContent='Profil sa nepodarilo načítať. Zatvor ho a skús znova.';
+    }
+  };
+}
 function showReturns(b) {
+  showProfile(b);
   el('lidar').hidden = b.count == null;
   if (b.count == null) return;
   const comparable = b.count > 0 && b.top != null && b.highCells != null;

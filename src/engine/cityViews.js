@@ -6,6 +6,18 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['evanjelicky','Evanjelický kostol',4049,[-602,19,-311],[-662,17,-353]],
+  ['teatrium','Teátrium',2351,[-75,2,435],[-102,-.9,422]],
+  ['zaboj','Záboj',3213,[-91,12,464],[-62,4,445]],
+  ['mimesis-strechy','Mimesis · Školská',3868,[785,13,651],[819,0,685]],
+  ['skolska-stk','STK · Školská',3897,[844,7,952],[877,-1,926]],
+  ['pristresok','Prístrešok na stĺpoch',3849,[819.47,1.3,915.17],[798.47,-2,915.17]],
+  ['predajna-1','P. Hostinského 1',3208,[-23,1.3,338],[3,-1,338]],
+  ['hostinskeho-32','P. Hostinského 32 až 36',2378,[-342,6,794],[-324,5,764]],
+  ['hurbanova-15','Hurbanova 15',2472,[344.19,7,-91.58],[357.5,6.3,-109.1]],
+  ['nemocnica-okna','Nemocnica · okná',5362,[189.09,11.3,-171.24],[200.95,10.8,-162.05]],
+  ['nemocnica-kridla','Nemocnica · krídla',2404,[153,48,-71],[129,11,-104]],
+  ['hostinskeho-40','P. Hostinského 40',3037,[-599.47,1.2,881.19],[-578.1,-1.7,886.4]],
   ['dob-42','Dobšinského 40 a 42',2377,[-255.35,3.04,597.24],[-286.26,6.04,588.9]],
   ['cukrovarska-schody','Cukrovarská · schody',4045,[-744.73,3.64,-252.16],[-727.65,3.64,-238.95]],
   ['presklenie','Presklené prízemie',2383,[-394.97,2.35,114.77],[-384.27,1.35,95.01]],
@@ -110,7 +122,7 @@ const places=[
   ['podjazd','Škultétyho',4529,[-497.3,.03,-194.92],[-488.7,.45,-203]],
   ['centrum','Námestie',2165,[-306,14,-27],[-322,18,-104.5]],
   ['kostol','Reformovaný kostol',2099,[-295,16,-24],[-361,23,-15]],
-  ['teatrium','Teátrium',2351,[-77,1.3,423.3],[-102.23,-1.7,422.05]]
+  ['teatrium-bok','Teátrium · zboku',2351,[-77,1.3,423.3],[-102.23,-1.7,422.05]]
 ];
 const hours=[['den','Deň'],['podvecer','Podvečer'],['vecer','Večer']];
 export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host){

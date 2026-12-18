@@ -37,7 +37,8 @@ def walls(rows):
     source = {}
     # Custom surveyed rings retain renderer order in the city audit.
     corrected = {r['id']: r['p'] for r in rows if r.get('buFootprint')}
-    for model in read(DATA/'rs-buildings-3d.json') + read(DATA.parents[1]/'src/data/sobotka.json'):
+    depot = [dict(i=6535, p=r['p']) for r in rows if r['id'] == 6535]
+    for model in read(DATA/'rs-buildings-3d.json') + read(DATA.parents[1]/'src/data/sobotka.json') + depot:
         p = corrected.get(model['i'], model['p'])
         for k in range(len(p)):
             key = f"{model['i']}_{k}"

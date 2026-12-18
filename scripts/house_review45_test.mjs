@@ -27,7 +27,7 @@ for(const [id,r] of Object.entries(records)){
   assert.ok(r.photo.length && r.photo.every(k=>k.startsWith(id+'_') && photo.has(k)),id);
   assert.equal(b.h,r.h,id);
   // The detailed section of #823 replaced the earlier 8.14 m ring.
-  const peak=b.i===823?8.0854:r.crest;
+  const peak=({823:8.0854,2705:7.1849})[id]??r.crest;
   assert.equal(b.surveyRidge,peak,id);
   assert.ok(r.tested>=60 && r.after<r.before && r.inliers>=.69,id);
   cells+=r.tested;

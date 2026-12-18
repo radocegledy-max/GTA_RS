@@ -1,0 +1,135 @@
+import {Color} from 'three';
+import {localFacade47,inset} from './retail47.js';
+import {perforatedWall} from './facadePlan.js';
+
+const tint=h=>new Color('#'+h).toArray();
+const steel=tint('545a5e'),grey=tint('939695'),cream=tint('deded6'),dark=tint('45484b');
+
+// The cadastral plan 3782/20.C includes the green strip at the rear.
+// Keep that reference while using the covered part in the game and audit.
+// The roof outline is also visible in the GKÚ/NLC orthophoto. The seven
+// posts and the recessed screen are distinct in SRF1, edge 5 of the source.
+export function preparePremises51(models,raw,dem){
+  for(const b of models){
+    if(b.i===3849&&b.c==='industrial'&&b.p.length===8){
+      const p=b.p.slice(4),ys=p.map(q=>dem.heightAt(...q));
+      const yg=ys.reduce((a,b)=>a+b)/4;
+      const h=+(b.yg+4.39-yg).toFixed(3);
+      Object.assign(b,{p,buFootprint:b.p,f:[2,2,2,0],c:'canopy',yg,y0:Math.min(...ys),
+        h,r:'roofBitumen',rf:{m:'flat'},surveyRidge:h,estimate:{source:'scan',h},
+        openShelter51:true,calibrated:false});
+      if(raw[b.i])raw[b.i]={...raw[b.i],p,buFootprint:raw[b.i].buFootprint??raw[b.i].p};
+    }
+    if(b.i===3836&&b.c==='commercial'&&b.p.length===4&&!b.loading51){
+      // A continuous eave at 5.6 m along u=17…41.6; ground returns
+      // between .7 and 1 m above the reference, gate lintel at 3.8.
+      const h=4.62;
+      Object.assign(b,{h,loading51:true,calibrated:false,estimate:{source:'scan',h},
+        r:'roofBitumen',rf:{m:'flat'},surveyRidge:5.04,rise:.42});
+    }
+  }
+}
+
+export function renderShelter51(b,builder,dem,grid){
+  if(!b.openShelter51)return false;
+  const f=localFacade47(b,1,builder,b.yg+.14),t=b.h;
+  const solid=(l,r,s,h,d,e,col)=>{
+    f.box(l,r,s,h,d,e,col);
+    grid.addPolygon([f.at(l,e),f.at(r,e),f.at(r,d),f.at(l,d)]);
+  };
+  // The rear row follows the same pitch, at the measured second line.
+  for(const u of [.22,3.28,6.27,9.3,12.31,15.31,18.3]){
+    for(const z of [-.21,-8.96])solid(u-.14,u+.14,-1,t-.37,z-.14,z+.14,cream);
+    f.box(u-.12,u+.12,t-.46,t-.19,-9.21,0,steel);
+  }
+  solid(1.03,14.88,-1,3.43,-3.69,-3.48,grey);
+  for(const z of [-.21,-8.96])f.box(.01,18.44,t-.46,t-.24,z-.16,z+.16,steel);
+  for(let i=0;i<4;i++){
+    const wall=localFacade47(b,i,builder,b.yg+.14);
+    wall.face(0,wall.L,t-.24,t,0,steel);
+  }
+  const cap=h=>b.p.map(([x,z])=>[x,b.yg+.14+h,z]);
+  const uv=b.p.map(([x,z])=>[x/4,z/4]);
+  builder.addQuad('roofBitumen',...cap(t),...uv,[0,1,0]);
+  builder.addQuad('roofSoffit',...cap(t-.24).reverse(),...uv.slice().reverse(),[0,-1,0]);
+  grid.addCeiling?.(b.p,b.yg+.14+t-.46);
+  return true;
+}
+
+const row=(xs,w,b,t)=>xs.map(x=>[x-w*.5,x+w*.5,b,t]);
+const band=(l,r,n,b,t)=>Array.from({length:n},(_,i)=>[l+(r-l)*i/n+.04,l+(r-l)*(i+1)/n-.04,b,t]);
+const lights=(l,n)=>[...band(.2,l,n,3.13,3.77),...band(.2,l,n,6.86,7.49)];
+const pair=(xs,w,...levels)=>levels.flatMap(([b,t])=>row(xs,w,b,t));
+// Individual photographic projections and SRF1 returns in local metres.
+// Keep high service strips separate from the ground-level storefronts.
+const plans={
+  '934_18':['d0cbca',lights(9.78,4)],
+  '934_22':['d0cbca',lights(9.73,4)],
+  '934_23':['d0cbca',lights(39.19,16)],
+  '1608_2':['d5a28a',[[.83,4.27,null,2.98,'gate'],[6.91,8.35,2.05,3.07]]],
+  '2115_0':['ac9991',[]],
+  // Lidl, P. Hostinského. A second scan vertically displaced by 5.12 m
+  // duplicates even the posters. Trace the lower pass only.
+  '3208_0':['d0d5d9',band(.39,28.52,15,.41,5.08)],
+  '3208_1':['b5bbc1',[[.18,1.52,.38,4.04],[1.68,4.26,null,3.36,'door'],[4.41,5.72,.38,4.04]]],
+  '3208_2':['e1e3e3',[[.14,3.48,.33,4.01],[19.63,21.98,1.28,2.43],[34.78,36.03,null,2.44,'door']]],
+  '3668_1':['d0cfcc',[[4.81,6.64,null,2.91,'door'],[5.31,6.64,4.81,6.44]]],
+  '3668_7':['dcdad4',[[7.48,8.47,5.94,6.92]]],
+  '3836_1':['d1cfca',[[24.71,29.24,null,3.07,'gate']]],
+  '4322_1':['cacac4',[]],
+  '4502_2':['d5d6d5',[]],
+  '4731_11':['c58246',band(4.65,12.10,5,2.15,5.36)],
+  '4731_20':['d0cfc8',[[2.56,3.15,2.05,2.91],[4.92,5.58,2.05,2.91],[6.36,7.02,2.05,2.91]]],
+  '4911_2':['d8d6cf',[...band(1.28,21.58,13,4.84,6.49),...band(1.31,8.62,5,1.59,2.84)]],
+  '5069_0':['c0aaa4',[[2.17,4.28,1.67,3.82],...pair([9.34],2.08,[1.67,3.82],[6.42,7.92],[9.81,11.22])]],
+  '5071_1':['b6aea4',[...pair([13.37,22.64,27.09],1.95,[1.65,2.95],[4.83,6.21]),
+    [17.12,19.09,5.59,6.97],[17.31,18.88,null,2.49,'door']]]
+};
+
+function skylights(f,h){
+  // Two, three and three openings on the light central roof plane.
+  // Position follows the ortho, curb depth is estimated. Wall 0's
+  // outward normal points towards negative longitudinal coordinates.
+  for(const start of [7.05,11.71,22.93,28.31,33.91,44.88,50.43,55.94]){
+    f.box(16.88,18.45,h+.068,h+.155,-start-4.45,-start,grey);
+    f.slab(17.02,18.31,h+.167,-start-4.3,-start-.15,[0,1,0],steel);
+    for(const d of [1.48,2.97])f.box(17,18.34,h+.159,h+.18,-start-d-.04,-start-d+.04,cream);
+  }
+}
+
+export function renderPremises51(b,i,builder,base,dem){
+  const key=b.i+'_'+i,plan=plans[key];
+  if(!plan||(b.f?.[i]&1))return false;
+  const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
+  const cells=plan[1].map(([l,r,bottom,t,kind])=>({l,r,b:bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-base-.04,t,kind}));
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,tint(plan[0]));
+  for(const s of cells){
+    inset(f,s,b.i);
+    if(key==='3208_0'||key==='3208_1'||key==='3208_2'&&s.l<1){
+      f.face(s.l,s.r,s.b,s.t,-.107,steel);
+      f.face(s.l+.05,s.r-.05,s.b+.08,s.t-.08,-.095,undefined,'winGlassModern');
+      if(s.kind==='door')f.box(2.94,3.03,s.b,s.t,-.095,-.03,steel);
+      else f.box(s.l,s.r,3.37,3.44,-.095,-.026,steel);
+    }
+    if(key==='3836_1'||key==='1608_2'&&s.kind==='gate'){
+      f.face(s.l,s.r,s.b,s.t,-.108,grey);
+      const mid=(s.r+s.l)*.5;
+      f.face(mid-.028,mid+.028,s.b,s.t,-.099,steel);
+    }
+    if(key==='4731_11')f.box(s.l,s.r,2.99,3.06,-.11,-.028,steel);
+  }
+  if(key==='3208_0'){
+    skylights(f,b.h);
+    f.box(0,L,5.17,5.45,-.04,3.24,grey);
+    f.face(0,L,5.19,5.42,3.25,dark);
+  }
+  if(key==='3208_2'){
+    f.face(3.5,L,.08,.54,.009,grey);
+    f.box(.04,L-.06,4.12,4.46,-.08,.24,grey);
+  }
+  if(key==='3668_1')f.box(4.28,7.14,2.94,3.18,-.045,1.09,steel);
+  if(key==='3836_1')f.box(24.43,29.49,3.12,3.46,-.04,.86,tint('894c36'));
+  if(key==='4911_2')f.box(13.45,19.94,3.37,3.64,-.03,1.12,grey);
+  if(key==='5071_1')f.box(16.89,19.27,2.57,2.84,-.03,.86,grey);
+  return true;
+}

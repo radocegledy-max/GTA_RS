@@ -1,3 +1,4 @@
+import {preparePremises51} from './premises51.js';
 import {addYardDepot50} from './yardDepot50.js';
 import {rybarskaShopOutline} from './rybarskaShop.js';
 import places from '../data/place-labels.json' with {type:'json'};
@@ -156,6 +157,7 @@ export function addOutbuildings(models, osmBuildings, dem) {
   addMinorStructures(models,osmBuildings,dem);
   addSouthernBuildings(models,osmBuildings,dem);
   addYardDepot50(models,osmBuildings,dem);
+  preparePremises51(models,osmBuildings,dem);
   if(osmBuildings[917])osmBuildings[917]={...osmBuildings[917],p:rybarskaShopOutline()};
   // Search labels for photographed locations, without changing source files.
   for(const [id,n] of Object.entries(places)){

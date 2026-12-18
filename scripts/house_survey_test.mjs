@@ -28,6 +28,9 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   if(i===3039)Object.assign(b,{c:'house',h:2.34});
   // #4043 has dedicated louvres and grilles now (utility49_test).
   if(i===4043)Object.assign(b,{c:"house",h:3.9});
+  // The newer roof survey has separate openings for these two walls.
+  if(i===1484)b.h=6.51;
+  if(i===4831)b.h=3.8;
   if(eaves47[i])b.measuredEave47=b.h;
   assert.equal(roofs[i]?.previous[0]??eaves47[i]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];

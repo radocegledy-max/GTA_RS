@@ -23,6 +23,8 @@ function area(outline){
   },0)/2);
 }
 
+// Finer measured roofs keep these eaves but replace the coarse decks.
+const revised={4486:7.7651,4635:10.109};
 for(let pass=0;pass<2;pass++){
   useMeasuredHeights(models,...inputs);
   for(const [id,s] of Object.entries(sections)){
@@ -31,9 +33,10 @@ for(let pass=0;pass<2;pass++){
     assert.ok(!b.zbgis&&!b.square,id);
     if(s.previous[2]!=='model') assert.equal(s.h,s.previous[0],id);
     assert.equal(b.h,s.h,id);
-    close(b.h+b.rise,s.crest,id);
-    assert.equal(b.surveyRidge,s.crest,id);
-    assert.deepEqual(b.rf.k,[[s.deck,[]]],id);
+    close(b.h+b.rise,revised[id]??s.crest,id);
+    assert.equal(b.surveyRidge,revised[id]??s.crest,id);
+    if(revised[id])assert.equal(b.roof46.crest,revised[id],id);
+    else assert.deepEqual(b.rf.k,[[s.deck,[]]],id);
     assert.ok(s.testCells>=32 && s.after+.29<s.before && s.after<.951,id);
   }
 }
@@ -61,7 +64,7 @@ for(const [id,s] of Object.entries(sections)){
       triangles++;
     }
   },grid,null);
-  close(highest-base,s.crest,id);
+  close(highest-base,revised[id]??s.crest,id);
   close(covered,area(b.rf.e),id);
   before+=s.before*s.testCells;
   after+=s.after*s.testCells;
