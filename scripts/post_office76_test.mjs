@@ -75,3 +75,43 @@ for(const shift of [0,.83]){
   }
   console.log('Jánošíkova 1',{shift,panes,fins,devices:2});
 }
+
+// The production wall renderer carries the same 15 fins down the
+// street wall to the second office band. The lowest band has thin jambs.
+const {renderCentreWall48,prepareCentreRoofs48}=await import('../src/engine/centreRoofs48.js');
+prepareCentreRoofs48([b]);
+const sides=[];
+renderCentreWall48(b,0,{
+  addPanel(){},addTri(){},addQuad(key,...values){
+    const verts=values.slice(0,4).map(([x,h,z])=>new Vector3((x+450.385)*dx+(z-37.473)*dz,
+      h-base,(x+450.385)*dz-(z-37.473)*dx));
+    for(const [a,b,c] of [[0,1,2],[0,2,3]])
+      sides.push({key,t:new Triangle(verts[a],verts[b],verts[c])});
+  }
+},base,{surfaceAt:()=>base});
+function face(v,h,key,depth){
+  const ray=new Ray(new Vector3(-2,h,v),new Vector3(1,0,0));
+  const candidates=[];
+  for(const {key,t:{a,b,c}} of sides){
+    const p=ray.intersectTriangle(a,b,c,false,new Vector3());
+    if(p)candidates.push({key,x:p.x});
+  }
+  const first=candidates.sort((a,b)=>a.x-b.x)[0];
+  assert.equal(first.key,key);
+  close(first.x,depth);
+}
+for(let j=0;j<16;j++){
+  const pitch=19.05/16,v=18.45+j*pitch;
+  if(j){
+    face(v,9.33,'plasterClean',-.669);
+    face(v,6.12,'plasterClean',-.359);
+  }
+  if(j%5){
+    face(v+pitch/2,9.33,'sashPane',-.22);
+    face(v+pitch/2,6.12,'sashPane',-.206);
+  }else{
+    face(v+pitch/2,9.33,'plasterClean',-.27);
+    face(v+pitch/2,6.12,'plasterClean',-.27);
+  }
+}
+console.log('Pošta 1 · two lower window bands under 15 continuous fins');

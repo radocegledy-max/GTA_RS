@@ -20,7 +20,7 @@ def section(path, b):
         z-=37.473
         u,v=x*dx+z*dz,x*dz-z*dx
         h=y-b['yg']-.14
-        keep=(u>-2)&(u<26)&(v>17)&(v<39)&(h>10)
+        keep=(u>-2)&(u<26)&(v>17)&(v<39)&(h>5.1)
         if keep.any():
             samples.append(np.c_[u[keep],v[keep],h[keep]])
     return np.vstack(samples).T
@@ -62,6 +62,20 @@ def check(path):
                 print('  ',int(glass.sum()),round(float(recess),3))
         if n!=43:
             continue
+        # Wall zero. The same 15 projecting ribs continue across the next
+        # row down. In contrast the lowest window row has slim dividers.
+        pitch=19.05/16
+        shifted=(v-18.45)/pitch
+        ribs=(u<-.56)&(u>-.86)
+        for k in range(1,16):
+            band=ribs&(abs(shifted-k)<.31)
+            assert (band&(h>8.85)&(h<10.15)).sum()>=10
+            assert (band&(h>5.55)&(h<6.85)).sum()<6
+        for lo,hi,depth in [(5.5,6.85,.174),(8.85,10.15,.16)]:
+            for k in range(16):
+                centre=(h>lo)&(h<hi)&(abs(shifted-k-.5)<.2)&(abs(u+.38)<.45)
+                assert centre.sum()>20
+                assert abs(np.median(u[centre])+.38-(depth if k%5 else .11))<.085
         # Compare slim vertical traces and wider heads independently.
         for x,z,neck,tip in [(12.56,25.34,19.85,20.19),(13.56,31.27,19.49,19.87)]:
             region=(abs(u-x)<.62)&(abs(v-z)<.55)

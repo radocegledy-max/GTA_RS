@@ -18,7 +18,7 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
 
 let total=0;
 for(const [id,faces,peak]of [
-  [1360,[],9.26],[1796,[[4,1],[8,1]],6.09],[4052,[[18,2]],8.98],
+  [1360,[],9.26],[1796,[[4,1],[6,1],[8,4]],4],[4052,[[18,2]],8.98],
   [4053,[[1,4]],9.27],[4060,[[4,3]],13.89]
 ]){
   const b=blocks.get(id),base=b.yg+.14,copy=structuredClone(b);

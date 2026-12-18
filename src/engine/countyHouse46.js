@@ -1,6 +1,7 @@
 import {squareMesh, drawSquareRoof} from './squareRoofMesh.js';
 import {historicElevation} from './historicFronts.js';
 import {countyRelief61} from './countyRelief61.js';
+import {countyGatePlan82,drawCountyGate82} from './countyGate82.js';
 import {buildElevation} from './squareMasonry.js';
 
 // Župný dom, RS_2408. Three local survey frames, U along the street and V
@@ -121,12 +122,9 @@ function openingPlan(b,i){
       const x=i===88?2.29:2.55;
       return j===1?[bay(x-.58,.98),bay(x+.58,.98)]:[bay(x,1.32)];
     }
-    // The front tower photos 2408_7 and 2408_15 show blind upper
-    // recesses with slit grilles, not paired full-size sash windows.
-    if(i===7 || i===15)return j?[]:[bay((i===7?2.52:2.38),1.08,'arch')];
     return row.openings;
   }
-  return {...original,floors:original.floors.map((row,j)=>({...row,openings:openings(row,j)}))};
+  return countyGatePlan82({...original,floors:original.floors.map((row,j)=>({...row,openings:openings(row,j)}))},i);
 }
 function front(b,builder,i,base,h,scale,dem){
   // 2408_36. The short jogs 33–39 trace the portal pilasters only.
@@ -154,15 +152,9 @@ function front(b,builder,i,base,h,scale,dem){
   const band=(l,r,b,t,d,color,key='plasterClean')=>
     builder.addQuad(key,at(l,b,d),at(r,b,d),at(r,t,d),at(l,t,d),
       [0,0],[(r-l)/2,0],[(r-l)/2,(t-b)/2],[0,(t-b)/2],n,color);
-  if(i===7 || i===15){
-    const u=floors[0].openings[0].x;
-    for(const x of [u-1.6,u+1.6]){
-      band(x-.23,x+.23,5.17,15.46,.149,bright);
-      band(x-.32,x+.32,5.17,5.52,.194,bright);
-      band(x-.33,x+.33,15.24,15.64,.191,bright);
-    }
-    band(u-.13,u+.13,7.37,10.63,.133,shade);
-    for(let k=0;k<15;k++)band(u-.12,u+.12,7.38+.22*k,7.42+.22*k,.147,stone);
+  if(source.countyGate82){
+    drawCountyGate82({i,L,at,band,n,builder,ground,scale});
+    return;
   }
   // Narrow brick-red rainwater pipes on the returns and cellar grilles
   // below the measured rows. Stop them at the actual pavement.

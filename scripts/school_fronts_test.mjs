@@ -68,4 +68,4 @@ for(const b of models.filter(q=>ids.has(q.i))){
 assert.deepEqual([...expected.values()],[],"Unrendered school facade keys: "+[...expected.values()].join(", "));
 assert.deepEqual(collisions,ids);
 
-assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[33,116,1181,247,909,19,2,61]);
+assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[33,116,1178,247,906,19,2,61]);

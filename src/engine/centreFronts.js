@@ -24,8 +24,9 @@ const shop = (x,w,b,t) => ({x,w,b,t,type:'shop'});
 // Hlavné námestie 16A. The narrow splayed wall is a separate arched
 // entrance. The section through the window extends beyond the atlas crop.
 add('2020_0',8.78,'plain','e3dfe4','c6c3cd','f5f2ee',
-  row(0,3.38,door(1.63,1.42,3.38,'portal')),
-  row(5.48,7.36,run([1.62],1.01,'arch')));
+  row(0,3.49,{...door(1.24,1.4,3.49,'portal'),recess:.35,landing:.48}),
+  row(5.46,7.29,{x:1.21,w:.89,type:'arch',recess:.395}));
+plans.get('2020_0').casement='#572f29';
 
 // No. 15, atlas 13, inner front and return. The salmon centre interrupts
 // the two groups of upper windows. The ground row turns at the short wall.

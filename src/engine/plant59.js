@@ -7,7 +7,7 @@ const chalk=tint('e7e5df'),steel=tint('616870'),lead=tint('424750'),silver=tint(
 const coral=tint('eda78c'),ochre=tint('99333a'),cerise=tint('b82433'),cream=tint('e6ddd6');
 const sites={
   1360:['commercial',10,-1028.1,604.8,4.55],
-  1796:['industrial',10,-1513.7,232.5,5.67],
+  1796:['industrial',10,-1513.7,232.5,3.58],
   4052:['industrial',20,-914.8,-204.3,3.42],
   4053:['commercial',6,-917,-218,6.71],
   4060:['commercial',6,-704.8,-317.9,5.13]
@@ -30,9 +30,17 @@ export function preparePlant59(models){
 const slot=(x,w,b,t)=>({l:x-w/2,r:x+w/2,b,t});
 const gate=(x,w,t)=>({...slot(x,w,null,t),kind:'gate'});
 const plans={
-  // The doorway on 1796_8 is recessed, a few returns remain 1.2 m back.
-  '1796_4':[cream,[slot(9.34,1,1.93,3.04)]],
-  '1796_8':[cream,[{...slot(4.44,1,null,2.29),kind:'door'}]],
+  // School link. Both passes show two broad paired openings and
+  // one narrow light beside the deep threshold. Elevations include
+  // +.04 m from yg+.14 to terrain along edge 8. The west side is lower.
+  '1796_4':[cream,[{...slot(9.18,1.05,.94,2.21),revealDepth:.18}]],
+  '1796_6':[cream,[{...slot(1.74,1.1,1.13,2.44),revealDepth:.2}]],
+  '1796_8':[cream,[
+    {...slot(2.04,2.2,1.11,2.42),lights:2,revealDepth:.34},
+    {...slot(4.55,1.07,null,2.39),kind:'door',revealDepth:1.2},
+    {...slot(6.7,1.16,1.11,2.42),revealDepth:.5},
+    {...slot(10.08,2.13,1.11,2.42),lights:2,revealDepth:.5}
+  ]],
   '4052_18':[cream,[gate(2.42,3.49,3.31),slot(6.39,1.35,.93,1.91)]],
   '4053_1':[silver,[1.49,4.36,8.03,10.72].map(x=>slot(x,1.25,2.87,3.34))],
   '4060_4':[coral,[gate(1.59,2.35,3.26),slot(4.92,1.16,1.29,3.22),slot(7.21,1.1,1.27,3.19)]]
@@ -50,7 +58,7 @@ export function renderPlantFace59(b,i,builder,base,dem){
       f.face(1.57,1.61,s.b,s.t,-.102,ochre);
       f.box(1.34,1.53,1.09,1.14,-.11,-.06,steel);
     }else if(!s.kind){
-      f.box(s.l-.04,s.r+.04,s.b-.06,s.b,-.132,.078,steel);
+      f.box(s.l-.04,s.r+.04,s.b-.06,s.b,.008-(s.revealDepth??.14),.078,steel);
     }
   }
   if(b.i===4052)f.box(.33,4.54,3.56,3.71,0,.3,steel);

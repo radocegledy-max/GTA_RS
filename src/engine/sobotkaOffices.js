@@ -50,10 +50,12 @@ export function renderSobotkaOffice(b,i,builder,dem){
     }
   }else{
     // Five punched openings. The narrow middle upstairs light is single.
-    for(const [l,r] of [[1.03,3.21],[8.02,9.69]])
+    // Projection 6258_2 confirms the off-centre canopy, the sill line
+    // and the narrower right opening. The upper sills end on row 32.
+    for(const [l,r] of [[1.04,3.21],[8.03,9.53]])
       holes.push({l:X(l),r:X(r),b:Y(.97),t:Y(2.43)});
-    for(const [l,r] of [[1.92,3.5],[4.58,5.58],[6.68,8.26]])
-      holes.push({l:X(l),r:X(r),b:Y(4.46),t:Y(5.94)});
+    for(const [l,r] of [[1.96,3.49],[4.62,5.55],[6.71,8.12]])
+      holes.push({l:X(l),r:X(r),b:Y(4.51),t:Y(5.92)});
     door(X(4.53),X(7.14),2.37);
   }
 
@@ -126,6 +128,10 @@ export function renderSobotkaOffice(b,i,builder,dem){
       box(dark,u-.067,u+.067,step-.01,Y(2.53),.57,.44);
       box(dark,u-.069,u+.069,Y(2.46),Y(2.71),1.51);
     }
+    // Thin dark edging follows the eaves and returns down the right
+    // corner. The roof ends behind the pipe in the front projection.
+    box(shade,X(10.64),X(10.76),step,Y(4.68),.139,.014);
+    for(const y of [.5,2.38,4.52])box(dark,X(10.627),X(10.773),Y(y),Y(y+.068),.155,.008);
     const m=X(5.85),roof=tint('#68483d');
     for(const [u,normal] of [[X(3.76),left],[X(7.94),right]]){
       const a=[u,Y(2.46),0],f=[u,Y(2.46),1.65],g=[m,Y(3.64),1.65],k=[m,Y(3.64),0];

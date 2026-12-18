@@ -92,6 +92,10 @@ def report(models):
     # Rectified photo crops use separately measured SRF1 planes and are
     # only shown for comparison. Count each wall once across both sources.
     crops = json.loads((ROOT/'src/data/wall-reviews.json').read_text())
+    blends = json.loads((ROOT/'src/data/wall-blends.json').read_text())
+    if crops.keys() & blends.keys():
+        raise ValueError('Choose a single review source per wall')
+    crops.update(blends)
     edges = collections.defaultdict(list)
     for key in crops:
         i, edge = map(int,key.split('_'))
@@ -149,6 +153,9 @@ def report(models):
             row.update(rawCount=points['rawCount'],rawHighCells=points['rawHighCells'])
         if i in edges:
             row['photoCrops'] = sorted(edges[i])
+            mixed = [e for e in row['photoCrops'] if f'{i}_{e}' in blends]
+            if mixed:
+                row['blendedCrops'] = mixed
         if b.get('buFootprint') or i == 6535:
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.

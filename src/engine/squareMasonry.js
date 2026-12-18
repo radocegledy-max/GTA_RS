@@ -18,7 +18,8 @@ export function squareBays(plan,h,len,groundAt){
       const b=entry&&floor===0 ? groundAt(x)+(o.landing??-.025) : Math.max(sill,groundAt(x)+.035);
       const t=Math.min(h-.055,(o.t??row.top)*scale);
       if(t-b<.14||r-l<.12||bays.some(q=>q.l<r&&q.r>l&&q.t>b&&q.b<t))continue;
-      bays.push({l,r,b,t,floor,entry,type:o.type,balcony:o.balcony,...(o.recess?{recess:o.recess}:{})});
+      bays.push({l,r,b,t,floor,entry,type:o.type,balcony:o.balcony,...(o.recess?{recess:o.recess}:{}),
+        ...(o.divisions?{divisions:o.divisions}:{})});
     }
   }
   return bays;
@@ -168,7 +169,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     if(plan.frostedBelow && !entry && q.floor===0 && plan.frostedBelow>b+jamb){
       band(tint('#bdc3c6'),l+jamb,r-jamb,b+jamb,Math.min(t-jamb,plan.frostedBelow),recess+.017,recess+.004);
     }
-    const divisions=entry?2:w<.88?1:plan.divisions??(shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2);
+    const divisions=entry?2:w<.88?1:q.divisions??plan.divisions??(shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2);
     for(let j=1;j<divisions;j++){
       const u=l+w*j/divisions;
       band(casement,u-.03,u+.03,b,bar,d+.005,recess-.005);
@@ -207,7 +208,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     const {x,y,w}=plan.balcony;
     balcony(x,y*h/plan.eave,w,plan.balcony.depth);
   }
-  if(ornate&&upper.length){
+  if(ornate&&upper.length&&plan.pilasters!==false){
     const row=upper.filter(q=>q.floor===1).sort((a,b)=>a.l-b.l);
     const piers=[0,...row.flatMap(q=>[q.l,q.r]),len];
     for(let i=0;i<piers.length;i+=2){

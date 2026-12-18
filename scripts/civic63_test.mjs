@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib';
 import * as THREE from 'three';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {DemField} from '../src/engine/dem.js';
-import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
+import {buildRimavskaSobotaCity,BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 
 const asset=k=>file(new URL('../public/'+k,import.meta.url));
@@ -91,8 +91,44 @@ for(const [id,tiles,edges] of [
         assert.ok(wall.filter(([t,v,y,r])=>Math.abs(t-u)<.48&&Math.abs(v)<.25&&Math.abs(y-1.31)<.31&&r<131).length>=4);
       }
       if(end)for(const u of [3.91,6.28])check(u,7.14,'winGlassModern',-.063);
-      else check(15.71,2.47,'shopGlass',.21);
+      else {
+        check(15.71,2.47,'shopGlass',.21);
+        check(15.38,1.10,'plasterClean',-.035);
+        check(15.38,.94,'plasterClean',-.25);
+        check(11.22,4.05,'plasterClean',-.511);
+        check(5.80,1.89,'plasterClean',-.071);
+        check(14.2,3.14,'plasterClean',-.14);
+      }
     }
     console.log(edge,wall.length,'returns');
   }
 }
+
+// The crown is rendered as vegetation in the court, not a second storey.
+// Exercise the real instanced mesh, including its seeded tilt and scale.
+const scene=new THREE.Scene();
+const ctx = new Proxy({measureText:()=>({width:90}),createRadialGradient:()=>({addColorStop(){}})},
+  {get:(target,key)=>target[key]??(()=>{})});
+globalThis.document = {createElement:()=>({getContext:()=>ctx})};
+buildRimavskaSobotaCity(scene,{buildings:[],roads:[],parks:[],waterways:[],railways:[]},dem,mats);
+const root=scene.getObjectByName('RS_City_Root');
+const trunks=root.children.find(q=>q.material===mats.treeBark);
+const leaves=root.children.find(q=>q.material===mats.treeLeafCard);
+const M=new THREE.Matrix4(),tree=[];
+for(let i=0;i<trunks.count;i++){
+  trunks.getMatrixAt(i,M);
+  const pos=new THREE.Vector3().setFromMatrixPosition(M);
+  if(Math.hypot(pos.x-8,pos.z+133.19)<4)tree.push(i);
+}
+assert.equal(tree.length,1);
+const points=[];
+for(let i=tree[0]*8;i<(tree[0]+1)*8;i++){
+  leaves.getMatrixAt(i,M);
+  for(let j=0;j<4;j++)points.push(new V().fromBufferAttribute(leaves.geometry.attributes.position,j).applyMatrix4(M));
+}
+const box=new THREE.Box3().setFromPoints(points);
+console.log('Kuzmányho',box.min.toArray(),box.max.toArray());
+const datum=models.find(q=>q.i===2457).yg+.14;
+assert.ok(box.max.y-datum>15.88&&box.max.y-datum<16.79);
+assert.ok(box.min.y-datum>5.66);
+assert.ok(box.min.x>3.1&&box.max.x<12.54&&box.min.z> -138.8&&box.max.z< -127.3);

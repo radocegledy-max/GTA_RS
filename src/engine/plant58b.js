@@ -36,8 +36,11 @@ const fronts={
   '1608_2':[peach,[gate(2.55,3.44,2.98),rect(7.63,1.44,2.05,3.07)]],
   '1608_4':[peach,[...row([2.07,8.57],1.41,2.06,3.01),gate(5.18,3.19,2.93)]],
   '1608_6':[peach,row([1.66,3.97,6.38],1.33,2.06,3.22)],
-  // High lights above the playing field, 10 bays on a 3 m pitch.
-  '1797_0':[chalk,row(repeated(10,2.34,3),2.27,3.94,8.18)],
+  // SRF1 drives 3 and 4: glazing at 2.64–6.82 above ground,
+  // +0.34 to +0.04 m in depth (drive 4: +0.41 to +0.13).
+  // Set a common datum for the ten bays, including the end on a slope.
+  '1797_0':[chalk,row(repeated(10,2.3,3),2.27,2.53,6.68)
+    .map(s=>({...s,revealDepth:.30,lights:2}))],
   '1797_1':[pearl,[]],
   '1797_4':[chalk,[]],
   '4372_2':[rose,row([2.14,4.15,6.19],1.01,1.71,3.46)],
@@ -80,7 +83,7 @@ export function renderPlantFace58b(b,i,builder,base,dem,grid){
     inset(f,s,b.i);
     if(b.i===1608)grille(f,s);
     if(key==='1797_0'){
-      for(const h of [5.02,6.52])f.box(s.l,s.r,h-.04,h+.04,-.11,-.028,chalk);
+      for(const h of [4.67,5.34])f.box(s.l,s.r,h-.04,h+.04,-.3,-.24,chalk);
     }
     if(b.i===4372){
       f.face(s.l,s.r,s.t-.43,s.t-.365,-.1,pearl);
@@ -88,8 +91,12 @@ export function renderPlantFace58b(b,i,builder,base,dem,grid){
     }
   }
   if(key==='1797_0'){
-    for(const u of repeated(11,.85,3))f.box(u-.192,u+.192,-.12,b.h,-.02,.16,pearl);
-    f.box(.1,L-.1,b.h-.38,b.h-.21,-.01,.22,pearl);
+    // At 9.46 m above the playing field the fascia steps 35 cm
+    // outwards. Only the two end piers continue to the high gables.
+    for(const u of [.46,L-.38])f.box(u-.192,u+.192,-.12,b.h,-.02,.16,pearl);
+    f.face(.62,L-.55,8.13,9.33,.012,steel);
+    f.box(.62,L-.55,9.31,10.05,-.01,.35,pearl);
+    f.box(.62,L-.55,10.05,10.5,-.01,.44,steel);
   }
   if(key==='1797_4')gymWing(f,grid);
   if(key==='1797_1'){

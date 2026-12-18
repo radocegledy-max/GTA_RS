@@ -60,11 +60,33 @@ export function postEntrance77(b,builder,base,grid){
   block(left,right,1.64,1.916,-.53,.18,stone);
   block(left,right,1.91,2.182,-.52,.07,stone);
   obstacle(left,right,0,2.182);
-  for(const u of [6.04,12.23]){
-    block(u-.105,u+.105,1.755,2.025,-.46,7,stone,metal);
+  // The posts are warm grey in the registered colour scan. Use a
+  // tintable opaque surface. The shared anthracite material ignores
+  // per-object colour. Coordinates and collision outlines are unchanged.
+  for(const [u,tint] of [[6.04,[.279,.205,.162]],[12.23,[.342,.231,.165]]]){
+    block(u-.105,u+.105,1.755,2.025,-.46,7,tint);
     obstacle(u-.105,u+.105,1.755,2.025);
   }
-  block(6.04,12.23,1.881,1.915,4.495,4.53,dark,metal);
+  // 108 returns resolve two crossed lines. The two end heights and
+  // common setback are measured. Diameter and separation are estimates.
+  function tie(start,end,depth){
+    const slope=(end-start)/6.19,norm=Math.hypot(1,slope);
+    const at=(u,v,h)=>{
+      const [x,z]=point(u,v);
+      return [x,base+start+slope*(u-6.04)+h,z];
+    };
+    const f=depth+.012,r=depth-.012;
+    const ring=[[f,-.012],[f,.012],[r,.012],[r,-.012]];
+    const up=[-dx*slope/norm,1/norm,-dz*slope/norm];
+    const normals=[[-dz,0,dx],up,[dz,0,-dx],up.map(c=>-c)];
+    for(let i=0;i<4;i++){
+      const a=ring[i],c=ring[(i+1)%4];
+      builder.addQuad('pavilionRoof',at(6.04,...a),at(12.23,...a),at(12.23,...c),at(6.04,...c),
+        [0,0],[1,0],[1,1],[0,1],normals[i]);
+    }
+  }
+  tie(4.341,4.582,1.899);
+  tie(4.694,4.268,1.927);
   block(6.37,11.77,-1.11,2.286,2.804,2.94,light);
   block(6.37,11.77,2.192,2.328,2.89,3.47,grey);
   block(9.43,10.92,2.32,2.345,2.90,3.468,yellow);

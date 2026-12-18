@@ -135,7 +135,7 @@ def panels(cases,path,ortho=None):
 
 # These ID lists index manually reviewed ortho/vertical cuts. Geometric checks
 # below are repeated from the registered points and current meshes on each run.
-LINEAR={1339,1341,1346,1613,1694,1863,1949,2634,2757,2990,4907}
+LINEAR={1339,1341,1346,1613,1694,1863,1949,2634,2757,2990,4907,5084}
 CROWNS={16,66,1059,1061,1162,1172,1428,1448,1503,1602,1638,1828,
         1946,2070,2095,2151,2160,2473,2817,2820,2902,3046,3079,3086,
         3174,3207,3959,3981,4209,4272,4619,4637,5053,5346,5390,5391,
@@ -194,6 +194,47 @@ def line_evidence(q,ix,inside,base):
                 outside=int(outside.sum()),outsideMetres=int(len(np.unique(np.floor(dist[outside])))),
                 totalSpan=rounded(np.ptp(dist[near])),
                 height=band(q[found,1]-base))
+
+def short_crossing(q,ix,inside,base):
+    """#5084: high interior points span only 2.73 m. Fit the extended
+    trace in a corridor read from the section, then verify both sides.
+    The initial axis and grade are a search window only. Median residuals
+    per metre prevent the many returns on a nearby wall dominating the fit.
+    """
+    if len(ix)<12:return None
+    centre=q[ix][:,[0,2]].mean(0)
+    angle=np.radians(151.4)
+    axis=np.array([np.cos(angle),np.sin(angle)])
+    d=(q[:,[0,2]]-centre)@axis
+    transverse=(q[:,[0,2]]-centre)@np.array([-axis[1],axis[0]])
+    h=q[:,1]-base
+    scan=(d>-5.25)&(d<9.5)&(abs(transverse)<.4)&(abs(h-7.8+.17*d)<.4)
+    centres=[]
+    for metre in range(-5,10):
+        use=scan&(abs(d-metre)<.5)
+        if use.sum()>=4:
+            centres.append([np.median(v[use]) for v in (d,transverse,h)])
+    if len(centres)<11:return None
+    station,x,y=np.asarray(centres).T
+    lateral=np.polyfit(station,x,1)
+    curve=np.polyfit(station,y,2)
+    if abs(lateral[0])>.05 or abs(curve[0])>.018:return None
+    horizontal=abs(transverse-np.polyval(lateral,d))
+    vertical=abs(h-np.polyval(curve,d))
+    same=(horizontal<=.25)&(vertical<=.34)&(d>=station.min())&(d<=station.max())
+    support=ix[same[ix]]
+    if len(support)<len(ix)*.45:return None
+    lo,hi=np.min(d[support]),np.max(d[support])
+    if hi-lo<2:return None
+    outside=same&~inside&((d<lo)|(d>hi))
+    if (outside&(d<lo)).sum()<10 or (outside&(d>hi)).sum()<10:return None
+    if np.ptp(d[same])<10 or np.max(np.diff(np.sort(d[same])))>.85:return None
+    return dict(samples=int(len(support)),span=rounded(hi-lo),
+                horizontalP90=rounded(np.percentile(horizontal[support],90)),
+                verticalP90=rounded(np.percentile(vertical[support],90)),
+                outside=int(outside.sum()),outsideMetres=int(len(np.unique(np.floor(d[outside])))),
+                totalSpan=rounded(np.ptp(d[same])),height=band(h[support]),
+                gap=rounded(np.max(np.diff(np.sort(d[same])))))
 
 def roof_evidence(row,q,inside,ix,mesh):
     """Report support for roof *surfaces* separately from the top height.
@@ -313,8 +354,11 @@ def explain(case,rows):
                   f"vyššieho objektu č. {adj['id']} je {adj['samples']} z {n} vysokých odrazov. "
                   "Môžu patriť susednej stavbe.")
     elif n and i in LINEAR:
-        line=line_evidence(q,ix,inside,base)
-        if (line and line['span']>=3 and line['samples']>=n*.4 and line['outsideMetres']>=3
+        if i==5084:
+            line=short_crossing(q,ix,inside,base)
+        else:
+            line=line_evidence(q,ix,inside,base)
+        if (line and line['span']>=(2 if i==5084 else 3) and line['samples']>=n*.4 and line['outsideMetres']>=3
                 and line['outside']>=6 and line['totalSpan']>=line['span']+2):
             out['line']=line
             reason='line'

@@ -5,7 +5,7 @@
 // --reviews uses the calibrated camera for every frame in wall-reviews.
 // --issues restricts either batch to open measurement findings.
 // --photos restricts the atlas batch to photo-backed surfaces.
-import {wallCamera} from '../src/engine/wallComparison.js';
+import {wallCamera,captureWallPlans} from '../src/engine/wallComparison.js';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import * as THREE from 'three';
@@ -21,8 +21,9 @@ mkdirSync(out,{recursive:true});
 const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const dem=new DemField(read('rimavska-sobota-dem'));
 const models=read('rs-buildings-3d'),atlas=read('rs-scan-facades');
-const plan=new Map(models.map(b=>[b.i,structuredClone({p:b.p,h:b.h,yg:b.yg})]));
+const plan=captureWallPlans(models);
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,dem);
+captureWallPlans(models,plan);
 useMeasuredHeights(models,read('rs-bu'),atlas.facades,read('rs-height-estimates'));
 const scan=fitFronts(models,atlas,()=>{});
 const ctx=new Proxy({measureText:()=>({width:90})},{get:(t,k)=>t[k]??(()=>{})});
@@ -32,6 +33,7 @@ const grid={addPolygon(){},addOrientedBox(){},addCeiling(){}};
 const groups=new Map();
 const cuts=process.argv.includes('--reviews')
   ? JSON.parse(readFileSync(new URL('../src/data/wall-reviews.json',import.meta.url))) : null;
+if(cuts)Object.assign(cuts,JSON.parse(readFileSync(new URL('../src/data/wall-blends.json',import.meta.url))));
 const issues=process.argv.includes('--issues') ?
   new Set(read('rs-city-audit').buildings.filter(r=>r.status==='review').map(r=>r.id)):null;
 const keys=cuts ? Object.keys(cuts) : process.argv.includes('--photos') ? atlas.photoKeys : Object.keys(atlas.facades);

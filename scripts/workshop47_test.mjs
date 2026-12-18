@@ -12,12 +12,14 @@ const models=read('rs-buildings-3d'),dem=new DemField(read('rimavska-sobota-dem'
 const survey=read('rs-scan-facades');
 useMeasuredHeights(models,read('rs-bu'),survey.facades,read('rs-height-estimates'));
 function inspect(){
-  let area=0,all=[],count=0,lightWells=[0,0];
+  let area=0,all=[],count=0,lightWells=[0,0],mast=false,structure=-Infinity,lights=[];
   function verify(points){
     assert.ok(points.flat().every(Number.isFinite));
+    if(!mast)structure=Math.max(structure,...points.map(p=>p[1]));
     all.push(...points);
   }
   return {
+    antennaPass(value){mast=value;},
     addTri(k,a,b,c){
       verify([a,b,c]);
       if(k==="plasterClean"&&arguments[8]?.[0]===.132){
@@ -27,14 +29,19 @@ function inspect(){
       }
       if(k==='roofChurchTerra')area+=Math.abs((b[0]-a[0])*(c[2]-a[2])-(c[0]-a[0])*(b[2]-a[2]))*.5;
     },
-    addQuad(k,a,b,c,d){verify([a,b,c,d]);if(k==='sashPane')count++;},
+    addQuad(k,a,b,c,d){
+      verify([a,b,c,d]);
+      if(k==='sashPane')count++;
+      if(k==='winGlassModern')lights.push([a,b,c,d]);
+    },
+    lights,get structure(){return structure;},
     lightWells,get area(){return area;},get count(){return count;},get points(){return all;}
   };
 }
 test('Tompu 609/1 has five blind recesses, two light wells and a timber portal',()=>{
   const b=models.find(q=>q.i===4709);
   assert.equal(b.h,11.14);
-  const bays=i=>squareBays(tompuFront47(i),b.h,14,()=>0).filter(c=>c.floor===0);
+  const bays=i=>squareBays(tompuFront47(i),tompuFront47(i).eave,14,()=>0).filter(c=>c.floor===0);
   assert.equal(bays(12).filter(q=>q.type==='niche').length,5);
   assert.equal(bays(5).filter(q=>q.entry&&q.type==='portal').length,1);
   assert.equal(bays(7).length,5);
@@ -42,12 +49,12 @@ test('Tompu 609/1 has five blind recesses, two light wells and a timber portal',
   for(const i of plans){
     assert.ok(survey.facades['4709_'+i]);
     const [x,z]=b.p[i],[u,v]=b.p[i+1],len=Math.hypot(u-x,v-z);
-    const list=squareBays(tompuFront47(i),b.h,len,()=>0);
+    const list=squareBays(tompuFront47(i),tompuFront47(i).eave,len,()=>0);
     assert.ok(list.every(o=>o.l>.1&&o.r<len-.1));
     if(i===5){
       const upper=list.filter(o=>o.floor===1);
       assert.deepEqual(upper.map(o=>Math.round((o.l+o.r)*50)),[215,520,824]);
-      assert.ok(upper.every(o=>o.t>8.8&&o.r-o.l>1.44));
+      assert.ok(upper.every(o=>o.t>8.8&&o.r-o.l>1.44&&o.type==='arch'));
       assert.ok(Math.abs(upper[1].l+upper[1].r-10.4)<.001);
     }
   }
@@ -60,7 +67,15 @@ test('Tompu 609/1 has five blind recesses, two light wells and a timber portal',
   assert.ok(expected>58);
   assert.equal(f.count,expected);
   const peak=Math.max(...f.points.map(p=>p[1]))-b.yg-.14;
-  assert.ok(peak>16&&peak<16.45,peak);
+  assert.ok(Math.abs(peak-20.35)<.001,peak);
+  const ridge=f.structure-b.yg-.14;
+  assert.ok(Math.abs(ridge-17.505)<.01,ridge);
+  assert.equal(f.lights.length,61);
+  for(const [a,c,d,e] of f.lights)assert.ok(Math.abs(a[1]-c[1]+d[1]-e[1])<.00001,'skylight crosses a crease');
+  const centres=f.lights.map(pts=>pts.reduce((s,[x,y,z])=>[s[0]+x/4,s[1]+y/4,s[2]+z/4],[0,0,0]));
+  assert.equal(new Set(centres.map(p=>p.join(','))).size,61);
+  for(const [,y] of centres)assert.ok(y-b.yg-.14>11.45&&y-b.yg-.14<16);
+  assert.equal(renderTompu47({...b,p:[...b.p.slice(1),b.p[0]]},inspect(),dem),false);
 });
 test('Every workshop front uses its own photograph and fits its edge',()=>{
   assert.equal(workshopKeys47.length,23);

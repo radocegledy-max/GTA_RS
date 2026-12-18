@@ -65,3 +65,35 @@ export function postRoofEquipment(builder,frame,base,box){
     roofBox(builder,head,0,0,base+lo,base+hi,w,d,metal,steel);
   }
 }
+
+// The same 15 fins run down across the next storey of wall 0. The lower
+// row has narrower dividers. Both have four solid panels, each separated
+// from the next by a group of four panes. Keep the shop level independent.
+export function postSideBands(builder,base,h){
+  const frame={x:-450.385,z:37.473,dx:.757634,dz:-.65268};
+  const n=18.45,f=37.5,pitch=(f-n)/16;
+  const level=y=>base+y*(h+.03)/10.53;
+  function band(left,right,back,front,bottom,top,color,key='plasterClean'){
+    roofBox(builder,frame,-.38-(front+back)/2,-(left+right)/2,
+      level(bottom),level(top),front-back,right-left,key,color);
+  }
+  band(n-.04,f+.27,-.67,-.55,5.22,10.53,infill);
+  band(n,f,-.61,0,5.217,5.36,light);
+  band(n,f,-.61,0,7.12,8.74,plaster);
+  band(n,f,-.61,0,10.35,10.53,plaster);
+  for(let i=0;i<=16;i++){
+    const v=n+i*pitch;
+    const end=i===0||i===16;
+    const half=end?.116:.1225;
+    band(v-half,v+half,-.6,end?.116:.289,7.13,10.545,light);
+    band(v-.061,v+.061,-.6,-.021,5.32,7.15,light);
+    if(i===16)break;
+    const panel=i%5===0;
+    for(const [lo,hi,margin,depth] of [[5.36,7.12,.048,.174],[8.74,10.35,.095,.16]]){
+      const l=v+margin,r=v+pitch-margin;
+      band(l,r,-.569,panel?-.11:-depth,lo-.008,hi+.008,panel?infill:glass,
+        panel?'plasterClean':'sashPane');
+      if(!panel)band(l+.013,r-.013,-depth-.015,-.044,lo-.013,lo+.059,undefined,metal);
+    }
+  }
+}

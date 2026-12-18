@@ -28,6 +28,19 @@ class Evidence(unittest.TestCase):
         q=np.array([[9.2,10.,3],[8.,10.,5]])
         r=neighbour_evidence(a,q,np.arange(2),b)
         self.assertEqual((r['samples'],r['sharedMetres']),(1,10.))
+    def test_short_crossing(self):
+        from house_evidence72 import short_crossing
+        t=np.linspace(-5.3,9.5,120)
+        p=np.c_[-.876*t,7.8-.17*t+.003*t*t,.478*t]
+        inside=abs(t)<1.36
+        ix=np.flatnonzero(inside)
+        found=short_crossing(p,ix,inside,0)
+        self.assertGreater(found['totalSpan'],12)
+        self.assertLess(found['span'],3)
+        self.assertLess(found['gap'],.2)
+        # A detached set of points on a wall cannot corroborate a cable.
+        p[(t>4)&(t<5.4),1]+=2
+        self.assertIsNone(short_crossing(p,ix,inside,0))
     def test_line(self):
         d=np.linspace(-10,10,101)
         p=np.c_[d,9.+d*d*.01,2.+d*.5]

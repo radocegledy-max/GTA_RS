@@ -7,6 +7,19 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['sobotka-4450','Sobôtka 4450 · priečelie',6258,[-2430.83,6.77,-1331.22],[-2426.12,6.87,-1320.38]],
+  ['voda-kurenie','Hala · Voda a kúrenie',5778,[617.1,2.96,630.39],[636.93,2.14,612.82]],
+  ['dobsinskeho-1527','P. Dobšinského 1527 · dvor',2358,[-584.81,-0.95,437.73],[-575.31,-1.75,426.58]],
+  ['dobsinskeho-1529','P. Dobšinského 1529 · dvor',2361,[-465.53,-1.57,494.82],[-461.86,-1.17,481.71]],
+  ['daxnerova-42','Daxnerova 42 · štít',4801,[-255.01,20.25,-457.73],[-240.45,19.4,-474.05]],
+  ['daxnerova-2','Daxnerova 2 · priečelie',4731,[-41.06,7.38,-281.84],[-31.3,7.33,-293.9]],
+  ['bottova-13','Bottova 13 · štít',2910,[300.11,10.75,125.71],[286.1,10.55,114.35]],
+  ['urad-schody','Úrad práce · schody',4657,[-427.23,6.84,-611.39],[-438.25,6.77,-616.4]],
+  ['zupny-dom-brana','Župný dom · brána a balustrády',2408,[43.92,10.59,-203.12],[54.2,11.17,-193.8]],
+  ['hlavne-16a','Hlavné námestie 16A · podbránie',2020,[-362.51,1.26,-47.18],[-360.5,1.52,-39.2]],
+  ['kridlo-2015','Bočný trakt · schodisko',2015,[-17.32,4.17,298.42],[-30.5,3.74,286.25]],
+  ['amfiteater-zapad','Amfiteáter · západná brána',4030,[-1603.7,3.1,-354.1],[-1593.79,1.4,-340.67]],
+  ['amfiteater-vychod','Amfiteáter · východná brána',4007,[-1456.8,1.7,-251.52],[-1468.13,-1.05,-249.97]],
   ['zeleznicna-stanica','Železničná stanica · veža s hodinami',5069,[427.1,14.7,-220.6],[452.9,13.7,-246.6]],
   ['posta-vchod','Pošta 1 · vchod',2198,[-434.5,1.1,44.91],[-442.45,2.51,30.64]],
   ['posta-nadstavba','Pošta 1 · nadstavba',2198,[-495.04,14.66,30.05],[-462.65,9.56,23.15]],

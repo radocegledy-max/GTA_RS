@@ -1,5 +1,7 @@
 import {wallCamera,renderWall,captureWallPlans} from './wallComparison.js';
-import reviews from '../data/wall-reviews.json' with {type:'json'};
+import crops from '../data/wall-reviews.json' with {type:'json'};
+import blends from '../data/wall-blends.json' with {type:'json'};
+const reviews={...crops,...blends};
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {catholicPlan} from './catholicChurch.js';
 import {reformedPlan} from './reformedChurch.js';
@@ -122,7 +124,8 @@ export async function openEditor(embedded) {
     wipe.classList.toggle('comparing',comparison);
     el('#wallDetail strong').textContent = 'Podklad steny '+key;
     const frames = scan.surveyViews?.[key];
-    el('#wallDetail small').textContent = image ? 'Výrez z panorámy podľa roviny steny a polohy kamery' :
+    el('#wallDetail small').textContent = image && reviews[key]?.composite ? 'Panoráma doplnená farbami z merania LiDAR' :
+      image ? 'Výrez z panorámy podľa roviny steny a polohy kamery' :
       frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
       frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
     if(comparison)el('#wallDetail small').textContent+=image && reviews[key]?.eye
@@ -216,8 +219,8 @@ export async function openEditor(embedded) {
         const button=document.createElement('button');
         button.dataset.edge=i;
         button.dataset.source='photo';
-        button.textContent='Foto '+i;
-        button.title='Porovnať výrez z panorámy s modelom';
+        button.textContent=(reviews[key].composite?'Foto + sken ':'Foto ')+i;
+        button.title=reviews[key].composite?'Porovnať panorámu doplnenú skenom s modelom':'Porovnať výrez z panorámy s modelom';
         button.onclick=async()=>{
           const current=++wallRequest;
           const image=new Image();
@@ -272,7 +275,7 @@ export async function openEditor(embedded) {
         6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
         6092:'Odkvap a hrebeň podľa spodného profilu LiDAR. Druhý prejazd zobrazuje vyššie posunutú kópiu. Vstupy a okná sú odhady.',
         6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
-        6258:'Okná, vstup a štít podľa bodov LiDAR. Bočná fasáda a pokračovanie strechy do dvora sú odhadnuté.',
+        6258:'Okná, vstup a štít podľa bodov LiDAR a kombinovanej projekcie čela. Bočná fasáda a pokračovanie strechy do dvora sú odhadnuté.',
         6364:'Tri rady po 12 okien a výška štítu podľa uličného skenu. Pozícia rámov a farba sú približné.',
         6375:'Plný štít a sklon strechy podľa uličného skenu. Nápis sa nepodarilo spoľahlivo prečítať.',
         6209:'Sklon strechy vychádza z merania východného krídla. Výška odkvapu a fasáda sú odhadnuté.',

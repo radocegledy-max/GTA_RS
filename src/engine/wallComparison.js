@@ -26,7 +26,9 @@ export function wallCamera(source,edge,crop){
     c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
     return {camera:c,aspect:width/height};
   }
-  const mid=(left+right)/2;
+  const shift=crop?.shiftAlong??0;
+  if(!Number.isFinite(shift)||Math.abs(shift)>=length)return null;
+  const mid=(left+right)/2+shift/length;
   const center=new THREE.Vector3(x+(u-x)*mid,source.yg+.14+base+height/2,z+(v-z)*mid);
   const c=new THREE.OrthographicCamera(-width/2,width/2,height/2,-height/2,.01,12);
   c.position.set((z-v)/length,0,(u-x)/length).multiplyScalar(6).add(center);

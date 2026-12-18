@@ -47,6 +47,9 @@ add(5139,[1],'c0bfca',[row([2.62,6.37,10.56],2.26,[4.96,6.23]),
 add(5139,[2],'d0ced2',[row([2.46],1.84,[1.82,3.05],[4.99,6.19]),light(6.27,1.25,3,6.23)],base);
 add(5139,[11],'d0ced2',[row([1.51,5.64],1.76,[4.66,6.26])],base);
 
+// Unbroken railway-side rear wall in pass 47, including the link.
+add(5551,[1],'969598',[],[band(-.5,.4,'686769')]);
+
 export const publicFaceKeys=Object.freeze([...plans.keys()]);
 const ids=new Set(publicFaceKeys.map(k=>parseInt(k,10)));
 export function renderPublicFace52(b,i,builder,base,dem){

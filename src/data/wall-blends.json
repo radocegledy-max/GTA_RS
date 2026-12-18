@@ -1,0 +1,21 @@
+{
+  "6258_2": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 6.1,
+    "composite": true,
+    "batch": "ef7a978c41e6e3903ff831dc",
+    "correlation": 0.57906,
+    "shiftAlong": 1.76511
+  },
+  "5778_0": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 11.31,
+    "composite": true,
+    "batch": "171a5fdaf9d2dbce6e6ee3f6",
+    "correlation": 0.46984
+  }
+}

@@ -103,8 +103,8 @@ const walls={
 };
 export const retail47Faces=Object.keys(walls);
 
-export function inset(f,{l,r,b:s,t,kind},id){
-  const reveal=paint('757778'),d=-.14;
+export function inset(f,{l,r,b:s,t,kind,revealDepth=.14,lights},id){
+  const reveal=paint('757778'),d=-revealDepth;
   f.side(l,s,t,d,0,1,reveal);f.side(r,s,t,d,0,-1,reveal);
   f.slab(l,r,t,d,0,down,reveal);f.slab(l,r,s,d,0,up,reveal);
   const trim=id===1861||id===1862?paint('564237'):white;
@@ -120,7 +120,7 @@ export function inset(f,{l,r,b:s,t,kind},id){
     f.face(mid-.22,mid-.05,s+1,s+1.052,d+.03,slate);
   }else{
     const rows=kind==='shop'&&t-s>3?[s+.09,s+2.35,t-.09]:[s+.07,t-.07];
-    const count=Math.max(1,Math.round((r-l)/(kind==='shop'?1.13:1.55)));
+    const count=lights??Math.max(1,Math.round((r-l)/(kind==='shop'?1.13:1.55)));
     for(let j=1;j<rows.length;j++)for(const [a,b]of run(l+.025,r-.025,count))
       f.face(a,b,rows[j-1]+.026,rows[j]-.026,d+.016,undefined,kind==='shop'?'shopGlass':'winGlassModern');
   }

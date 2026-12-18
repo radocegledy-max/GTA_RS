@@ -1,4 +1,5 @@
 import {Color} from 'three';
+import {roofBox} from './rimava.js';
 import {schoolFace} from './schoolFronts.js';
 
 // SRF1 cross-sections checked against each wall's own photograph.
@@ -43,10 +44,17 @@ add(2097,[7],ivory,row([4.18],7.66,[1.37,3.76],[4.42,7.06],[7.76,10.42]));
 
 // Úrad práce. The full-height stairwell sits in a solid short end.
 const stone='d6c6a9',front=[band(-1,5.61,'c7ae8d')];
-add(4657,[8],ivory,[door(6.52,2.52,4.55),row([6.52],2.08,[7.64,8.98],[10.98,12.31],[14.12,15.46])],
-  [...front,band(5.61,15.6,stone,5.04,8.02)],[4.21,8.68,5.21,1.38]);
+add(4657,[8],ivory,[{...light(6.52,2.52,2.12,4.32,'door'),depth:.63},row([6.52],2.08,[7.64,8.98],[10.98,12.31],[14.12,15.46])],
+  [...front,band(5.61,15.6,stone,5.04,8.02)],[4.21,8.68,4.76,1.68]);
 const office=[[3.69,5.35],[7.26,9.03],[10.83,12.58],[14.09,15.5]];
-add(4657,[3],ivory,[row(seq(1.41,2.98,8),2.34,...office),row(seq(1.11,2.98,7),1.3,[1.21,1.71])],front);
+// Frame 4657_3 and SRF1 agree on twin leaves without a transom.
+// The first bay crosses the corner in the survey. Keep its visible
+// portion on this side of the cadastral footprint.
+add(4657,[3],ivory,[
+  [...row([.84],1.54,...office),...row(seq(3.43,2.98,7),2.26,...office)]
+    .map(q=>({...q,depth:.29,mullions:[q.x],rail:[]})),
+  row(seq(.76,2.98,7),1.08,[1.04,1.61])
+],front);
 add(4657,[9],ivory,row(seq(2.28,2.98,14),2.38,...office),front);
 
 // Daxnerova. Paired historic windows grouped under a triangular
@@ -63,7 +71,7 @@ for(const [j,xs] of [[0,[4.62,8.91,13.47]],[10,[1.66,4.72,7.77,10.92,14.14]]]){
 add(4949,[13],'d8bd81',row([3.67,7.21,10.58,13.97,17.42],1.32,[1.1,2.46],[4.61,5.94]),
   [band(-.7,.76,'ad9a87')]);
 add(4949,[14],'d8bd81',[],[band(-.5,3.07,'9d7350')]);
-add(4844,[4],'ded8ce',[door(2.12,1.65,3.14),light(2.1,1.37,5.93,8.02)]);
+add(4844,[4],'ded8ce',[{...door(2.12,1.65,3.14),rail:[.71]},light(2.1,1.37,5.93,8.02)]);
 add(4844,[9],'ded8ce',row([8.11,8.9],.57,[1.19,1.72]));
 
 // Smaller public buildings, depots and courtyards. Do not copy
@@ -133,7 +141,52 @@ add(1223,[4,5,6],'a8796e',[],[band(3.21,3.58,'755448')]);
 
 export const civicFaceKeys=Object.freeze([...plans.keys()]);
 const ids=new Set(civicFaceKeys.map(k=>parseInt(k,10)));
-export function renderCivicFace50(b,i,builder,base,dem){
+// Úrad práce, Čerenčianska. The side door is reached from the left.
+// SRF1 on edge 8: ground 0.30, slabs 1.60 / 2.40, canopy about 5.06.
+// Subtract that local ground before fitting to the in-game pavement.
+// The riser count, steel sections and hidden support widths are estimates.
+function officeSteps(builder,base,[x,z],[a,c],collision){
+  const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const frame={x,z,dx,dz},concrete=color('c7b9aa'),red=color('804044');
+  const box=(l,r,s,t,d,w,col=concrete)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,w,
+    col?'plasterClean':'anthraciteMetal',col||undefined);
+  const post=(u,s,t,d)=>box(u-.025,u+.025,s,t,d,.05,null);
+  const point=(u,y,v)=>[x+u*dx-v*dz,base+y,z+u*dz+v*dx];
+  const rail=(l,r,s,t,d)=>{
+    for(const h of [.49,.98]){
+      const A=point(l,s+h,d),B=point(r,t+h,d),C=point(r,t+h+.05,d),D=point(l,s+h+.05,d);
+      builder.addQuad('anthraciteMetal',A,B,C,D,[0,0],[1,0],[1,1],[0,1],[-dz,0,dx]);
+      builder.addQuad('anthraciteMetal',B,A,D,C,[0,0],[1,0],[1,1],[0,1],[dz,0,-dx]);
+    }
+  };
+  const flight=(l,r,s,t,count)=>{
+    const step=(r-l)/count,rise=(t-s)/count;
+    for(let j=0;j<count;j++){
+      const u=l+j*step,top=s+(j+1)*rise;
+      box(u,u+step,top-.38,top,.64,1.28);
+    }
+    const n=Math.ceil((r-l)/1.08);
+    for(let j=0;j<n;j++){
+      const f=j/n,h=s+(t-s)*f;
+      post(l+f*(r-l),h-.05,h+1.02,1.24);
+    }
+    rail(l,r,s,t,1.24);
+  };
+  flight(-1.49,.94,.02,1.32,9);
+  flight(.94,3.64,1.32,1.32,1);
+  flight(3.64,4.99,1.32,2.12,5);
+  flight(4.99,8.52,2.12,2.12,1);
+  for(const u of [.99,3.5,5.16,8.42])box(u-.09,u+.09,-.36,u<4?1.27:2.05,.64,1.19);
+  post(8.48,2.04,4.67,1.24);
+  post(4.32,1.57,4.67,1.24);
+  for(const h of [2.61,3.1])box(8.46,8.50,h,h+.05,.62,1.24,null);
+  box(4.2,8.69,4.54,4.8,1.67,.08,red);
+  for(const u of [4.23,8.65])box(u-.04,u+.04,4.54,4.8,.82,1.64,red);
+  collision?.addPolygon([[-1.49,0],[-1.49,1.28],[8.52,1.28],[8.52,0]].map(
+    ([u,v])=>[x+u*dx-v*dz,z+u*dz+v*dx]));
+}
+
+export function renderCivicFace50(b,i,builder,base,dem,collision){
   if(!ids.has(b.i))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
@@ -142,5 +195,23 @@ export function renderCivicFace50(b,i,builder,base,dem){
     if(i===4)wall(4,7,{cells:[],color:color(ivory),bands:hallBands});
     return wall(i,i+1,plan,{...b,h:b.h-12.72});
   }
-  return wall(i,(i+1)%b.p.length,plan);
+  const ok=wall(i,(i+1)%b.p.length,plan);
+  if(ok&&key==='4657_8')officeSteps(builder,base,b.p[8],b.p[9],collision);
+  if(ok&&key==='4844_4'){
+    // Daxnerova. Two small upper panes, the remainder of the leaves
+    // opaque. The barred fanlight extends across the full door.
+    const [x,z]=b.p[4],[a,c]=b.p[5],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+    const frame={x,z,dx,dz},pale=color('d2d3d5');
+    const fill=(l,r,s,t)=>roofBox(builder,frame,(l+r)/2,-.219,base+s,base+t,r-l,.02,'plasterClean',pale);
+    fill(1.31,2.104,.01,1.37);
+    fill(2.136,2.93,.01,1.37);
+    roofBox(builder,frame,2.12,-.187,base+.01,base+1.37,.032,.018,'anthraciteMetal');
+    roofBox(builder,frame,1.99,-.151,base+1.04,base+1.07,.2,.04,'anthraciteMetal');
+    roofBox(builder,frame,2.055,-.176,base+.97,base+1.1,.049,.082,'anthraciteMetal');
+    for(const [l,r] of [[1.31,1.62],[1.83,1.98],[2.46,2.93]])fill(l,r,1.37,2.24);
+    for(const u of [1.56,1.74,1.93,2.12,2.31,2.5,2.69]){
+      roofBox(builder,frame,u,-.091,base+2.32,base+3.12,.025,.024,'anthraciteMetal');
+    }
+  }
+  return ok;
 }

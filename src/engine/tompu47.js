@@ -21,39 +21,53 @@ export function tompuFront47(i){
   // The axis over the timber portal is a real upper opening. The
   // rectified image ends at the lower cornice. SRF1 continuous recess
   // spans 4.49–5.95 m, while both outer bays have the same head course.
-  if(i===5)openings.splice(1,0,{x:5.2,w:1.94,type:'portal',b:0,t:4.26});
+  if(i===5)openings.splice(1,0,{x:5.2,w:1.94,type:'portal',b:0,t:4.45});
   const high=i===5?[2.15,5.2,8.24]:axes;
-  return {style:'classic',color,trim:'#f4f0e5',casement:'#533730',woodenPortal:true,
-    eave:11.14,floors:[
-      {bottom:low?.83:1.56,top:low?3.19:3.94,openings},
-      {bottom:low?5.43:6.32,top:i===5?8.85:low?7.53:8.13,
-       openings:high.map(x=>({x,w:i===5?1.46:1.22,type:'window'}))}
+  const street=[1,3,5,7,9].includes(i);
+  return {style:'classic',pilasters:!street,color,trim:'#f4f0e5',casement:'#533730',woodenPortal:true,
+    eave:i===5?13.12:11.14,floors:[
+      {bottom:street?1.83:low?.83:1.56,top:street?4.17:low?3.19:3.94,openings},
+      {bottom:i===5?6.63:low?5.43:6.32,top:i===5?9.96:street?8.48:low?7.53:8.13,
+       openings:high.map(x=>({x,w:i===5?1.46:1.22,type:i===5?'arch':'window'}))}
     ]};
 }
 
 // Ridge lines and both glazed inner spans are visible in GKÚ/NLC 2024.
-// The dense first SRF pass rises from 11.1 at the cornice to 15.1 at
-// 5.5m. A second sparse strip is vertically shifted over the same roof.
-// Do not use its isolated 19m returns as the main building height.
+// The surrounding hips are close to 15.5 m. The raised entrance wing
+// has a separate ridge at 17.50 m in passes 20, 30 and 31 after aligning
+// the forecourt. Only a narrow rod reaches 20.35 m. See tompu67_runs.py.
 function roof(b){
   const eave=11.14;
   const hip=(a,c,l,r,u=.74,v=.73)=>[
     [u,0,eave-a*u],[-u,0,eave+c*u],[0,v,eave-l*v],[0,-v,eave+r*v]];
-  return squareMesh(b,{edge:1,eave,wings:[
+  const mesh=squareMesh(b,{edge:1,eave,wings:[
     hip(-.18,53.42,.06,11.05),hip(-.18,53.42,17.55,28.66),
     hip(-.18,10.98,.06,28.66),hip(41.8,53.42,.06,28.66),
-    hip(19.76,33.02,-.08,28.69,.776,.77)
+    [[.96,0,eave-19.76*.96],[-.96,0,eave+33.02*.96],
+      [0,.85,13.38],[0,-.85,13.38+28.69*.85]]
   ]});
+  mesh.wallLevels={5:13.12};
+  return mesh;
 }
 export function renderTompu47(b,builder,dem){
-  if(b.i!==4709||b.p.length!==30)return false;
+  if(b.i!==4709||b.p.length!==30||b.p[5][0]!==43.7||b.p[6][1]!==-247.4)return false;
   const base=b.yg+.14;
   for(const [i,[x,z]] of b.p.entries()){
     const [a,c]=b.p[(i+1)%b.p.length],len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
     const plan=tompuFront47(i);
-    buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],len,base,b.h,
+    const height=plan.eave+b.h-11.14;
+    buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],len,base,height,
       u=>dem.surfaceAt(x+u*dx,z+u*dz)-base);
-    if(lower[i])renderTompuStone62(b,i,builder,base,plan);
+    if(lower[i])renderTompuStone62({...b,h:height},i,builder,base,plan);
+    if(i===5)entranceCrown(b,builder,base,plan,height);
+    if([1,3,7,9,10,12,14,15].includes(i)){
+      const f=localFacade47(b,i,builder,base);
+      for(const {x} of plan.floors[1].openings){
+        const y=b.h-2.02;
+        f.box(x-.82,x+.82,y-.39,y-.06,-.02,.16,shadow);
+        f.box(x-.99,x+.99,y-.06,y+.075,-.02,.245,limestone);
+      }
+    }
   }
   const mesh=roof(b),Y=base+b.h;
   const {x,z,tx,tz}=mesh;
@@ -76,6 +90,7 @@ export function renderTompu47(b,builder,dem){
     for(let i=1;i<6;i++)bar(l+(r-l)*i/6-.055,l+(r-l)*i/6+.055,11.05,17.55);
     for(const v of [11.14,14.31,17.43])bar(l,r,v-.12,v+.12);
   }
+  roofDetails(b,builder,mesh,Y);
   return true;
 }
 
@@ -129,4 +144,104 @@ function renderTompuStone62(b,i,builder,base,plan){
       box(l,r,.716,.796,.118,ash);
     }
   }
+}
+
+const limestone=[.82,.81,.76],shadow=[.46,.44,.397],sheet=[.192,.153,.149];
+const up=[0,1,0];
+
+// The rectified photographs mostly end above the ground floor.
+// Pass 30 resolves the three arched upper openings, individual
+// triangular hoods, dentil course and raised parapet of the portal.
+function entranceCrown(b,builder,base,plan,height){
+  const f=localFacade47(b,5,builder,base);
+  const delta=height-13.12;
+  const p=(u,y,v)=>f.p(u,y+delta,v);
+  const band=(l,r,s,t,d,paint,back=-.02)=>f.box(l,r,s+delta,t+delta,back,d,paint);
+  const quad=(a,c,d,e,n,paint)=>builder.addQuad('plasterClean',a,c,d,e,
+    [0,0],[1,0],[1,1],[0,1],n,paint,true);
+  for(const {x} of plan.floors[1].openings){
+    band(x-1.18,x+1.18,10.05,10.21,.28,shadow);
+    band(x-1.36,x+1.36,10.21,10.32,.40,limestone);
+    builder.addTri('plasterClean',p(x-1.33,10.32,.18),p(x+1.33,10.32,.18),p(x,10.87,.18),
+      [0,0],[1,0],[.5,1],f.n,shadow);
+    for(const edge of [x-1.49,x+1.49]){
+      quad(p(edge,10.24,.42),p(x,10.83,.42),p(x,11.01,.42),p(edge,10.42,.42),f.n,limestone);
+      quad(p(edge,10.42,.42),p(x,11.01,.42),p(x,11.01,-.02),p(edge,10.42,-.02),up,sheet);
+      quad(p(edge,10.24,.42),p(x,10.83,.42),p(x,10.83,-.02),p(edge,10.24,-.02),[0,-1,0],shadow);
+    }
+    const rail=8.34*height/13.12;
+    f.face(x-.73,x+.73,rail-.042,rail+.042,-.067,[.107,.046,.023]);
+  }
+  band(0,f.L,11.88,12.02,.17,limestone);
+  band(0,f.L,12.32,12.42,.29,shadow);
+  for(let i=0;i<14;i++){
+    const u=f.L*(i+.5)/14;
+    band(u-.145,u+.145,12.42,12.77,.45,limestone);
+  }
+  band(-.06,f.L+.06,12.78,12.95,.57,limestone);
+  band(-.12,f.L+.12,12.95,13.13,.73,limestone);
+  band(-.13,f.L+.13,13.13,13.28,.82,sheet);
+  band(.05,f.L-.05,13.11,15.10,.015,limestone,-.31);
+  band(.05,f.L-.05,15.09,15.24,.09,shadow,-.38);
+  for(const u of [.25,f.L-.25]){
+    band(u-.235,u+.235,13.25,15.24,.095,limestone,-3.38);
+    band(u-.275,u+.275,15.24,15.33,.16,shadow,-3.48);
+  }
+}
+
+// Skylight groups in GKÚ/NLC, in metres relative to edge 1. The
+// lower pitched wings are stepped around two glazed interior wells.
+// Use the actual roof planes for every frame, including the raised hip.
+function roofDetails(b,builder,mesh,yTop){
+  const origin=yTop-mesh.eave;
+  const f=localFacade47(b,1,builder,origin);
+  const pos=(u,v,h)=>f.p(u,h,-v);
+  const height=(u,v)=>Math.max(mesh.eave,...mesh.wings.map(wing=>
+    Math.min(...wing.map(([a,c,d])=>a*u+c*v+d))));
+  const q=(key,pts,n,col)=>builder.addQuad(key,...pts,[0,0],[1,0],[1,1],[0,1],n,col,true);
+  function light(u,v,cross=false){
+    const w=cross?.47:.36,d=cross?.36:.47;
+    const rect=(margin,h)=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+      const x=u+(w-margin)*i,z=v+(d-margin)*j;
+      return pos(x,z,height(x,z)+h);
+    });
+    const rim=rect(0,.067),base=rect(0,-.045);
+    const normals=[f.n,[f.a,0,f.c],[-f.n[0],0,-f.n[2]],[-f.a,0,-f.c]];
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      q('plasterClean',[rim[i],rim[j],base[j],base[i]],normals[i],sheet);
+    }
+    q('plasterClean',rim,up,[.61,.62,.6]);
+    q('winGlassModern',rect(.063,.082),up);
+  }
+  for(const u of [4.58,9.05,13,16.58,24.8,25.81,27.29,28.20,33.67,36.64,40.31,44.22,48.55])
+    light(u,1.88);
+  for(const u of [4.44,9.10,11.72,15.2,17.88,19.65,41.21,43.8,48.27])light(u,27.0);
+  for(const u of [1.80,51.25])for(const v of [4.45,8.75,11.32,13.83,17.35,19.94,23.89])
+    light(u,v,true);
+  for(const u of [12.9,16.46,36.58,40.1])for(const v of [9.79,18.95])light(u,v);
+  for(const [u,vs] of [[22.54,[4.81,8.77,9.69,12.41,13.33,15.74,16.66,19.08,26.39]],
+                       [30.44,[4.81,8.77,9.69,12.41,13.33,17.33,19.08,26.39]]])
+    for(const v of vs)light(u,v,true);
+  // Four boxes on the rear slope. Only the outer pair is clearly
+  // resolved by pass 30. The inner pair follows the same section.
+  for(const [u,v] of [[34.42,26.99],[38.27,26.99],[34.42,21.64],[38.27,21.64]]){
+    const top=v>24?14.0:14.94;
+    f.box(u-1.11,u+1.11,top-2.1,top-.12,-v-.78,-v+.78,shadow);
+    f.box(u-1.19,u+1.19,top-.12,top,-v-.83,-v+.83,[.43,.47,.49]);
+  }
+  // Slim ridge fittings on the four lower ranges. No hollow shaft
+  // inferred from a dark patch on the aerial photograph.
+  for(const [u,v] of [[12.52,5.55],[40.36,5.55],[12.35,23.1],[38.93,23.1],
+                      [5.4,11.2],[5.4,17.38],[47.62,11.2],[47.62,17.38]]){
+    const top=height(u,v)+.37;
+    f.box(u-.29,u+.29,top-1.02,top-.061,-v-.29,-v+.29,shadow);
+    f.box(u-.36,u+.36,top-.061,top,-v-.36,-v+.36,sheet);
+  }
+  // A single upright, not a tower. Both 30 and 47 resolve its upper
+  // end. Use the normal antenna group to keep it separate from masonry.
+  builder.antennaPass?.(true);
+  f.box(26.39,26.49,17.09,17.92,-4.95,-4.85,sheet);
+  f.box(26.41,26.47,17.92,20.35,-4.93,-4.87,[.33,.35,.37]);
+  builder.antennaPass?.(false);
 }

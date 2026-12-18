@@ -15,7 +15,7 @@ const mats=new Proxy({},{get:(cache,key)=>cache[key]??=new THREE.MeshStandardMat
 const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
 },0))*.5;
-const tops={942:14.48,1796:6.09,2559:14.36,4051:13.23,4086:28.38};
+const tops={942:14.48,1796:4,2559:14.36,4051:13.23,4086:28.38};
 for(const id of [942,1796,2559,3049,3310,4051,4086]){
   const b=blocks.get(id),base=b.yg+.14,copy=structuredClone(b);
   prepareShops52([b]);

@@ -1052,7 +1052,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // NE side behind church
       [-289, -98, 6.0], [-292, -112, 5.8],
     ];
-    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,bartokCourtyardTrees);
+    // Kuzmányho 627/9. The crown overlaps the low roof at its back.
+    // Trunk below its estimated centre in the court, based on the
+    // orthophoto and the high returns from passes 20 and 30.
+    const kuzmanyhoCourt=[[8,-133.19,15.4,.604]];
+    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
+      bartokCourtyardTrees,kuzmanyhoCourt);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 

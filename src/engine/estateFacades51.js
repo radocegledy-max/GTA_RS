@@ -1,3 +1,4 @@
+import {dobsinskeho80} from './estateApproaches80.js';
 import {surveyedEntries} from './blockStairs.js';
 
 // SRF1 elevations are relative to the rendered base. Each floor has
@@ -59,7 +60,7 @@ export function prepareEstateFacades51(models){
       if(!e[front]?.surveyKey)e[front]=panel(run(start),[0,4,5,9]);
       const centres=run(offset);
       const stepped=surveyedEntries(b);
-      if(stepped)for(const [n,d]of stepped.entries())centres[n*5+2]=d.x;
+      if(stepped)for(const [n,d]of stepped.entries())if(!d.court80)centres[n*5+2]=d.x;
       const widths=centres.map((_,k)=>k%5===2?1.52:2.16);
       if(id===2354){
         // The north face is split at 11.72 m, through neither landing.
@@ -106,6 +107,8 @@ export function prepareEstateFacades51(models){
 export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
   const id=b.i;
   if(!rows[id]&&id!==2384)return;
+  const updated=dobsinskeho80(b,i,bays,L,H,stripe);
+  if(updated)return updated;
   if(id===2380&&i===1)return; // 2380_1 already registered in 50.
   const panel=(x,w,low,top,color)=>stripe(x-w/2,x+w/2,low,top,color);
   const stack=(q,color)=>{

@@ -43,7 +43,10 @@ test('107 scanned or repeated entrances have aligned landings, rails, doors and 
     const b=models.find(q=>q.i===Number(id)), datum=b.yg+.14;
     const terrain=(x,z)=>dem.surfaceAt(x,z)-datum;
     const {positions:entries,stairs}=blockEntrance(b,null,terrain);
-    assert.equal(entries.length,n,id);
+    const extra=[2358,2361].includes(+id)?2:0;
+    assert.equal(entries.length,n+extra,id);
+    assert.equal(entries.filter(d=>d.court80).length,extra,id);
+    assert.ok(stairs.slice(n).every(s=>!s));
     const solids=[], rails=[],grid=new SpatialCollisionGrid();
     const rendered=buildLoD3Buildings([b],dem,mats,{
       addPanel(){},addTri(){},addQuad(key,p,q,r,s,uv1,uv2,uv3,uv4,normal){
@@ -51,10 +54,10 @@ test('107 scanned or repeated entrances have aligned landings, rails, doors and 
       }
     },{addPolygon(p){solids.push(p);grid.addPolygon(p)}},atlas);
     const doors=rendered.children.find(o=>o.material?.name==='shopDoorArch');
-    assert.equal(doors.count,n,id);
-    assert.equal(solids.length,n+1,id);
+    assert.equal(doors.count,n+extra,id);
+    assert.equal(solids.length,n+extra+1,id);
     assert.equal(rails.length,n*4,id);
-    for(const [j,{edge,x:u}] of entries.entries()){
+    for(const [j,{edge,x:u}] of entries.slice(0,n).entries()){
       const s=stairs[j];
       assert.ok(s,id);
       const {tx,tz,len}=blockInfo(b).edges[edge];
@@ -82,7 +85,7 @@ test('107 scanned or repeated entrances have aligned landings, rails, doors and 
       // Verify the actual rendered instance is raised and, on projecting
       // stair cores, stands at the back of the recessed entrance.
       const transforms=doors.instanceMatrix.array;
-      const match=Array.from({length:n},(_,i)=>i*16).some(i=>
+      const match=Array.from({length:n+extra},(_,i)=>i*16).some(i=>
         close(transforms[i+12],x+tx*u-tz*(back+.055))&&
         close(transforms[i+13],datum+base+.02+2.16/2)&&
         close(transforms[i+14],z+tz*u+tx*(back+.055)));

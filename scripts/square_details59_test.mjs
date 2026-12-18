@@ -1,3 +1,4 @@
+import {portalCollision} from './portal_collision80.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -117,9 +118,9 @@ for(const id of ids){
   buildLoD3Buildings([b],dem,mats,{
     addQuad(m,a,c,d,e){check.delete(signature(m,a,c,d,e));},
     addTri(m,a,c,d){check.delete(signature(m,a,c,d));},addPanel(m,p){check.delete(signature(m,...p));},
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collision++;}},atlas);
+  },{addPolygon(outline){if(id===2020&&collision)portalCollision(b,outline);else assert.deepEqual(outline,b.p);collision++;}},atlas);
   assert.equal(check.size,0,'Production dispatch '+id+': '+[...check][0]);
-  assert.equal(collision,1);
+  assert.equal(collision,id===2020?2:1);
   assert.equal(initial,JSON.stringify([b.p,b.h,b.rf,b.rise,b.yg]));
 }
 assert.deepEqual(lettering,['KNÍHKUPECTVO','KÖNYVESBOLT','KVETY   •   VIRÁG','Jedáleň','ČSOB']);

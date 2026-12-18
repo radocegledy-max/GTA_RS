@@ -1,3 +1,4 @@
+import {postSideBands} from './postOffice76.js';
 import {postEntrance77} from './postEntrance77.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 import {roofBox} from './rimava.js';
@@ -118,7 +119,13 @@ export function renderCentreWall48(b,i,builder,base,dem,grid){
       .filter(o=>o.x>=l&&o.x<r).map(o=>({...o,x:o.x-l}))})).filter(f=>f.openings.length)};
     const surface=u=>dem.surfaceAt(x+(l+u)*dx,z+(l+u)*dz)-base;
     if(plan.floors.length){
-      buildElevation(builder,plan,b.i,[x+l*dx,z+l*dz],[dx,dz],[-dz,0,dx],r-l,base,h*b.h/10.5,surface);
+      const side=i===0&&l===0&&Math.abs(len-37.71)<.05;
+      if(side){
+        plan.eave=5.23;
+        plan.floors=plan.floors.slice(0,1);
+        postSideBands(builder,base,b.h);
+      }
+      buildElevation(builder,plan,b.i,[x+l*dx,z+l*dz],[dx,dz],[-dz,0,dx],r-l,base,plan.eave*b.h/10.5,surface);
     }else{
       const at=(u,t)=>[x+dx*u,base+t,z+dz*u];
       const top=h*b.h/10.5;

@@ -27,15 +27,24 @@ console.log({checked,withPhoto});
 // For new panoramic crops verify both axes of the real model's orthographic
 // camera. A crop can include the gable above the original eave.
 const reviews=JSON.parse(readFileSync(new URL('../src/data/wall-reviews.json',import.meta.url)));
+import {addOutbuildings} from '../src/engine/outbuildings.js';
+const surveyPlans=data('rs-buildings-3d');
+addOutbuildings(surveyPlans,data('rimavska-sobota-osm').buildings,new DemField(data('rimavska-sobota-dem')));
+const plans=captureWallPlans(surveyPlans, new Map(originals));
+const blends=JSON.parse(readFileSync(new URL('../src/data/wall-blends.json',import.meta.url)));
 const report=new Map(data('rs-city-audit').buildings.map(r=>[r.id,r]));
 assert.ok(Object.keys(reviews).length>=16);
-for(const [key,crop] of Object.entries(reviews)){
-  const [id,edge]=key.split('_').map(Number),b=originals.get(id);
+for(const [key,crop] of Object.entries({...reviews,...blends})){
+  const [id,edge]=key.split('_').map(Number),b=plans.get(id);
   const {left,right,base,top}=crop;
   const [x,z]=b.p[edge],[u,v]=b.p[(edge+1)%b.p.length];
   const view=wallCamera(b,edge,crop);
   assert.ok(report.get(id).photoCrops.includes(edge),key);
-  assert.ok(view?.aspect>0 && Math.abs(crop.slope)<=.16,key);
+  assert.ok(view?.aspect>0,key);
+  if(blends[key]){
+    assert.ok(!reviews[key] && crop.composite && crop.correlation>.45 && !crop.eye,key);
+    assert.ok(report.get(id).blendedCrops.includes(edge),key);
+  }else assert.ok(Math.abs(crop.slope)<=.16,key);
   const image=readFileSync(new URL('../public/textures/wall-reviews/'+key+'.jpg',import.meta.url));
   assert.equal(image.readUInt16BE(),0xffd8,key);
   // JPEG dimensions from the baseline/extended frame, independent of EXIF.
@@ -47,7 +56,8 @@ for(const [key,crop] of Object.entries(reviews)){
   const h=image.readUInt16BE(j+5),w=image.readUInt16BE(j+7);
   assert.ok(w>50 && h>50 && Math.abs(view.aspect*h-w)<(1+view.aspect)*.501,key);
   for(const [xu,t] of [[-1,left],[1,right]]) for(const [yv,h] of [[-1,base],[1,top]]){
-    const p=new THREE.Vector3(x+(u-x)*t,b.yg+.14+h,z+(v-z)*t).project(view.camera);
+    const location=t+(crop.shiftAlong??0)/Math.hypot(u-x,v-z);
+    const p=new THREE.Vector3(x+(u-x)*location,b.yg+.14+h,z+(v-z)*location).project(view.camera);
     assert.ok(Math.abs(p.x-xu)<1e-6 && Math.abs(p.y-yv)<1e-6 && Math.abs(p.z)<1,key);
   }
   assert.equal(wallCamera(b,edge,{...crop,base:top}),null);

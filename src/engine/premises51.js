@@ -79,13 +79,43 @@ const plans={
   '3836_1':['d1cfca',[[24.71,29.24,null,3.07,'gate']]],
   '4322_1':['cacac4',[]],
   '4502_2':['d5d6d5',[]],
-  '4731_11':['c58246',band(4.65,12.10,5,2.15,5.36)],
-  '4731_20':['d0cfc8',[[2.56,3.15,2.05,2.91],[4.92,5.58,2.05,2.91],[6.36,7.02,2.05,2.91]]],
+  // Daxnerova 470/2. Facade photos 11 and 20, registered SRF1 pass 31.
+  // The upper return on 20 is above the photo. The large bays projected
+  // onto the left of the atlas are actually on a separate courtyard plane.
+  '4731_11':['c58246',band(4.73,12.12,5,2.18,5.075)],
+  '4731_20':['c7c3ca',[[2.68,3.36,2.77,3.65],[5.01,5.63,2.77,3.65],
+    [5.83,6.45,2.77,3.65],[6.94,7.53,2.77,3.65],[7.68,8.29,2.77,3.65],[2.83,3.46,7.53,8.54]]],
   '4911_2':['d8d6cf',[...band(1.28,21.58,13,4.84,6.49),...band(1.31,8.62,5,1.59,2.84)]],
   '5069_0':['c0aaa4',[[2.17,4.28,1.67,3.82],...pair([9.34],2.08,[1.67,3.82],[6.42,7.92],[9.81,11.22])]],
   '5071_1':['b6aea4',[...pair([13.37,22.64,27.09],1.95,[1.65,2.95],[4.83,6.21]),
     [17.12,19.09,5.59,6.97],[17.31,18.88,null,2.49,'door']]]
 };
+
+function daxnerWall(f,i,cells){
+  const front=i===11,L=f.L,frame=tint(front?'513b33':'5b514c');
+  if(front){
+    // Projected surround +.44 m in the scan, adjacent plaster +.13 m.
+    const facing=tint('744c3a');
+    f.box(4.3,L,1.76,2.18,-.012,.31,facing);
+    f.box(4.3,4.76,2.18,5.075,-.012,.31,facing);
+    f.box(4.3,L,5.075,5.48,-.012,.31,facing);
+    f.box(4.22,L,5.48,5.56,-.012,.365,frame);
+    f.face(0,L,-3,1.69,.008,tint('805947'));
+    f.face(.32,L,1.19,1.29,.016,tint('bfa69a'));
+  }else f.face(0,L,-3,.94,.008,tint('5e5350'));
+  const d=front?-.195:-.22,reveal=front?frame:tint('ada7a1');
+  for(const {l,r,b,t} of cells){
+    f.side(l,b,t,d,0,1,reveal);f.side(r,b,t,d,0,-1,reveal);
+    f.slab(l,r,t,d,0,[0,-1,0],reveal);f.slab(l,r,b,d,0,[0,1,0],reveal);
+    f.face(l,r,b,t,d,frame);
+    f.face(l+.043,r-.043,b+.055,t-.055,d+.012,undefined,'winGlassModern');
+    if(front){
+      for(const y of [2.87,4.31])f.box(l,r,y-.048,y+.048,d+.013,-.064,frame);
+      f.face(l-.04,l,b,t,.009,frame);
+      f.face(r,r+.04,b,t,.009,frame);
+    }else f.box(l-.03,r+.03,b-.056,b,d,.063,reveal);
+  }
+}
 
 function skylights(f,h){
   // Two, three and three openings on the light central roof plane.
@@ -125,6 +155,7 @@ export function renderPremises51(b,i,builder,base,dem,grid){
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
   const cells=plan[1].map(([l,r,bottom,t,kind])=>({l,r,b:bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-base-.04,t,kind}));
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,tint(plan[0]));
+  if(key==='4731_11'||key==='4731_20'){daxnerWall(f,i,cells);return true;}
   for(const s of cells){
     inset(f,s,b.i);
     if(key==='3208_0'||key==='3208_1'||key==='3208_2'&&s.l<1){
@@ -138,7 +169,6 @@ export function renderPremises51(b,i,builder,base,dem,grid){
       const mid=(s.r+s.l)*.5;
       f.face(mid-.028,mid+.028,s.b,s.t,-.099,steel);
     }
-    if(key==='4731_11')f.box(s.l,s.r,2.99,3.06,-.11,-.028,steel);
   }
   if(key==='3208_0'){
     skylights(f,b.h);

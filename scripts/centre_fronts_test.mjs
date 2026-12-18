@@ -1,3 +1,4 @@
+import {portalCollision} from './portal_collision80.mjs';
 import {checkPostCollisions} from './post_collisions77.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -40,7 +41,7 @@ for(const b of models) {
     assert.equal(cells.length,plan.floors.flatMap(q=>q.openings).length,k);
     assert.ok(cells.every(q=>q.r<len && q.l>0 && q.t>q.b && q.t<b.h),k);
     for(const q of cells.filter(v=>v.entry && !v.floor))
-      assert.ok(Math.abs(q.b-ground((q.l+q.r)/2))<.035,k);
+      assert.ok(Math.abs(q.b-ground((q.l+q.r)/2)-(k==='2020_0'?.48:0))<.035,k);
     if(k==='3117_1')assert.deepEqual(cells.filter(q=>q.floor).map(q=>Math.round((q.l+q.r)*50)),
       [1002,1222,1407,1755,1936,2258]);
     if(k==='2128_5'){
@@ -97,7 +98,8 @@ for(const b of models) {
         assert.ok(Math.hypot(X-x-tx*d+tz*n,Z-z-tz*d-tx*n)<.001,'2396_6 collision '+j);
       }
     }
-  }else if(b.i===2198)checkPostCollisions(b,polygons);
+  }else if(b.i===2020){assert.equal(polygons.length,2);portalCollision(b,polygons[1]);}
+  else if(b.i===2198)checkPostCollisions(b,polygons);
   else assert.equal(polygons.length,1,String(b.i));
   assert.ok(panes>=expected,b.i+' '+panes+' of '+expected);
   assert.equal(shape,JSON.stringify([b.p,b.h,b.yg,b.rise,b.rf]));

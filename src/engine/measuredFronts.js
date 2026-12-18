@@ -1,4 +1,6 @@
+import {supplyHall69} from './supplyHall69.js';
 import {Color} from 'three';
+import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
 
 // Hand readings of registered SRF1 vertical strips (abs(depth) < 0.95 m).
@@ -143,7 +145,7 @@ for(const [key,pieces] of Object.entries(accents)){
 
 export const measuredFrontKeys=[...fronts.keys()];
 const measuredIDs=new Set(measuredFrontKeys.map(key=>Number(key.split('_')[0])));
-export function renderMeasuredFront(b,i,builder,base,dem) {
+export function renderMeasuredFront(b,i,builder,base,dem,mats) {
   if(!measuredIDs.has(b.i))return false;
   const plan=fronts.get(b.i+'_'+i);
   if(!plan || (b.f?.[i]&1))return false;
@@ -151,10 +153,12 @@ export function renderMeasuredFront(b,i,builder,base,dem) {
   const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
   const point=(u,y,d)=>[x+dx*u-dz*d,base+y,z+dz*u+dx*d];
   const n=[-dz,0,dx], openings=[];
+  const kuzmanyho=b.i===2457&&b.p.length===14&&b.p[9][0]===37.2&&b.p[9][1]===-132.8;
   for(const q of plan.cells) {
     const {x:u,w,kind}=q,l=u-w/2,r=u+w/2;
     const ground=dem.surfaceAt(x+dx*u,z+dz*u)-base;
-    const low=q.b===null ? ground-.045 : Math.max(q.b,ground+.12);
+    const landing=kuzmanyho&&i===9&&kind==='door';
+    const low=q.b===null ? ground+(landing?.40:-.045) : Math.max(q.b,ground+.12);
     const top=Math.min(q.t,b.h-.08);
     if(l<.05 || r>len-.05 || top<low+.28)return false;
     openings.push({l,r,b:low,t:top,kind});
@@ -186,6 +190,38 @@ export function renderMeasuredFront(b,i,builder,base,dem) {
     if(r>len || t>b.h-.1 || openings.some(q=>q.r>l && q.l<r && q.t>s && q.b<t))continue;
     quad('plasterClean',point(l,s,.01),point(r,s,.01),point(r,t,.01),point(l,t,.01),n,tint);
   }
+  if(b.i===5778&&i===0&&b.h>=10)supplyHall69(b,builder,base,openings,mats);
   face('anthraciteMetal',0,len,b.h-.093,b.h,.028);
+  if(kuzmanyho)kuzmanyhoDetails(localFacade47(b,i,builder,base),i,openings,b.h);
   return true;
+}
+
+// Kuzmányho 627/9. Rail and sill depths are estimates. Pass 20
+// distinguishes the two door threshold levels, the exposed unit and
+// the dark utility panel from the surrounding amber wall.
+function kuzmanyhoDetails(f,edge,cells,h){
+  const pale=[.83,.77,.66],brown=[.16,.116,.094],metal=[.22,.19,.177];
+  for(const {l,r,b,t,kind} of cells){
+    if(kind==='door'||t-b<1.6)continue;
+    const u=(l+r)/2;
+    f.box(l-.11,r+.11,b-.08,b,-.15,.17,brown);
+    f.face(u-.03,u+.03,b,t,-.096,pale);
+    for(const x of [l-.061,r+.061])f.box(x-.06,x+.06,b,t,-.02,.04,pale);
+    f.box(l-.12,r+.12,t,t+.12,-.02,.084,pale);
+  }
+  if(edge!==9)return;
+  const sill=cells.find(c=>c.kind==='door').b;
+  f.box(14.78,16.2,sill-.87,sill-.205,-.25,.25,metal);
+  f.box(14.80,16.18,sill-.205,sill,-.25,.035,pale);
+  for(const x of [14.77,16.21])f.box(x-.10,x+.10,sill-.42,4.52,-.02,.09,pale);
+  f.box(14.6,16.38,4.52,4.71,-.02,.16,pale);
+  // Drainpipe and condenser. Do not copy its diagonal cast shadow.
+  f.box(14.14,14.24,.28,h,-.02,.14,metal);
+  f.box(10.94,11.8,3.75,4.36,.055,.5,pale);
+  for(const x of [11.03,11.68])f.box(x-.034,x+.034,3.68,3.765,-.02,.49,metal);
+  for(let i=-5;i<=5;i++){
+    const y=4.05+i*.042,w=Math.sqrt(.238**2-(i*.042)**2);
+    f.face(11.22-w,11.22+w,y-.014,y+.014,.511,metal);
+  }
+  f.box(5.34,6.39,1.39,2.1,-.02,.071,[.15,.059,.029]);
 }

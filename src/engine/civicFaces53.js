@@ -64,7 +64,10 @@ add(4844,[1],sand,[row([2.54],1.12,[1.03,1.96],[3.57,5.4])]);
 add(4844,[5],sand);
 add(4844,[6],sand,[door(1.66,1.67,2.13),light(1.72,1.16,3.58,5.3),light(1.71,.98,7.37,8.54)],
   [band(6.44,8.62,'9f4f4e')],[.03,2.96,2.97,1.48]);
-add(4844,[10,14],sand,[row([2.45],1.73,[.92,2.11],[3.62,5.19])]);
+add(4844,[10,14],sand,[
+  {...light(2.45,1.73,.65,1.94),depth:.23},
+  {...light(2.45,1.73,3.5,5.48),depth:.25,rail:[]}
+]);
 
 // The openings on the diagonal pavilion lie behind a continuous
 // stone base. Only the single measured row faces the street.
@@ -77,13 +80,16 @@ add(5056,[0],'c3b9ab',[door(6.8,1.58,3.74),row([6.69],1.64,[4.18,5.69],[6.79,8.1
 // the pilastered facade have wider, paired windows.
 const ochre=[band(-.47,.38,'988977'),band(1.5,1.66,'dbb25b'),band(3.35,3.51,'e2b953'),
   band(4.88,5.17,'e3c277')];
-add(2907,[7],'eee5ca',[row([1.01,3.17,5.37,7.59,9.74],1.18,[1.72,3.94])],ochre);
-add(2907,[5,9],'eee5ca',[light(3.05,2.03,1.74,3.97)],ochre);
+// Above the timber leaves the transom sits about 2/3 of the way
+// up the opening. The wider end bay has three lower lights.
+add(2907,[7],'eee5ca',row([1.01,3.17,5.37,7.59,9.74],1.18,[1.64,3.86])
+  .map(q=>({...q,depth:.27,mullions:[q.x],rail:.65})),ochre);
+add(2907,[5,9],'eee5ca',[{...light(3.05,2.03,1.64,3.91),depth:.27,mullions:[2.71,3.39],rail:.65}],ochre);
 
-// Hotel Carrera. The blind return and vertical HOTEL lettering are
+// Hotel Carrera. The small light in the return and vertical HOTEL lettering are
 // visible on 5579_0. Only the corner pair breaks the upper cadence.
 const peach='e1c4b5';
-add(5579,[0],peach,[],[band(-.49,3.08,'965a4d',1.72),band(8.76,9.03,'935544')]);
+add(5579,[0],peach,[{...light(2.86,.79,1.85,2.43),depth:.16}],[band(-.49,3.08,'965a4d',1.62),band(8.76,9.03,'935544')]);
 add(5579,[1],peach,[row(seq(5.57,3.59,7),1.26,[3.98,5.6],[6.84,8.41]),
   row([29.91,31.02],.91,[3.98,5.6],[6.84,8.41]),light(5.58,1.37,1.55,2.53),
   row([9.16,12.64,16.38],1.26,[.39,2.5]),door(20.5,3.62,3.01),door(30.87,3.61,3.01)],
@@ -100,8 +106,8 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];
-  const bronze=color('8d614e');
-  const sink=key==='908_18'?{
+  const bronze=color(b.i===2907?'8e5541':'8d614e');
+  const sink=key==='908_18'||b.i===2907?{
     addTri(...args){builder.addTri(...args);},
     addPanel:builder.addPanel?.bind(builder),
     addQuad(k,a,c,d,e,u,v,w,t,n,rgb){
@@ -176,6 +182,20 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
       [0,0],[1,0],[1,1],[0,1],[-dz,0,dx],color(mint));
   }
   if(key==='5579_1')renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c]);
+  if(key==='4844_10'||key==='4844_14'){
+    // The two street cellar windows each have a diagonal steel mesh,
+    // visible through the fence on both frames. Clip both directions
+    // at the edges of the reveals, keeping the glazing recessed.
+    const steel=color('aca9a3');
+    for(const sign of [-1,1])for(let j=-5;j<=5;j++){
+      const f=u=>1.295+sign*(u-2.45)+.25*j;
+      const l=Math.max(1.59,2.45-sign*.25*j-.625),r=Math.min(3.31,2.45-sign*.25*j+.625);
+      const d=sign>0?-.067:-.052;
+      builder.addQuad('plasterClean',p(l,f(l)-.014,d),p(r,f(r)-.014,d),
+        p(r,f(r)+.014,d),p(l,f(l)+.014,d),[0,0],[1,0],[1,1],[0,1],[-dz,0,dx],steel);
+    }
+    roofBox(builder,{x,z,dx,dz},2.45,.06,base+3.33,base+3.44,2.01,.18,'plasterClean',color('bfa780'));
+  }
   if(key==='5579_0'){
     const ink=color('422f29');
     // Stroke outlines in local metres. The letters read top to bottom.

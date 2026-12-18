@@ -1,3 +1,4 @@
+import {courtyardDoors80,courtyardSide80} from './estateApproaches80.js';
 import {bartokThreshold78} from './estateApproaches78.js';
 import {westProfile75} from './estateApproaches75.js';
 import {courtyardDoors74,courtyardProfile74} from './estateApproaches74.js';
@@ -104,7 +105,7 @@ export function surveyedEntries(b,edges){
   if(!axes)return;
   const street=Object.entries(axes).flatMap(([i,centres])=>
     centres.map(x=>({edge:Number(i),x,confirmed:true})));
-  return courtyardDoors74(b,street);
+  return courtyardDoors80(b,courtyardDoors74(b,street));
 }
 
 // The same rectangular stairwell appears on both pieces of a split
@@ -121,6 +122,7 @@ export function stairOpening(entries,i,len){
 
 // All heights returned here are relative to the same yStreet as the bays.
 export function planStairs(b,e,u,cells,terrain,length=e.len){
+  if(courtyardSide80(b,e.i))return;
   if(b.series?.bartok78)return bartokThreshold78(b,e,u,cells,terrain,length);
   const profile=westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
   if(!profile || e.party)return;

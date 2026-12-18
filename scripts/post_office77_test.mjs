@@ -24,7 +24,13 @@ function gather(key,vertices,indices){
     surfaces.push([key,new THREE.Triangle(...t)]);
   }
 }
-const builder={addQuad:(key,a,b,c,d)=>gather(key,[a,b,c,d],[0,1,2,0,2,3]),
+const colours=[];
+const builder={addQuad:(key,a,b,c,d,t1,t2,t3,t4,n,tint)=>{
+    gather(key,[a,b,c,d],[0,1,2,0,2,3]);
+    const q=[a,b,c,d].map(point);
+    if(key==='plasterClean'&&q.every(v=>Math.abs(v.z-2.025)<.001)&&q.some(v=>Math.abs(v.y-7)<.001))
+      colours.push(tint);
+  },
   addTri:(key,a,b,c)=>gather(key,[a,b,c],[0,1,2]),
   addPanel:(key,p,uv,indices)=>gather(key,p,indices)};
 const outlines=[];
@@ -59,7 +65,16 @@ for(let j=0;j<12;j++){
 for(const x of [6.62,7.44,8.36,9.12,9.72,10.64,11.36])front(x,1.9,'sashPane',-1.04);
 front(7.5,3.24,'plasterClean',2.328);
 front(10.3,3.24,'plasterClean',2.345);
-for(const x of [6.04,12.23])front(x,5.6,'anthraciteMetal',2.025);
+for(const x of [6.04,12.23]){
+  front(x,5.6,'plasterClean',2.025);
+  assert.ok(Math.abs(hit(x,1.889)[0][1]-7)<.001);
+}
+assert.deepEqual(colours,[[.279,.205,.162],[.342,.231,.165]]);
+for(const u of [6.53,7.23,11.07,11.69]){
+  front(u,4.341+.241*(u-6.04)/6.19,'pavilionRoof',1.911);
+  front(u,4.694-.426*(u-6.04)/6.19,'pavilionRoof',1.939);
+  front(u,4.51,'plasterClean',.065);
+}
 for(const [v,y] of [[.15,.29],[1.61,.29],[1.75,.18],[2.04,.07]]){
   const top=hit(9.05,v).find(([key,h])=>h<1);
   assert.ok(top&&Math.abs(top[1]-y)<1e-4);

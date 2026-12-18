@@ -1,5 +1,6 @@
 import {galleries1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
+import {schoolGables68} from './schoolGables68.js';
 import {Color} from 'three';
 import {courtyard4501} from './publicRoofs45.js';
 import {perforatedWall} from './facadePlan.js';
@@ -55,8 +56,10 @@ period('2909_1',7.08,butter,floor(2.12,4.44,windows([8.03,10.28,12.52,14.69],1.1
 const limestone=['#dbcdb6','#afa18c','#f0e5cf'];
 const triple=(u,w=1.03)=>windows([u-1.29,u,u+1.29],w);
 period('4801_91',17.07,limestone,
-  floor(2.14,4.66,pane(7.32,3.98,'portal',0,5.92),windows([2.68,11.99],1.11)),
-  floor(7.07,9.78,windows([2.65,11.98],1.28,'arch'),triple(7.3)),
+  // Photo 4801_91: round heads at street level, square lintels above.
+  floor(2.17,4.74,pane(7.32,3.98,'portal',0,5.92),
+    windows([2.62,12.48],1.11,'arch').map(q=>({...q,recess:.27}))),
+  floor(7.07,9.78,windows([2.62,12.48],1.36).map(q=>({...q,recess:.24})),triple(7.3)),
   floor(11.62,14.13,windows([2.65,11.98],1.47),triple(7.3)));
 for(const [i,axes] of [[89,[2.9,6.89,10.31,13.43,17.69]],[93,[2.67,6.61,10.06,13.67,17.49]],
     [96,[2.78,6.18,10,13.41]],[98,[1.81,4.93,7.86,11.43,14.41,17.72]]]){
@@ -102,20 +105,29 @@ for(const i of [88,94])wall('4801_'+i,'dfd1bb',[],
 // of windows. Rosy strips follow the actual window centres on 4503_0.
 const yellow='d9ba78',rose='cf7e6a';
 const coral=(...xs)=>band(rose,...xs.map(([l,r])=>[l,r,.63,14]));
-wall('4503_0',yellow,[bank([1.9,...seq(7.86,3,10),...seq(40.9,3,13)],1.87,
-  [2.4,4.44],[6.36,8.28],[10.23,12.28]),bank([80.09],1.32,[3.76,4.45])],
+// SRF1 on the 82.67 m classroom facade drifts by about 1.2 cm/m
+// relative to the cadastral line. Subtract the local wall plane first.
+// Glass is ~34 cm back, with jambs at U ±1.2, not ±0.94. The second
+// wing starts on its own axis. Photo 4503_17 confirms the two leaves.
+const mikszath=(xs,w)=>bank(xs,w,[2.28,4.59],[6.24,8.52],[10.19,12.48])
+  .map(q=>({...q,depth:.34,mullions:[q.x],rail:.29}));
+wall('4503_0',yellow,[mikszath([1.94,...seq(7.8,3,10),...seq(41.13,3,13)],2.4),
+  bank([80.09],1.32,[3.76,4.45])],
   coral([3.12,6.08],[15.27,20.87],[36.32,39.6],[63.61,68.85],[78.44,82.5]));
 wall('4503_1','f2bfb0');
 wall('4503_2','c54c3d');
 wall('4503_3','edb4a1',[
-  bank([2.59,6.37,9.78],.96,[6.53,8.1]),bank([4.87],.81,[2.67,4.36]),
+  // Photo 4503_3: the courtyard tree hides the first lower jamb.
+  // U=2.5–2.85 still has dark returns 30 cm behind the wall.
+  bank([2.59,6.37,9.78],1.04,[6.35,8.39]).map(q=>({...q,depth:.32,mullions:[]})),
+  bank([2.54,4.87],1,[2.51,4.48]).map(q=>({...q,depth:.32,rail:.32})),
   pane(7.01,1.81,'door',1.31,3.53),pane(10.03,1.39,'door',1.31,3.53)],
   band('bc453c',[5.83,10.8,.45,4.96],[.09,1.63,.32,9.88]),[5.62,10.79,5.02,2.02]);
 wall('4503_13',yellow,[
   bank([5.23,8.19,11.23,14.21,17.22],2.08,[7.31,8.34],[10.78,11.77]),
   bank([5.38,8.8,11.4,16.65],.99,[3.71,4.87]),door(14.03,1.89,4.87)],
   band(rose,[4.62,9.49,.4,4.99]));
-wall('4503_17',rose,[bank([3.12],2.16,[2.4,4.44],[6.36,8.28],[10.23,12.28])]);
+wall('4503_17',rose,[mikszath([3.23],2.26)]);
 wall('4504_2',yellow,[bank([3.38,6.34,...seq(12.37,3,8)],2.06,[2.2,4.12],[10.11,12.63])],
   coral([8.02,10.92],[22.92,28.27]));
 wall('4505_3','f2d794',[bank(seq(2.77,3,6),2.09,[2.39,4.33],[6.41,8.39]),
@@ -351,10 +363,21 @@ wall('2577_22',chalk2577,[
 // Okružná: solid return with an external flight, red double doors
 // flanked by side lights, then a different pair of service gates.
 const mint='bcc8ad';
-wall('6_1',mint,[gate(3.1,3.01,3.07),bank([.79,5.29],.99,[.87,3.35]),
-  bank([7.98,10.53,14.19,16.74],2.24,[.87,3.35]),
-  bank([1.97,4.47,7.98,10.53,14.19,16.74],2.24,[5.41,7.24])],
-  band('9d4243',[1.58,4.63,3.08,3.52]));
+// Photo 6_1. Four lights per opening, with no masonry at the
+// centre. U from the frame, Y from SRF1 relative to its pavement.
+const okruzna6=[[.53,5.79],[6.53,11.76],[12.68,17.78]];
+const fourLights=([l,r],lower)=>ribbon(l,r,[1,2,3].map(k=>l+k*(r-l)/4),
+  [lower?[1.02,4.03]:[5.92,8.14]]).map(q=>({
+    ...q,depth:lower ? .73 : .34,rail:lower?[.18,.79]:.25
+  }))[0];
+wall('6_1',mint,[
+  {...gate(3.47,3.25,3.36),depth:.65},
+  {...pane(3.47,3.25,'light',3.42,4.03),depth:.65,mullions:[3.18,3.67]},
+  {...pane(1.13,1.22,'light',1.02,4.03),depth:.67,rail:[.18,.79],mullions:[]},
+  {...pane(5.43,.5,'light',1.86,4.03),depth:.67,rail:.71},
+  okruzna6.slice(1).map(pair=>fourLights(pair,true)),
+  okruzna6.map(pair=>fourLights(pair,false))
+]);
 wall('6_3',mint,[gate(3.56,3.16,3.13),gate(9.54,3.33,3.13)],
   band('7d3131',[.02,12.41,4.27,5.32]));
 wall('6_5',mint,[bank([1.5,4.37],2.49,[.85,3.39],[5.41,7.24])]);
@@ -505,7 +528,9 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   if(key==='4501_28')bar('plasterClean',5.31,5.85,.56,1.18,.084,.188,tone('d4ac38'));
   if(plan.classic){
     buildElevation(builder,plan.classic,b.i,[x,z],[dx,dz],n,len,base,b.h,ground);
-    // Keep pediments below the modelled roof; only project the cornices.
+    if(['2910_11','2910_5','2910_17','2909_1','4801_91'].includes(key)){
+      schoolGables68(key,builder,base,[x,z],[a,c]);
+    }
     if(key==='2910_11'){
       bar('plasterClean',1.72,4.52,5.08,5.22,.14,.36,sand);
       for(const u of [1.87,4.37])bar('plasterClean',u-.09,u+.09,4.18,5.13,.09,.24,sand);
@@ -579,6 +604,8 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     else if(gym){
       face('plasterClean',l,r,s+h*.49,s+h*.59,d+.02,sage);
       for(const f of [.18,.31,.49,.59,.79])rails.push(s+h*f);
+    }else if(Array.isArray(rail)){
+      for(const fraction of rail)rails.push(s+h*fraction);
     }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*(rail??.28));
     for(const y of rails)face(trim,l,r,y,y+.06,d+.053);
     if(!isGate&&!isDoor&&!gallery){

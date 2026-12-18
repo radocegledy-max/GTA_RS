@@ -10,7 +10,7 @@ const [dir,offline]=process.argv.slice(2);
 assert(dir,'Choose a folder of projected model views');
 const load=p=>readFileSync(new URL('../'+p,import.meta.url));
 const city=JSON.parse(load('public/data/rs-city-audit.json'));
-const views=JSON.parse(load('src/data/wall-reviews.json'));
+const views={...JSON.parse(load('src/data/wall-reviews.json')),...JSON.parse(load('src/data/wall-blends.json'))};
 const revision=String(load('public/sw.js')).match(/v(42\.\d+)/)?.[1];
 assert(revision);
 const n32=n=>{const x=Buffer.alloc(4);x.writeUInt32BE(n);return x;};
@@ -68,7 +68,7 @@ footer{padding:12px 16px;border-top:1px solid #e5ebe8;font-size:14px}
 </style></head>
 <body><header><nav><a href="${host}/revizia">← Revízia budov</a><span>Rimavská Sobota · ${revision}</span></nav>
 <h1>Porovnanie fasád</h1>
-<p class="description">Vľavo je výrez z panorámy, vpravo schéma 3D modelu. Porovnaj polohu okien, vstupov a striech. Farby schémy rozlišujú materiály. Nález sa týka merania budovy. Ani výsledok bez nálezu nezaručuje zhodu so záberom.</p>
+<p class="description">Vľavo je výrez z panorámy, vpravo schéma 3D modelu. Pri označení „Foto + sken“ vyplňujú časť snímky farby z merania LiDAR. Porovnaj polohu okien, vstupov a striech. Farby schémy rozlišujú materiály. Nález sa týka merania budovy. Ani výsledok bez nálezu nezaručuje zhodu so záberom.</p>
 <div class="tools"><input type="search" aria-label="Ulica alebo číslo budovy" placeholder="Hľadať ulicu alebo RS číslo">
 <select aria-label="Výsledok merania"><option value="">Všetky merania</option><option value="review">S nálezom</option><option value="ok">Bez nálezu</option></select>
 <output aria-live="polite"></output></div></header>
@@ -80,7 +80,7 @@ footer{padding:12px 16px;border-top:1px solid #e5ebe8;font-size:14px}
   <div class="top"><h2 title="${name}">${name}</h2><strong class="${issue?'issue':''}">${issue?'S nálezom':'Bez nálezu'}</strong></div>
   <small>RS_${id} · stena ${wall}</small>
   <a class="pair" aria-label="Porovnať stenu ${wall} na budove ${id}" href="${host}/?budovy=${id}&amp;stena=${wall}"><img loading="lazy" alt="Panoráma" src="${src}"><img loading="lazy" alt="Schéma" src="data:image/png;base64,${model}"></a>
-  <div class="captions"><span>Fotografia</span><span>Schéma modelu</span></div>
+  <div class="captions"><span>${views[k].composite?'Foto + sken':'Fotografia'}</span><span>Schéma modelu</span></div>
   <footer><a href="${host}/revizia?id=${id}">Merania</a><a href="${host}/?budovy=${id}&amp;stena=${wall}">Porovnať v 3D →</a></footer>
 </article>`;}).join('\n')}</section></main>
 <script>

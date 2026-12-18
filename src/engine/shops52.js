@@ -7,7 +7,9 @@ import {roofBox} from './rimava.js';
 // existing BU calibration: only tree returns reach their long sides.
 const survey={
   942:[4.77,14.48,'roofFlatWhite',26],
-  1796:[5.67,6.09,'roofBitumen',10],
+  // 1796_8, SRF1 drives 3 / 4. Ground Y=2.24 / 0.92, rim
+  // Y=6.20 / 4.88. Each section gives 3.96 m above its own pavement.
+  1796:[3.58,4,'roofBitumen',10],
   2559:[8,14.36,'roofSlate',14],
   4051:[6.72,13.23,'roofFlatWhite',4],
   4086:[5.6,28.38,'roofBitumen',26]
