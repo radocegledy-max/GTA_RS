@@ -198,7 +198,7 @@ function openReport(b, zoomIn = true) {
   el('report').style.setProperty('--c', colors[b.status]);
   el('ref').textContent = b.ref;
   el('name').textContent = b.title;
-  const entrances = b.address?.split(' · ') || [];
+  const entrances = b.address?.split(' · ').filter(Boolean) || [];
   el('address').replaceChildren();
   if (entrances.length) {
     el('address').append(entrances[0], b.id===38 || b.id===41 ? ' · OSM' : ' · MV SR');
