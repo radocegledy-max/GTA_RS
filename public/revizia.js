@@ -117,7 +117,13 @@ const geometry47 = new Set([
   4878,4881,4883,4886,4888,4891,4892,4893,4896,4897,4898,4902,4907,4915,4929,4933,4937,4938,4940,4941,4943,4950,4958,4960,
   4975,4981,4986,4999,5001,5004,5012,5017,5020,5023,5024,5026,5027,5031,5033,5037,5040,5070,5318,5324,5577,5583,5593,5633,
 ]);
+const geometry48 = new Set([
+  1,483,607,828,854,1121,1146,1155,1360,1591,1610,1616,1627,1942,2103,2147,2156,2183,2184,2198,2202,2377,2383,2401,
+  2596,2666,2681,2930,2946,3036,3039,3082,3324,3509,3846,3893,3920,4070,4099,4137,4203,4332,4500,4512,4553,4558,4605,4648,
+  4706,4707,4711,4857,4885,4928,5135,5295,5570,5576,
+]);
 const sources = {
+  opravy48: ['42.8 · zmenená geometria', b => geometry48.has(b.id)],
   opravy47: ['42.7 · zmenená geometria', b => geometry47.has(b.id)],
   opravy46: ['42.6 · zmenená geometria', b => geometry46.has(b.id)],
   opravy45: ['Upravené vo verzii 42.5', b => geometry45.has(b.id) || material45.has(b.id)],
@@ -339,7 +345,35 @@ for (const [ids,note] of [
 for(const id of [2804,2814,2816,2822]){
   observations[id]='Na Trhovom námestí sú v skene dve podobne sklonené strešné plochy približne päť metrov nad sebou. Model vychádza z nižšej vrstvy. Príčina posunu medzi meraniami zostáva otvorená.';
 }
-const views = {2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "4711": "Na Gorkého vidno tri obytné podlažia. Vstupy a okná sú rozmiestnené podľa stien 0 a 2.",
+  "854": "Plechová strecha sa zalamuje spolu s pôdorysom. Stena 13 má podľa záberu plnú bordovú plochu.",
+  "3324": "Úprava vychádza zo stien 2, 4, 10, 11 a 15. Farba nezachytenej zadnej časti je stále odhad.",
+  "2198": "Na pošte je nižšie krídlo, brána do dvora a vyššia východná časť. Letecké meranie pokrýva približne 72 % pôdorysu.",
+  "2147": "Na priečelí sú dve obytné podlažia, zapustená lodžia a nízke suterénne okná.",
+  "2596": "Sken školy ukazuje dva súvislé rady okien za tromi výbežkami pôdorysu. V miestach výbežkov vidno dlažbu.",
+  "4137": "Šesť síl a horná časť dosahujú podľa skenu výšky od 44,61 do 48,20 m. Nízke priľahlé haly majú približne 6,62 m.",
+  "3509": "Nad malým pôdorysom je úzky stožiar. Vrchol v skene je približne 40,54 m nad základňou.",
+  "3039": "Na vstupnej strane sú mreža, dvere, vonkajšie schody a zábradlie. Stupne sú prispôsobené terénu.",
+  "3082": "Západné krídlo a spojovacia časť sú nižšie než dvojpodlažné učebne. Za stromami je rozstup okien odvodený z viditeľnej časti.",
+  "1339": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 67 z 142 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (150 bodov). Zachytený úsek meria približne 31,0 m.",
+  "1340": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 26 z 41 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (90 bodov). Zachytený úsek meria približne 25,0 m.",
+  "1341": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 61 z 140 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (215 bodov). Zachytený úsek meria približne 31,5 m.",
+  "1346": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 26 z 66 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (51 bodov). Zachytený úsek meria približne 25,5 m.",
+  "1613": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 58 z 95 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (165 bodov). Zachytený úsek meria približne 24,2 m.",
+  "2139": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 27 z 28 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (30 bodov). Zachytený úsek meria približne 13,3 m.",
+  "2390": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 29 z 95 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (25 bodov). Zachytený úsek meria približne 11,7 m.",
+  "2990": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 59 z 117 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (19 bodov). Zachytený úsek meria približne 22,9 m.",
+  "3051": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 14 z 244 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (39 bodov). Zachytený úsek meria približne 17,6 m.",
+  "4401": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 24 z 39 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (40 bodov). Zachytený úsek meria približne 12,1 m.",
+  "4454": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 39 z 47 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (56 bodov). Zachytený úsek meria približne 12,8 m.",
+  "4907": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 67 z 123 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (102 bodov). Zachytený úsek meria približne 47,9 m.",
+  "4928": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 21 z 132 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (78 bodov). Zachytený úsek meria približne 21,6 m.",
+  "5070": "Do vzdialenosti 20 cm od jednej priamky spadá aspoň 45 z 314 vyšších bodov. Rovnaký smer potvrdzuje aj sken mimo pôdorysu (78 bodov). Zachytený úsek meria približne 27,3 m."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;

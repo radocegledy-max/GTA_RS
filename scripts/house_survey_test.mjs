@@ -7,8 +7,9 @@ import reviewed from '../src/data/house-roof-review.json' with {type:'json'};
 import sections from '../src/data/house-sections.json' with {type:'json'};
 import reviewed45 from '../src/data/house-review45.json' with {type:'json'};
 import sections46 from '../src/data/house-sections46.json' with {type:'json'};
+import sections48 from '../src/data/house-sections48.json' with {type:'json'};
 const eaves47={1025:3.3,1426:2.55,2583:4.06,2804:3.8,2814:5.43,2816:3.8,2822:3.8};
-const roofs={...reviewed,...reviewed45,...sections,...sections46};
+const roofs={...reviewed,...reviewed45,...sections,...sections46,...sections48};
 import {DemField} from '../src/engine/dem.js';
 
 const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -20,7 +21,10 @@ const ids=new Set();
 let windows=0,solid=0,doors=0;
 for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   const [i,edge]=key.split('_').map(Number);
-  const b={...buildings.get(i),c:audit.get(i).category,sectionEave:sections46[i]?.h??sections[i]?.h,h:roofs[i]?.h??audit.get(i).h};
+  const b={...buildings.get(i),c:audit.get(i).category,sectionEave:sections48[i]?.h??sections46[i]?.h??sections[i]?.h,h:roofs[i]?.h??audit.get(i).h};
+  // #3039 is now a dedicated public pavilion (pavilions48_test).
+  // Check its original registered house openings at the old eave here.
+  if(i===3039)Object.assign(b,{c:'house',h:2.34});
   if(eaves47[i])b.measuredEave47=b.h;
   assert.equal(roofs[i]?.previous[0]??eaves47[i]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];

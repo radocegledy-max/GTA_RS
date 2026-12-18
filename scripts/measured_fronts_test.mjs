@@ -1,3 +1,4 @@
+import {renderServices48} from '../src/engine/services48.js';
 import * as THREE from 'three';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import assert from 'node:assert/strict';
@@ -20,7 +21,17 @@ for(const key of measuredFrontKeys){
     assert.ok(p.slice(0,4).flat().every(Number.isFinite));
     panes+=+(k==='winGlassModern');doors+=+(k==='shopGlass');gates+=+(k==='garageWall');
   },addPanel(k,p,uv,index){
-    expectedPanels.add(JSON.stringify(p));
+    if(key!=='3036_4')expectedPanels.add(JSON.stringify(p));
+    else {
+      // The new loading shelter adds a door below the two original windows.
+      // Compare both surveyed cuts and require the extra opening in the game.
+      const probe={addQuad(){},addPanel(k,pts){
+        assert.equal(pts.length,p.length+4);
+        assert.deepEqual(pts.slice(4,12),p.slice(4,12));
+        expectedPanels.add(JSON.stringify(pts));
+      }};
+      assert.ok(renderServices48(b,i,probe,b.yg+.14,dem));
+    }
     const area=([u,y,v],[a,h,c],[r,t,s])=>Math.hypot((a-u)*(t-y)-(r-u)*(h-y),(c-v)*(t-y)-(s-v)*(h-y))/2;
     let expected=0,actual=0;
     for(let j=0;j<p.length;j+=4){

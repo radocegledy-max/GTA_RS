@@ -10,7 +10,8 @@ const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.ur
 const models=read('rs-buildings-3d'),dem=new DemField(read('rimavska-sobota-dem'));
 const survey=read('rs-scan-facades'),bu=read('rs-bu');
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
-const heights=new Map([[1280,[3.8,4.36,7.72,11]],[1281,[11.19]],[1282,[11.14]],[1283,[3.88]],[1284,[3.68]]]);
+const heights=new Map([[1280,[3.8,4.36,7.72,11]],[1281,[11.19]],[1282,[11.14]],[1283,[3.88]],[1284,[3.68]],
+  [3082,[4.32,4.64,8.32]],[2596,[3.8,4.17,6.86,6.95]]]);
 const rings=new Map(models.filter(b=>heights.has(b.i)).map(b=>[b.i,structuredClone(b.p)]));
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 assert.equal(models.filter(b=>b.campus47).length,heights.size);
@@ -70,6 +71,16 @@ for(const [id,peaks] of heights){
     assert.equal(doors,0);
   }
   if(id===1283)assert.ok(recess>17&&recess<19);
-  assert.equal(glass,({1280:379,1281:110,1282:118,1283:1,1284:0})[id]);
+  if(id===3082){
+    assert.equal(recess,0);
+    assert.ok(levels.get(8.32)>475);
+    assert.ok(levels.get(4.32)>209);
+  }
+  if(id===2596){
+    assert.equal(doors,1);
+    assert.ok(recess>180&&recess<240);
+    assert.equal(b.campus47.collision.length,16);
+  }
+  assert.equal(glass,({1280:379,1281:110,1282:118,1283:1,1284:0,3082:51,2596:49})[id]);
   console.log({id,levels,doors,glass,recess});
 }

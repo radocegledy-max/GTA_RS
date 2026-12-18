@@ -1,3 +1,4 @@
+import {schoolRing48,schoolWings48} from './schoolWings48.js';
 import earcut from 'earcut';
 import {roofBox} from './rimava.js';
 import {Color} from 'three';
@@ -9,6 +10,8 @@ import {renderSchoolFront,schoolFace} from './schoolFronts.js';
 // The middle school wing is darker in the GKÚ high-resolution ortho.
 // Retain b.p, its edge numbers and atlas coordinates for inspection.
 const profiles={
+  3082:{n:20,h:7.9},
+  2596:{n:22,h:3.38},
   1280:{n:29,h:10.58}, // cap 11.00, link 7.72, entries 4.36 and 3.80
   1281:{n:10,h:10.77}, // 11.51 less .32 m median local pavement bias
   1282:{n:6,h:10.72},  // 11.37 less .23 m pavement bias
@@ -29,7 +32,7 @@ function collisionRing(b){
     // pavement returns. The low wall at V 3.0 continues behind both.
     return [b.p[0],b.p[1],b.p[10],b.p[11]];
   }
-  if(b.i!==1280)return b.p;
+  if(b.i!==1280)return schoolRing48(b);
   const p=b.p.slice();
   // Recessed entries under the canopies, not solid three-storey boxes.
   p[17]=mix(p[16],p[17],.456);
@@ -52,6 +55,11 @@ export function prepareCampus47(models){
     }else if(b.c!=='commercial'||b.rf?.m!=='flat')continue;
     b.campus47={collision:collisionRing(b)};
     b.h=p.h;
+    if(b.i===2596){
+      b.reviewedEave=p.h;
+      b.surveyRidge=6.95;
+      b.rise=3.57;
+    }
     b.estimate={source:'scan',h:b.h};
     b.calibrated=false;
   }
@@ -90,8 +98,8 @@ export function renderCampus47(b,builder,dem,grid){
     const N=[(a[1]-c[1])/d,0,(c[0]-a[0])/d];
     builder.addQuad(key,at(a,lo),at(c,lo),at(c,hi),at(a,hi),[0,0],[d/4,0],[d/4,(hi-lo)/4],[0,(hi-lo)/4],N,rgb);
   };
-  const face=(a,c,top,cells=[],color=pale)=>{
-    if(!schoolFace({...b,h:top},'campus',builder,base,dem,null,a,c,{color,cells,bands:[]}))
+  const face=(a,c,top,cells=[],color=pale,bands=[])=>{
+    if(!schoolFace({...b,h:top},'campus',builder,base,dem,null,a,c,{color,cells,bands}))
       solid(a,c,-3,top,color);
   };
   const standard=(i,j=(i+1)%p.length)=>{
@@ -107,6 +115,10 @@ export function renderCampus47(b,builder,dem,grid){
     if(!soffit)points.forEach((q,i)=>solid(q,points[(i+1)%points.length],level-thickness,level,edge));
   }
 
+  if(b.i===3082||b.i===2596){
+    schoolWings48(b,{face,solid,standard,deck,bays,regular,paint});
+    return true;
+  }
   if(b.i===1283||b.i===1284){
     // The low return band on the north of 1283 ends at ~1.24 m,
     // with sparse higher returns up to U 16. The glazing and frame

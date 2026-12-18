@@ -37,8 +37,13 @@ for(const b of models) {
   assert.ok(!oldGables[b.i] && !oldReviews[b.i] && !oldSections[b.i]);
   const {mesh,finish}=ref;
   if(finish){
-    assert.equal(b.r,finish.key);
-    assert.deepEqual(b.roofFinish44,finish);
+    // The later SRF1 pass found flat parapets on two houses. Keep the
+    // earlier measured colour reference for the editor.
+    assert.equal(b.r,[2147,4332].includes(b.i)?'roofFlatWhite':finish.key,b.i);
+    if([2147,4332].includes(b.i)){
+      assert.deepEqual(b.roofFinish44.refs,finish.refs);
+      assert.equal(b.roofFinish44.key,b.r);
+    }else assert.deepEqual(b.roofFinish44,finish);
     assert.ok(finish.refs.gku && (finish.refs.ortho || finish.refs.srf));
     assert.notEqual(b.originalRoof,b.r);
     const linear=value=>value<.04045?value/12.92:((value+.055)/1.055)**2.4;
@@ -74,7 +79,7 @@ for(const b of models) {
         assert.ok([a,c,d,u,v,w].flat().every(Number.isFinite));
         if(finish){
           assert.equal(key,'rs_'+b.r);
-          assert.deepEqual(rgb,finish.rgb,b.i+' rendered colour');
+          assert.deepEqual(rgb,b.roofFinish44.rgb,b.i+' rendered colour');
         }
         roof.push([a,c,d]);
       }else if(key==='plasterClean')gable.push([a,c,d]);

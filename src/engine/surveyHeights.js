@@ -1,3 +1,9 @@
+import {prepareUtility48} from './utility48.js';
+import {prepareWorkshops48} from './workshops48.js';
+import {preparePavilions48} from './pavilions48.js';
+import {prepareCentreRoofs48} from './centreRoofs48.js';
+import {prepareHouseSections48} from './houseSections48.js';
+import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
 import {prepareHouseFronts47} from './houseFronts47.js';
@@ -316,10 +322,14 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseRoofs44(models);
   prepareHouseReview45(models);
   prepareHouseSections46(models);
+  prepareHouseSections48(models);
   prepareHouseFronts47(models);
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
   prepareCampus47(models);
+  preparePavilions48(models);
+  prepareServices48(models);
+  prepareWorkshops48(models);
   prepareRetail47(models);
   prepareSurvey46(models);
   prepareCommercial45(models);
@@ -341,6 +351,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.calibrated=false;
   }
   prepareBartok46(models);
+  prepareCentreRoofs48(models);
+  prepareUtility48(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }
