@@ -1,3 +1,4 @@
+import {prepareSvobodu72,svobodu72} from './estateFacades72.js';
 import {prepareNovomeskeho71,novomeskeho71} from './estateFacades71.js';
 import {prepareVansovej70,vansovej70} from './estateFacades70.js';
 import {prepareFacades69,paintFacades69} from './estateFacades69.js';
@@ -46,6 +47,7 @@ export function prepareEstateFacades50(models){
   prepareFacades69(models);
   prepareVansovej70(models);
   prepareNovomeskeho71(models);
+  prepareSvobodu72(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -176,7 +178,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
-  const update=novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=svobodu72(b,i,bays,L,H,stripe)??novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     const face=update.cladding71 ? (a,c,y,h,d,col)=>
       quad(a,c,y,h,d,col,col===update.paint?'novomeskehoCladding':'plasterClean') : quad;

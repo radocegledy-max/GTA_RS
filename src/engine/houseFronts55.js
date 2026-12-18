@@ -41,6 +41,10 @@ export function prepareHouseFronts55(models){
   for(const b of models){
     if(b.c!=='house'||b.zbgis||b.square||b.west)continue;
     applySection(b,sections[b.i]);
+    // Nová 29, frame 1776946093.726974 resolves the roof tile profile.
+    // roofTint uses originalRoof to conserve the measured albedo.
+    if(b.i===2042&&b.roof46===sections[2042]&&b.r==='roofSlate'&&b.originalRoof==='roofSlate')
+      b.r='roofTerra';
     const walls=byHouse.get(b.i);
     if(!walls)continue;
     for(const [i,wall] of walls){

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
 import * as THREE from 'three';
-import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
+import {buildRimavskaSobotaCity,BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
 import {prepareReviewedRoofs} from '../src/engine/reviewedRoofs.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {DemField} from '../src/engine/dem.js';
@@ -62,3 +62,31 @@ for(const shift of [0,.5,-.4]){
   top(X,Z,'plasterClean',1.95);
 }
 console.log('2570 three roof heights, gable openings, fence, steps and three awnings verified');
+
+// The crown is rendered as vegetation in the court, not a second storey.
+// Exercise the real instanced mesh, including its seeded tilt and scale.
+const scene=new THREE.Scene();
+const ctx = new Proxy({measureText:()=>({width:90}),createRadialGradient:()=>({addColorStop(){}})},
+  {get:(target,key)=>target[key]??(()=>{})});
+globalThis.document = {createElement:()=>({getContext:()=>ctx})};
+buildRimavskaSobotaCity(scene,{buildings:[],roads:[],parks:[],waterways:[],railways:[]},dem,mats);
+const root=scene.getObjectByName('RS_City_Root');
+const trunks=root.children.find(q=>q.material===mats.treeBark);
+const leaves=root.children.find(q=>q.material===mats.treeLeafCard);
+const M=new THREE.Matrix4(),tree=[];
+for(let i=0;i<trunks.count;i++){
+  trunks.getMatrixAt(i,M);
+  const pos=new THREE.Vector3().setFromMatrixPosition(M);
+  if(Math.hypot(pos.x+5.1,pos.z-224.04)<4)tree.push(i);
+}
+assert.equal(tree.length,1);
+const points=[];
+for(let i=tree[0]*8;i<(tree[0]+1)*8;i++){
+  leaves.getMatrixAt(i,M);
+  for(let j=0;j<4;j++)points.push(new V().fromBufferAttribute(leaves.geometry.attributes.position,j).applyMatrix4(M));
+}
+const box=new THREE.Box3().setFromPoints(points);
+assert.ok(box.max.y-b.yg-.14>13.65 && box.max.y-b.yg-.14<14.83);
+assert.ok(box.min.y-b.yg-.14>4.14);
+assert.ok(box.min.x>-10&&box.max.x<.2 && box.min.z>218.8 && box.max.z<230);
+console.log('2570 separate courtyard crown',box.min.toArray(),box.max.toArray());

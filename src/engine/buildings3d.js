@@ -1,6 +1,8 @@
+import {houseFace66,housePitch66} from './houseFronts66.js';
 import {renderBottova65} from './bottova65.js';
 import {renderYard64} from './yard64.js';
 import {renderHouseFront62} from './houseFronts62.js';
+import {renderHostinskeho65} from './hostinskeho65.js';
 import {renderKupelna64} from './kupelna64.js';
 import {renderService64} from './service64.js';
 import {renderYardFace63,renderYardRoof63} from './yard63.js';
@@ -109,6 +111,7 @@ import {renderCentreFace57,renderCentreRoof57} from './centreFaces57.js';
 import {renderRimavaRoof2350} from './rimavaCovers.js';
 import {renderTompu47} from './tompu47.js';
 import {renderCountyHouse46} from './countyHouse46.js';
+import {svoboduShell72} from './estateFacades72.js';
 import {novomeskehoShell71} from './estateFacades71.js';
 import {rimavaShell,renderRimavaAccess} from './rimavaAccess.js';
 import {renderEstateCanopy} from './estateEntrances.js';
@@ -405,7 +408,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   for (const model of buildings3d) for (const source of model.surveyWings ?? [model]) {
     // Družstevná keeps distinct eaves on a single editable footprint.
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
-    const b=novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source));
+    const b=svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source)));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -520,6 +523,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);
       continue;
     }
+    if(renderHostinskeho65(b,bldBuilder,yStreet,roofKey,roofRgb,dem,mats,colliderGrid))continue;
     if(renderKupelna64(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
     if(renderService64(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(renderMarkusa58(b,yStreet,bldBuilder,dem,roofKey,roofRgb))continue;
@@ -598,7 +602,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(renderPublicAnnex46(b,i,bldBuilder,yStreet,dem)) continue;
       if(idx===5138 && renderCivicEnd56(b,i,bldBuilder,yStreet,dem)) continue;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem)) continue;
-      if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem)) continue;
+      if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
 
       if (b.centreRoof49 && renderCentreWall49(b,i,bldBuilder,yStreet,dem)) continue;
@@ -732,6 +736,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (cat==='house') renderWestDetails57(b,i,bldBuilder,yStreet,bays);
       if (cat==='house') renderHouseDetails55(b,i,bldBuilder,yStreet,groundAt,bays,access);
       if (cat==='house') renderHouseDetails56(b,i,bldBuilder,yStreet,groundAt,bays,access);
+      if(cat==='house')houseFace66(b,i,bldBuilder,yStreet,bays);
       if (cat==='house') renderCentreDetails55(b,i,bldBuilder,yStreet,bays);
       if (cat === 'garage') {
         garageSide53(b,i,bldBuilder,yStreet);
@@ -937,6 +942,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     };
 
     if(idx===1||idx===2774||idx===3301)civicAerials57(b,bldBuilder,yTop);
+    if(cat==='house'&&housePitch66(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(idx===939)renderPlantRoof58b(b,bldBuilder,yTop);
     if(idx===2602&&mladezeRoof59(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(renderYardRoof63(b,bldBuilder,yStreet,pitchTriangle))continue;
@@ -1102,13 +1108,16 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         }
       }
     } else {
-      // Flat roof with crisp parapet rim + Mapbox earcut watertight cap
+      // Flat roof with crisp parapet rim + Mapbox earcut watertight cap.
+      // Školská 31/15: the survey includes the outside steps (22/23)
+      // at street level. The parapet and upper wall join 21 to 24.
+      const deckRing=idx===2577&&b.publicEquipment46?[...pts.slice(0,22),...pts.slice(24)]:pts;
       {
         const yParapet = yTop + (cat === 'garage' ? 0.08 : 0.42);
         const rimMat = (cat === 'garage' || cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'trimWhite';
-        for (let i = 0; i < pts.length; i++) {
-          const [x0, z0] = pts[i];
-          const [x1, z1] = pts[(i + 1) % pts.length];
+        for (let i = 0; i < deckRing.length; i++) {
+          const [x0, z0] = deckRing[i];
+          const [x1, z1] = deckRing[(i + 1) % deckRing.length];
           const seg = Math.hypot(x1 - x0, z1 - z0);
           if (seg < 0.02) continue;
           const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
@@ -1117,7 +1126,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
       if(idx===4739)povstaniaRoof59(b,bldBuilder,yTop);
       if(idx===2774||idx===3668)civicEquipment56(b,bldBuilder,yTop);
-      const cap = triangulateEarcut(pts, idx===1?depotRecesses57(b,bldBuilder,yTop):holes);
+      const cap = triangulateEarcut(deckRing, idx===1?depotRecesses57(b,bldBuilder,yTop):holes);
       for (let t = 0; t < cap.indices.length; t += 3) {
         const a = cap.allPts[cap.indices[t]], bb = cap.allPts[cap.indices[t + 1]], c = cap.allPts[cap.indices[t + 2]];
         bldBuilder.addTri(roofKey, [a[0], yTop + 0.08, a[1]], [bb[0], yTop + 0.08, bb[1]], [c[0], yTop + 0.08, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0], roofRgb);

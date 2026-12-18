@@ -897,7 +897,6 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.5, z: -11.9, rot: -2.428, y: 6.2, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
       { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.4, z: -7.3, rot: -2.399, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
       { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.2, z: -268.9, rot: 2.536, y: 5.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
-      { text: 'LIDL', sub: 'Rimavská Sobota', x: 40.5, z: 342.1, rot: 2.624, y: 4.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
       { text: 'BILLA', sub: 'Supermarket', x: 105.6, z: 324.5, rot: -0.519, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
       { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.9, z: -363.6, rot: -0.467, y: 5.2, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
       { text: 'COOP JEDNOTA', sub: 'Supermarket • P. Hostinského', x: -114.5, z: 467.0, rot: 0.966, y: 3.6, bg: '#15803d', fg: '#ffffff', w: 7.2, h: 1.15 },

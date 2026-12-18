@@ -1,3 +1,4 @@
+import {renderCerencianska68} from './cerencianska68.js';
 import {drawSection} from './industrialRoofs.js';
 import {roofBox} from './rimava.js';
 import {perforatedWall} from './facadePlan.js';
@@ -160,75 +161,7 @@ function stavbarovFront(b,builder,base,dem) {
 // The SRF1 elevation gives four full rows and a recessed fifth between
 // the end wings. Centres are measured along the frontage from its SE end.
 // Frame widths, glazing, handrails and paint are visual approximations.
-export function renderCityFront42(b,i,builder,base,dem) {
+export function renderCityFront42(b,i,builder,base,dem,grid) {
   if(b.i===4313 && i===1 && b.industrialRoof)return stavbarovFront(b,builder,base,dem);
-  if(!b.rf?.office42 || (i!==3 && i!==4))return false;
-  const [x,z]=b.p[i], [a,c]=b.p[(i+1)%b.p.length];
-  const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
-  const frame={x,z,dx,dz}, n=[-dz,0,dx];
-  const start=i===4?len:len+Math.hypot(b.p[4][0]-b.p[0][0],b.p[4][1]-b.p[0][1]);
-  const scale=b.h/15.09;
-  const pt=(u,h,d)=>[x+dx*u-dz*d,base+scale*h,z+dz*u+dx*d];
-  const box=(key,l,r,lo,hi,d,depth,tint)=>roofBox(builder,frame,start-(l+r)*.5,d,
-    base+lo*scale,base+hi*scale,r-l,depth,key,tint);
-  const quad=(key,p,q,r,s,normal,tint)=>builder.addQuad(key,p,q,r,s,
-    [0,0],[1,0],[1,1],[0,1],normal,tint);
-  const cells=[];
-  const pane=(u,w,lo,hi,upper=false,door=false)=>{
-    const l=start-u-w/2,r=l+w;
-    if(l<.01 || r>len-.01)return;
-    const inset=upper ? .038 : -.15;
-    if(!upper){
-      cells.push({l,r,b:lo*scale,t:hi*scale});
-      const corners=[[l,lo],[r,lo],[r,hi],[l,hi]];
-      for (let j=0;j<4;j++) {
-        const q=corners[j],t=corners[(j+1)%4];
-        const normal=[[0,1,0],[-dx,0,-dz],[0,-1,0],[dx,0,dz]][j];
-        quad('plasterClean',pt(...q,0),pt(...t,0),pt(...t,inset),pt(...q,inset),normal,[.6,.6,.58]);
-      }
-    }
-    quad(door?'shopGlass':'winGlassModern',pt(l,lo,inset),pt(r,lo,inset),
-      pt(r,hi,inset),pt(l,hi,inset),n);
-    for(const k of [-.5,0,.5]){
-      const t=u+k*(w-.065);
-      box('trimWhite',t-.032,t+.032,lo,hi,inset+.02,.055);
-    }
-    for(const t of [lo,hi-.065]) box('trimWhite',u-w/2,u+w/2,t,t+.065,inset+.02,.065);
-  };
-  // Tall casements alternate with shorter lights either side of the
-  // paired end balconies. The central stack has a glazed entrance.
-  const centres=[3.35,5.17,8.01,10.56,14.16,19.24,21.75,24.51,26.98,32.13,35.68,37.66,41.02,42.92];
-  for(let j=0;j<4;j++){
-    const mid=3.0+j*3.4;
-    for(const [k,u] of centres.entries()){
-      if(!j && (k===6 || k===7))continue;
-      const small=[1,3,10,12].includes(k);
-      pane(u,small ? .96 : 1.15,mid-(small ? .21 : 1.04),mid+1.04);
-    }
-  }
-  const ground=dem.surfaceAt(x+(start-23.12)*dx,z+(start-23.12)*dz)-base;
-  pane(23.12,3.98,ground/scale,3.88,false,true);
-  for(const u of [10.56,14.16,19.24,21.75,24.51,26.98,32.13,35.68])
-    pane(u,1.15,15.09+.83/scale,15.09+2.97/scale,true);
-  // Split the masonry on course boundaries so the colour stripes never
-  // cover glazing or sit on a second coplanar surface.
-  for(const [lo,hi,tint] of [[-3,4.55,[.79,.78,.72]],[4.55,7.83,[.47,.19,.13]],
-    [7.83,11.25,[.79,.78,.72]],[11.25,14.64,[.47,.19,.13]],[14.64,15.09,[.79,.78,.72]]]){
-    perforatedWall(builder,[x,z],[dx,dz],n,len,base,lo*scale,hi*scale,
-      cells.filter(q=>q.b>lo*scale && q.t<hi*scale),tint);
-  }
-  for(const [l,r] of [[6.05,9.51],[16.65,29.24],[36.55,40.31]]){
-    if(start-l>len || start-r<0)continue;
-    for(let j=0;j<4;j++) {
-      const y=1.59+j*3.4;
-      const pieces=j===0 && l===16.65?[[l,20.72],[25.5,r]]:[[l,r]];
-      for(const [p,q] of pieces){
-        box('anthraciteMetal',p,q,y-.14,y,.57,1.21);
-        box('plasterClean',p,q,y+.1,y+.91,1.11,.07,[.42,.51,.53]);
-        box('anthraciteMetal',p,q,y+.91,y+1.0,1.11,.085);
-        for(const e of [p+.04,q-.04])box('anthraciteMetal',e-.035,e+.035,y,y+.98,1.11,.09);
-      }
-    }
-  }
-  return true;
+  return renderCerencianska68(b,i,builder,base,dem,grid);
 }

@@ -1,3 +1,4 @@
+import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {pavePovstania} from './povstaniaPaving.js';
@@ -1048,7 +1049,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // NE side behind church
       [-289, -98, 6.0], [-292, -112, 5.8],
     ];
-    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees);
+    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,bartokCourtyardTrees);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1088,7 +1089,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     let cardIdx = 0;
     for (let i = 0; i < maxTrees; i++) {
-      const [tx, tz, th] = treePts[i];
+      const [tx, tz, th, width = 1] = treePts[i];
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
@@ -1100,13 +1101,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
       dummy.position.set(tx, ty + 0.32, tz);
       dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(th * 0.78, 1, th * 0.78);
+      dummy.scale.set(th * 0.78 * width, 1, th * 0.78 * width);
       dummy.updateMatrix();
       shInst.setMatrixAt(i, dummy.matrix);
 
       // 8 crisscrossing sunlit real linden leaf-branch cards tilted organically (zero flat edge-on paper slivers!)
       const crownY = ty + trunkH + th * 0.24;
-      const crownR = th * 0.38;
+      const crownR = th * 0.38 * width;
       for (let c = 0; c < CARDS_PER_TREE; c++) {
         const layer = c < 4 ? 0 : c < 7 ? 1 : 2;
         const ang = (c / (layer === 0 ? 4 : 3)) * Math.PI * 2 + layer * 0.72 + (rand() - 0.5) * 0.35;

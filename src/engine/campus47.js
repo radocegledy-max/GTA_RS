@@ -71,18 +71,14 @@ const panel=(x,w,b,t,type='light')=>({x,w,b,t,type});
 const regular=(u,d,n)=>Array.from({length:n},(_,i)=>u+i*d);
 const bays=(xs,w,rows)=>rows.flatMap(([b,t])=>xs.map(x=>panel(x,w,b,t)));
 const early=dobsinskeho1280;
-const later=[[1.84,3.58],[5.01,6.79],[8.14,9.85]];
 // Where the cloud shows a continuous deep ribbon but not all mullions,
 // the inner divisions are interpolated between the visible piers.
 const strips={
   '1280_6':bays([1.37,4.14,6.91,9.66],2.17,early),
   '1280_11':bays([1.56,4.14,6.73,9.37,12.05],2.11,early.slice(1)),
-  '1280_12':bays(regular(1.34,2.60,14),2.13,early),
   '1281_0':bays(regular(1.65,2.59,15),2.19,dobsinskeho1281),
   '1281_4':bays([1.44,4.11,6.75,9.43,12.11,14.74,17.41,20.07,22.72],2.19,dobsinskeho1281),
-  '1281_6':bays([1.25,3.82,6.36,8.94],2.15,dobsinskeho1281),
-  '1282_2':bays(regular(1.39,2.58,14),2.12,later),
-  '1282_4':bays(regular(1.47,2.55,20),2.13,later)
+  '1281_6':bays([1.25,3.82,6.36,8.94],2.15,dobsinskeho1281)
 };
 
 export function renderCampus47(b,builder,dem,grid){

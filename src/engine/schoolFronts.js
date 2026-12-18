@@ -163,15 +163,19 @@ for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.0
   wall('2529_'+i,pistachio,[bank(xs,.74,[2.19,3.25],[5.87,6.94],[9.56,10.64]),
     // The top of each projecting hood is at Y=2.37 m in SRF1,
     // with an extension of .83 m on edge 9 and .94 on edge 5.
-    pane(u,2.72,'screen',2.51,11.38),door(u,2.12,2.17)],
+    {...pane(u,2.72,'screen',2.51,11.38),depth:i===5?.77:.82},
+    {...door(u,2.12,2.17),depth:i===5?.92:.98}],
     band('905752',[u-1.63,u+1.63,2.06,2.49]),[u-1.78,u+1.78,2.37,i===5?.94:.83]);
 }
-wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper)]);
+// Pass 47. Three sashes per wide classroom bay on both adjoining
+// elevations. The measured jambs stay in place.
+const triple2529=q=>({...q,mullions:[q.x-q.w/6,q.x+q.w/6]});
+wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper).map(triple2529)]);
 // The long classroom elevation at 19 has 11 axes. SRF1 returns at
 // all three levels give a 3.00 m pitch. Interpolate through the trees
 // at U=20–24, following the three levels visible on 7 and 12.
 wall('2529_19',lemon,[bank(seq(2.11,2.99,11),2.21,stair,middle,upper)]);
-wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper)]);
+wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper).map(triple2529)]);
 for(const i of [6,8,10])wall('2529_'+i,pistachio);
 // The smaller Družstevná wing is two storeys. The 2528_9 atlas ends
 // just above the entrance. The upper openings and bays in the courtyard
@@ -179,10 +183,10 @@ for(const i of [6,8,10])wall('2529_'+i,pistachio);
 // The opposite end has its own stairwell on the right, recessed about
 // 0.8 m from the wall on both sides. 2528_9 shows the door and narrow
 // lights. The upper course of 5 is inferred from 9 above scan coverage.
-wall('2528_5',lemon,[bank([1.94,3.35,4.91,6.16],.79,[1.79,2.99],[5.48,6.69]),
+wall('2528_5',lemon,[bank([1.94,3.21,4.49,5.77],.79,[2.16,3.21],[5.85,6.91]),
   {...pane(9.08,2.52,'screen',2.91,7.77),depth:.79},{...door(9.08,2.21,2.68),depth:.84}],
   band('bf9652',[7.68,10.48,2.65,2.9]));
-wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65],[5.16,6.38]),
+wall('2528_9',lemon,[bank([5.25,6.52,7.79,9.06],.79,[1.93,3.04],[5.61,6.73]),
   {...pane(1.92,2.42,'screen',2.67,7.53),depth:.78},{...door(1.92,2.1,2.43),depth:.84}],
   band('bf9652',[.62,3.25,2.4,2.66]));
 const lower2528=[1.17,3.01],upper2528=[4.91,6.85];
@@ -237,7 +241,21 @@ for(const [i,start,end] of [[5,3.50,43.04],[14,4.35,39.86],[22,4.58,39.88]]){
   blocks.push(ribbon(start+32.77,end,tail,dobsinskeho1280));
   wall('1280_'+i,oat,blocks);
 }
-for(const i of [20,28])wall('1280_'+i,'ede2cb',[bank(seq(1.47,2.54,14),2.13,first,second,third)]);
+// Pass 48 resolves the opposite classroom elevations. Deep returns
+// on 1280_20 occur at U 20.73/27.93, on 1280_28 at 13.83/28.27,
+// and on 1282_2 at 14.28/21.48/28.68. Keep the 7.2 m module, with
+// a different offset on each elevation. On 1282_4 only the first
+// 26 m resolve individual mullions, the remaining bays are inferred.
+const laterRows=[[1.36,3.36],[4.62,6.69],[7.98,9.94]]; // 1282 pavement +.23
+for(const [key,start,end,count] of [
+  ['1280_12',3.36,35.65,5],['1280_20',2.65,35.03,5],['1280_28',2.89,35.30,5],
+  ['1282_2',3.42,35.67,5],['1282_4',4.11,50.84,7]
+]){
+  const early=key.startsWith('1280_');
+  wall(key,early?'ede2cb':'ded6c6',seq(start,7.2,count).map((u,n)=>
+    ribbon(Math.max(.23,u-3.23),n===count-1?end:u+3.23,seq(u-1.8,.90,5),
+      early?dobsinskeho1280:laterRows).map(q=>({...q,depth:.21}))));
+}
 for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
 wall('1281_3','e1d8c8',[bank([1.44,4.11,6.71,9.43],2.15,[5.04,6.95],[8.02,9.96])]);
 // Above the links at 1282 the deep partitions run at 2.08/5.62
@@ -260,7 +278,44 @@ for(const [i,count,end] of [[0,4,27.08],[16,2,14.96]]){
   wall('1286_'+i,'d8cfb9',spans,band('afa895',[0,end,-.26,1.04]));
 }
 wall('1281_8','e1d8c8',[bank(seq(1.38,2.74,6),2.08,[2,3.78],[5.04,6.95],[8.02,9.96])]);
-wall('2596_21','cbb7a4',[bank(seq(4.62,1.66,9),1.31,[.96,2.57]),door(20.37,2.27,2.81)]);
+// Rožňavská 29, frame 2596_21 and pass 46. The return at U 0.45–2.1
+// is recessed by .31 from the wall plane right down to grade. The
+// window sill continues beyond the second entrance, at Y .88–.97.
+// Keep the nine middle lights; tree shadows obscure some divisions.
+wall('2596_21','cbb7a4',[
+  {...door(1.28,1.71,2.65),depth:.31},
+  bank(seq(4.27,1.78,9),1.62,[.91,2.64]),
+  {...door(20.37,1.36,2.61),depth:.13},
+  bank([22.06,23.48,24.90],1.28,[.91,2.64])
+]);
+
+// Školská 31/15. Pass 26 separates the low basement glazing
+// from two classroom levels, each having four vertical lights.
+// The wall datum is ~.18 m above the surveyed pavement datum.
+// Carry the 3.8 m centres across the trees on 18 and 26.
+const chalk2577='ddd5ca',basecoat='e9e9e6';
+for(const [i,xs,low] of [
+  [18,[2.32,6.11,9.91,13.71],[2.25,6.05,9.85,13.65]],
+  [20,[1.82,5.75],[1.84,5.72]],
+  [24,[2.28,6.08],[]],
+  [26,[4.62,8.48,12.31],[.96,4.59,8.43,12.28]],
+  [27,[8.64,12.16,15.92,19.65,23.28],[8.49,15.9,19.69,23.29]]
+]){
+  const frame=xs.flatMap(u=>ribbon(u-1.36,u+1.36,[u-.68,u,u+.68],
+    [[3.14,5.18],[7.18,8.97]]).map(q=>({...q,depth:.29,rail:.52})));
+  wall('2577_'+i,chalk2577,[frame,bank(low,1.81,[.24,1.49]).map(q=>({...q,depth:.2}))],
+    band(basecoat,[0,26,-.38,2.1]));
+}
+// The two short returns around 17 are blind in pass 45. Two
+// substantially narrower pairs of upper windows remain visible on 13.
+wall('2577_17',chalk2577,[],band(basecoat,[0,7,-.38,2.1]));
+wall('2577_13',chalk2577,[bank([1.86,4.95],1.29,[4.43,5.56],[7.39,8.53]),
+  bank([1.86,4.95],.98,[.48,1.21])],band(basecoat,[0,7,-.38,2.1]));
+wall('2577_22',chalk2577,[
+  {...pane(2.08,3.54,'door',.87,2.98),depth:.49},
+  ...ribbon(.38,3.78,[1.08,1.75,2.42,3.09],[[3.41,5.18],[7.17,8.91]])
+    .map(q=>({...q,depth:.69,rail:.52}))
+]);
 
 // Okružná: solid return with an external flight, red double doors
 // flanked by side lights, then a different pair of service gates.
@@ -353,6 +408,11 @@ const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
 export function renderSchoolFront(b,i,builder,base,dem,collision){
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
+  if(b.i===2577){
+    if(!b.publicEquipment46)return false;
+    if(i===21||i===23)return true; // these returns belong to the steps
+    if(i===22)return schoolFace(b,'2577_22',builder,base,dem,collision,b.p[21],b.p[24],plans.get('2577_22'));
+  }
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   const wall=b.i===4501&&b.publicRoof45&&courtyard4501.has(i)?{...b,h:b.surveyRidge}:b;
@@ -388,7 +448,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     return true;
   }
   const openings=plan.cells.map(q=>({
-    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,depth:q.depth,mullions:q.mullions,
+    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,depth:q.depth,mullions:q.mullions,rail:q.rail,
     b:q.b===0?ground(q.x)-.047:Math.max(q.b,ground(q.x)+.1),t:Math.min(b.h-.09,q.t)
   }));
   if(openings.some(q=>q.l<.02||q.r>len-.02||q.t<q.b+.23))return false;
@@ -402,7 +462,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     for(const q of openings)parts=parts.flatMap(rect=>subtract(rect,q));
     for(const [l,r,s,t] of parts)if(r>l&&t>s)face('plasterClean',l,r,s,t,.012+j*.006,patch.color);
   }
-  for(const {l,r,b:s,t,type,depth,mullions} of openings){
+  for(const {l,r,b:s,t,type,depth,mullions,rail} of openings){
     const w=r-l,h=t-s,isDoor=type==='door',isGate=type==='gate',gym=type==='gym',screen=type==='screen';
     const gallery=type==='gallery';
     const d=depth!==undefined?-depth:gallery?-2.04:type==='classroom'?-.43:type==='recess'?-2.45:
@@ -432,11 +492,20 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       face(trim,u-.03,u+.03,s,t,d+.032);
     }
     const rails=[s,t-.06];
-    if(screen)for(let y=s+.46;y<t-.2;y+=.46)rails.push(y);
+    if(screen&&(b.i===2528||b.i===2529)){
+      // The stair windows lie almost 80 cm behind the outer faces
+      // of the horizontal members. Pass 47 resolves peaks in front of
+      // the glass at 2.96, 3.70, 4.45, 5.19, 5.96, 6.67, ... metres.
+      // Continue the final two courses obscured on 2528_5 as on 2528_9.
+      const fronts=b.i===2528?-.08:-.035;
+      const tint=b.i===2528?tone('c6c6ae'):tone('c0c6c6');
+      for(const mid of seq(2.98,.74,b.i===2528?6:11))
+        bar('plasterClean',l,r,mid-.08,mid+.08,(fronts+d)/2,fronts-d,tint);
+    }else if(screen)for(let y=s+.46;y<t-.2;y+=.46)rails.push(y);
     else if(gym){
       face('plasterClean',l,r,s+h*.49,s+h*.59,d+.02,sage);
       for(const f of [.18,.31,.49,.59,.79])rails.push(s+h*f);
-    }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*.28);
+    }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*(rail??.28));
     for(const y of rails)face(trim,l,r,y,y+.06,d+.053);
     if(!isGate&&!isDoor&&!gallery){
       quad('trimWhite',point(l,s,d),point(r,s,d),point(r,s,.12),point(l,s,.12),[0,1,0]);
@@ -544,6 +613,38 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       bar('plasterClean',u-.057,u+.057,-.22,h,3.54,.114,steel);
       block(u-.065,u+.065,3.475,3.605);
     }
+  }
+  if(key==='2577_22'){
+    // U measured along p21->p24. At V 2.85 the pavement gives way
+    // to six rising returns and a landing. The roof of the porch
+    // extends only to V 1.53. The board above is visible, lettering
+    // illegible. Leave the field plain. The step count is estimated.
+    const stone=tone('a9a09a'),pale=tone('edece7'),paint=tone('837066');
+    const toe=ground(2.08),rise=(.87-toe)/6;
+    for(let i=0;i<6;i++)bar('plasterClean',.04,4.12,-.94,toe+rise*(i+1),2.74-i*.34,.34,stone);
+    bar('plasterClean',.04,4.12,-.94,.87,.19,1.36,stone);
+    bar('plasterClean',-.08,4.24,3.01,3.2,.72,1.63,pale);
+    bar('anthraciteMetal',-.1,4.26,3.19,3.24,.72,1.66);
+    bar('plasterClean',.68,3.48,3.24,4.35,1.04,.105,paint);
+    bar('plasterClean',.74,3.42,3.29,4.29,1.11,.04,pale);
+    // Red shield in the recessed panel between the two stair windows.
+    bar('plasterClean',.31,3.85,5.18,7.17,.012,.046,tone('d2c1b6'));
+    const red=tone('ae3342');
+    face('plasterClean',1.73,2.43,5.97,6.49,.051,red);
+    builder.addTri('plasterClean',point(1.73,5.97,.051),point(2.08,5.73,.051),
+      point(2.43,5.97,.051),[0,0],[.5,1],[1,0],n,red);
+  }
+  if(key==='2596_21'){
+    // Projected lintel at Y 2.57–2.89, carried by a post at each end.
+    // The street points put the front edge 1.08 m beyond the plaster.
+    const warm=tone('d8caba');
+    for(const mid of [19.55,21.21]){
+      bar('plasterClean',mid-.105,mid+.105,-.86,2.59,.91,.26,warm);
+      collision?.addPolygon([[-.105,.78],[-.105,1.04],[.105,1.04],[.105,.78]].map(
+        ([u,d])=>[x+(mid+u)*dx-d*dz,z+(mid+u)*dz+d*dx]));
+    }
+    bar('plasterClean',19.29,21.53,2.59,2.86,.52,1.12,warm);
+    bar('anthraciteMetal',19.27,21.55,2.86,2.91,.54,1.11);
   }
   if(plan.canopy){
     const [l,r,t,d]=plan.canopy;

@@ -57,15 +57,46 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
   colliderGrid?.addPolygon(projection);
   colliderGrid?.addCeiling?.([[corner,shop],[corner,over],[L,over],[L,shop]].map(([u,v])=>at(u,v)),base+4.49*scale);
 
+  // The short ends have separate glazed returns. In pass 43 the posts
+  // repeat at 1.22–1.25 m through three levels, except for the opaque
+  // cladding around the right upper corner. Stop at the last clear post.
+  function endWall(left,level,start,lo,hi){
+    const u=left?0:L;
+    function strip(a,b,y,t,col,key){
+      if(left)panel(u,b,u,a,y,t,col,key);
+      else panel(u,a,u,b,y,t,col,key);
+    }
+    const floor=[.91,4.76,9.21][level],head=[4.31,8.48,12.41][level];
+    const spans=left?[[.94,7.04],[13.7,19.85]]:level===0?[[0,6.04],[13.7,19.85]]:[[13.7,19.85]];
+    const a=left?u-.065:u-.015,b=left?u+.015:u+.065;
+    let last=start;
+    for(const [v,w] of spans){
+      strip(last,v,lo,hi,plaster);
+      strip(v,w,lo,floor,fascia);
+      strip(v,w,head,hi,fascia);
+      const pitch=(w-v)/5;
+      for(let j=0;j<=5;j++){
+        const x=v+j*pitch;
+        if(j<5)strip(x,x+pitch,floor,head,level===0?glass:blue,'sashPane');
+        box(a,b,x-.041,x+.041,floor,head,steel);
+      }
+      for(const y of [floor,head-.09])box(a,b,v,w,y,y+.09,frame);
+      last=w;
+    }
+    strip(last,W,lo,hi,plaster);
+    if(!left && level>0)box(u+.008,u+.088,start+.06,7.64,floor,head,level===1?frame:steel);
+  }
+
   // The left pier stays flush. The store projects 2.5 m towards the
   // pavement and the first-floor fascia cantilevers a further 1.33 m.
   panel(0,0,corner,0,-1.7,9.1,fascia);
   panel(corner,0,corner,shop,-1.7,4.49,plaster);
   panel(corner,0,corner,over,4.49,9.1,plaster);
-  panel(0,W,0,0,-1.7,9.1,plaster);
+  endWall(true,0,0,-1.7,4.49);
+  endWall(true,1,0,4.49,9.1);
   panel(L,W,0,W,-1.7,9.1,fascia);
-  panel(L,shop,L,W,-1.7,4.49,plaster);
-  panel(L,over,L,W,4.49,9.1,plaster);
+  endWall(false,0,shop,-1.7,4.49);
+  endWall(false,1,over,4.49,9.1);
   top(corner,L,over,shop,4.49,frame,true);
   panel(corner,shop,L,shop,-1.7,.91,brick);
   curtain(corner,L,shop,.91,4.49,27,glass);
@@ -90,11 +121,56 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
   top(0,corner,0,W,9.1,plaster);
   top(corner,L,over,W,9.1,plaster);
 
+  // Measured front edges of the two separate concrete canopies, from
+  // the underside returns in pass 43. Shorter bands near the curved
+  // inside corners preserve the different bows on the left and right.
+  function canopy(l,r){
+    const left=l===0;
+    const edge=left?[[0,1],[4,1],[5,.49],[6,.17],[7,.02],[8,-.08],[9,-.11],[10,-.1],[11,-.03],
+      [12,.13],[13,.38],[14,.72],[14.5,.92],[15,1.19],[15.5,1.78],[16,2.52],[16.4,3.34],
+      [16.68,4.12],[16.86,4.88],[r,5.3]]:
+      [[0,1],[4.3,1],[5,.67],[6,.23],[7,-.09],[8,-.37],[9,-.48],[10,-.56],[11,-.55],
+       [12,-.38],[13,-.09],[14,.38],[14.5,.65],[15,.95],[15.5,1.36],[16,2.1],
+       [16.4,2.98],[16.68,3.65],[16.87,4.44],[r-l,5.06]].map(([x,y])=>[r-x,y]).reverse();
+    const back=13.63;
+    for(let i=1;i<edge.length;i++){
+      const [x,y]=edge[i-1],[u,v]=edge[i];
+      panel(x,y,u,v,15.87,16.13,plaster);
+      for(const [height,dir] of [[15.87,-1],[16.13,1]]){
+        const pts=[[x,y,height],[u,v,height],[u,back,height],[x,back,height]];
+        builder.addQuad('plasterClean',...pts.map(point),...pts.map(([a,c])=>[a/4,c/4]),
+          [0,dir,0],dir<0?frame:plaster);
+      }
+    }
+    panel(l,back,l,edge[0][1],15.87,16.13,plaster);
+    panel(r,edge.at(-1)[1],r,back,15.87,16.13,plaster);
+    panel(r,back,l,back,15.87,16.13,plaster);
+    // The corner housings rise slightly toward the rear. Airborne
+    // returns resolve the left slope, pass 43 and the ortho show the
+    // matching exterior on the right. Hidden return depths are estimates.
+    const a=left?-.16:r-5.39,c=left?5.39:r+.16;
+    const front=9.33,end=13.92;
+    box(left?2.19:r-5.24,left?5.24:r-2.19,end-.02,15.07,12.89,15.18,frame);
+    const shell=[[a,front,16.63],[c,front,16.63],[c,end,16.92],[a,end,16.92]];
+    for(let i=0;i<4;i++){
+      const A=shell[i],B=shell[(i+1)%4];
+      const [x,,z]=point(A),[xx,,zz]=point(B),d=Math.hypot(xx-x,zz-z);
+      const pts=[[A[0],A[1],12.89],[B[0],B[1],12.89],B,A];
+      builder.addQuad('plasterClean',...pts.map(point),[0,0],[d/3,0],[d/3,1],[0,1],
+        [(z-zz)/d,0,(xx-x)/d],fascia);
+    }
+    const [x,,z]=point(shell[0]),[xx,,zz]=point(shell[3]);
+    const rise=(16.92-16.63)*scale,d=Math.hypot(xx-x,zz-z),norm=Math.hypot(d,rise);
+    builder.addQuad('plasterClean',...shell.map(point),[0,0],[2,0],[2,2],[0,2],
+      [(x-xx)*rise/d/norm,d/norm,(z-zz)*rise/d/norm],frame);
+  }
+
   // Three horizontal stripes: glazed upper wall, open rail, then a
   // freestanding concrete sun roof. Do not extrude a solid fourth storey.
   function wing(l,r,f,columns){
-    panel(l,W,l,f,9.1,12.89,plaster);
-    panel(r,f,r,W,9.1,12.89,plaster);
+    endWall(l===0,2,f,9.1,12.89);
+    if(l===0)panel(r,f,r,W,9.1,12.89,plaster);
+    else panel(l,W,l,f,9.1,12.89,plaster);
     panel(r,W,l,W,9.1,12.89,fascia);
     if(l===0){
       panel(l,f,r,f,9.1,12.89,plaster);
@@ -113,7 +189,7 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
     for(const h of [13.27,14.01])box(l,r,f-.24,f-.115,h,h+.081,frame);
     for(const u of columns)for(const v of [1.28,12.66])
       box(u-.19,u+.19,v-.21,v+.21,12.89,15.87,plaster);
-    box(l,r,.83,13.63,15.87,16.13,plaster,true);
+    canopy(l,r);
     for(const u of [l,r-.19]) box(u,u+.19,13.63,W,12.89,13.43,fascia);
     box(l+.19,r-.19,W-.18,W,12.89,13.43,fascia);
     // Airborne returns over the rear wing match the pale service duct
@@ -125,6 +201,16 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
   }
   wing(0,16.95,.36,[.34,6.48,14.55]);
   wing(36.53,L,-2.53,[38.73,46.91,53.31]);
+
+  // Eight thin supports stand above the decks. The rear tips are only
+  // partly visible. Stop at the last return of each group. The sections
+  // resolve no crosspieces, and the rod thickness is approximate.
+  builder.antennaPass?.(true);
+  for(const [x,v,lo,hi] of [[1.1,2.71,16.1,20.86],[14.65,3.17,16.1,20.97],
+    [38.57,2.66,16.1,20.86],[52.24,3.53,16.1,20.86],[.71,12.67,16.74,20.3],
+    [15.79,12.49,16.1,19.97],[37.75,12.27,16.1,18.33],[52.69,12.78,16.74,20.52]])
+    box(x-.038,x+.038,v-.038,v+.038,lo,hi,steel);
+  builder.antennaPass?.(false);
 
   // Two rectangular roof lights along the depth axis of the centre span.
   for(const [f,k] of [[7.31,16.13],[17.95,28.27]]){

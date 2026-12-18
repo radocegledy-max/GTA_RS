@@ -55,9 +55,9 @@
     "points": 13770,
     "cells": 699,
     "medianCm": 5.0,
-    "p90Cm": 33.0,
+    "p90Cm": 30.5,
     "biasCm": 2.0,
-    "within50Pct": 93.7
+    "within50Pct": 96.7
   },
   "2156": {
     "coveragePct": 100.0,

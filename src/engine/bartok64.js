@@ -102,3 +102,10 @@ export function renderBartok64(b,builder,dem,wall,grid){
   }
   return true;
 }
+
+// A crown above the fenced open court, outside the rear awning. The
+// centroid comes from three individual sections and the GKÚ/NLC ortho.
+// The trunk is hidden. Estimate its position below the crown, not at
+// the edge of the canopy nearest the scanner. The last number scales
+// the shared leaf cards, not the height of the roof or a survey record.
+export const bartokCourtyardTrees=[[-5.1,224.04,13,.7]];

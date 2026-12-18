@@ -14,7 +14,10 @@ const glazedLandings = {
   // separately from the solid lift on the right, see estateFacades70.
   927: [1,5,13,26,35],
   929: [21,33,37,41,45,49,53],
-  930: [73],
+  // The eight landing strips and the south loggias on 1751 are
+  // separately verified in SRF1. Split balcony faces are opened
+  // only on the joined wall in svoboduShell72.
+  930: [0,4,8,12,16,20,24,30,34,39,44,49,53,58,63,69,73],
   931: [15,19],
   936: [32],
 };

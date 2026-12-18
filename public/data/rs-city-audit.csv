@@ -2008,7 +2008,7 @@
 2006,,,house,model,ok,-17.586,714.497,48.3762816,20.0219621,39.73,5.9,7.35,,Modelový odhad,-6.28,0,0,0,False,0,0,0,,,,,,,,
 2007,,,garage,model,ok,-198.168,812.548,48.3754008,20.0195196,9.81,2.6,2.68,,Odhad pre drobnú stavbu,-5.898,55,0,0,False,0,0,0,,,,,,,,
 2008,,"Rimavská Sobota, súp. č. 774",commercial,model,ok,-35.489,87.804,48.3819112,20.02172,794.17,7.34,7.76,7.76,Kalibrácia podľa ZBGIS,-0.61,293,0,3,False,0,0,0,,,,,,,,
-2009,,Dukel. hrdinov 949/9,house,model,ok,195.833,685.379,48.3765432,20.0248488,125.38,4.54,7.58,5.97,Odkvap odhadnutý zo skenu,-6.06,4980,1,4,True,1,1,0,,,,,,,,
+2009,,Dukel. hrdinov 949/9,house,model,ok,195.833,685.379,48.3765432,20.0248488,125.38,4.54,8.83,5.97,Odkvap odhadnutý zo skenu,-6.06,4980,0,4,True,1,1,0,,,,,,,,
 2010,,Šrobárova 740/23,commercial,model,ok,132.62,30.568,48.3824254,20.0239938,454.56,8.31,11.43,8.73,Odhad zo skenu,-0.93,5760,1,3,True,1,0,0,,,,,,,,
 2011,,,house,model,ok,4.804,543.679,48.3778161,20.022265,199.49,3.64,6.84,,Odhad z panorámy,-5.45,3545,0,0,True,1,1,0,,,,,,,,
 2012,,"Rimavská Sobota, súp. č. 3658",garage,model,review,-305.7,665.25,48.376724,20.0180652,18.59,2.4798677750000007,2.69,,Odhad zo skenu,-5.54,452,5,1,True,1,1,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
@@ -2039,9 +2039,9 @@
 2037,,"Rimavská Sobota, súp. č. 3197",garage,model,ok,374.249,824.234,48.3752958,20.027262,19.85,2.8,2.88,,Modelový odhad,-6.41,73,1,2,False,0,0,0,,,,,,,,
 2038,,"Rimavská Sobota, súp. č. 4298",garage,model,ok,129.204,470.589,48.3784726,20.0239476,31.93,2.9,2.98,,Modelový odhad,-3.73,2,0,0,False,0,0,0,,,,,,,,
 2039,,"Rimavská Sobota, súp. č. 4242",garage,model,ok,423.301,-11.617,48.3828044,20.0279254,40.2,2.9,2.98,,Modelový odhad,1.58,0,0,0,False,0,0,0,,,,,,,,
-2040,,Dukel. hrdinov 945/1,house,model,ok,74.763,535.974,48.3778853,20.0232112,151.84,5.93,9.78,8.85,Odhad z panorámy,-5.06,9567,0,3,True,3,3,0,,,,,,,,
+2040,,Dukel. hrdinov 945/1,house,model,ok,74.763,535.974,48.3778853,20.0232112,151.84,5.93,10.68,8.85,Odhad z panorámy,-5.06,9567,0,3,True,3,3,0,,,,,,,,
 2041,,"Rimavská Sobota, súp. č. 1883",cinziak,model,ok,-82.562,357.495,48.3794886,20.0210833,663.64,7.38,9.74,9.74,Kalibrácia podľa ZBGIS,-4.16,5174,0,3,True,2,0,0,,,,,,,5196,0
-2042,,Nová 902/29,house,model,ok,348.544,765.168,48.3758264,20.0269143,149.82,4.47,8.33,5.96,Odkvap odhadnutý zo skenu,-6.24,5658,3,3,True,2,2,0,,,,,,,,
+2042,,Nová 902/29,house,model,ok,348.544,765.168,48.3758264,20.0269143,149.82,4.47,8.94,5.96,Odkvap odhadnutý zo skenu,-6.24,5658,3,3,True,2,2,0,,,,,,,,
 2043,,,garage,model,ok,468.8,592.1,48.3773811,20.0285408,18.7,2.9,2.98,,Modelový odhad,-4.68,1,0,0,False,0,0,0,,,,,,,,
 2044,,"Rimavská Sobota, súp. č. 3384",commercial,model,ok,458.026,921.131,48.3744254,20.0283951,2295.16,6.2,6.62,,Modelový odhad,-7.73,130,1,13,False,0,0,0,,,,,,,,
 2045,,"Rimavská Sobota, súp. č. 3703",garage,model,review,369.297,-5.133,48.3827461,20.027195,44.83,1.86,1.94,,Kalibrácia podľa ZBGIS,1.23,48,6,0,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
@@ -2127,11 +2127,11 @@
 2125,,"Rimavská Sobota, súp. č. 4807",garage,model,ok,435.0,-69.3,48.3833225,20.0280837,18.7,2.9,2.98,,Modelový odhad,2.52,0,0,1,False,0,0,0,,,,,,,,
 2126,,"Rimavská Sobota, súp. č. 3407",garage,model,ok,184.899,658.434,48.3767852,20.0247009,27.55,3.4,3.48,,Modelový odhad,-5.94,579,0,1,False,0,0,0,,,,,,,,
 2127,,"Rimavská Sobota, súp. č. 3656",garage,model,ok,-311.921,665.209,48.3767244,20.0179811,19.06,2.433922275000001,2.65,,Odhad zo skenu,-5.5,244,2,1,True,1,1,0,,,,,,,,
-2128,,B. Bartóka 8/20,commercial,model,review,-254.399,115.45,48.3816629,20.0187591,716.79,16.41,16.41,,Odvodená z výšky ZBGIS,-2.66,25032,11,6,True,5,2,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,25032,25
+2128,,B. Bartóka 8/20,commercial,model,review,-254.399,115.45,48.3816629,20.0187591,716.79,16.41,18.84,,Odvodená z výšky ZBGIS,-2.66,25044,7,6,True,5,2,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,17.66,25044,14
 2129,,,garage,model,ok,387.716,906.058,48.3745608,20.0274441,3.18,2.6,2.68,,Odhad pre drobnú stavbu,-7.873,0,0,0,False,0,0,0,,,,,,,,
-2130,,,house,model,ok,347.56,812.76,48.3753989,20.026901,100.62,4.13,6.7,,Odhad zo skenu,-6.27,4042,4,5,True,3,2,0,,,,,,,,
+2130,,,house,model,ok,347.56,812.76,48.3753989,20.026901,100.62,4.13,8.03,,Odhad zo skenu,-6.27,4042,2,5,True,3,2,0,,,,,,,,
 2131,,"Rimavská Sobota, súp. č. 3655",garage,model,ok,-315.054,665.175,48.3767247,20.0179387,18.76,2.3697600750000003,2.59,,Odhad zo skenu,-5.44,141,1,2,True,1,1,0,,,,,,,,
-2132,,,commercial,model,review,-254.752,36.316,48.3823738,20.0187543,1961.87,15.71,16.13,,Strecha podľa leteckého LiDARu,-2.44,12066,8,3,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,partial,,,,,
+2132,,,commercial,model,review,-254.752,36.316,48.3823738,20.0187543,1961.87,15.71,20.97,,Strecha podľa leteckého LiDARu,-2.44,12066,7,3,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,partial,,,16.92,,
 2133,Správcovia,"Rimavská Sobota, súp. č. 1882",landmark,landmark,review,-112.47,436.27,48.3787809,20.0206788,292.1,,7.8,,Samostatný model,-3.964,4890,8,,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,4895,9
 2134,,Fučíkova 804/12,house,model,ok,189.898,120.67,48.381616,20.0247685,140.33,5.08,9.16,7.87,Odkvap odhadnutý zo skenu,-1.24,7453,0,5,True,4,1,0,,,,,,,,
 2135,,"Rimavská Sobota, súp. č. 3709",house,model,ok,364.782,89.513,48.3818959,20.0271339,48.88,3.8,5.52,,Modelový odhad,-0.13,251,0,0,False,0,0,0,,,,,,,,
@@ -2162,7 +2162,7 @@
 2160,,Kúpeľná 1016/14,house,model,review,117.403,534.201,48.3779012,20.0237879,125.31,3.13,6.68,,Odhad z panorámy,-5.04,8006,19,4,True,3,3,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
 2161,,"Rimavská Sobota, súp. č. 4639",garage,model,ok,295.05,651.483,48.3768477,20.0261907,19.02,2.8,2.88,,Modelový odhad,-6.4,73,0,0,True,1,1,0,,,,,,,,
 2162,,,garage,model,ok,-17.683,708.857,48.3763323,20.0219608,21.45,2.8,2.88,,Modelový odhad,-6.27,0,0,0,False,0,0,0,,,,,,,,
-2163,,Tržná 990/25,house,model,ok,152.987,636.448,48.3769827,20.0242692,111.07,3.82,7.3,5.98,Odhad z panorámy,-6.1,5695,2,3,True,4,4,0,,,,,,,,
+2163,,Tržná 990/25,house,model,ok,152.987,636.448,48.3769827,20.0242692,111.07,3.82,9.06,5.98,Odhad z panorámy,-6.1,5695,0,3,True,4,4,0,,,,,,,,
 2164,,Hurbanova 771/10,house,model,ok,435.394,-26.384,48.382937,20.028089,154.03,4.04,9.16,5.83,Odhad zo skenu,1.91,9044,0,5,True,3,2,0,,,,,,,,
 2165,Kostol sv. Jána Krstiteľa,"Rimavská Sobota, súp. č. 1",landmark,landmark,ok,-320.204,-105.522,48.3836479,20.017869,657.93,,45.05,,Strecha podľa leteckého LiDARu,0.893,28860,0,,False,0,0,0,,,full,,,,,
 2166,Dom kultúry,"Rimavská Sobota, súp. č. 1723",landmark,landmark,ok,-159.571,102.247,48.3817815,20.0200417,3388.47,,25.0,,Samostatný model,-1.948,40474,0,,False,0,0,0,,,,,,,40479,0
@@ -2655,7 +2655,7 @@
 2653,,Nová 905/4,house,model,ok,407.386,599.93,48.3773108,20.0277102,113.99,3.9,10.62,,Odkvap odhadnutý zo skenu,-5.58,5370,3,3,True,2,2,0,,,,,,8.54,,
 2654,,"Rimavská Sobota, súp. č. 2398",garage,model,ok,368.746,535.626,48.3778884,20.0271875,19.71,2.8,2.88,,Modelový odhad,-5.43,180,1,0,False,0,0,0,,,,,,,,
 2655,,"Rimavská Sobota, súp. č. 2239",garage,model,ok,324.178,596.414,48.3773423,20.0265847,30.88,3.04,3.12,,Odhad zo skenu,-6.22,315,0,0,True,1,0,0,,,,,,,,
-2656,,"Rimavská Sobota, súp. č. 2240",house,model,ok,331.2,587.65,48.3774211,20.0266797,42.4,3.8,5.25,,Modelový odhad,-6.16,255,0,0,True,1,1,0,,,,,,,,
+2656,,"Rimavská Sobota, súp. č. 2240",house,model,ok,331.2,587.65,48.3774211,20.0266797,42.4,3.8,5.25,,Modelový odhad,-6.16,255,0,0,False,0,0,0,,,,,,,,
 2657,,Mládeže 904/9,house,model,ok,318.384,583.166,48.3774614,20.0265064,96.89,3.87,8.41,,Odhad z panorámy,-6.02,7575,0,5,True,3,3,0,,,,,,,,
 2658,,Mládeže 919/5,house,model,ok,337.102,557.446,48.3776924,20.0267595,175.45,5.24,10.13,8.84,Odhad zo skenu,-5.77,10199,1,3,True,1,1,0,,,,,,,,
 2659,,Mládeže 920/7,house,model,ok,327.97,569.958,48.37758,20.026636,132.62,4.04,8.67,,Odhad z panorámy,-5.89,9705,0,3,True,3,3,0,,,,,,,,
@@ -3207,7 +3207,7 @@
 3205,,,garage,model,ok,306.616,43.757,48.3823069,20.0263472,17.7,2.8,2.88,,Modelový odhad,0.49,169,0,2,False,0,0,0,,,,,,,,
 3206,,"Rimavská Sobota, súp. č. 6084",garage,model,ok,330.65,634.85,48.3769971,20.0266723,63.38,2.9,2.98,,Modelový odhad,-6.53,23,0,0,False,0,0,0,,,,,,,,
 3207,,"Rimavská Sobota, súp. č. 6092",house,model,review,-365.737,746.221,48.3759966,20.0172532,224.88,4.84,6.16,,Odkvap odhadnutý zo skenu,-4.92,16170,88,3,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,,
-3208,Lidl,P. Hostinského 6098/1,retail,model,review,32.648,357.585,48.3794878,20.0226416,2366.06,7.01,7.43,,Modelový odhad,-4.42,48164,204,4,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,49051,229
+3208,Lidl,P. Hostinského 6098/1,retail,model,review,32.648,357.585,48.3794878,20.0226416,2366.06,6.25,7.49,,Odhad zo skenu,-4.42,48170,199,4,True,1,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,,,,,49051,223
 3209,,,bridge,model,ok,262.259,-33.789,48.3830035,20.0257472,48.6,7.15,7.15,,Odhad zo skenu,1.803,692,0,0,False,0,0,0,,,,,,,,
 3210,,,garage,model,ok,165.55,-56.6,48.3832084,20.0244392,15.89,2.8,2.88,,Modelový odhad,1.13,999,4,3,False,0,0,0,,,,,,,,
 3211,,,canopy,model,ok,161.596,-46.273,48.3831157,20.0243857,31.09,4.3,4.3,,Modelový odhad,0.75,2225,0,,False,0,0,0,,,,,,,,
@@ -4557,7 +4557,7 @@
 4555,,"Rimavská Sobota, súp. č. 4",historic,model,ok,-393.562,-172.575,48.3842503,20.0168768,305.97,9.59,11.33,11.87,Strecha podľa leteckého LiDARu,-1.08,3201,0,1,False,0,0,0,,,full,,,,,
 4556,,Tomášikova 394/10,historic,model,ok,-369.007,-198.699,48.3844849,20.0172089,136.24,3.16,7.65,,Strecha podľa leteckého LiDARu,-0.3,0,0,4,False,0,0,0,,,full,,,,,
 4557,,,historic,model,ok,-377.482,-172.578,48.3842503,20.0170943,103.78,9.45,14.37,,Strecha podľa leteckého LiDARu,-0.32,29,0,0,False,0,0,0,,,full,,,,,
-4558,,Tomášikova 391/4,historic,model,review,-405.784,-172.283,48.3842476,20.0167115,90.23,3.72,7.03,5.86,Strecha podľa leteckého LiDARu,-1.17,8878,13,3,False,0,0,0,"Skupina bodov nad modelom, overiť pri pohľade",,full,,,,,
+4558,,Tomášikova 391/4,historic,model,review,-405.784,-172.283,48.3842476,20.0167115,90.23,3.72,10.36,5.86,Strecha podľa leteckého LiDARu,-1.17,8878,0,3,False,0,0,0,Výrazný rozdiel oproti výške ZBGIS,,full,,,,,
 4559,,Hlavné námestie 44/25,historic,model,ok,-398.855,-162.979,48.3841641,20.0168052,45.31,4.09,8.76,,Strecha podľa leteckého LiDARu,-1.01,604,4,1,True,1,0,0,,,full,,,,,
 4560,,,historic,model,ok,-369.44,-161.215,48.3841482,20.0172031,111.15,9.81,12.9,,Strecha podľa leteckého LiDARu,0,55,0,0,False,0,0,0,,,full,,,,,
 4561,,,historic,model,ok,-364.425,-189.583,48.384403,20.0172709,67.74,3.41,6.56,,Strecha podľa leteckého LiDARu,-0.02,0,0,0,False,0,0,0,,,full,,,,,

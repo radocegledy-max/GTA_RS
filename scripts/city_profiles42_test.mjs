@@ -81,7 +81,7 @@ for(const b of houses) {
   }
   if(b.i===4352){
     for(let i=0;i<5;i++)assert.equal(renderCityFront42(b,i,check,base,dem),i>=3);
-    assert.equal(openings,55);
+    assert.equal(openings,59); // 55 lower apertures and four recessed in the upper central bay
     assert.equal(entrances,1);
     assert.equal(windows,62);
   } else {

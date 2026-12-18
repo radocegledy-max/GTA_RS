@@ -37,3 +37,19 @@ assert np.all(abs(summary[16]-summary[20])<.45)
 assert abs(summary[20][1]-9.51)<.19
 offset=summary[24]-summary[20]
 assert np.all((offset>4.8)&(offset<5.9)) and abs(offset[0]-offset[1])<.44
+
+# The only persistent high cluster is in the open yard. Its branches
+# surround a void. Do not extrapolate the house roof across the garden.
+for run in (16,20,26):
+    with np.load(source / str(run) / 't_-1_2.npz',allow_pickle=False) as t:
+        x,h,z = t['p'].T
+    h = h - model['yg'] - .14
+    sel = (x> -10)&(x< -2)&(z>220)&(z<228)&(h>10.9)
+    t = np.c_[x[sel],z[sel],h[sel]]
+    low,high = np.percentile(t,[3,97],axis=0)
+    mid = (low+high)/2
+    assert len(t)>6200 and abs(mid[0]+5.1)<.5 and abs(mid[1]-224.04)<.47
+    assert np.all((high-low)[:2]>4.85)
+    tip = np.percentile(t[:,2],99)
+    assert 13.95<tip<14.59
+    print(run,'crown points',len(t),'centre',mid[:2],'P99',tip)

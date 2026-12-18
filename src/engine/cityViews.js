@@ -7,6 +7,18 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['skolska-15-vstup','Školská 15 · schodisko',2577,[441.02,2.52,470.25],[446.95,1.19,453.35]],
+  ['svobodu-1751-lodzie','L. Svobodu 1751 · lodžie',930,[-1636.87,13.95,344.92],[-1600.6,12.05,326.1]],
+  ['lidl-hostinskeho','P. Hostinského · Lidl',3208,[-8.65,3.47,309.16],[2.75,-0.88,337.7]],
+  ['cerencianska-24','Čerenčianska 24 · balkóny',4352,[-602.88,12.52,-705.47],[-579.89,10.47,-720.4]],
+  ['druzstevna-9-schody','Družstevná 9 · schodisko',2529,[407.45,3.57,186.33],[421.29,3.47,192.79]],
+  ['centrum-obchodny-dom','Obchodný dom · striešky',2132,[-298.23,16.66,55.78],[-268.75,8.03,48.1]],
+  ['bartoka-20-okna','B. Bartóka 20 · rímsy',2128,[-221.49,7.14,100.1],[-244.45,4.64,108.6]],
+  ['roznavska-29-vstup','Rožňavská 29 · portál',2596,[567.69,2.56,180.26],[552.34,1.57,175.83]],
+  ['dobsinskeho-triedy-1282','P. Dobšinského · triedy',1282,[-710.01,2.51,339.25],[-698.3,1.21,356.78]],
+  ['tomasikova-4-komin','Tomášikova 4 · komín',4558,[-395.71,13.23,-182.71],[-403.1,6.08,-173.85]],
+  ['dukelskych-9-stit','Dukelských hrdinov 9 · štít',2009,[182.07,0.44,694.64],[192.44,-2.66,690.18]],
+  ['dukelskych-30-strecha','Dukelských hrdinov 30 · strecha',2073,[235.5,0.1,755.76],[228.93,-2.48,766.45]],
   ['vansovej-1750','T. Vansovej 1750 · lodžie',927,[-1556.54,11.59,325.21],[-1538.75,10.59,298.15]],
   ['novomeskeho-1752','L. Novomeského 1752 · vchody',933,[-1614.26,4.45,197.96],[-1598.5,3.55,208.0]],
   ['bartoka-40','B. Bartóka 40 · štít',2570,[21.22,2.74,203.96],[9.6,1.94,201.8]],

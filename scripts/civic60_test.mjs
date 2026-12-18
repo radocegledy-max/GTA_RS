@@ -13,7 +13,7 @@ const models=read('rs-buildings-3d'),bu=read('rs-bu'),survey=read('rs-scan-facad
 const dem=new DemField(read('rimavska-sobota-dem'));
 const mats=new Proxy({},{get:(cache,k)=>cache[k]??=new THREE.MeshStandardMaterial({name:k})});
 const [bx,bz]=read('rs-wall-alignment').registration.bias;
-const ids=[4501,610,1280,1281,1282,1286],plans=new Map(ids.map(i=>[i,structuredClone(models.find(b=>b.i===i).p)]));
+const ids=[4501,610,1280,1281,1282,1286,2596,2577],plans=new Map(ids.map(i=>[i,structuredClone(models.find(b=>b.i===i).p)]));
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 
 const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b);
@@ -31,13 +31,14 @@ for(const i of ids){
     for(let k=0;k<q.idx.length;k+=3)
       triangles.push([key,...[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]))]);
   }
-  function wall(edge){
-    const [x,z]=p[edge],[a,c]=p[(edge+1)%p.length],L=Math.hypot(a-x,c-z);
+  function wall(edge,end=(edge+1)%p.length){
+    const [x,z]=p[edge],[a,c]=p[end],L=Math.hypot(a-x,c-z);
     const dx=(a-x)/L,dz=(c-z)/L;
     // Inspect the first surface from outside, not merely the existence
     // of a glass quad that an opaque roof skirt could still be hiding.
     const hit=(u,y,material,d)=>{
-      const ray=new THREE.Ray(new V(x+u*dx-dz*.6,base+y,z+u*dz+dx*.6),new V(dz,0,-dx));
+      const offset=i===2577?3.8:i===2596?1.26:.6;
+      const ray=new THREE.Ray(new V(x+u*dx-dz*offset,base+y,z+u*dz+dx*offset),new V(dz,0,-dx));
       let best=Infinity,kind;
       const target=new V();
       for(const [k,P,Q,R] of triangles){
@@ -46,7 +47,7 @@ for(const i of ids){
         if(t<best){best=t;kind=k;}
       }
       assert.equal(kind,material,[i,edge,u,y,kind].join('/'));
-      close(best-.6,d,.003);
+      close(best-offset,d,.003);
     };
     const points=[],tiles=new Set();
     for(let j=0;j<=L+1;j++)for(const d of [0,-2.1])
@@ -63,7 +64,7 @@ for(const i of ids){
       for(let k=0;k<size;k++){
         const sx=X(k)-bx-x,sz=Z(k)-bz-z,y=Y(k)-base;
         const u=sx*dx+sz*dz,v=sz*dx-sx*dz;
-        if(u>0&&u<L&&v> -2.45&&v<.78)points.push([u,v,y]);
+        if(u>0&&u<L&&v> -2.45&&v<(i===2577?3.1:i===2596?1.25:.78))points.push([u,v,y]);
       }
     }
     const depth=(l,r,s,t,min=8,limit=-.76)=>{
@@ -74,7 +75,59 @@ for(const i of ids){
     return {hit,depth,points};
   }
 
-  if(i===4501){
+  if(i===2577){
+    const {hit,points}=wall(21,24);
+    const step=(mid,y)=>points.filter(([u,v,h])=>u>.32&&u<3.86&&Math.abs(v-mid)<.23&&Math.abs(h-y)<.12).length;
+    // The survey has six rises in front of the recessed entrance.
+    for(const [mid,y] of [[2.52,-.2],[1.84,.12],[1.18,.44],[.88,.6]])assert.ok(step(mid,y)>=8,[mid,step(mid,y)]);
+    hit(1.37,.28,'plasterClean',-2.23);
+    hit(1.37,.8,'plasterClean',-1.21);
+    hit(1.37,1.71,'shopGlass',.49);
+    hit(1.37,3.10,'plasterClean',-1.535);
+    hit(1.37,4.76,'winGlassModern',.69);
+    hit(1.37,7.53,'winGlassModern',.69);
+    hit(1.37,9.76,'plasterClean',0);
+    // A downward ray must reach the canopy instead of a tall roof.
+    const [x,z]=p[21],[a,c]=p[24],l=Math.hypot(a-x,c-z);
+    const roofRay=new THREE.Ray(new V((x+a)/2-.5*(c-z)/l,base+20,(z+c)/2+.5*(a-x)/l),new V(0,-1,0));
+    let high=-Infinity;
+    for(const [,P,Q,R] of triangles){
+      const point=roofRay.intersectTriangle(P,Q,R,false,new V());
+      if(point)high=Math.max(high,point.y-base);
+    }
+    close(high,3.24,.003);
+    for(const [edge,axis] of [[18,2.32],[20,5.75],[24,2.28],[26,8.48]]){
+      const {hit,depth}=wall(edge);
+      const face=depth(axis-.98,axis+.98,5.36,6.53,7);
+      const inside=depth(axis-.98,axis+.98,3.3,4.66,7);
+      assert.ok(face-inside>.14,[edge,face,inside]);
+      for(const y of [3.62,7.61]){
+        hit(axis,y,'trimWhite',.258);
+        for(const d of [-1.02,-.34,.34,1.02])hit(axis+d,y,'winGlassModern',.29);
+      }
+      if(edge!==24)hit(axis+.33,.81,'winGlassModern',.20);
+    }
+  }else if(i===2596){
+    const {hit,depth,points}=wall(21);
+    // Compare the two entrance recesses and the sill beyond the portal
+    // with the plaster immediately above/below each, cancelling datum bias.
+    const side=depth(.55,1.97,.36,2.34);
+    assert.ok(depth(.55,1.97,2.88,3.44)-side>.22);
+    assert.ok(depth(21.7,25.39,.24,.63)-depth(21.7,25.39,1.16,2.32)>.07);
+    for(const mid of [19.55,21.21]){
+      const post=points.filter(([u,v,y])=>Math.abs(u-mid)<.16&&v>.44&&y>.46&&y<2.32);
+      assert.ok(post.length>6,post.length);
+      hit(mid,1.69,'plasterClean',-1.04);
+    }
+    hit(20.19,2.71,'plasterClean',-1.08);
+    hit(20.08,1.2,'shopGlass',.13);
+    hit(.9,.65,'shopGlass',.31);
+    hit(.9,2.94,'plasterClean',0);
+    for(const mid of [22.06,23.48,24.9]){
+      hit(mid,1.91,'winGlassModern',.15);
+      hit(mid,.53,'plasterClean',0);
+    }
+  }else if(i===4501){
     for(const j of [26,42]){
       const {hit,depth}=wall(j);
       const low=depth(2.5,7.15,1.66,2.77,14,-2.4);
@@ -155,6 +208,28 @@ for(const i of ids){
           hit(mid,y,'trimWhite',.118);
           for(const d of [-.32,.32])hit(mid+d,y,'winGlassModern',.15);
         }
+      }
+    }
+  }
+  // The reverse classroom elevations have different offsets. Test the
+  // measured RC partitions, thin mullions and glass in every storey.
+  for(const [j,piers,post] of i===1280?
+    [[12,[21.38,28.57],24.96],[20,[20.73,27.93],24.25],[28,[13.83,28.27],10.09]]:
+    i===1282?[[2,[14.28,21.48,28.68],17.82],[4,[7.68,14.83],11.31]]:[]){
+    const {hit,points}=wall(j),levels=i===1280?[2.36,5.86,9.05]:[2.59,6.1,9.31];
+    const count=(mid,ok)=>points.filter(([u,v,y])=>Math.abs(u-mid)<.17&&ok(v)&&
+      levels.some(t=>Math.abs(y-t)<.53)).length;
+    for(const mid of piers){
+      const samples=count(mid,v=>v<-.6);
+      assert.ok(samples>=3,[i,j,mid,samples]);
+      for(const y of levels)hit(mid,y,'plasterClean',0);
+    }
+    for(const m of [-2,-1,0,1,2]){
+      const mid=post+m*.9,samples=count(mid,v=>v>-.56&&v<.35);
+      assert.ok(samples>=4,[i,j,mid,samples]);
+      for(const y of levels){
+        hit(mid,y,'trimWhite',.178);
+        for(const d of [-.32,.32])hit(mid+d,y,'winGlassModern',.21);
       }
     }
   }

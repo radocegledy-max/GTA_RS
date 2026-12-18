@@ -86,17 +86,18 @@ post(5,
     run([51.96,57.99,64.04],4.68)),
   row(8.73,10.34,run([51.96,57.99,64.04],4.68)));
 
-// B. Bartóka 20. The archived orthorectification ends at 6.2 m, not
-// the eave. SRF1 returns establish the third row, parapet and the four
-// openings rather than five on the turn into the courtyard.
-const bartok = (edge,axes,ground) => add('2128_'+edge,16.41,'classic','bac5a6','b3be9c','e8e6d3',
-  ground,row(4.28,6.63,run(axes,1.13)),row(8.97,10.74,run(axes,1.1)));
-bartok(5,[3.64,6.42,9.13,11.84,14.63,17.47,21.85,25.44,28.89],
-  row(.27,2.56,run([3.67,6.42,17.47,25.45,28.9],1.49,'shop'),
-    door(10.53,2.5,2.68,'portal'),door(14.62,1.36,2.57),door(21.79,2.64,2.71,'portal')));
-bartok(3,[4.87,7.6,11.76,15.66,18.53],row(.5,1.88,run([4.8,7.54,15.65,18.48],.82),
-  door(11.71,2.2,2.52,'portal')));
-bartok(4,[3.32,7.12,11.47,15.62],row(.55,2.28,run([3.31,7.09,11.51],.86)));
+// B. Bartóka 20. SRF1 25/26, plus 43 after the half-metre vertical
+// offset at both cornices. The two rectangular timber doors are flush
+// with the pavement. The last basement window is offset from the upper
+// rows. Do not copy the corner pilasters of the generic classic style.
+const bartok = (edge,axes,ground) => add('2128_'+edge,16.41,'plain','bac5a6','b3be9c','e8e6d3',
+  ground,row(3.96,6.21,run(axes,1.13)),row(8.76,10.64,run(axes,1.1)));
+bartok(5,[3.17,5.97,8.7,11.44,14.18,17.04,21.4,25.02,28.39],
+  row(.18,2.18,run([3.17,17.04,25.02,28.39],1.49,'shop'),
+    door(5.97,1.49,2.18),door(10.03,2.5,2.34,'portal'),door(14.18,1.36,2.18),door(21.33,2.64,2.4,'portal')));
+bartok(3,[5.37,8.04,12.16,16.09,18.85],row(.24,1.52,run([5.37,8.04,16.09,18.85],.82),
+  door(12.16,2.2,2.26,'portal')));
+bartok(4,[3.32,7.12,11.47,15.46],row(.24,1.52,run([3.31,7.09,11.51,16.73],.86)));
 
 // The low shopfronts on I. Hatvaniho. The arched portal on 584/8
 // contrasts with the broad flat-headed gate on 64/12.

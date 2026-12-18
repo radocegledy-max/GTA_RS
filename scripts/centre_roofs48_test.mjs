@@ -37,7 +37,10 @@ for(const model of adjusted){
     assert.ok(renderCentreRoof48(b,builder,base+b.h,b.r,null));
     assert.ok(Math.abs(projected-area(b.p))<.003,b.i+' roof area '+projected);
     // Post-office upper volumes are checked separately in reviewed_roofs_test.
-    assert.ok(Math.abs(peak-delta-expected.get(b.i))<.02,b.i+' peak '+peak);
+    if(b.i===4558){
+      assert.equal(b.surveyRidge,expected.get(b.i)); // Keep the 7.03 m roof plane below the flue.
+      assert.ok(Math.abs(peak-delta-10.36)<.001,'Tomášikova cap '+peak);
+    }else assert.ok(Math.abs(peak-delta-expected.get(b.i))<.02,b.i+' peak '+peak);
     if(b.i===2198)assert.ok(panes>=40,'Keep the registered post-office openings');
     if(!delta)console.log(b.i,{projected,peak,panes});
   }

@@ -166,6 +166,20 @@ export function renderCentreRoof48(b,builder,yTop,key,color){
   if(!profile)return false;
   const s=profiles[b.i],dest=b.i===2198?postBuilder(b,builder,yTop):builder;
   drawSquareRoof(dest,{...b,squareRoof:profile,square:{color:s.color}},yTop,key,color);
+  if(b.i===4558&&b.p.length===7&&profile.x===-398.5&&profile.z===-168.1){
+    // Tomášikova 391/4. The taller eave crosses the shared edge by up
+    // to 0.8 m. A separate stack projects through the low roof. Fourteen
+    // airborne cap returns at 10.25–10.40 m and returns along the sides
+    // locate it inside this footprint, away from the party wall.
+    const {x,z,tx:dx,tz:dz}=profile,base=yTop-profile.eave;
+    // The two visible sides turn 6.2 degrees from the shared edge.
+    const c=Math.cos(.109),s=Math.sin(.109);
+    const stack={x:x+8.78*dx+1.03*dz,z:z+8.78*dz-1.03*dx,
+      dx:c*dx-s*dz,dz:s*dx+c*dz};
+    roofBox(builder,stack,0,0,base+4.25,base+10.14,.76,.80,'plasterClean',[.50,.335,.245]);
+    roofBox(builder,stack,0,0,base+10.14,base+10.22,.82,.90,'plasterClean',[.38,.26,.20]);
+    roofBox(builder,stack,0,0,base+10.22,base+10.36,.88,.98,'plasterClean',[.19,.14,.15]);
+  }
   if(b.i===4500){
     // Airborne top returns at U 5.0–5.4 and V 5.0–6.2. The ground
     // pass resolves the upper cap at 13.15–13.30. The broad upper

@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [2529,['5_2'],[2,19]], [2528,['5_1','5_2'],[5,9]],
+  [2529,['5_2'],[2,5,7,9,12,19]], [2528,['5_1','5_2'],[5,9]],
   [3666,['6_0'],[2,3]], [1613,['-8_7','-8_6','-9_6'],[3]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
@@ -84,10 +84,32 @@ for(const [id,tiles,edges] of [
       check(19.72,1.56,'shopGlass',1.71);
       solid(19.72,3.83);
       assert.ok(wall.filter(([u,v,y])=>u>17.09&&u<21.95&&v< -1.53&&v> -1.86&&y>.78&&y<3).length>=32);
+    }else if(id===2529&&(j===7||j===12)){
+      const xs=j===7?[2.66,5.66,8.7,11.71,14.69]:[1.62,4.56,7.64],d=(j===7?2.27:2.37)/6;
+      for(const u of xs)for(const y of [2.67,6.45,10.22]){
+        for(const v of [-2*d,0,2*d])glass(u+v,y);
+        for(const v of [-d,d])check(u+v,y,'trimWhite',.118);
+      }
+    }else if(id===2529){
+      const u=j===5?9.17:1.79;
+      check(u+.31,1.39,'shopGlass',j===5?.92:.98);
+      for(const mid of [2.98,3.72,4.46,5.2,5.94,6.68,7.42,8.16,8.9,9.64,10.38]){
+        check(u,mid,'plasterClean',.035);
+        glass(u,mid+.3,j===5?.77:.82);
+      }
+      const rear=wall.filter(([t,v,y])=>Math.abs(t-u)<1.17&&v<-.45&&v>-.93&&y>2.7&&y<11);
+      const front=wall.filter(([t,v,y])=>Math.abs(t-u)<1.17&&v>-.15&&v<.35&&y>2.7&&y<11);
+      assert.ok(rear.length>=60&&front.length>=60,[j,rear.length,front.length]);
     }else if(id===2528){
       const u=j===5?9.08:1.92;
       check(u+.31,1.39,'shopGlass',.84);
       glass(u,4.22,j===5?.79:.78);
+      for(const mid of [2.98,3.72,4.46,5.2,5.94,6.68])check(u,mid,'plasterClean',.08);
+      for(const center of j===5?[1.94,3.21,4.49,5.77]:[5.25,6.52,7.79,9.06]){
+        glass(center,2.69);
+        glass(center,6.2);
+        solid(center,1.72);
+      }
       assert.ok(wall.filter(([t,v,y])=>Math.abs(t-u)<1.17&&v<-.39&&v>-.8&&y>.6&&y<4.8).length>45);
     }else if(edge==='3666_2'){
       for(const u of [5.07,7.41]){

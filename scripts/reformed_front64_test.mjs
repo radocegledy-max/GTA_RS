@@ -109,3 +109,30 @@ assert.equal(ground.n,339);
 assert.equal(supported.length,9);
 assert.ok(ground.median<.07&&ground.p95<.17&&ground.max<.23);
 assert.ok(supported.every(q=>q.median<.16));
+
+// Optional per-pass check driven by reformed_runs64.py. The independent
+// tiles also contain the top of the parapet above the old 5 m ceiling.
+if(process.argv[2]==='--independent'){
+  const results=new Map();
+  for(const [run,points] of JSON.parse(readFileSync(0,'utf-8'))){
+    const near=[],upper=[],bins=new Set();
+    for(const [x,y,z] of points){
+      if(!inside(x,z)||y<=shopTop+1.5)continue;
+      const d=error(local(x,y,z));
+      if(y<=shopTop+5){
+        near.push(d);
+        bins.add(Math.floor(x)*65536+Math.floor(z));
+      }else upper.push(d);
+    }
+    if(!near.length&&!upper.length)continue;
+    const all=summary(near.concat(upper));
+    console.log('Independent',run,'near',near.length,'above',upper.length,'cells',bins.size,all);
+    results.set(run,{all,cells:bins.size});
+    if(near.length>=50)assert.ok(bins.size>=6 && all.p95<.25,'Check registration in '+run);
+  }
+  for(const [run,count] of [[43,1448],[50,491]]){
+    const {all,cells}=results.get(run);
+    assert.equal(cells,9);
+    assert.ok(all.n>=count && all.median<.11 && all.max<.4);
+  }
+}

@@ -1,4 +1,5 @@
 import {prepareKupelna64} from './kupelna64.js';
+import {prepareHostinskeho65} from './hostinskeho65.js';
 import {prepareService64} from './service64.js';
 import {prepareYard63} from './yard63.js';
 import {prepareGaragePairs63} from './garagePairs63.js';
@@ -451,6 +452,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareGaragePairs63(models);
   prepareYard63(models);
   prepareService64(models);
+  prepareHostinskeho65(models);
   prepareKupelna64(models);
   finishHurbanova60(models);
   prepareCourtGates59(models);

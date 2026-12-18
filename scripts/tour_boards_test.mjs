@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createTourBoards} from '../src/engine/adstudio.js';
+import {hostinskehoBoards65} from '../src/engine/hostinskehoBoards65.js';
 import {estateBoards67} from '../src/engine/estateBoards67.js';
 import {roadsideSlots} from '../src/engine/roadsideBoards.js';
 import {BILLING_STORAGE_KEY, todayIso, addDaysIso} from '../src/engine/billing.js';
@@ -60,13 +61,13 @@ function openTour(t, {local=[], published=[], invoices=[], records=null, require
   return {tour,face,transactions,images,paints:()=>paints};
 }
 
-test('Tour shows the same three gable panels and roadside panels without creating storage or an editor',async t=>{
+test('Tour shows gable, shop and roadside panels without creating storage or an editor',async t=>{
   const {tour,face,transactions,paints}=openTour(t);
   await tour.ready;
   assert.deepEqual(Object.keys(tour).sort(),['dispose','ready','setNight']);
   assert.deepEqual(transactions,[]);
   assert.equal(paints(),1);
-  for(const s of [...estateBoards67,...roadsideSlots]){
+  for(const s of [...estateBoards67,...hostinskehoBoards65,...roadsideSlots]){
     const panel=face(s.id);
     assert.ok(panel?.userData.vacant,s.id);
     assert.deepEqual(panel.parent.position.toArray(),[s.x,3+s.yOff,s.z]);

@@ -1,5 +1,6 @@
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {gunzipSync} from 'node:zlib';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {DemField} from '../src/engine/dem.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
@@ -17,24 +18,47 @@ assert.equal(renderCentreMall({...b,p:b.p.slice(0,3)},null,dem),false);
 const [ox,oz]=b.p[2],[dx,dz]=b.p[3],L=Math.hypot(dx-ox,dz-oz);
 const depth=([x,z])=>((x-ox)*(dz-oz)-(z-oz)*(dx-ox))/L;
 const rounded=v=>+v.toFixed(2);
+const along=([x,z])=>((x-ox)*(dx-ox)+(z-oz)*(dz-oz))/L;
+const info=JSON.parse(readFileSync(new URL('../public/airborne/index.json',import.meta.url)));
+const buf=gunzipSync(readFileSync(new URL('../public/airborne/'+info.file,import.meta.url)));
+const roof=[];
+for(let i=0;i<buf.length;i+=info.stride){
+  const [x,y,z]=info.origin.map((o,j)=>o+info.step*buf.readUInt16LE(i+j*2));
+  if(x < -289 || x> -262 || z<11 || z>41)continue;
+  const u=along([x,z]),v=depth([x,z]);
+  if(u>.4&&u<5.08&&v>9.63&&v<13.24)roof.push([v,y-b.yg-.14]);
+}
+assert.ok(roof.length>200);
 for(const factor of [1,.93,1.08]){
   const subject={...b,h:16.13*factor-.42};
   const saved=JSON.stringify(subject),heights=new Set(),solids=[],ceilings=[];
   let peak=0,decks=0,panes=0,lights=0,faces=0;
-  const builder={addQuad(key,...args){
+  let mast=false,wallTop=0;
+  const slopes=[],tips=[],wings=[[],[]],sideGlass=[0,0];
+  const builder={antennaPass(on){mast=on;},addQuad(key,...args){
     const xyz=args.slice(0,4), [a,c,d]=args.slice(4,7), normal=args[8];
     assert.ok(args.flat().every(Number.isFinite));
     assert.ok(Math.abs((c[0]-a[0])*(d[1]-a[1])-(c[1]-a[1])*(d[0]-a[0]))>1e-7);
     assert.ok(Math.abs(Math.hypot(...normal)-1)<1e-6);
     const y=rounded((xyz[0][1]-b.yg-.14)/factor);
+    const local=xyz.map(([x,h,z])=>[along([x,z]),depth([x,z]),rounded((h-b.yg-.14)/factor)]);
+    if(!mast)wallTop=Math.max(wallTop,...local.map(p=>p[2]));
+    if(normal[1]>.99&&normal[1]<.99999)slopes.push(local);
     if(normal[1]===1){
       heights.add(y);
       peak=Math.max(peak,y);
-      if(y===16.13)decks++;
+      if(y===16.13){
+        decks++;
+        wings[+(local[0][0]>26)].push(local);
+      }
+      if(mast)tips.push(y);
     }
     if(key==='sashPane'){
       if(normal[1]===1)lights++;
-      else panes++;
+      else{
+        panes++;
+        for(const [side,u] of [0,L].entries())if(local.every(p=>Math.abs(p[0]-u)<.1))sideGlass[side]++;
+      }
     }
     faces++;
   }};
@@ -46,7 +70,26 @@ for(const factor of [1,.93,1.08]){
   assert.equal(rounded(Math.min(...ceilings[0][0].map(depth))),-3.84);
   assert.equal(rounded((ceilings[0][1]-b.yg-.14)/factor),4.49);
   assert.ok(heights.has(9.1)&&heights.has(12.89));
-  assert.deepEqual({peak,decks,panes,lights},{peak:16.13,decks:2,panes:59,lights:4});
+  assert.deepEqual({peak,wallTop,decks,panes,lights},{peak:20.97,wallTop:16.92,decks:38,panes:109,lights:4});
+  assert.equal(mast,false);
+  assert.deepEqual(tips,[20.86,20.97,20.86,20.86,20.3,19.97,18.33,20.52]);
+  assert.deepEqual(sideGlass,[30,20]);
+  for(const [j,panels] of wings.entries()){
+    assert.equal(panels.length,19);
+    const edge=panels.flatMap(q=>q.slice(0,2));
+    const inner=edge[j===0?edge.length-1:0];
+    assert.ok(inner[1]>4.99 && inner[1]<5.42);
+    assert.ok(Math.abs(Math.min(...edge.map(p=>p[1]))-(j===0?-.11:-.56))<.055);
+    for(let i=1;i<panels.length;i++){
+      assert.deepEqual(panels[i][0],panels[i-1][1]);
+      assert.deepEqual(panels[i][3],panels[i-1][2]);
+    }
+  }
+  assert.equal(slopes.length,2);
+  const [start,,end]=slopes[0];
+  const errors=roof.map(([v,h])=>Math.abs(h-start[2]-(end[2]-start[2])*(v-start[1])/(end[1]-start[1]))).sort((a,b)=>a-b);
+  assert.ok(errors[Math.floor(errors.length*.9)]<.076);
+  if(factor===1)console.log('Roof points',roof.length,'P90',errors[Math.floor(errors.length*.9)]);
   if(factor===1){
     const originalFaces=faces;
     solids.length=ceilings.length=0;

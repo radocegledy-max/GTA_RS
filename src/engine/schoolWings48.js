@@ -49,8 +49,8 @@ export function schoolWings48(b,parts){
   }
 
   // Rožňavská. The old 6.95 / 6.86 m estimates are supported by the
-  // registered returns. Both wings continue down to the ground. Keep
-  // the existing atlas-derived street door and nine panes on wall 21.
+  // registered returns. Both wings continue down to the ground. The two
+  // street entrances, posts and outer glazing are part of schoolFronts.
   const body=b.campus47.collision, [a,c,d,e]=[body[9],body[10],body[13],body[14]];
   const delta=h-3.38,mid=6.53+delta,east=6.44+delta,link=3.75+delta;
   const warm=paint('cbb7a4'),ivory=paint('dedbd1'),band=paint('d6a989');
