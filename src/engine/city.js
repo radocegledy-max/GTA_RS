@@ -3,6 +3,8 @@ import {streetProfile,streetWidthAt} from './roadFits.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
+import extraTrees from '../data/rs-extra-trees.json' with {type:'json'};
+import {buildRimava} from './rimavaRiver.js';
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
@@ -953,6 +955,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   for (const rl of (osm.railways || [])) addStreet(rl.p || [], 4.4, 'railBallast', false, 5.0, 0.13);
   for (const ww of (osm.waterways || [])) {
     const isRiver = ww.t === 'river';
+    if(isRiver && ww.n==='Rimava'){
+      buildRimava(ww.p,dem,mats,roadBuilder);
+      continue;
+    }
     addStreet(ww.p || [], isRiver ? 16.0 : 3.4, 'waterRimava', false, 12.0, isRiver ? 0.085 : 0.072);
   }
   for (const wa of (osm.waterAreas || [])) {
@@ -1042,7 +1048,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // NE side behind church
       [-289, -98, 6.0], [-292, -112, 5.8],
     ];
-    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees);
+    const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 

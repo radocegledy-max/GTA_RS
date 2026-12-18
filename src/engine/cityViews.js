@@ -6,6 +6,11 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['breh','Rimava · štrková lavica',null,[-716,10,250],[-733,-2.5,267]],
+  ['sedliacka','Sedliacka 21',1132,[-1205,7,353],[-1221,0,340]],
+  ['zeleznicna','Železničná 8A',4321,[443,19,-201],[420,10,-211]],
+  ['haly','Výrobná hala · južná fasáda',5778,[612,10,634],[635,1,611]],
+  ['dielne','Dielne · zásobovanie',4097,[-851,13,-826],[-829,7,-839]],
   ['tomasikova','Tomášikova 396/1',4542,[-446,5,-143],[-447,4,-164]],
   ['zapad-garaze','Západ · garážové brány',6075,[-1918,8.5,-167.6],[-1930,2.8,-172.4]],
   ['sobotka-6','Sobôtka · tri krytiny',6064,[-2334,46,-909],[-2366,17,-926]],
@@ -149,7 +154,10 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host
     camera.position.fromArray(from);
     controls.update();
     document.title=name+' · Rimavská Sobota';
-    nav.querySelector('#open-model').href='/?budovy='+id;
+    const model=nav.querySelector('#open-model');
+    model.hidden=id==null;
+    if(id==null)model.removeAttribute('href');
+    else model.href='/?budovy='+id;
     updateAddress();
     repaint();
   }

@@ -29,12 +29,12 @@ export function bindTouchControls(root,input,manual,changed=()=>{}) {
   // A pointer owns just one control. Window capture also covers releases
   // outside the pad if the browser declined setPointerCapture. Keep the
   // most recent finger on a pad when a second finger takes over.
-  function release({pointerId}){
+  function release({pointerId,timeStamp}){
     const held=active.get(pointerId);
     if(!held)return;
     active.delete(pointerId);
     held.end();
-    changed();
+    changed(timeStamp);
     if(held.el.hasPointerCapture?.(pointerId))held.el.releasePointerCapture(pointerId);
   }
   function bind(el,update,end){
@@ -43,12 +43,12 @@ export function bindTouchControls(root,input,manual,changed=()=>{}) {
       if(event.button!==0)return;
       event.preventDefault();
       event.stopPropagation();
-      for(const [pointerId,h] of active)if(h.el===el)release({pointerId});
+      for(const [pointerId,h] of active)if(h.el===el)release({pointerId,timeStamp:event.timeStamp});
       active.set(event.pointerId,{el,update,end});
       try{el.setPointerCapture(event.pointerId);}catch{}
       manual();
       update(event);
-      changed();
+      changed(event.timeStamp);
     });
     el.addEventListener('lostpointercapture',event=>{
       if(event.target===el && active.get(event.pointerId)?.el===el)release(event);
@@ -59,7 +59,7 @@ export function bindTouchControls(root,input,manual,changed=()=>{}) {
     if(!held)return;
     if(event.pointerType==='mouse' && !(event.buttons&1)){release(event);return;}
     held.update(event);
-    changed();
+    changed(event.timeStamp);
   },true);
   win.addEventListener('pointerup',release,true);
   win.addEventListener('pointercancel',release,true);

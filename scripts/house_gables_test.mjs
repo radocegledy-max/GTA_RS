@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {renderHouseGable} from '../src/engine/houseGables.js';
+import {DemField} from '../src/engine/dem.js';
+import gables from '../src/data/house-gables.json' with {type:'json'};
+
+const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
+const models=read('rs-buildings-3d'), survey=read('rs-bu');
+const dem=new DemField(read('rimavska-sobota-dem'));
+const audit=new Map(read('rs-city-audit').buildings.map(b=>[b.id,b]));
+useMeasuredHeights(models,survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
+const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+function area(pts){
+  return Math.abs(pts.reduce((a,[x,z],i)=>{
+    const [u,v]=pts[(i+1)%pts.length];
+    return a+x*v-z*u;
+  },0)/2);
+}
+let changed=0, strong=0, aerial=0, checked=0;
+const gains=[];
+for(const b of models) {
+  const ref=gables[b.i];
+  if(!ref){
+    assert.equal(renderHouseGable(b),false);
+    continue;
+  }
+  assert.equal(b.c,'house');
+  assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
+  const {edge,contrast,srf}=ref;
+  assert.ok(edge===0 || edge===1);
+  assert.ok(contrast || srf?.strong);
+  if(contrast){
+    assert.equal(contrast.length,4);
+    assert.ok(contrast.every(t=>Math.sign(t)===Math.sign(contrast[0]) && Math.abs(t)>=14));
+    aerial++;
+  }
+  if(srf){
+    assert.ok(srf.before>srf.after,b.i);
+    gains.push(srf.before-srf.after);
+    checked++;
+    if(srf.strong){
+      assert.ok(Math.min(...srf.cells)>=3 && srf.after<=45);
+      strong++;
+    }
+  }
+  const row=audit.get(b.i);
+  const roof=[],gable=[];
+  let collisions=0;
+  buildLoD3Buildings([b],dem,mats,{
+    addPanel(){},addQuad(){},
+    addTri(key,a,c,d,u,v,w){
+      if(key.toLowerCase().includes('roof') && key!=='roofSoffit'){
+        assert.ok([a,c,d,u,v,w].flat().every(Number.isFinite));
+        roof.push([a,c,d]);
+      }else if(key==='plasterClean')gable.push([a,c,d]);
+    }
+  },{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}});
+  assert.equal(collisions,1,b.i);
+  assert.equal(roof.length,4,b.i);
+  const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
+  assert.ok(Math.abs(coverage-area(b.rf.e))<.0001,b.i);
+  const top=Math.max(...roof.flat().map(p=>p[1]));
+  assert.ok(Math.abs(top-b.yg-.14-row.top)<.012,b.i+' peak mismatch');
+  for(const j of [edge+1,(edge+3)%4]){
+    const [x,z]=b.rf.e[j],[u,v]=b.rf.e[(j+1)%4];
+    assert.ok(roof.flat().some(p=>Math.abs(p[1]-top)<.001 &&
+      Math.hypot(p[0]-(x+u)/2,p[2]-(z+v)/2)<.0001),b.i);
+    assert.ok(gable.some(t=>t[0][0]===b.p[j][0] && t[2][1]===top),b.i);
+  }
+  // Moving the eave in the inspector translates both the plaster closure
+  // and the roof. No vertices are anchored at the old ground height.
+  const shift=1.27;
+  const edited=[];
+  const ends=[];
+  assert.equal(renderHouseGable(b,b.yg+.14+b.h+shift,{
+    addQuad(){},
+    addTri(key,p,q,r){if(key==='plasterClean')ends.push(r[1]);}
+  },(...points)=>edited.push(...points)),true);
+  assert.equal(edited.length,12);
+  assert.ok(Math.abs(Math.max(...edited.map(p=>p[1]))-top-shift)<1e-6);
+  assert.ok(ends.length===2 && ends.every(y=>Math.abs(y-top-shift)<1e-6));
+  assert.equal(renderHouseGable({...b,rf:{m:'flat'}}),false);
+  assert.equal(renderHouseGable({...b,airborneRoof:true}),false);
+  changed++;
+}
+assert.equal(changed,Object.keys(gables).length);
+assert.ok(changed>=75 && strong>=30 && aerial>=50);
+console.log({changed,aerial,strong,checked,medianGainCm:gains.sort((a,b)=>a-b)[Math.floor(checked/2)]});

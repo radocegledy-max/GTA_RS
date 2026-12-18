@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "private": true,
   "type": "module",
-  "description": "GTA: Rimavská Sobota Edition 3D — 6,535 structures & 1,176 OSM ways, Three.js PBR shadows, ESRI/ZBGIS Orthophoto, Google Street View & classic vehicles",
+  "description": "GTA: Rimavská Sobota Edition 3D — 6,535 structures & 1,196 OSM ways, Three.js PBR shadows, ESRI/ZBGIS Orthophoto, Google Street View & classic vehicles",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

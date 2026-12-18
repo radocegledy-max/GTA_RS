@@ -10,6 +10,8 @@ import {renderAirborneRoof} from './airborneRoofs.js';
 import {renderTatraRoof} from './tatraRoof.js';
 import {renderRybarskaShop} from './rybarskaShop.js';
 import {renderHouseSection} from './houseSections.js';
+import {renderHouseGable} from './houseGables.js';
+import {renderMeasuredFront} from './measuredFronts.js';
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {renderGarageSurvey} from './garageSurvey.js';
 import {renderStation} from './stationRoofs.js';
@@ -442,6 +444,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
+      if (!isParty && renderMeasuredFront(b,i,bldBuilder,yStreet,dem)) continue;
       const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
       const aperture=opening??stairOpening(entries,i,seg);
@@ -677,6 +680,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // The measured section replaces the roof only. Keep the apron below.
     } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {
+      if(renderHouseGable(b,yTop,bldBuilder,pitchTriangle,wallRgb))continue;
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < eavePts.length; i++) {
         const [x0, z0] = eavePts[i];

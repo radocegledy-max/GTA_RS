@@ -1,3 +1,4 @@
+import {addRsPaths} from './engine/rsPaths.js';
 import {driveTimeline} from './engine/driveTimeline.js';
 import {partitionDriveGeometry} from './engine/driveGeometry.js';
 import {bindTouchControls,movementCode} from './engine/drivingInput.js';
@@ -145,6 +146,7 @@ async function boot() {
   applyRoadFits(osm);
   osm.waterways.push(...westRoads.waterways);
   osm.walks = westRoads.walks;
+  addRsPaths(osm);
   const dem = new DemField(demJson);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
@@ -1165,6 +1167,7 @@ async function boot() {
     effects.update(dt);
 
     landmarks.update(elapsed);
+    if(mats.rimavaFlow) mats.rimavaFlow.userData.time.value=elapsed;
 
     const activePos = activeVehicle ? activeVehicle.pos : ped.pos;
     traffic.update(dt, activePos);

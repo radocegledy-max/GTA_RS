@@ -129,10 +129,10 @@ export function driveManual(grid,v,input,dt){
     const before=v.speed,speed=Math.abs(before);
     const prev=v.steering??0;
     const changing=prev*turn<0;
-    // A held arrow gets full lock in 0.16 s. Centre quickly when
+    // A held arrow gets full lock in 0.11 s. Centre quickly when
     // switching direction, then ramp up smoothly on the other side.
     const centering=changing || Math.abs(turn)<Math.abs(prev);
-    v.steering=approach(prev,changing?0:turn,(centering?24:6.25)*step);
+    v.steering=approach(prev,changing?0:turn,(centering?24:9)*step);
     const steer=(prev+v.steering)*.5;
     const opposite=before*pedal<0;
     v.brakePressure=opposite ? Math.min(1,(v.brakePressure??0)+step*3.5) : 0;

@@ -32,7 +32,15 @@ const sort = {
   points: (a,b) => (b.count ?? -1) - (a.count ?? -1),
   name: (a,b) => Number(!!b.name)-Number(!!a.name) || (a.name || a.title).localeCompare(b.name || b.title, 'sk')
 };
+// A first pass for prioritising inspections. Photo availability and
+// automatic geometry flags are separate from visual approval of a model.
+const needsReview = b => !b.photoWalls || b.status !== 'ok';
 const sources = {
+  inspect: ['Chýba fotografia alebo je nález', needsReview],
+  photo_clear: ['S fotkou bez nálezu geometrie', b => !needsReview(b)],
+  no_photo: ['Bez priradenej fotografie fasády', b => !b.photoWalls],
+  scan_only: ['Sken fasády bez fotografie', b => b.scanWalls > 0 && !b.photoWalls],
+  photo_issue: ['S fotografiou a nálezom', b => b.photoWalls > 0 && b.status !== 'ok'],
   sobotka: ['Sobôtka a západné rozšírenie', b => !!b.westPlan],
   sobotka_homes: ['Sobôtka a okolie · rodinné domy', b => b.westPlan && b.category === 'house'],
   sobotka_scan: ['Sobôtka a okolie · s bodmi v pôdoryse', b => b.westPlan && b.count > 0],
@@ -92,6 +100,10 @@ function renderPage(index) {
       hint = measuredRoof(b) ? 'Odchýlka ' + unit(b.roof.medianCm,'cm') + ' · porovnané ' + unit(b.roof.supportPct,'%')
         : 'Málo bodov na porovnanie strechy';
       row.classList.toggle('roof-warning', roofError(b));
+    }
+    if (['inspect','photo_clear','no_photo','scan_only','photo_issue'].includes(el('finding').value)) {
+      const photo = b.photoWalls ? 'Steny s fotkou ' + n(b.photoWalls) : b.scanWalls ? 'Sken bez fotky' : 'Bez fotky fasády';
+      hint = photo + ' · ' + (notes[0] || 'Bez nálezu geometrie');
     }
     block.append(title, make('small', hint));
     row.title = [labels[b.status], b.title, b.address, ...notes].filter(Boolean).join(' · ');
@@ -183,7 +195,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;

@@ -9,6 +9,7 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
 import { createBillboardStudio } from './billboardStudio.js';
 import {
   createBillingManager,
@@ -255,6 +256,7 @@ const DEFAULT_SLOTS = [
     ...defaultScheduleFields('B'),
   },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
+  ...roadsideSlots.map(slot => ({...slot, ...defaultScheduleFields('B')})),
 ];
 
 // Version 2 stored every slot when any single ad changed. Only these four
@@ -492,16 +494,18 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     const w = Math.max(1.2, Math.min(28, Number(slot.w) || 8.0));
     const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
 
-    // Sleek dark anodized-aluminum billboard housing & border bezel
-    const housing = new THREE.Mesh(new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), frameMat);
-    housing.position.z = -0.06;
+    const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
+    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), frameMat);
+    housing.position.z = board ? 0 : -0.06;
     housing.castShadow = true;
     grp.add(housing);
 
-    const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.18, h + 0.18), backingMat);
-    back.position.z = -0.15;
-    back.rotation.y = Math.PI;
-    grp.add(back);
+    if (!board) {
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.18, h + 0.18), backingMat);
+      back.position.z = -0.15;
+      back.rotation.y = Math.PI;
+      grp.add(back);
+    }
 
     const faceMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -521,7 +525,11 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     };
 
     const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
-    if (graphic) {
+    const vacant = !!board && !graphic && !slot.title?.trim() && !slot.subtitle?.trim();
+    if (vacant) {
+      faceMat.color.set(slot.bg);
+      faceMat.roughness = .78;
+    } else if (graphic) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
@@ -536,11 +544,16 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       };
       img.src = graphic;
     } else {
-      applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
+      if (board && !slot.title?.trim()) {
+        applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));
+      } else {
+        applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
+      }
     }
 
-    const faceMesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), faceMat);
-    faceMesh.position.z = 0.035;
+    const faceMesh = new THREE.Mesh(board?.face ?? new THREE.PlaneGeometry(w, h), faceMat);
+    faceMesh.position.z = board ? 0 : 0.035;
+    faceMesh.userData.vacant = vacant;
     faceMesh.userData.adSlotId = slot.id;
     grp.add(faceMesh);
 
@@ -1062,6 +1075,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
             renderSlotList();
             return true;
           }
+          if (adHits[0].object.userData.vacant) return false;
           // Show clean interactive sponsor offer card in play mode!
           if (offerCardEl) {
             activeOfferSlotId = slot.id;
