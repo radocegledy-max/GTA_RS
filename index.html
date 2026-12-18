@@ -110,6 +110,7 @@
       </nav>
       <div class="splash-controls-note">
         <span><b>WASD / Šípky</b> jazda</span>
+        <span><b>Shift</b> plný výkon</span>
         <span><b>I</b> itinerár</span>
         <span><b>B</b> vlastný 3D nápis</span>
         <span><b>M</b> mapa</span>
@@ -149,6 +150,7 @@
           <button id="tb-identify" type="button" class="hud-btn" aria-controls="building-picker" aria-pressed="false" aria-keyshortcuts="J">Zistiť ID budovy <kbd>J</kbd></button>
           <a class="hud-btn" href="/parcely.html" data-fit>Parcely</a>
           <button id="tb-ads" type="button" class="hud-btn" data-fit>3D nápisy <kbd>B</kbd></button>
+          <button id="tb-drive" type="button" class="hud-btn" aria-pressed="true" title="Prepnúť medzi mestskou a športovou jazdou"><span>Jazda</span> <b id="drive-mode">Mesto</b></button>
           <button id="tb-lights" type="button" class="hud-btn">Svetlá <kbd>L</kbd></button>
           <button id="tb-sv" type="button" class="hud-btn">Street View <kbd>V</kbd></button>
           <button id="tb-scan" type="button" class="hud-btn"><span id="tb-scan-label">3D body</span> <kbd>G</kbd></button>
@@ -311,8 +313,8 @@
         </div>
         <div class="touch-primary-row">
           <button id="tc-jump" type="button" class="touch-circle-btn only-foot">SKOK</button>
-          <button id="tc-brake" type="button" class="touch-pedal touch-pedal-brake only-car">BRZDA</button>
-          <button id="tc-handbrake" type="button" class="touch-pedal touch-pedal-drift only-car">DRIFT</button>
+          <button id="tc-brake" type="button" class="touch-pedal touch-pedal-brake only-car" aria-label="Brzda a cúvanie">BRZDA / R</button>
+          <button id="tc-handbrake" type="button" class="touch-pedal touch-pedal-drift only-car" aria-label="Ručná brzda">RUČNÁ</button>
           <button id="tc-gas" type="button" class="touch-pedal touch-pedal-gas only-car">PLYN</button>
         </div>
       </div>

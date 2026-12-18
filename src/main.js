@@ -1,3 +1,4 @@
+import {driveTimeline} from './engine/driveTimeline.js';
 import {bindTouchControls,movementCode} from './engine/drivingInput.js';
 import {clampToWorld} from './engine/worldBounds.js';
 import {westMap,mapX,mapZ,mapPoint} from './engine/westMap.js';
@@ -24,7 +25,7 @@ import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
-import {advanceVehicle,parkVehicle} from './engine/traction.js';
+import {advanceVehicle,parkVehicle,cityLimitKmh} from './engine/traction.js';
 import {vehicleHull,constrainChase,safePlacement,exitSpot} from './engine/drivingCollision.js';
 import { VEHICLE_SPECS, loadAllAAAModels, loadBayCars, parkedCar, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
@@ -257,10 +258,34 @@ async function boot() {
     toastTimer = sec;
   }
 
+  const timeline=driveTimeline();
+  const driveMode=document.getElementById('tb-drive');
+  let cityDrive=true;
+  driveMode.addEventListener('click',()=>{
+    cityDrive=!cityDrive;
+    driveMode.setAttribute('aria-pressed',String(cityDrive));
+    document.getElementById('drive-mode').textContent=cityDrive?'Mesto':'Šport';
+    timeline.reset();
+    showToast(cityDrive?`Mestská jazda do ${cityLimitKmh} km/h`:'Športová jazda · plný výkon');
+  });
+  function readControls(){
+    const gas=keys.KeyW || keys.ArrowUp || touchInput.gas;
+    const stop=keys.KeyS || keys.ArrowDown || touchInput.brake;
+    const side=Number(!!(keys.KeyA || keys.ArrowLeft))-Number(!!(keys.KeyD || keys.ArrowRight));
+    return {
+      pedal:Number(!!gas)-Number(!!stop),
+      turn:THREE.MathUtils.clamp(side+touchInput.steer,-1,1),
+      brake:!!(keys.Space || touchInput.handbrake || (gas && stop)),
+      city:cityDrive && !(keys.ShiftLeft || keys.ShiftRight)
+    };
+  }
+  function recordControls(t=performance.now()){
+    if(activeVehicle && !mapOpen)timeline.push(t,readControls());
+  }
   const clearTouchInputs = bindTouchControls(touchControlsEl,touchInput,()=>{
     sound.unlock();
     if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-  });
+  },recordControls);
 
   function syncModeClasses() {
     const inCar = !!activeVehicle;
@@ -268,6 +293,7 @@ async function boot() {
     document.body.classList.toggle('mode-foot', !inCar);
     if (tcEnterBtn) tcEnterBtn.textContent = inCar ? 'Vystúpiť' : 'Nastúpiť';
     clearTouchInputs();
+    timeline.reset();
   }
 
   function setTouchUI(enabled) {
@@ -293,7 +319,7 @@ async function boot() {
     showToast(
       touchUI
         ? `Šoféruješ: ${v.spec.name} (${v.spec.year})`
-        : `Šoféruješ: ${v.spec.name} (${v.spec.year}) — [E] Vystúpiť | [Space] Ručná brzda`
+        : `${v.spec.name} · ${cityDrive ? "Mesto · Shift pre plný výkon" : "Šport"} · Medzerník brzdí`
     );
   }
 
@@ -790,6 +816,7 @@ async function boot() {
   };
   function clearMovementKeys() {
     for (const code of Object.keys(keys)) keys[code] = false;
+    timeline.reset();
   }
   document.addEventListener('focusin', () => {
     if (isTypingInForm()) clearMovementKeys();
@@ -812,7 +839,7 @@ async function boot() {
         e.preventDefault();
         if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
       }
-      keys[move] = true;
+      if(!keys[move]){keys[move]=true;recordControls(e.timeStamp);}
       return;
     }
     if (e.repeat) return;
@@ -876,7 +903,7 @@ async function boot() {
   });
   window.addEventListener('keyup', (e) => {
     const move = movementCode(e);
-    if (move) keys[move] = false;
+    if(move && keys[move]){keys[move]=false;recordControls(e.timeStamp);}
     if (e.key === 'Meta') clearMovementKeys();
   }, true);
 
@@ -1132,6 +1159,7 @@ async function boot() {
     // while capping long stalls, e.g. after restoring a background tab.
     const dt = Math.min(activeVehicle ? .1 : .05, clock.getDelta());
     const elapsed = clock.elapsedTime;
+    const frameTime=performance.now();
     effects.update(dt);
 
     landmarks.update(elapsed);
@@ -1168,13 +1196,16 @@ async function boot() {
     const sprint = !!(keys.ShiftLeft || keys.ShiftRight || touchInput.sprint || (!activeVehicle && joyMag > 0.82));
     const space = !!(keys.Space || (activeVehicle ? touchInput.handbrake : touchInput.jump));
 
-    if (!mapOpen && !itinerary?.isAutopilotActive() && !itinerary?.isModalOpen() && !adStudio.billing.isModalOpen()) {
+    const manual=!mapOpen && !itinerary?.isAutopilotActive() && !itinerary?.isModalOpen() && !adStudio.billing.isModalOpen();
+    if(!manual)timeline.reset();
+    if (manual) {
       if (activeVehicle) {
         const v = activeVehicle;
         const xBefore = v.pos.x, zBefore = v.pos.z;
-        const bothPedals = (keys.KeyW || keys.ArrowUp || touchInput.gas)
-          && (keys.KeyS || keys.ArrowDown || touchInput.brake);
-        const braking = advanceVehicle(city.colliderGrid,v,fwd,turn,!!(space || bothPedals),dt);
+        let braking=false;
+        timeline.step(frameTime,dt,readControls(),(state,duration)=>{
+          braking=advanceVehicle(city.colliderGrid,v,state.pedal,state.turn,state.brake,duration,state.city) || braking;
+        });
 
         const {y, slopePitch, slopeRoll} = vehicleGround.pose(v);
         v.pos.y = y;
@@ -1220,7 +1251,7 @@ async function boot() {
             // retract the camera on every reverse even on an empty road.
             camera.position.x += v.pos.x - xBefore;
             camera.position.z += v.pos.z - zBefore;
-            camera.position.lerp(camDesired, 1 - Math.exp(-11.5 * dt));
+            camera.position.lerp(camDesired, 1 - Math.exp((cityDrive?-19:-11.5) * dt));
           }
           camTarget.set(v.pos.x + Math.sin(v.heading) * 2.5, v.pos.y + 1.15, v.pos.z + Math.cos(v.heading) * 2.5);
           constrainChase(city.colliderGrid,v.pos,camera.position,camTarget,dist,true,

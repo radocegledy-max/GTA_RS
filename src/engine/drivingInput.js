@@ -20,7 +20,7 @@ export function movementCode({code,key}) {
   if(/^[wasd]$/i.test(key))return 'Key'+key.toUpperCase();
 }
 
-export function bindTouchControls(root,input,manual) {
+export function bindTouchControls(root,input,manual,changed=()=>{}) {
   if(!root)return ()=>{};
   const win=root.ownerDocument.defaultView;
   const find=id=>root.querySelector('#'+id);
@@ -34,6 +34,7 @@ export function bindTouchControls(root,input,manual) {
     if(!held)return;
     active.delete(pointerId);
     held.end();
+    changed();
     if(held.el.hasPointerCapture?.(pointerId))held.el.releasePointerCapture(pointerId);
   }
   function bind(el,update,end){
@@ -47,6 +48,7 @@ export function bindTouchControls(root,input,manual) {
       try{el.setPointerCapture(event.pointerId);}catch{}
       manual();
       update(event);
+      changed();
     });
     el.addEventListener('lostpointercapture',event=>{
       if(event.target===el && active.get(event.pointerId)?.el===el)release(event);
@@ -57,6 +59,7 @@ export function bindTouchControls(root,input,manual) {
     if(!held)return;
     if(event.pointerType==='mouse' && !(event.buttons&1)){release(event);return;}
     held.update(event);
+    changed();
   },true);
   win.addEventListener('pointerup',release,true);
   win.addEventListener('pointercancel',release,true);
