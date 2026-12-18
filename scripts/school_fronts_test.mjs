@@ -45,7 +45,7 @@ for(const key of schoolFrontKeys){
   }};
   assert.ok(renderSchoolFront(b,i,builder,b.yg+.14,dem),key);
   // Red gate and two recessed side bays have opaque backs.
-  const opaque=key==='6_1'?1:key==='3322_5'?2:0;
+  const opaque=key==='6_1'?1:key==='3322_5'?2:key==='2528_12'?1:0;
   assert.equal(cut,glass+opaque,key);
   holes+=cut;
   assert.deepEqual(b,before);
@@ -62,4 +62,4 @@ for(const b of models.filter(q=>ids.has(q.i))){
 assert.deepEqual([...expected.values()],[],"Unrendered school facade keys: "+[...expected.values()].join(", "));
 assert.deepEqual(collisions,ids);
 
-assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[30,86,946,247,687,7,2,61]);
+assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[31,90,1061,247,799,9,2,62]);

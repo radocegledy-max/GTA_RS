@@ -140,3 +140,8 @@ footer{bottom:0;right:0;font-size:11px;background:#ffffffdf;padding:2px 6px}
   .tools p{font-size:11px}
   #states button{font-size:11px}
 }
+#wallEvidence{margin:14px 0 16px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+#wallSteps{display:flex;align-items:center;font-size:12px;gap:3px;color:var(--muted)}
+#wallSteps button{font-size:23px;color:var(--deep);min-width:32px}
+#evidenceImage{background:#e8eeee;display:flex;align-items:center;justify-content:center;flex-direction:column;min-height:84px;gap:7px;overflow:hidden;border-radius:8px;margin:6px 0 10px;color:var(--muted)}
+#evidenceImage canvas{width:100%;height:auto;max-height:208px;object-fit:contain;touch-action:auto;cursor:auto}

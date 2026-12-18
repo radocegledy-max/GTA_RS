@@ -81,7 +81,17 @@ const material45 = new Set([
   4913,4930,4936,4957,4977,4987,5009,5017,5024,5073,5092,5103,5167,5178,5190,5191,5203,5204,5205,5211,5223,5227,5254,5256,
   5257,5277,5323,5384,5408,5469,5519,5531,5533,
 ]);
+const geometry46 = new Set([
+  50,599,607,1447,1476,1532,1603,1724,1742,1865,2001,2012,2018,2046,2087,2102,2103,2110,2111,2123,2127,2131,2137,2229,
+  2230,2231,2232,2233,2388,2389,2390,2391,2394,2395,2526,2528,2529,2542,2577,2802,2805,2815,2833,2910,2935,3083,3084,3085,
+  3087,3088,3089,3090,3091,3092,3093,3094,3095,3096,3097,3098,3100,3103,3111,3166,3187,3188,3189,3190,3191,3192,3193,3245,
+  3499,3502,3506,3524,3527,3531,3537,3540,3544,3547,3553,3561,3565,3568,3569,3581,3584,3588,3675,3679,3681,3688,3690,3693,
+  3698,3700,3701,3703,3708,3711,3713,3715,3720,3729,3735,3738,3752,3755,3759,3767,3770,3775,3778,3785,3864,3867,4171,4206,
+  4212,4314,4339,4343,4347,4359,4369,4401,4408,4429,4454,4503,4605,4660,4667,4668,4672,4707,4764,4838,4847,4851,4852,4853,
+  4874,4904,4908,4915,4917,4921,4925,4936,5330,5435,5879,5957,5973,
+]);
 const sources = {
+  opravy46: ['42.6 · zmenená geometria', b => geometry46.has(b.id)],
   opravy45: ['Upravené vo verzii 42.5', b => geometry45.has(b.id) || material45.has(b.id)],
   tvary45: ['42.5 · zmenená geometria', b => geometry45.has(b.id)],
   povrchy45: ['42.5 · iba zmena materiálu', b => material45.has(b.id)],
@@ -208,12 +218,26 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  2087:'Na fotografii policajnej budovy vidno štyri podlažia. Vstup so schodmi a prístreškom je zameraný. V uličných dátach ostáva posun medzi prejazdmi.',
+  2391:'Hrebeň hlavnej časti je vo výške 12,71 m. Nižšie krídlo má dva vikiere, ktoré vidno na fotografii. Porovnanie s leteckým skenom pokrýva iba zameranú časť.',
+  2394:'Dve úrovne okien a presklenia vychádzajú zo skenu. Valbu s vrcholom 14,22 m vidno na ortofotomape. Rozdelenie skiel je približné.',
+  2528:'Sken na Družstevnej ukazuje dve podlažia a hrebeň pri 11,55 m. Výška podľa ZBGIS je výrazne nižšia. Rozpor ponechávame na preverenie.',
+  2529:'Hlavná časť má hrebeň vo výške 15,33 m. Sken dokladá aj nízku prístavbu so strechou okolo 4 m nad terénom.',
+  2577:'Na troch stranách nadstavby je 401 bodov vyššie než 11,75 m. Vrchol vo výške 17,88 m je odhad zo skenu.',
+  2802:'Obe uličné steny vychádzajú z fotoprojekcií. V spodnej časti je sivý obklad. Vpravo na stene 11 vidno klimatizáciu. Zakryté nápisy a okraje výkladov ostávajú neúplné.',
+  2910:'Oproti hrebeňom vo výške 16,29 m má stredná časť zvýšenú strechu do výšky 18,64 m.',
+  3111:'V skene sa objavujú dve vrstvy s rozdielom okolo 5 m. Strecha školy vychádza z nižšieho prejazdu.',
+  4206:'Súvislá strecha na fotografii a v skene má dve výšky okolo 6,8 a 5,6 m. Zvyšné body presahujú zadnú hranu smerom ku korune stromu.',
+  4503:'Dve časti strojovne na streche majú odhadované výšky 15,76 a 16,33 m. Rozmery menšej časti sú približné.',
+  4936:'Sken zachytáva viac krídel. Vo výreze pri vyššom susednom dome ostávajú body s neistou príslušnosťou.',
+  5330:'Nad portálom vidno zalomenú strechu so štvorcovou základňou. Sken zachytáva začiatok v 7,32 m a vrchol v 13,33 m.',
+  2046:'Priečelie múzea smeruje na Námestie M. Tompu. Rozmiestnenie okien a výšky rímsy, hrebeňa a komínov vychádzajú zo skenu. Členenie rámov a strecha nad spojovacím krídlom sú približné. Zo dvora chýba pohľad.',
   1874:'Dve fotografie a uličný sken potvrdzujú vežu s rímsami. Hlavná rímsa je vo výške 9,30 m a vrchol vo výške 15,02 m. Tvar ozdoby na vrchole je približný.',
   2132:'Uličný aj letecký sken ukazujú zvýšené krídla. V modeli sú úrovne 9,10 m, 12,89 m a 16,13 m. Časť bočných stien, šírku rámov a zakryté podpery sme odhadli.',
   1653:'Fotografia zachytáva drevený štít. Strešné roviny sa podľa skenu stretávajú približne 3,35 m nad ulicou.',
   2649:'V skene sa červená krytina dvíha z 2,6 m na približne 5,2 m. Sklon odvrátenej časti je odhad.',
   5977:'Pôdorys vychádza zo ZBGIS. Sken a ortofoto ukazujú šikmú strechu s hrebeňom zhruba 4,8 m nad ulicou.',
-  3208:'Pri tejto budove sú v skene dve kópie rovnakej steny aj vozovky so vzájomným posunom približne 5,4 m. Výšku treba porovnať s ďalším nezávislým meraním.',
+  3208:'Pri tejto budove sú v skene dve kópie rovnakej steny aj vozovky so vzájomným posunom približne 5,12 m. Výšku treba porovnať s ďalším nezávislým meraním.',
   2128:'B. Bartóka 8/20 má dve výškovo odlišné krídla. Hlavná rímsa je vo výške približne 13,2 m, na prístavku klesá na 5,9 m. Panoráma zachytáva iba spodnú časť budovy.',
   2827:'V okolí školy je aj povrch ulice v skene približne o 4,5 m nad terénom modelu. Po zohľadnení posunu vychádza vrchol medzi 11,1 a 11,7 m. Na overenie zostáva zarovnanie prejazdov.',
   6089:'Z uličného skenu sa dala vyčítať len časť priečelia. Ostatné strany zostávajú odhadom.',
@@ -255,7 +279,26 @@ for (const [id,delta] of [[2229,4.4],[2230,4.1],[2231,4.5],[2232,4],[2233,4.2]])
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for (const [ids,note] of [
+  [[572, 583, 1163, 1294, 1301, 1330, 1533, 1674, 1786, 1947, 2012, 2049, 2102, 2123, 2137, 2329, 2330, 2478, 2540, 2595, 2632, 2904, 3040, 3061, 3068, 3089, 3092, 3189, 3245, 3495, 3497, 3544, 3568, 3701, 3708, 3711, 3729, 3783, 3924, 3937, 3942, 3961, 4015, 4030, 4315, 4338, 4365, 4367, 4394, 4404, 4414, 4419, 4660, 4662, 4665, 4667, 4670, 4671, 4717, 4725, 4726, 4742, 4746, 4762, 4768, 4853, 4874, 4919, 5365, 5376, 5378, 5564, 5608, 5670, 5706, 5810, 5817, 5838, 5849, 5879, 5890, 5990, 5999, 6011, 6027, 6050],"V kolmých rezoch sú vysoké body rozptýlené, nezodpovedajú súvislej rovine strechy."],
+  [[599, 2139, 2753, 4401, 4454, 5847],"Úzke oddelené línie alebo skupiny nad strechou, pravdepodobne vedenie. Samotná farba bodov na potvrdenie nestačí."],
+  [[1109, 1366, 2045, 3987, 5835, 5869],"Len časť konštrukcie alebo úzka línia. Chýba spoľahlivá výška okraja alebo rozsah hlavnej strechy."],
+  [[1351],"Úzky šikmý pás nad prístavbou, nejednoznačná príslušnosť k susedným objektom."],
+  [[1447, 2815],"Spojitý nízky sklon v oboch rezoch, na ortofotomape jedna súvislá šikmá plocha."],
+  [[1603],"Šikmý pás iba na strane od ulice. Zakrytý stred a rub sú odhadnuté s hornou hranicou 4,66 m."],
+  [[1742],"Na styku s 1755 pokračuje šikmá strecha. Použitý nižší pás, horný smerovo zhodný zostal v audite."],
+  [[1865],"Červená strecha pokračuje od domu 1667. Meraná predná rovina, odvodená rubová strana."],
+  [[1914, 1916, 1917, 1919, 1922, 1926, 1927, 1928, 1929, 1930, 1932, 5057],"Viac pásov s rovnakým sklonom v rôznych výškach. V modeli je už nižší, pri zemi registrovaný pás."],
+  [[1924, 1925],"Okrem druhého prechodu nad rovnakou strechou sú v reze body koruny."],
+  [[2416],"Vysoké oddelené zvislé útvary. HRES ukazuje technické objekty, nie samostatnú presvedčivú strešnú rovinu."],
+  [[2833, 4838, 5957, 5973],"Registrované sklony, hrebeň prispôsobený obrysu na ortofotomape, odvrátené časti sú približné."],
+  [[3166, 5974],"Vyššia vrstva je na okraji smerom k susednému domu, odlišný sklon od nižšej garáže."],
+  [[5286],"Dva rovnobežné pásy s rozstupom približne 1 m, bez rozhodujúceho dôkazu o správnej výške."],
+  [[5299, 5704],"Štíhly zvislý útvar nad plochou časti strechy."],
+  [[5435],"Vedenie nad prístavbou netvorí strechu. Použitá nižšia súvislá šikmá plocha."],
+  [[5713],"Časti v rozličných výškach 1,7 / 3,8 / 5,2 m. HRES ukazuje segmenty, bodový záznam končí pred časťou pôdorysu. Neextrudovať na jednotnú výšku."],
+]) for (const id of ids) observations[id] ??= note;
+const views = {2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -307,6 +350,74 @@ function showRoof(b) {
     ] : [])
   ]);
 }
+// The atlas edge numbers follow the acquisition plan, which can run in
+// reverse order to the outline on this map. Use the original key throughout.
+let wallIndex,wallRequest=0;
+function getWallIndex(){
+  return wallIndex ??= load('rs-scan-facades').then(atlas=>{
+    const byBuilding=new Map(),photos=new Set(atlas.photoKeys);
+    for(const [key,rect] of Object.entries(atlas.facades)){
+      const [id,edge]=key.split('_').map(Number);
+      if(!byBuilding.has(id))byBuilding.set(id,[]);
+      byBuilding.get(id).push({key,edge,rect,photo:photos.has(key),file:atlas.atlases[rect[0]]});
+    }
+    for(const entries of byBuilding.values())entries.sort((a,b)=>Number(b.photo)-Number(a.photo)||a.edge-b.edge);
+    return byBuilding;
+  }).catch(err=>{wallIndex=null;throw err;});
+}
+async function wallEvidence(b){
+  const token=++wallRequest, panel=el('wallEvidence'),image=el('evidenceImage');
+  panel.hidden=!!embedded || !b.scanWalls;
+  image.replaceChildren();
+  el('wallCompare').hidden=true;
+  el('wallSteps').hidden=true;
+  if(panel.hidden)return;
+  const valid=()=>selected===b && wallRequest===token;
+  const retry=()=>{
+    if(!valid())return;
+    image.replaceChildren(make('span','Podklad sa nepodarilo načítať.'));
+    const button=make('button','Skúsiť znova');
+    button.onclick=()=>wallEvidence(b);
+    image.append(button);
+  };
+  el('wallKind').textContent='Načítavam podklad…';
+  let entries;
+  try { entries=(await getWallIndex()).get(b.id); }
+  catch{ if(valid())el('wallKind').textContent='Podklad steny';return retry(); }
+  if(!valid())return;
+  if(!entries?.length){panel.hidden=true;return;}
+  let current=0,frame=0;
+  async function display(index){
+    current=index;
+    const pending=++frame;
+    const {edge,rect,photo,file}=entries[index];
+    el('wallKind').textContent=(photo?'Fotoprojekcia':'Farebný sken')+' · stena '+edge;
+    el('wallPosition').textContent=(index+1)+' / '+entries.length;
+    el('wallSteps').hidden=entries.length===1;
+    el('wallCompare').hidden=true;
+    image.replaceChildren(make('span','Načítavam…'));
+    const img=new Image();
+    img.src='/textures/scan-atlases/'+file+'?v=32';
+    try{await img.decode();}
+    catch{if(pending===frame)retry();return;}
+    if(!valid() || pending!==frame)return;
+    const [,u,v,p,q]=rect;
+    const x=Math.floor(u*img.width),y=Math.floor((1-q)*img.height);
+    const crop=make('canvas');
+    crop.width=Math.ceil(p*img.width)-x;
+    crop.height=Math.ceil((1-v)*img.height)-y;
+    crop.setAttribute('role','img');
+    crop.setAttribute('aria-label',el('wallKind').textContent+' · '+b.ref);
+    crop.getContext('2d').drawImage(img,x,y,crop.width,crop.height,0,0,crop.width,crop.height);
+    image.replaceChildren(crop);
+    el('wallCompare').href='/?budovy='+b.id+'&stena='+edge;
+    el('wallCompare').hidden=b.id===2795;
+  }
+  el('wallBack').onclick=()=>display((current+entries.length-1)%entries.length);
+  el('wallNext').onclick=()=>display((current+1)%entries.length);
+  display(0);
+}
+
 function openReport(b, zoomIn = true) {
   if (!selected) scroll = el('list').scrollTop;
   if (!b.shown) { reset(); scroll = 0; }
@@ -347,6 +458,7 @@ function openReport(b, zoomIn = true) {
   if ([6082,6092,6219,6346,6333].includes(b.id)) el('issues').append(make('p',
     'Na spiatočnej trase pri Cukrovarskej sa časť meraní opakuje o 5 až 7 m vyššie. Pri porovnávaní zohľadni posun medzi prejazdmi.'));
   if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
+  wallEvidence(b);
   showRoof(b);
   showReturns(b);
   el('overlaps').replaceChildren();
@@ -485,7 +597,7 @@ function controls() {
 }
 
 // Map coordinates are local metres, x eastward and z southward.
-const canvas = document.querySelector('canvas'), ctx = canvas.getContext('2d');
+const canvas = document.querySelector('#atlas canvas'), ctx = canvas.getContext('2d');
 const pointers = new Map(), layers = [], streets = [], bounds = {};
 let w, h, ratio, zoom, cx, cz, frame, hover;
 function schedule() { if (!frame) frame = requestAnimationFrame(draw); }

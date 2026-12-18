@@ -7,7 +7,7 @@ export function prepareCommercialRoofs(models) {
   for (const b of models) {
     const roof=sections[b.i];
     if (!roof || (b.c!=='commercial' && b.c!=='historic') ||
-        b.zbgis || b.square || b.ho?.length || !b.rf) continue;
+        b.bartok46 || b.publicRoof46 || b.zbgis || b.square || b.ho?.length || !b.rf) continue;
     if (b.surveyRidge && b.estimate?.source==='scan') continue;
     b.h=roof.h;
     b.calibrated=false;

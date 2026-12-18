@@ -70,10 +70,10 @@ const clay=['#f5e1c4','#bd7954','#e7b384'];
 for(const [i,xs] of [[1,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]],
     [31,[2.52,4.87,7.06,9.64,11.97,14.14,16.5]],
     [36,[1.53,3.94,5.56,8.27,11.04,13.71,15.28,17.56]]]){
-  period('3111_'+i,14.48,clay,floor(.74,2.3,windows(xs,.91)),
+  period('3111_'+i,12.15,clay,floor(.74,2.3,windows(xs,.91)),
     floor(3.66,5.9,windows(xs,1.29)),floor(7.76,10.05,windows(xs,1.29)));
 }
-period('3111_38',14.48,clay,
+period('3111_38',12.15,clay,
   floor(.75,2.26,windows([3.2,11.62],.91),pane(7.46,2.45,'door',0,5.05)),
   floor(3.72,5.92,windows([3.2,11.62],1.43)),
   floor(7.74,10.19,windows([3.2,6.72,8.22,11.62],1.29)));
@@ -140,7 +140,27 @@ for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.0
 wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper)]);
 wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper)]);
 for(const i of [6,8,10])wall('2529_'+i,pistachio);
-wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65])]);
+// The smaller Družstevná wing is two storeys. The 2528_9 atlas ends
+// just above the entrance. The upper openings and bays in the courtyard
+// follow the recesses in the cloud. The far end of 2528_15 is obscured.
+wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65],[5.16,6.38]),
+  pane(1.92,2.42,'screen',2.93,7.53),door(1.92,2.1,2.48)]);
+const lower2528=[1.17,3.01],upper2528=[4.91,6.85];
+wall('2528_7',lemon,[bank([2.57,5.63,8.65,11.67,14.7],2.22,lower2528,upper2528)]);
+wall('2528_12',lemon,[bank([1.66,7.68],2.19,lower2528,upper2528),
+  bank([4.69],2.19,upper2528),pane(4.69,2.1,'recess',0,3.61)]);
+wall('2528_15',lemon,[bank([7.76,10.79,13.85,16.91,19.92,22.94,25.9,28.93,31.98,35.04,38.02],
+  2.26,lower2528,upper2528)]);
+
+// 2087_7, green bands and eighteen axes. The dark entrance interrupts
+// only the first tier. The slab extends 5.96 m; posts lie 3.4 m out.
+const police=seq(.74,2.099,18);
+wall('2087_7','e6e3da',[bank(police,1.31,[5.76,7.34],[9.02,10.62],[12.35,13.96]),
+  bank(police.filter((_,j)=>j!==6&&j!==7),1.31,[2.52,4.11]),pane(14.43,3.44,'door',1.38,3.96)],
+  [band('706f71',[0,37.66,12.31,15.18],[9.99,19.05,0,12.31],[35.12,37.66,0,12.31]),
+   band('138b55',[0,9.99,10.66,12.31],[19.05,35.12,10.66,12.31],
+    [12,16.92,4.26,10.66],[12,12.58,0,4.26],[16.29,16.92,0,4.26])],
+  [12.42,16.55,4.24,5.96]);
 wall('2526_2',pistachio,[bank([4.87,7.75,10.8,13.91,16.99,19.93,22.94],2.26,[.88,2.39],[4.22,5.66])]);
 
 // The classroom bands on P. Dobšinského break at the solid gables.
@@ -232,7 +252,7 @@ function subtract(rect,opening){
 export const schoolFrontKeys=Object.freeze([...plans.keys()]);
 const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
-export function renderSchoolFront(b,i,builder,base,dem){
+export function renderSchoolFront(b,i,builder,base,dem,collision){
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
@@ -306,6 +326,32 @@ export function renderSchoolFront(b,i,builder,base,dem){
     if(!isGate&&!isDoor){
       quad('trimWhite',point(l,s,d),point(r,s,d),point(r,s,.12),point(l,s,.12),[0,1,0]);
       face('trimWhite',l-.047,r+.047,s-.048,s,.12);
+    }
+  }
+  if(key==='2087_7'){
+    // The section along U=14.5 drops from 1.38 at V=2.1 to .07 at
+    // V=5.0. The number of treads is estimated from the measured flight.
+    const granite=tone('b5b2ab'), foot=dem.surfaceAt(x+14.46*dx-5*dz,z+14.46*dz+5*dx)-base;
+    const rise=(1.38-foot)/8, depth=2.94/8;
+    bar('plasterClean',12.46,16.49,Math.min(foot-.5,-.4),1.38,1.05,2.1,granite);
+    for(let j=0;j<8;j++){
+      const level=1.38-j*rise;
+      bar('plasterClean',12.46,16.49,Math.min(foot-.5,-.4),level,2.1+(j+.5)*depth,depth,granite);
+    }
+    const bounds=[[12.46,0],[12.46,5.04],[16.49,5.04],[16.49,0]];
+    collision?.addPolygon(bounds.map(([u,d])=>[x+u*dx-d*dz,z+u*dz+d*dx]));
+    for(const u of [12.48,16.45]){
+      bar('anthraciteMetal',u-.074,u+.074,ground(u)-.06,4.13,3.41,.15);
+      for(const d of [2.12,5.02]){
+        const sill=d<3?1.38:foot+.1;
+        bar('anthraciteMetal',u-.025,u+.025,sill-.08,sill+.98,d,.05);
+      }
+      const top=[[2.1,2.34],[5.04,foot+1]];
+      for(const side of [-1,1]){
+        const r=u+side*.025;
+        const [[d0,y0],[d1,y1]]=top;
+        quad('anthraciteMetal',point(r,y0,d0),point(r,y1,d1),point(r,y1+.065,d1),point(r,y0+.065,d0),[dx*side,0,dz*side]);
+      }
     }
   }
   if(plan.canopy){

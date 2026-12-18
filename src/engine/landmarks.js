@@ -1,3 +1,4 @@
+import {createMuseum46,museumTop} from './museum46.js';
 import {reformedChurch,reformedColliders,REFORMED_TIP} from './reformedChurch.js';
 import {buildCatholicChurch,catholicParts,CATHOLIC_TIP} from './catholicChurch.js';
 import {createHekschov,hekschovCollider,HEKSCHOV_EAVE} from './hekschov.js';
@@ -386,7 +387,7 @@ export function createReformedChurch(dem, mats, height=churchTips[2099]) {
 
 // The editor, city and Blender export share these nine models. Heights here
 // include the highest point of the roof, with the ground as the local origin.
-export const civicTops={2046:15.33,2133:4.41,2166:25,2168:4.47,3055:13.53,
+export const civicTops={2046:museumTop,2133:4.41,2166:25,2168:4.47,3055:13.53,
   3213:16.23,3868:6.54,3897:6.96,4049:42.9};
 
 export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[]){
@@ -436,71 +437,9 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
     }
   }
   switch (id){
-    case 2046: { // Múzeum
-      const gm = new THREE.Group();
-      const mx = -39.9;
-      const mz = -166.0;
-      const my = dem.heightAt(mx, mz);
-      const gmRotY = -2.442;
-      gm.position.set(mx, my, mz);
-      gm.rotation.y = gmRotY;
-
-      addBox(gm, mats.stonePlinth, 0, -0.5, 0, 17.5, 3.0, 54.0);
-      addBox(gm, mats.museumOchre, 0, 5.5, 0, 17.0, 9.4, 53.4);
-      addBox(gm, mats.churchWhite, 0, 10.35, 0, 17.8, 0.55, 54.2);
-      const roof = makeGableRoof(17.0, 53.4, 4.6, mats.roofTerra, mats.museumOchre, 0.65);
-      roof.position.y = 10.6;
-      gm.add(roof);
-
-      // Classicist 4-column portico + grand arched entrance portal + stone stairs + triangular tympanum pediment!
-      addBox(gm, mats.stonePlinth, 9.2, -0.25, 0, 2.8, 1.5, 11.4);
-      addBox(gm, mats.stonePlinth, 9.6, 0.35, 0, 2.2, 0.55, 10.6);
-      const gmDoor = makeArchedWindow(2.8, 4.4, 0.30, mats.churchWhite, mats.darkOak);
-      gmDoor.position.set(8.52, 0.65, 0);
-      gmDoor.rotation.y = Math.PI * 0.5;
-      gm.add(gmDoor);
-      // Classical stringcourse belt between 1st and 2nd floor
-      addBox(gm, mats.churchWhite, 8.56, 5.15, 0, 0.22, 0.28, 53.6, false);
-      for (let i = 0; i < 4; i++) {
-        const czPos = -4.5 + i * 3.0;
-        addBox(gm, mats.churchWhite, 9.5, 0.85, czPos, 1.05, 0.55, 1.05, false);
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.41, 8.6, 14), mats.churchWhite);
-        col.position.set(9.5, 5.4, czPos);
-        col.castShadow = true;
-        gm.add(col);
-        addBox(gm, mats.churchWhite, 9.5, 9.85, czPos, 1.08, 0.42, 1.08, false);
-      }
-      // Portico architrave + triangular classical tympanum pediment
-      addBox(gm, mats.churchWhite, 9.5, 10.35, 0, 1.45, 0.72, 11.8);
-      const gmPedShape = new THREE.Shape();
-      gmPedShape.moveTo(-6.1, 0);
-      gmPedShape.lineTo(6.1, 0);
-      gmPedShape.lineTo(0, 2.35);
-      gmPedShape.closePath();
-      const gmPed = new THREE.Mesh(new THREE.ExtrudeGeometry(gmPedShape, { depth: 1.4, bevelEnabled: false }), mats.churchWhite);
-      gmPed.position.set(8.8, 10.7, 0);
-      gmPed.rotation.y = Math.PI * 0.5;
-      gm.add(gmPed);
-
-      // Full 2-story historic windows with classical lintel cornices & sills along NE plaza facade (+X local)
-      for (const wz of [-22, -18, -14, -10, -2.2, 2.2, 10, 14, 18, 22]) {
-        for (const wy of [3.0, 7.2]) {
-          if (Math.abs(wz) < 3 && wy < 5) continue; // keep entrance portal clean!
-          addBox(gm, mats.churchWhite, 8.55, wy, wz, 0.16, 2.35, 1.48, false);
-          addBox(gm, mats.cathedralGlass, 8.62, wy, wz, 0.12, 1.95, 1.12, false);
-          addBox(gm, mats.churchWhite, 8.66, wy + 1.28, wz, 0.24, 0.20, 1.72, false);
-          addBox(gm, mats.churchWhite, 8.64, wy - 1.22, wz, 0.22, 0.14, 1.64, false);
-        }
-      }
-      const sign = makeSignboard('GEMERSKO-MALOHONTSKÉ MÚZEUM', 'Námestie M. Tompu • Rimavská Sobota', '#1e293b', '#f8fafc', 12.2, 1.38);
-      sign.position.set(10.32, 10.35, 0);
-      sign.rotation.y = Math.PI * 0.5;
-      gm.add(sign);
-
-      building=gm;
-      colliders.push({ type: 'obox', cx: mx, cz: mz, hw: 9.0, hd: 27.2, rotY: gmRotY });
+    case 2046:
+      building=createMuseum46(dem,mats,colliders);
       break;
-    }
     case 2166: { // Dom kultúry
       const dk = new THREE.Group();
       const dx = -165.3;

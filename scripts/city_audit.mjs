@@ -61,7 +61,7 @@ for (const [i,x,z,n,h] of specials) {
   });
   const churchPlan=i===2165?catholicPlan:i===2099?reformedPlan:null;
   const p=churchPlan??(i===2182?hekschovCollider.pts:raw[i].p);
-  report.push({i,n,h,p,parts:churchPlan?[]:parts,baseY:g.position.y,top:box.max.y-g.position.y,kind:'landmark',c:'landmark',source:churchPlan?'airborne':'landmark'});
+  report.push({i,n,h,p,parts:(churchPlan || i===2046)?[]:parts,baseY:g.position.y,top:box.max.y-g.position.y,kind:'landmark',c:'landmark',source:churchPlan?'airborne':i===2046?'scan':'landmark'});
 }
 // Tag each projected atlas entry with its original wall key; count only
 // images that are actually emitted in the finished mesh. The Billa image

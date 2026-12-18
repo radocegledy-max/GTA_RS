@@ -1,7 +1,12 @@
+import {prepareBartok46} from './bartok46.js';
+import {prepareHouseSections46} from './houseSections46.js';
+import {prepareGarageProfiles46} from './garageProfiles46.js';
+import {prepareSurvey46} from './survey46.js';
 import {prepareTower1874} from './tower1874.js';
 import {preparePhotoGates} from './photoGates.js';
 import {prepareHouseReview45} from './houseReview45.js';
 import {prepareCommercial45} from './commercialSurvey45.js';
+import {preparePublicRoofs46} from './publicRoofs46.js';
 import {preparePublicRoofs45} from './publicRoofs45.js';
 import {prepareWestHomeFronts} from './westHomeFronts.js';
 import {applyStreetHouseHeights} from './streetHouses.js';
@@ -305,9 +310,13 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   for(const b of models)applyStreetHouseHeights(b);
   prepareHouseRoofs44(models);
   prepareHouseReview45(models);
+  prepareHouseSections46(models);
   preparePublicRoofs45(models);
+  preparePublicRoofs46(models);
+  prepareSurvey46(models);
   prepareCommercial45(models);
   preparePhotoGates(models);
+  prepareGarageProfiles46(models);
   prepareTower1874(models);
   for(const b of models)if(b.i===2128){
     b.bartokProfile=true;
@@ -317,6 +326,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.estimate={h:b.h,source:"airborne"};
     b.calibrated=false;
   }
+  prepareBartok46(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

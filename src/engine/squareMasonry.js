@@ -62,9 +62,13 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   const floor0=bays.filter(q=>q.floor===0),upper=bays.filter(q=>q.floor>0);
   const endGround=Math.max(.1,...floor0.map(q=>q.t));
   const firstSill=Math.min(h,...upper.map(q=>q.b));
-  const belt=firstSill>endGround+.2?endGround+(firstSill-endGround)*.48:h;
+  const belt=plan.cladding?.height ?? (firstSill>endGround+.2?endGround+(firstSill-endGround)*.48:h);
   const foundation=Math.min(-2.6,...bays.map(q=>q.b-.2));
-  if(plan.style==='house'){
+  if(plan.cladding){
+    perforatedWall(builder,origin,tangent,n,len,base,foundation,belt,floor0,lower);
+    perforatedWall(builder,origin,tangent,n,len,base,belt,h,upper,front);
+    for(const y of plan.cladding.joints)run(tone(lower,.52),y-.014,y+.014,.008);
+  }else if(plan.style==='house'){
     perforatedWall(builder,origin,tangent,n,len,base,foundation,h,bays,front);
     if(plan.corners){
       band(trim,0,.32,plinth,h,.036);
@@ -147,9 +151,12 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     }
     band(casement,l,r,spring-jamb,spring,d,recess-.01);
     band(casement,l,r,b,b+jamb,d,recess-.01);
-    const transom=!short&&!arch&&spring-b>1.46;
+    const transom=plan.transoms!==false&&!short&&!arch&&spring-b>1.46;
     const bar=transom?spring-(spring-b)*.266:spring;
     if(transom)band(casement,l,r,bar-.035,bar+.035,d+.011,recess-.005);
+    if(plan.frostedBelow && !entry && q.floor===0 && plan.frostedBelow>b+jamb){
+      band(tint('#bdc3c6'),l+jamb,r-jamb,b+jamb,Math.min(t-jamb,plan.frostedBelow),recess+.017,recess+.004);
+    }
     const divisions=entry?2:w<.88?1:shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2;
     for(let j=1;j<divisions;j++){
       const u=l+w*j/divisions;
@@ -165,6 +172,19 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
       band(trim,l-.103,r+.103,b-.081,b,.156);
     }
     if(q.balcony)balcony(x,b-.055,w+.49);
+  }
+  if(plan.condenser){
+    const [u,y]=plan.condenser;
+    const c=tint('#e0dfd7');
+    band(shadow,u-.43,u+.43,y-.38,y-.33,.48);
+    band(c,u-.415,u+.415,y-.34,y+.31,.43,.09);
+    // Protective circular fan grille with the service panel on the right.
+    const center=u-.09;
+    for(let i=0;i<13;i++){
+      const dy=(i-6)*.04,dx=Math.sqrt(.26**2-dy*dy);
+      band(dark,center-dx,center+dx,y+dy-.015,y+dy+.015,.438,.43);
+    }
+    band(shadow,u+.24,u+.255,y-.31,y+.29,.435,.428);
   }
   if(plan.balcony){
     const {x,y,w}=plan.balcony;

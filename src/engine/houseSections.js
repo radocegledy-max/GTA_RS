@@ -125,7 +125,7 @@ function dormers(b,yTop,builder,key,rgb) {
 }
 
 export function renderHouseSection(b,yTop,builder,key,rgb,walls,ironPool) {
-  const s=sections[b.i];
+  const s=sections[b.i]??b.roof46;
   if (!s || !b.sectionEave || b.c!=='house') return false;
   const vertices=s.v.map(([x,z,y])=>[x,yTop+(y-s.h),z]);
   for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c]);

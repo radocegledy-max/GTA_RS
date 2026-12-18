@@ -1,6 +1,10 @@
+import {renderBartok46Face,renderBartok46Roof} from './bartok46.js';
+import {renderSurvey46,renderSurveyRoof46} from './survey46.js';
+import {renderApartmentRoofDetails} from './apartmentRoofDetails.js';
 import {renderTower1874} from './tower1874.js';
 import {renderCentreMall} from './centreMall.js';
 import {renderCommercial45,renderCommercialRoof45} from './commercialSurvey45.js';
+import {renderPublicAnnex46,renderPublicRoof46} from './publicRoofs46.js';
 import {renderPublicRoof45} from './publicRoofs45.js';
 import {renderWestHomeGates,westHomeBays} from './westHomeFronts.js';
 import {renderBartok} from './bartok.js';
@@ -418,10 +422,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(renderPublicAnnex46(b,i,bldBuilder,yStreet)) continue;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem)) continue;
       if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem)) continue;
       if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
 
+      if (b.bartok46 && renderBartok46Face(b,i,bldBuilder,yStreet,dem)) continue;
       const plan=idx===2924 ? tompovaElevation(i) : tomasikovaFacade(b,i) ?? elevations[idx+'_'+i] ?? historicElevation(b,i) ?? centreElevation(b,i);
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
@@ -445,7 +451,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
+      if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       const rectified=!isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
       const glazing=rectified ? registeredBays(key,seg,b.h) : [];
       if (glazing.length) {
@@ -460,7 +468,6 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       if (!isParty && renderWestHomeGates(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderMeasuredFront(b,i,bldBuilder,yStreet,dem)) continue;
-      if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && b.c==='house' && renderStreetHouse(b,i,bldBuilder,yStreet,dem)) continue;
       const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
@@ -654,6 +661,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       renderMalo(b,bldBuilder,yStreet);
       renderRoznavska(b,bldBuilder,yStreet);
       renderBlockRoof(b,bldBuilder,yStreet);
+      renderApartmentRoofDetails(b,bldBuilder,yStreet);
       renderSlabDetails(b,bldBuilder,yStreet);
       renderBodona(b,bldBuilder,yStreet);
     }
@@ -684,6 +692,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(idx===2178 && renderTatraRoof(b,bldBuilder,yTop,pitchTriangle))continue;
     if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
@@ -695,8 +704,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (b.airborneRoof) {
       renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
-    } else if (renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
+    } else if (renderPublicRoof46(b,bldBuilder,yTop,pitchTriangle) ||
+               renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderSurveyRoof46(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCommercialRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
       // The measured section replaces the roof only. Keep the apron below.

@@ -131,7 +131,7 @@ const faces={
   '2802_9':[...bank([3.24,7.24,11.55,14.81,18.14],2.33,[4.14,6.34],[8.49,10.53]),
     ...windows([3.13,11.43,14.91,18.23],2.26,.78,2.25),door(7.21,1.35,2.49)],
   '2802_11':[...bank([1.41,6.87,10.04,13.07,16.19],2.03,[4.11,6.12],[8.55,10.53]),
-    ...windows([1.38,6.91,10.04,13.07],1.94,.72,2.23),door(4.09,1.04,2.37)],
+    ...windows([1.38,6.91,10.04,13.07],2.08,.24,1.76),door(4.09,1.34,1.78)],
   '2876_0':[...bank([2.69,6.24,9.84,13.43,25.48],1.59,[3.17,4.92],[6.38,8.12]),
     ...windows([17.03],1.57,6.38,8.12),...windows([2.69,6.24,9.84,13.43],.81,.94,1.37)],
   '2876_9':[],
@@ -175,6 +175,18 @@ export function renderCommercial45(b,i,builder,base,dem){
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
   const h=b.i===2802&&i>=2&&i<=5?3.82:fullWall[key]??b.h;
   const plan={style:'house',color:measuredPaint(b.i,i)||b.x,eave:h,floors:[{openings}]};
+  if(b.i===2802 && (i===9 || i===11)){
+    // Projected frames 2802_9 and 2802_11. The grey plinth is continuous,
+    // interrupted only at the ground-floor openings. No invented lettering.
+    plan.color='#e4e6eb';plan.ground='#84858b';plan.trim='#d3d4d6';
+    plan.transoms=false;
+    plan.cladding={height:2.55,joints:[.81,1.37,1.93]};
+    plan.floors=[{openings:openings.filter(o=>o.t<3)},{openings:openings.filter(o=>o.t>=3)}];
+    if(i===11){
+      plan.frostedBelow=1.02;
+      plan.condenser=[10.94,7.3];
+    }
+  }
   buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],L,base,h,
     u=>dem.surfaceAt(x+dx*u,z+dz*u)-base);
   return true;

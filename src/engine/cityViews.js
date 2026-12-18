@@ -6,8 +6,9 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['muzeum','Gemersko-malohontské múzeum',2046,[-13.56,10,-199.93],[-36.5,7,-174.08]],
   ['tomasovska','Tomašovská · veža',1874,[-1147,5.25,571],[-1124.47,3.8,578.65]],
-  ['obchodny-dom','Obchodný dom · presklené priečelie',2132,[-235,8.2,93],[-235,5.7,55]],
+  ['obchodny-dom','Obchodný dom · presklené priečelie',2132,[-267,8.6,79],[-267,5.8,52]],
   ['markusa','A. Markuša · dvojpodlažné domy',5300,[-268,22,-969],[-254,21.5,-985]],
   ['markusa-25','A. Markuša 550/25',5098,[-320.48,19.35,-989.88],[-323.09,18.75,-977.15]],
   ['bartoka','B. Bartóka 8/20',2128,[-262,20,145],[-253,6.6,119]],
