@@ -1,3 +1,4 @@
+import {checkPostCollisions} from './post_collisions77.mjs';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -86,12 +87,14 @@ for(const [id,h,walls] of cases){
   panes+=glass;
   if(id===5071)assert.equal(glass,12);
   high=0;glass=0;facade=false;
+  const outlines=[];
   buildLoD3Buildings([b],dem,mats,{
     ...builder,addPanel(key,p){collect(p);panels.delete(JSON.stringify(p));},
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collision++;}},atlas);
+  },{addPolygon(outline){outlines.push(outline);if(id!==2198||!collision)assert.deepEqual(outline,b.p);collision++;}},atlas);
   assert.equal(panels.size,0,'Missing measured wall in production renderer '+id);
   assert.ok(high>=h-.001,id);
-  assert.equal(collision,1);
+  if(id===2198)checkPostCollisions(b,outlines);
+  assert.equal(collision,id===2198?4:1);
   assert.ok(glass>=expected);
 }
 console.log({buildings:cases.length,wallCount,openingCount,panes});

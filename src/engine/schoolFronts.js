@@ -1,3 +1,4 @@
+import {galleries1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {Color} from 'three';
 import {courtyard4501} from './publicRoofs45.js';
@@ -74,9 +75,10 @@ for(const [i,xs] of [[1,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]],
     [36,[1.53,3.94,5.56,8.27,11.04,13.71,15.28,17.56]]]){
   period('3111_'+i,12.15,clay,floor(.74,2.3,windows(xs,.91)),
     floor(3.66,5.9,windows(xs,1.29)),floor(7.76,10.05,windows(xs,1.29)));
+  if(i===1||i===36)plans.get('3111_'+i).classic.cladding={height:2.55,joints:[]};
 }
 period('3111_38',12.15,clay,
-  floor(.75,2.26,windows([3.2,11.62],.91),pane(7.46,2.45,'door',0,5.05)),
+  floor(.75,2.26,windows([3.2,11.62],.91),{...pane(7.46,2.45,'door',0,5.24),landing:.605,recess:.45}),
   floor(3.72,5.92,windows([3.2,11.62],1.43)),
   floor(7.74,10.19,windows([3.2,6.72,8.22,11.62],1.29)));
 
@@ -447,6 +449,10 @@ export const schoolFrontKeys=Object.freeze([...plans.keys()]);
 const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
 export function renderSchoolFront(b,i,builder,base,dem,collision){
+  if(b.i===1724&&i===2&&b.p.length===4&&b.h>13.45&&b.h<14.25&&!(b.f?.[i]&1)){
+    galleries1724(b,builder,base,dem,schoolFace);
+    return true;
+  }
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
   if(b.i===1725&&i>=2&&i<=4&&b.p.length===10){
     // U = 18.96 on side 2 is the corner of the recessed front.
@@ -505,7 +511,9 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       for(const u of [1.87,4.37])bar('plasterClean',u-.09,u+.09,4.18,5.13,.09,.24,sand);
       face('plasterClean',2.24,4,.32,1.79,-.105,burgundy);
     }
-    if(key==='4801_91'||key==='3111_1')renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c]);
+    if(key==='4801_91'||['3111_1','3111_36','3111_38'].includes(key)){
+      renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c],plan.classic);
+    }
     if(key==='3111_38')bar('plasterClean',5.49,9.43,5.61,5.81,.16,.4,sand);
     if(b.i===4801){
       bar('plasterClean',0,len,10.38,10.54,.07,.19,sand);

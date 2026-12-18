@@ -32,6 +32,7 @@ export function prepareWestFloors(models){
 // windows to the visible columns. The narrower groups on Bodona have
 // their own measured axes. Reserve all entrances and keep shafts blind.
 export function serviceWindows(b,edge,ref,columns){
+  if(b.series?.bartok78&&edge===14)return [];
   if(ref.cellar)return ref.cellar.map(x=>[x,.462]);
   const entrances=b.series.entrances?.filter(d=>d.edge===edge)??[];
   const result=[];

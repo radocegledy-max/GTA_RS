@@ -7,6 +7,18 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['zeleznicna-stanica','Železničná stanica · veža s hodinami',5069,[427.1,14.7,-220.6],[452.9,13.7,-246.6]],
+  ['posta-vchod','Pošta 1 · vchod',2198,[-434.5,1.1,44.91],[-442.45,2.51,30.64]],
+  ['posta-nadstavba','Pošta 1 · nadstavba',2198,[-495.04,14.66,30.05],[-462.65,9.56,23.15]],
+  ['bartoka-1057','B. Bartóka 1057 · lodžie',2542,[-58.22,2.04,180.42],[-54.45,2.99,166.25]],
+  ['janosikova-1574','Jánošíkova 1574 · balkóny',2203,[-475.98,2.12,-51.03],[-482.6,2.92,-64.3]],
+  ['srobarova-vstup','Šrobárova 11 · vstup',3111,[54.86,0.61,127.04],[45.26,1.59,123.91]],
+  ['technologia-2416','Oplotenie a nádrž',2416,[257.87,7.7,-155.54],[263.35,6.02,-147.4]],
+  ['garaze-6018','Rad garáží · súp. č. 6018',2627,[314.15,-0.83,463.29],[319.9,-2.17,457.0]],
+  ['nova-24-strecha','Nová 24 · strecha',2672,[339.37,2.12,749.43],[330.15,-0.53,740.95]],
+  ['dukel-15-strecha','Dukelských hrdinov 15 · strecha',2685,[262.49,1.32,771.21],[266.85,-1.59,760.9]],
+  ['benko','Hrobka rodiny Benkó',5558,[551.05,22.29,-647.99],[554.8,21.84,-657.9]],
+  ['lodzie-3115','Súp. č. 3115 · lodžie',1724,[-813.07,12.33,998.16],[-798.0,11.43,1009.6]],
   ['kridlo-2627','Areál pri nemocnici · súp. č. 2627',5045,[201.2,8.35,-206],[190.3,8.15,-190.7]],
   ['hurbanova-kominy','Hurbanova · tri komíny',2105,[356.9,19.5,-115.3],[331.9,14.2,-142.5]],
   ['dobsinskeho-38a','P. Dobšinského 38A · podchod',3082,[-359.63,-3.22,679.62],[-354.1,-1.8,693.05]],

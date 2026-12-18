@@ -25,6 +25,10 @@ const snapshot=structuredClone(trial);
 preparePhotoGates(trial);
 assert.deepEqual(trial,snapshot);
 const garages=models.filter(b=>b.photoGates||survey.entries[b.i]);
+// In this row the slats are individual quads. Their positions and
+// colours are checked directly by yards68_test.
+const rows=garages.filter(b=>b.yardRow68);
+assert.deepEqual(rows.map(b=>b.i).sort(),[2625,2627,2631,2632,2637]);
 const expected=[],all=[];
 for(const b of garages) {
   assert.equal(b.c,'garage');
@@ -56,6 +60,10 @@ for(const b of garages) {
       const base=dem.surfaceAt(X,Z);
       assert.ok(b.h+b.yg+.14-base-.18>=1.5,k);
       const gate={k,X,Z,base,width,rgb:colors?.[j]};
+      if(b.yardRow68) {
+        assert.ok(gate.rgb?.length===3&&n===1&&i===b.garageEntry,k);
+        continue;
+      }
       all.push(gate);
       if(gate.rgb)expected.push(gate);
     }
@@ -68,7 +76,7 @@ const meshes=g.children.filter(m=>m.isInstancedMesh&&/^gateSteel/.test(m.materia
 assert.equal(meshes.reduce((s,m)=>s+m.count,0),all.length);
 const tint=meshes.find(m=>m.material.name==='gateSteel6');
 assert.equal(tint.count,expected.length);
-assert.equal(tint.count,Object.values(survey.colors).flat().filter(Boolean).length);
+assert.equal(tint.count+rows.length,Object.values(survey.colors).flat().filter(Boolean).length);
 for(const [j,{k,X,Z,base,width,rgb}] of expected.entries()) {
   const color=new THREE.Color(),matrix=new THREE.Matrix4();
   tint.getColorAt(j,color);

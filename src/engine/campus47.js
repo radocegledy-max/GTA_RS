@@ -156,8 +156,14 @@ export function renderCampus47(b,builder,dem,grid){
     face(start,a,link,bays(regular(1.34,2.64,8),2.13,small),cream);
     face(a,p[end],h,bays([1.36,4.03,6.68,9.31],2.13,early),cream);
     for(const j of [front,outer-1]){
-      const pos=length(p[j],p[j+1]);
-      face(p[j],p[j+1],link,bays([pos*.17,pos*.5,pos*.83],1.96,small),cream);
+      // SRF1 pass 48: a continuous opening, 18–21 cm behind the
+      // spandrel. Five interior posts on 15 and 27. Edges 23 and 19
+      // are partly hidden, carry over the matching module where unseen.
+      const mid=j===front?3.54:3.64;
+      const lights=[[1.18,3.10],[4.47,6.43]].map(([lo,hi])=>({
+        ...panel(mid,6.46,lo,hi),depth:.20,mullions:regular(mid-1.80,.90,5)
+      }));
+      face(p[j],p[j+1],link,lights,cream);
     }
     solid(p[front],a,link+.42,h,cream);
     solid(start,p[outer],link+.42,h,cream);

@@ -1,3 +1,4 @@
+import {postEntrance77} from './postEntrance77.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 import {roofBox} from './rimava.js';
 import {centreElevation,renderCentreTrim} from './centreFronts.js';
@@ -105,9 +106,10 @@ function segments(i,L){
     default:return [];
   }
 }
-export function renderCentreWall48(b,i,builder,base,dem){
+export function renderCentreWall48(b,i,builder,base,dem,grid){
   if(!b.centreRoof48?.customWalls?.includes(i))return false;
   if(b.i!==2198 || i===2)return true; // Full-height infill in drawSquareRoof.
+  if(i===1&&postEntrance77(b,builder,base,grid))return true;
   const source=centreElevation(b,i);
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],len=Math.hypot(a-x,c-z);
   const dx=(a-x)/len,dz=(c-z)/len;
@@ -166,6 +168,16 @@ export function renderCentreRoof48(b,builder,yTop,key,color){
   if(!profile)return false;
   const s=profiles[b.i],dest=b.i===2198?postBuilder(b,builder,yTop):builder;
   drawSquareRoof(dest,{...b,squareRoof:profile,square:{color:s.color}},yTop,key,color);
+  if(b.i===2198&&b.p.length===10&&profile.x===-420&&profile.z===-38.7){
+    // Jánošíkova 1. Two reddish boxes on the low wing, independently
+    // resolved by flight points and route 43. The line spanning several
+    // roofs at 13.5 m is above both and is not part of either stack.
+    const {x,z,tx:dx,tz:dz}=profile,origin={x,z,dx,dz},base=yTop-profile.eave;
+    for(const [u,v,top] of [[31.24,-1.92,12.12],[33.72,-1.94,12.40]]){
+      roofBox(builder,origin,u,v,base+9.98,base+top-.12,.58,1.26,'plasterClean',[.232,.105,.093]);
+      roofBox(builder,origin,u,v,base+top-.12,base+top,.72,1.44,'anthraciteMetal',[.34,.34,.36]);
+    }
+  }
   if(b.i===4558&&b.p.length===7&&profile.x===-398.5&&profile.z===-168.1){
     // Tomášikova 391/4. The taller eave crosses the shared edge by up
     // to 0.8 m. A separate stack projects through the low roof. Fourteen

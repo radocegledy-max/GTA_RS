@@ -88,7 +88,8 @@ for(const shift of [0,.45]){
 }
 // Confirm that the entry detailing is reached in the production builder.
 for(const [id,index,count,expectedDepth,y] of [
-  [4503,3,1,2.22,1.31],[4801,91,2,3.22,3.18],[5579,1,4,1.31,3.17],[3111,1,0,.23,6.49]
+  [4503,3,1,2.22,1.31],[4801,91,2,3.22,3.18],[5579,1,4,1.31,3.17],[3111,1,1,.13,6.79],
+  [3111,36,1,.13,6.79],[3111,38,1,.13,6.79]
 ]){
   const m=models.find(q=>q.i===id),[x,z]=m.p[index],[a,c]=m.p[(index+1)%m.p.length];
   const L=Math.hypot(a-x,c-z);

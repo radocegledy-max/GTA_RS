@@ -1,3 +1,4 @@
+import {bartokThreshold78} from './estateApproaches78.js';
 import {westProfile75} from './estateApproaches75.js';
 import {courtyardDoors74,courtyardProfile74} from './estateApproaches74.js';
 import {stairProfile73} from './estateApproaches73.js';
@@ -120,6 +121,7 @@ export function stairOpening(entries,i,len){
 
 // All heights returned here are relative to the same yStreet as the bays.
 export function planStairs(b,e,u,cells,terrain,length=e.len){
+  if(b.series?.bartok78)return bartokThreshold78(b,e,u,cells,terrain,length);
   const profile=westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
@@ -202,7 +204,7 @@ export function renderStairs(s,u,box,trim,frame,iron,builder,grid,origin,tangent
     }
     box(iron,u+a,near+thick/2,(back+lip)/2,thick,thick,lip-back);
   }
-  for(const sign of [-1,1]){
+  if(!s.low78)for(const sign of [-1,1]){
     const a=sign*(half-.085);
     rail(a,.96,.055);
     rail(a,.45,.032);

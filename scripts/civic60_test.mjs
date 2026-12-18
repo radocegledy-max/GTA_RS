@@ -232,6 +232,31 @@ for(const i of ids){
       }
     }
   }
+  if(i===1280){
+    // Use differences from the local spandrel. The supporting planes
+    // are offset from the parcel edge by 42 to 65 cm in this run.
+    for(const [j,mid] of [[15,3.54],[19,3.64],[23,3.54],[27,3.64]]){
+      const {hit,depth,points}=wall(j);
+      const plaster=depth(.2,7.23,3.37,4.27,8,-.98);
+      const inner=depth(.2,7.23,5.21,6.24,8,-1.05);
+      close(plaster-inner,.20,.085);
+      for(const y of [2.4,5.83]){
+        for(const m of [-2,-1,0,1,2]){
+          const u=mid+.9*m;
+          hit(u,y,'trimWhite',.168);
+          hit(u-.32,y,'winGlassModern',.20);
+          hit(u+.32,y,'winGlassModern',.20);
+          if((j===15||j===27)&&y===5.83){
+            const posts=points.filter(([x,v,h])=>Math.abs(x-u)<.18&&Math.abs(v-inner)<.22&&h>5.33&&h<6.12);
+            assert.ok(posts.length>=2,[j,u,posts.length]);
+          }
+        }
+        hit(.18,y,'plasterClean',0);
+        hit(7.08,y,'plasterClean',0);
+      }
+      for(const y of [.94,3.77,4.36,6.52])hit(mid,y,'plasterClean',0);
+    }
+  }
   // The reverse classroom elevations have different offsets. Test the
   // measured RC partitions, thin mullions and glass in every storey.
   for(const [j,piers,post] of i===1280?

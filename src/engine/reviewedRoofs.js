@@ -1,3 +1,4 @@
+import {postUpperWing,postRoofEquipment} from './postOffice76.js';
 import {mill64Plan} from './mill64.js';
 import {bartok64Plan} from './bartok64.js';
 import {roofBox} from './rimava.js';
@@ -63,7 +64,7 @@ const rooms={
   }),
   2354:[9.88,27.64].map(x=>[x-2.07,x+2.07,2.1,5.96,20.13]),
   4885:[9.65,27.67,45.64].map(x=>[x-2.02,x+2.02,6.99,10.94,20.13]),
-  2198:[[.28,24.83,18.4,37.54,15.72,1],[5.16,13.16,24.62,31.6,18.17,0,15.65]],
+  2198:[[-.38,24.63,18.45,37.50,15.72,1],[5.16,13.16,24.62,31.6,18.17,0,15.65]],
   2596:[[26.4,62.63,6.31,20.83,6.95,1],[73.95,92.34,6.33,20.88,6.86,1]],
   3118:[[9.72,14.54,.21,16.08,12.76,1],[38.61,54.44,2.61,14.44,12.96,1],
         [52.01,54.4,14.44,22.49,13.19]],
@@ -175,6 +176,7 @@ export function renderReviewedRoofs(b,builder,base){
   if(b.i===1145)frame.tint=[.32,.52,.24];
   if(sections[b.i])pitched(builder,frame,base,deck,sections[b.i]);
   for(const [l,r,n,f,top,rows=0,lo=deck] of rooms[b.i]||[]){
+    if(b.i===2198&&rows){postUpperWing(box,lo,[l,r,n,f,top]);continue;}
     const u=(l+r)/2,v=(n+f)/2,w=r-l,d=f-n;
     box(u,v,lo,top-.12,w,d,'plasterClean',[.74,.71,.67]);
     if(b.i===4926&&rows){
@@ -203,6 +205,7 @@ export function renderReviewedRoofs(b,builder,base){
     }
   }
   builder.antennaPass?.(true);
+  if(b.i===2198)postRoofEquipment(builder,frame,base,box);
   for(const [a,c,h] of antennas[b.i]||[]){
     box(a,c,deck,h,.1,.1,'anthraciteMetal');
     box(a,c,h-1.11,h-1.01,1.08,.1,'anthraciteMetal');

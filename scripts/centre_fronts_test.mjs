@@ -1,3 +1,4 @@
+import {checkPostCollisions} from './post_collisions77.mjs';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -96,7 +97,8 @@ for(const b of models) {
         assert.ok(Math.hypot(X-x-tx*d+tz*n,Z-z-tz*d-tx*n)<.001,'2396_6 collision '+j);
       }
     }
-  }else assert.equal(polygons.length,1,String(b.i));
+  }else if(b.i===2198)checkPostCollisions(b,polygons);
+  else assert.equal(polygons.length,1,String(b.i));
   assert.ok(panes>=expected,b.i+' '+panes+' of '+expected);
   assert.equal(shape,JSON.stringify([b.p,b.h,b.yg,b.rise,b.rf]));
   bays+=expected; buildings++;

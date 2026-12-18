@@ -87,6 +87,7 @@ for(const [id,peaks] of heights){
     assert.ok(recess>180&&recess<240);
     assert.equal(b.campus47.collision.length,16);
   }
-  assert.equal(glass,({1280:214,1281:63,1282:50,1283:1,1284:0,3082:49,2596:52})[id]);
+  // Four connector faces each have two continuous ribbons instead of six cuts.
+  assert.equal(glass,({1280:198,1281:63,1282:50,1283:1,1284:0,3082:49,2596:52})[id]);
   console.log({id,levels,doors,glass,recess});
 }

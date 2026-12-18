@@ -1,3 +1,5 @@
+import {janosikova79} from './estateApproaches79.js';
+
 // Coordinates along p[i] in metres. Only identify elevations that have
 // their own registered image. Mirrored profiles are geometric estimates.
 const chalk=[.81,.796,.762], honey=[.76,.356,.084], clay=[.604,.133,.09];
@@ -178,6 +180,8 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
       vents.forEach((x,j)=>bays.push({...opening(x,.72,1.22,1.75,-1-j,-1),cellar:true}));
     }else bays=source.map(q=>q.cellar?{...q,b:1.22,t:1.75}:q);
   }else if(b.i===2203){
+    const upgraded=janosikova79(b,i,source,L,H,stripe);
+    if(upgraded)return upgraded;
     stripe(0,L,0,3.26,cocoa);
     if(i===0){
       end(.16,.84,.29,.88,honey);

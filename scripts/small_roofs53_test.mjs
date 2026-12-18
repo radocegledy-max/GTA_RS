@@ -44,7 +44,8 @@ for(const [id,s] of Object.entries(sections)){
     assert.equal(edited.roof53,null,id);
   }
   const roof=[];
-  let collisions=0,glazing=0;
+  let collisions=0,glazing=0,canopies=0;
+  const stationPoints=keys=>[...keys].map(k=>s.v[s.corners[k]].slice(0,2));
   const panes=[];
   buildLoD3Buildings([b],dem,mats,{
     addPanel(key,p){assert.ok(p.flat().every(Number.isFinite));},
@@ -59,7 +60,20 @@ for(const [id,s] of Object.entries(sections)){
         roof.push([a,c,d]);
       }
     },
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collisions++;}});
+  },{
+    addPolygon(outline){
+      const solid=b.i===5069?[...b.p.slice(0,11),...stationPoints('PON')]:b.p;
+      assert.deepEqual(outline,solid);
+      collisions++;
+    },
+    addCeiling(outline,y){
+      assert.equal(b.i,5069);
+      assert.deepEqual(outline,stationPoints('PLMNO'));
+      assert.ok(Math.abs(y-b.yg-.14-4.02)<.00001);
+      canopies++;
+    },
+  });
+  assert.equal(canopies,b.i===5069?1:0,id);
   assert.equal(collisions,1,id);
   assert.equal(roof.length,s.t.length,id);
   total+=roof.length;

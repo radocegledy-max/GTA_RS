@@ -7,7 +7,7 @@ const tint=h=>new Color('#'+h).toArray();
 const pale=tint('e7dece'),dark=tint('65534d'),brick=tint('ac5143');
 const cream=tint('e5c595'),blush=tint('ad7356'),brown=tint('734842');
 
-export function renderCivicDetail55(key,builder,base,dem,grid,[x,z],[a,c]){
+export function renderCivicDetail55(key,builder,base,dem,grid,[x,z],[a,c],plan){
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L,frame={x,z,dx,dz};
   const p=(u,v,d)=>[x+dx*u-dz*d,base+v,z+dz*u+dx*d];
   const ground=(u,d)=>{
@@ -68,15 +68,41 @@ export function renderCivicDetail55(key,builder,base,dem,grid,[x,z],[a,c]){
     box(5.02,10.01,6.86,7.06,.36,.78,cream);
     for(let u=5.29;u<9.91;u+=.34)box(u-.052,u+.052,6.13,6.86,.53,.74,cream);
   }
-  if(key==='3111_1'){
-    // Šrobárova. Projecting storey bands and sill shadows on the
-    // eight observed window axes. Keep the existing recessed sashes.
-    for(const y of [2.78,6.38,11.38]){
-      box(.04,L-.04,y-.12,y,.03,.18,blush);
-      box(.02,L-.02,y,y+.11,.02,.23,pale);
+  if(key==='3111_1'||key==='3111_36'||key==='3111_38'){
+    // Šrobárova. SRF1 places the belts on both classroom wings at
+    // 2.5–2.74 and 6.46–6.81 m. The low one stops at the portal.
+    const entry=key==='3111_38';
+    const portal=entry&&plan.floors[0].openings.find(o=>o.type==='door');
+    const left=entry?portal.x-portal.w/2:0,right=entry?portal.x+portal.w/2:L;
+    for(const [l,r] of entry?[[0,left],[right,L]]:[[0,L]]){
+      box(l,r,2.46,2.56,-.01,.16,blush);
+      box(l,r,2.56,2.74,-.01,.24,pale);
     }
-    for(const u of [1.73,3.94,5.84,7.94,10.32,12.76,14.95,17.33]){
-      for(const y of [3.66,7.76])box(u-.78,u+.78,y-.14,y-.03,.03,.2,blush);
+    box(.02,L-.02,6.44,6.59,-.01,.086,blush);
+    box(.02,L-.02,6.59,6.79,-.01,.13,pale);
+    if(!entry){
+      box(.02,L-.02,11.26,11.40,-.01,.18,blush);
+      box(.02,L-.02,11.40,11.56,-.01,.31,pale);
+    }
+    // Derive the dark returns from the actual masonry openings. Using
+    // one independent list of offsets displaced them by up to 1.1 m.
+    for(const {bottom,openings} of plan.floors.slice(1)){
+      for(const {x,w} of openings){
+        box(x-w/2-.117,x+w/2+.117,bottom-.147,bottom-.081,-.01,.136,blush);
+      }
+    }
+    if(entry){
+      const stone=tint('b3aaa1');
+      // SRF1 t_0_1: pavement Y=-.07, four successive tread clusters
+      // at .04, .15, .37 and .48 (11 cm voxels). Interpolate equal
+      // rises. The last tread meets the recessed threshold.
+      const level=ground(portal.x,0)+portal.landing;
+      for(const [j,d] of [1.31,1.01,.68,.36].entries()){
+        const t=level-.15*(3-j);
+        box(left-.31,right+.31,j===0?-.64:t-.15,t,-.012,d,stone);
+      }
+      box(left,right,level-.15,level,-portal.recess,-.012,stone);
+      barrier(left-.31,right+.31,0,1.31);
     }
   }
   if(key==='5579_1'){

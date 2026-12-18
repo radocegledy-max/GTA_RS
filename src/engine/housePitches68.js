@@ -79,7 +79,7 @@ function light(f,l,r,y,t,n,trim,depth=.46){
 //  landing height on the core, optional glazing and sash count].
 const ends={
   2661:[[3.48,8.85,6.02,6.02,5.81,2.93,6.09]],
-  2672:[[3.38,8.43,4.59,7.37,5.97,1.95,6.06,[4.9,7.07,4.82,5.57,4,white]]],
+  2672:[[3.38,8.43,4.59,7.37,5.78,1.95,6.06,[4.9,7.07,4.82,5.57,4,white]]],
   2685:[[3.47,8.56,4.91,7.15,5.22,2.06,5.61,[5.53,6.66,4.38,4.86,5,white]]],
   2756:[[.65,4.79,2.73,2.73,5.09,2.43,5.29,[2.54,2.96,3.86,4.39,1,brown]]],
   2759:[[.07,4.84,1.56,3.34,5.32,2.86,6.04,[2.32,2.81,4.32,4.89,1,brown]],
@@ -88,7 +88,10 @@ const ends={
 };
 function attic(f,id,s,params,pitch){
   const [l,r,L,R,h,deep,z,glass]=params;
-  const front=(u,v,d=.46)=>f.p(u,v,d),tone=color(finishes[id][0]);
+  // The face of 2672 is behind the wall plane. Its previous
+  // projecting eave hid both measured stacks in the source view.
+  const recess=id===2672?.66:0;
+  const front=(u,v,d=.46)=>f.p(u,v,d-recess),tone=color(finishes[id][0]);
   const y=id===2672?4.44:s.eave,low=id===2672?y:s.wall-.049;
   const a=front(l,y),b=front(r,y),c=front(R,h),d=front(L,h);
   tri(f,a,b,c,tone);
@@ -114,7 +117,7 @@ function attic(f,id,s,params,pitch){
     const lip=([x,y,z])=>[x,y-.108,z];
     quad(f,[lip(p),lip(q),q,p],f.n,dark);
   }
-  if(glass)light(f,...glass);
+  if(glass)light(f,...glass,.46-recess);
   if(id===2850)tri(f,front(5.49,4.55,.481),front(6.57,4.55,.481),front(6.03,4.98,.481),dark);
 }
 function dish(f,u=3.43,h=4.07){

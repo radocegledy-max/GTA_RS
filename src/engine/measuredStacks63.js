@@ -1,3 +1,4 @@
+import {photoStacks68} from './photoStacks68.js';
 import {roofBox} from './rimava.js';
 
 const steel=[.43,.46,.49],graphite=[.15,.16,.18],brick=[.29,.17,.13],lining=[.045,.046,.048];
@@ -83,6 +84,7 @@ function plant(b,builder,base){
 export function renderMeasuredStacks63(b,builder,top){
   if(b.ho?.length||b.airborneRoof||!b.p?.length)return;
   const [x,z]=b.p[0];
+  if(b.c==='house')photoStacks68(b,builder,top);
   switch(b.i){
     case 1156:
       if(b.okruzna55&&b.c==='house'&&b.p.length===9&&x===-1312&&z===622)

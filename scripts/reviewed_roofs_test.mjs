@@ -37,7 +37,7 @@ assert.deepEqual(protectedRows,saved);
 const upper={
   4648:14.14,1145:10.76,2022:16.92,2383:8.48,
   941:11.05,1605:31.3,2157:20.3,3195:9.94,3209:7.15,1220:7.54,
-  1229:7.31,1409:18.05,1593:5.06,2198:18.17,2203:21.08,2354:20.13,
+  1229:7.31,1409:18.05,1593:5.06,2198:20.19,2203:21.08,2354:20.13,
   2414:12.58,2570:9.51,2799:14.75,2596:6.95,2795:23.04,2800:12.36,3118:13.19,
   3667:25.17,4053:9.27,4885:23.7,4926:15.45,5560:8.65
 };
@@ -48,13 +48,16 @@ for(const b of models.filter(b=>ids.has(b.i)||b.reviewedEave!=null)){
   const id=b.i;
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(materials.get(id),b.r,id);
+  let equipment=false,structure=-Infinity;
   let min=Infinity,top=-Infinity,ceiling=Infinity,collisions=0;
   const point=p=>{
     assert.ok(p.every(Number.isFinite),id);
     min=Math.min(min,p[1]);
     top=Math.max(top,p[1]);
+    if(!equipment)structure=Math.max(structure,p[1]);
   };
   buildLoD3Buildings([{...b,s:null}],dem,mats,{
+    antennaPass(active){equipment=active;},
     addPanel(k,p){p.forEach(point);faces++},
     addQuad(k,...p){p.slice(0,4).forEach(point);faces++},
     addTri(k,...p){p.slice(0,3).forEach(point);faces++}
@@ -64,6 +67,7 @@ for(const b of models.filter(b=>ids.has(b.i)||b.reviewedEave!=null)){
   },null);
   const base=b.yg+.14;
   check(top-base,upper[id]??b.surveyRidge??b.h+(b.c==='garage'?.08:.42),id);
+  if(id===2198)check(structure-base,18.17,id);
   if(id===3209){
     assert.equal(collisions,0);
     check(min-base,4.3,id);

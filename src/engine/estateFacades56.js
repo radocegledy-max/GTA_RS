@@ -28,7 +28,7 @@ export function prepareEstateFacades56(models){
 
 // Only replace measured stacks. A first-row sill is present even when
 // the generic balcony rule suppresses its deck near the terrain.
-const insetWalls={2381:[3,7,12,16,21],2384:[11,16,20,24,29]};
+const insetWalls={2542:[2,7,12,16],2381:[3,7,12,16,21],2384:[11,16,20,24,29]};
 const openRails={3333:[0,5,9],2202:[0,2]};
 const covered={4045:[1,5,13,18,22,26,36],4885:[2,7,11,15],2201:[1,5,10,15,23,27]};
 export function shapeEstateFacades56(b,i,info,bays){
@@ -93,7 +93,7 @@ export function renderEstateBay56(b,i,c,builder,base,box,trim,iron,glass){
   const f=localFacade47(b,i,builder,base);
   const {l,r,b:y,t}=c,x=(l+r)/2,w=r-l;
   const core=c.detail56==='core',d=core?-1.48:-1.38;
-  const render=core&&c.row<(b.approach73?3:4)?ochre:buff;
+  const render=b.series?.bartok78?[.693,.735,.435]:core&&c.row<(b.approach73?3:4)?ochre:buff;
   f.face(l,r,y,t,d,render);
   f.side(l,y,t,d,0,1,render);
   f.side(r,y,t,0,d,-1,render);
@@ -115,6 +115,15 @@ export function renderEstateBay56(b,i,c,builder,base,box,trim,iron,glass){
   }
   pane(l+.22,l+1.06,y+.05,y+2.28,d+.041);
   pane(l+1.06,r-.22,y+.85,y+2.28,d+.041);
+  if(b.series?.bartok78){
+    const closed=i===12&&c.row===1;
+    const red=i===2&&c.axis===1&&c.row===0;
+    f.box(l+.014,r-.014,y+.01,y+.986,-.14,-.03,render);
+    box(iron,x,y+1.013,-.089,w-.023,.046,.048);
+    if(closed)for(let k=0;k<3;k++)pane(l+k*w/3,l+(k+1)*w/3,y+1.036,t,-.09);
+    if(red)f.box(l+.03,r-.03,y+1.04,t-.03,-.12,-.081,[.448,.153,.143]);
+    return true;
+  }
   panelRail(f,box,iron,x,y,-.087,w-.045,b.i===2381?silver:[.7,.703,.63]);
   // Enclosed loggias clearly legible on 2381_16 and 2384_29.
   if(b.i===2381&&i===16&&(c.axis===1&&c.row===2||c.axis===2&&c.row===0)

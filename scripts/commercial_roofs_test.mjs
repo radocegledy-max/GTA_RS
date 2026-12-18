@@ -99,8 +99,8 @@ for(const b of reviewed) {
     pitched++;
   } else if(id===5069){
     assert.ok(b.roof53,id);
-    close(b.surveyRidge,18.2567,id);
-    close(b.h+b.rise,18.2567,id);
+    close(b.surveyRidge,18.79,id);
+    close(b.h+b.rise,18.79,id);
     pitched++;
   } else if(oblique[id]){
     assert.ok(b.roof52,id);
@@ -176,7 +176,7 @@ for(const b of reviewed) {
     close(lowerArea,1223.749956,id);
     close(upperArea,275.045044,id);
   }
-  close(maxY-b.yg-.14,id===1664?22.84:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  close(maxY-b.yg-.14,id===1664?22.84:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.79:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   assert.equal(cheeks.size,0,id+' missing roof transition');
   close(covered,area(b.p),id);
 }

@@ -83,7 +83,11 @@ for(const [id,h,walls] of cases){
   buildLoD3Buildings([b],dem,mats,{
     ...builder,addPanel(key,p){collect(p);},
   },{addPolygon(outline){
-    if(collision===0 || (id!==2396 && id!==2570))assert.deepEqual(outline,b.p);
+    if(id===5069){
+      const {corners,v}=b.roof53;
+      assert.deepEqual(outline,[...b.p.slice(0,11),...['P','O','N'].map(k=>v[corners[k]].slice(0,2))]);
+    }
+    else if(collision===0 || (id!==2396 && id!==2570))assert.deepEqual(outline,b.p);
     else assert.equal(outline.length,4);
     collision++;
   }});

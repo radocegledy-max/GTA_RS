@@ -229,7 +229,24 @@ const geometry67 = new Set([
   2752,2756,2758,2759,2760,2762,2763,2764,2773,2827,2840,2850,2856,2866,2879,3039,3077,3082,3125,4428,4540,4542,5045,5269,
   5473,
 ]);
+const houseFindings = {
+  antenna: 'Odrazy pri anténe',
+  line: 'Možné nadzemné vedenie',
+  canopy: 'Možný presah koruny stromu',
+  neighbour: 'Odrazy pri susednej budove',
+  parallel: 'Dve vrstvy meraní',
+  height: 'Rozdiel oproti referenčnej výške',
+  unresolved: 'Nejasný pôvod odrazov'
+};
+const geometry68 = new Set([
+  1280,1724,2198,2203,2416,2542,2625,2627,2631,2632,2637,2666,2672,2685,2718,2726,2850,2912,3111,3922,5069,5098,5554,5557,
+  5558,5564,5589,
+]);
 const sources = {
+  opravy68: ['42.28 · úpravy modelov', b => geometry68.has(b.id)],
+  rozbor: ['Domy s rozborom meraní', b=>!!b.evidence],
+  ...Object.fromEntries(Object.entries(houseFindings).map(([code,title])=>
+    ['dom_'+code,[title,b=>b.evidence?.reason===code]])),
   opravy67: ['42.27 · úpravy modelov', b => geometry67.has(b.id)],
   opravy66: ['42.26 · úpravy modelov', b => geometry66.has(b.id)],
   opravy65: ['42.25 · úpravy modelov', b => geometry65.has(b.id)],
@@ -1517,7 +1534,38 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {5045:'kridlo-2627',2105:'hurbanova-kominy',3082:'dobsinskeho-38a',2384:'malohontska-1545',2357:'vitriny-1943',5473:'cintorinska-2a',2879:'dukel-38',4428:'pristavba-3211',1664:'kastiel-tomasovska',2749:'trzna-19-lodzia',2724:'mladeze-30-stit',3074:'mlynska-13-lodzia',4540:'hatvaniho-2a',2364:'rimava-banner',2577:'skolska-15-vstup',930:'svobodu-1751-lodzie',2529:'druzstevna-9-schody',1282:'dobsinskeho-triedy-1282',4558:'tomasikova-4-komin',2009:'dukelskych-9-stit',2073:'dukelskych-30-strecha',2570:'bartoka-40',2799:'mlynska-2',2802:'solarna-2802',2604:'nova-2',2477:'stanica-pasaz',2769:'kupelna-9-kridlo',4936:'zeleznicna-29',2087:'policia-rampa',3341:'druzstevna-8',2202:'janosikova-panely',3108:'stanica-obchody',2601:'skolska-30-trakt',2874:'dukelskych-32',2078:'billa-rampa',2396:'malohontska-16a',2844:'dukelskych-12',4733:'dom-osvety',2391:'bartoka-8',561:'tomasovska-2',856:'kirejevska-1173',3668:'druzstevna-3',2634:'skolska-8',2618:'pekaren-2021',6353:'sobotka-5116',916:'rybarska-1634',3111:'srobarova-11',4933:'zeleznicna-37',3207:'garaze-6092',5412:'cerencianska-20a',5120:'prevadzka-404',1736:'okruzna-50',5057:'hurbanova-1a',672:'dom-672',1837:'stit-1837',4954:'dostojevskeho-1',4272:'cukrovarska-38',2670:'mladeze-27',2190:'knihkupectvo',2020:'kvety',2189:'namestie-19',2188:'namestie-16',2392:'bartoka-jedalen',2393:'bartoka-balkon',2613:'skolska-30',3326:'roznavska-balkony',4501:'hatvaniho-13',2602:'mladeze-1',2752:'mlynska-3',1560:'krajna-4',4739:'povstania-7',944:'ceska-3457',2623:'trzna-1',2985:'skolska-3',1797:'telocvicna-4466',4927:'zeleznicna-9',4926:'zeleznicna-23',2638:'mladeze-14',2702:'nova-7',2851:'dukel-18',2754:'trzna-10',4189:'cukrovarska-2461',3115:'stanica-nastupistia',5112:'markusa-7',5116:'markusa-9',2841:'dukelskych-16',2660:'nova-26',2819:'bottova-9',4529:'skultetyho-lodzie',4922:'zeleznicna-1',2352:'druzstevny',4322:'mikszatha-47',2141:'bottova-2',2160:'kupelna-14',2653:'nova-4',2757:'kupelna-2',2770:'dukelskych-3',2201:'hatvaniho-vstup',2381:'malohontska-2',2774:'podjazd',5138:'mikszi-62',5070:'vrata-4061',4736:'jesenskeho-1',2675:'mladeze-19',2758:'kupelna-1',2734:'trzna-3',2843:'dukelskych-8',3129:'mlynska-1b',2042:'nova-29',3075:'kupelna-stit',2825:'trhove-4',2990:'skolska-1',2136:'mlynska-stit',2527:'skolska-7',2321:'hostinskeho-6',3328:'roznavska-3',2910:'skola-2910',6346:'sobotka-dielna',2405:'nemocnica-okna',2564:'bartoka-22',5103:'markusa-11',4567:'mikszatha-3',6199:'garaze-zapad',2813:'trhova-brana',2483:'druzstevna-20',2597:'skolska-26',3050:'dve-schodiska',908:'plavaren',5579:'hotel-celo',3852:'dielne-1864',1920:'biele-brany',3943:'modre-haly',4048:'cukrovarska-43',4858:'dom-2016',3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-kridlo',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-svobodu',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "2542": "B. Bartóka 1057/5, 7 a 9. Dva fotografické pohľady a farebný sken ukazujú vysoký servisný sokel, päť obytných radov a šesť osí zapustených lodžií. Pod nimi a pod oknami je spolu 36 úzkych otvorov. Dva zakrýva strom a vychádzajú zo susedných trojíc. Pri troch adresných bodoch sú zapustené vstupy s nízkym nástupom približne 22 cm. Na opačnej dlhej stene sú osi otvorov naďalej odhadnuté.",
+  "2203": "Jánošíkova 1574/4–14. Dvanásť zvislých osí má po päť balkónov. Na dvoch častiach bloku sú odlišné zábradlia a vidno dve zasklenia. Nad šiestimi zvýšenými vstupmi je po štvorici úzkych schodiskových okien v medziúrovniach. Svetlíky v sokli sú v 48 trojiciach. Dvanásť jednotlivých svetlíkov čiastočne zakrytých stromami alebo okrajom záberu vychádza z opakovania susedných trojíc.",
+  "2625": "Päť garáží má podľa merania zo spoločného prístupu súvislú hranu strechy vo výške 2,72 m. Šírka a umiestnenie každých vrát vychádza z príslušnej fotografie. Svetlé zvislé lamely sú zapustené pod prekladom.",
+  "2627": "Päť garáží má podľa merania zo spoločného prístupu súvislú hranu strechy vo výške 2,72 m. Šírka a umiestnenie každých vrát vychádza z príslušnej fotografie. Svetlé zvislé lamely sú zapustené pod prekladom.",
+  "2631": "Päť garáží má podľa merania zo spoločného prístupu súvislú hranu strechy vo výške 2,72 m. Šírka a umiestnenie každých vrát vychádza z príslušnej fotografie. Svetlé zvislé lamely sú zapustené pod prekladom.",
+  "2632": "Päť garáží má podľa merania zo spoločného prístupu súvislú hranu strechy vo výške 2,72 m. Šírka a umiestnenie každých vrát vychádza z príslušnej fotografie. Svetlé zvislé lamely sú zapustené pod prekladom. Pri pôvodnej vyššej streche bolo v kontrolnom pásme ešte 96 bodov vo výške 7,75 až 9,19 m. Všetky sú pri rozstupe do 60 cm spojené s korunou stromu presahujúcou zo severovýchodu. Po znížení strechy sú mimo pásma do 5 m nad modelom.",
+  "2637": "Päť garáží má podľa merania zo spoločného prístupu súvislú hranu strechy vo výške 2,72 m. Šírka a umiestnenie každých vrát vychádza z príslušnej fotografie. Svetlé zvislé lamely sú zapustené pod prekladom.",
+  "2912": "Nad strechou je samostatný stožiar s dvoma pármi ramien. Polohu určili zhluky meraní, hrúbky úzkych častí sú odhadnuté.",
+  "5098": "Nad strechou je samostatný stožiar s dvoma pármi ramien. Polohu určili zhluky meraní, hrúbky úzkych častí sú odhadnuté.",
+  "5554": "Na cintoríne má objekt vlastný profil s vyvýšeným vstupom. Vrchol je 5,34 m nad základňou. Drobné vrcholové prvky a zakryté plochy zostávajú odhadom.",
+  "5557": "Na cintoríne má objekt vlastný profil s vyvýšeným vstupom. Vrchol je 4,44 m nad základňou. Drobné vrcholové prvky a zakryté plochy zostávajú odhadom.",
+  "5564": "Na cintoríne má objekt vlastný profil s vyvýšeným vstupom. Vrchol je 4,87 m nad základňou. Drobné vrcholové prvky a zakryté plochy zostávajú odhadom.",
+  "2672": "Dva komíny sú osadené podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá. Na Novej 24 sú po kontrole zo smeru fotografie znížené vikier a jeho odkvap o približne 66 cm.",
+  "2685": "Dva komíny sú osadené podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá.",
+  "2850": "Dva komíny sú osadené podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá.",
+  "2666": "Komín je osadený podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá.",
+  "2718": "Komín je osadený podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá.",
+  "2726": "Komín je osadený podľa zhluku bodov nad strechou a polohy na snímke z ulice. Vrchol a napojenie na strechu sú skontrolované v pohľade kamery. Hrúbka krycej dosky je odhadnutá.",
+  "1280": "Na škole P. Dobšinského sú na štyroch čelách po dva pásy okien zapustené približne 20 cm. V každom páse je päť zvislých priečok. Polohy na stenách 19 a 23 sú čiastočne odvodené z ďalších dvoch čiel.",
+  "1724": "Na stene 2 je presah 1,15 m. Na dvoch podlažiach je po šesť polí so zapustenými oknami a červeným zábradlím. Dva červené pásy vo výškach 12,8 až 13,5 m a 15,9 až 16,55 m zachytilo 281 a 543 bodov. Os okien na dvoch nižších podlažiach zakrýva porast, vychádza z horného radu.",
+  "2198": "Jánošíkova 1. Na nadstavbe pošty je 56 zapustených tabúľ, 18 plných polí a 70 rebier. Prejazdy 43 a 25 potvrdzujú rozstup približne 1,195 m. Za vstupom ustupuje výplň o 1,01 m, strieška presahuje o 2,33 m. Podľa skenu sú doplnené schody, podesta a dvanásť okien nad vstupom. Nápis je nečitateľný. Dva tehlové komíny nízkeho krídla končia vo výške 12,12 a 12,40 m.",
+  "2416": "Vo vnútri oplotenia je otvorený technologický priestor s valcovou nádržou výšky 5,11 m. Prejazdy 44 a 47 potvrdzujú polomer približne 96 cm. Vedľa stoja dve zvislé zostavy vysoké 4,04 a 3,45 m.",
+  "3111": "ZŠ M. Tompu na Šrobárovej. Štyri stupne pri bráne vedú na zvýšený prah. Výplň je podľa 191 bodov 45 cm za fasádou. Na troch uličných stenách sú zjednotené rímsy a parapety priamo pod oknami. Schodisko má vlastnú kolíziu.",
+  "3922": "Pivovarská 165/13. Dva komíny dosahujú 11,84 a 11,68 m. Rozpor s evidovanou výškou 7,97 m zostáva otvorený.",
+  "5069": "Železničná 16/45. Strechu stanice s pôdorysom 862,56 m² tvorí osem častí a šesť vikierov. Hlavný hrebeň dosahuje 15,11 m, severný 18,79 m a veža 16,84 m. Podlažie ustupuje o 2,57 m, prístrešok prekrýva 4,02 m nástupišťa. Po miestnom vyrovnaní prejazdov 30 a 47 je pri hlavnej streche 95 % odchýlok do 21 cm. Zadné otvory sú neisté. Hodiny ukazujú pevný čas 15.30.",
+  "5558": "Rodinná hrobka Benkó má vyvýšený stred s valbovou strechou do 9,37 m nad miestnym terénom, dve nízke bočné krídla a hlboký oblúkový vstup. Zakrytá časť západného krídla je odhadnutá.",
+  "5589": "Priemyselný objekt má na oboch čelách a na východe atiku vo výške 4,25 m. Nadstavbu do 6,23 m zachytáva 166 bodov. Severný otvor a odvrátená časť strechy sú odvodené z viditeľných plôch."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {5069:'zeleznicna-stanica',2542:'bartoka-1057',2416:'technologia-2416',2627:'garaze-6018',2672:'nova-24-strecha',2685:'dukel-15-strecha',5558:'benko',1724:'lodzie-3115',5045:'kridlo-2627',2105:'hurbanova-kominy',3082:'dobsinskeho-38a',2384:'malohontska-1545',2357:'vitriny-1943',5473:'cintorinska-2a',2879:'dukel-38',4428:'pristavba-3211',1664:'kastiel-tomasovska',2749:'trzna-19-lodzia',2724:'mladeze-30-stit',3074:'mlynska-13-lodzia',4540:'hatvaniho-2a',2364:'rimava-banner',2577:'skolska-15-vstup',930:'svobodu-1751-lodzie',2529:'druzstevna-9-schody',1282:'dobsinskeho-triedy-1282',4558:'tomasikova-4-komin',2009:'dukelskych-9-stit',2073:'dukelskych-30-strecha',2570:'bartoka-40',2799:'mlynska-2',2802:'solarna-2802',2604:'nova-2',2477:'stanica-pasaz',2769:'kupelna-9-kridlo',4936:'zeleznicna-29',2087:'policia-rampa',3341:'druzstevna-8',2202:'janosikova-panely',3108:'stanica-obchody',2601:'skolska-30-trakt',2874:'dukelskych-32',2078:'billa-rampa',2396:'malohontska-16a',2844:'dukelskych-12',4733:'dom-osvety',2391:'bartoka-8',561:'tomasovska-2',856:'kirejevska-1173',3668:'druzstevna-3',2634:'skolska-8',2618:'pekaren-2021',6353:'sobotka-5116',916:'rybarska-1634',3111:'srobarova-11',4933:'zeleznicna-37',3207:'garaze-6092',5412:'cerencianska-20a',5120:'prevadzka-404',1736:'okruzna-50',5057:'hurbanova-1a',672:'dom-672',1837:'stit-1837',4954:'dostojevskeho-1',4272:'cukrovarska-38',2670:'mladeze-27',2190:'knihkupectvo',2020:'kvety',2189:'namestie-19',2188:'namestie-16',2392:'bartoka-jedalen',2393:'bartoka-balkon',2613:'skolska-30',3326:'roznavska-balkony',4501:'hatvaniho-13',2602:'mladeze-1',2752:'mlynska-3',1560:'krajna-4',4739:'povstania-7',944:'ceska-3457',2623:'trzna-1',2985:'skolska-3',1797:'telocvicna-4466',4927:'zeleznicna-9',4926:'zeleznicna-23',2638:'mladeze-14',2702:'nova-7',2851:'dukel-18',2754:'trzna-10',4189:'cukrovarska-2461',3115:'stanica-nastupistia',5112:'markusa-7',5116:'markusa-9',2841:'dukelskych-16',2660:'nova-26',2819:'bottova-9',4529:'skultetyho-lodzie',4922:'zeleznicna-1',2352:'druzstevny',4322:'mikszatha-47',2141:'bottova-2',2160:'kupelna-14',2653:'nova-4',2757:'kupelna-2',2770:'dukelskych-3',2201:'hatvaniho-vstup',2381:'malohontska-2',2774:'podjazd',5138:'mikszi-62',5070:'vrata-4061',4736:'jesenskeho-1',2675:'mladeze-19',2758:'kupelna-1',2734:'trzna-3',2843:'dukelskych-8',3129:'mlynska-1b',2042:'nova-29',3075:'kupelna-stit',2825:'trhove-4',2990:'skolska-1',2136:'mlynska-stit',2527:'skolska-7',2321:'hostinskeho-6',3328:'roznavska-3',2910:'skola-2910',6346:'sobotka-dielna',2405:'nemocnica-okna',2564:'bartoka-22',5103:'markusa-11',4567:'mikszatha-3',6199:'garaze-zapad',2813:'trhova-brana',2483:'druzstevna-20',2597:'skolska-26',3050:'dve-schodiska',908:'plavaren',5579:'hotel-celo',3852:'dielne-1864',1920:'biele-brany',3943:'modre-haly',4048:'cukrovarska-43',4858:'dom-2016',3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-kridlo',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-svobodu',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 // Orthographic projections of the same returns counted in the table.
 // All depths overlap. Never infer a roof change or clear a flag from a dot.
@@ -1776,6 +1824,13 @@ function openReport(b, zoomIn = true) {
     'Automatická kontrola nenašla problém. Vzhľad budovy treba porovnať s realitou osobitne.';
   if ([6082,6092,6219,6346,6333].includes(b.id)) el('issues').append(make('p',
     'Na spiatočnej trase pri Cukrovarskej sa časť meraní opakuje o 5 až 7 m vyššie. Pri porovnávaní zohľadni posun medzi prejazdmi.'));
+  if (b.evidence) {
+    const {reason,note}=b.evidence;
+    const panel=make('div');
+    panel.className='scan-note';
+    panel.append(make('strong',houseFindings[reason]),make('p',note));
+    el('issues').append(panel);
+  }
   if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
   if (b.rawHighCells != null) el('issues').append(make('p',
     'Po výškovom zarovnaní skenov sa pri tejto budove zmenili počty v tabuľke meraní. Obe hodnoty sú dostupné na porovnanie. Korekcia vychádza z povrchu ciest a nezávislého modelu terénu. Úseky bez dostatočného pokrytia ostali v pôvodnej výške.'));
@@ -2115,19 +2170,30 @@ async function load(file) {
   return res.json();
 }
 async function start() {
-  let roofAudit;
+  let roofAudit,evidence;
   if (embedded) {
     const snapshot=JSON.parse(embedded.textContent);
     audit=snapshot.audit;
     roofAudit=snapshot.airborne;
+    evidence=snapshot.evidence;
     basemap(snapshot.map);
     el('download').href=URL.createObjectURL(new Blob([snapshot.csv], {type:'text/csv;charset=utf-8'}));
     if (!base) el('editor').hidden=true;
   } else {
     load('rs-city-map').then(basemap).catch(()=>{});
-    [audit,roofAudit]=await Promise.all([load('rs-city-audit'),load('rs-airborne-audit').catch(()=>null)]);
+    [audit,roofAudit,evidence]=await Promise.all([load('rs-city-audit'),
+      load('rs-airborne-audit').catch(()=>null),load('rs-house-evidence72').catch(()=>null)]);
   }
+  // Explanations are secondary to the audit. Do not mix cached evidence
+  // from a different roof or scan revision with the current measurements.
+  const cases=new Map(evidence?.schema===1 && Array.isArray(evidence.buildings)
+    ? evidence.buildings.map(r=>[r.id,r]) : []);
   for (const b of audit.buildings) {
+    const record=cases.get(b.id);
+    if (b.category==='house' && b.status==='review' && record
+        && Object.hasOwn(houseFindings,record.reason) && typeof record.note==='string'
+        && record.highCells===b.highCells && record.referenceTop===b.referenceTop
+        && record.structureTop===(b.structureTop??b.top)) b.evidence=record;
     const m=roofAudit?.[b.id];
     if (b.aerial && m && Number.isFinite(m.supportPct) && Number.isFinite(m.coveragePct) &&
         Number.isInteger(m.cells) && Number.isInteger(m.points) &&
