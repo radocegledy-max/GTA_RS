@@ -1,0 +1,185 @@
+import earcut from 'earcut';
+import {roofBox} from './rimava.js';
+import {Color} from 'three';
+import {renderSchoolFront,schoolFace} from './schoolFronts.js';
+
+// P. Dobšinského. Street SRF1 heights are relative to yg+.14. The
+// height of the classroom slabs is taken from the long, level returns,
+// excluding branches and short isolated returns above the parapet.
+// The middle school wing is darker in the GKÚ high-resolution ortho.
+// Retain b.p, its edge numbers and atlas coordinates for inspection.
+const profiles={
+  1280:{n:29,h:10.58}, // cap 11.00, link 7.72, entries 4.36 and 3.80
+  1281:{n:10,h:10.77}, // 11.51 less .32 m median local pavement bias
+  1282:{n:6,h:10.72},  // 11.37 less .23 m pavement bias
+  // The two low links meet the classroom wings at both ends. The
+  // light roof strips in GKÚ HRES do not carry a hip or a mansard.
+  1283:{n:12,h:3.46,link:true}, // 4.12 less .24 m pavement bias
+  1284:{n:5,h:3.26,link:true},  // 4.07 less .39 m (north pavement)
+};
+const mix=([x,z],[a,c],t)=>[x+(a-x)*t,z+(c-z)*t];
+function collisionRing(b){
+  if(b.i===1281){
+    // U 17.03–27.19. The projecting 2.55 m cadastral rectangle has
+    // returns at pavement level only. All three courses continue behind it.
+    return b.p.filter((_,i)=>i!==6&&i!==7);
+  }
+  if(b.i===1283){
+    // U 3–6.2 and 15.15–18.37. The apparent projections have
+    // pavement returns. The low wall at V 3.0 continues behind both.
+    return [b.p[0],b.p[1],b.p[10],b.p[11]];
+  }
+  if(b.i!==1280)return b.p;
+  const p=b.p.slice();
+  // Recessed entries under the canopies, not solid three-storey boxes.
+  p[17]=mix(p[16],p[17],.456);
+  p[18]=mix(p[19],p[18],.456);
+  p[25]=mix(p[24],p[25],.434);
+  p[26]=mix(p[27],p[26],.434);
+  return p;
+}
+
+export function prepareCampus47(models){
+  for(const b of models){
+    const p=profiles[b.i];
+    if(!p||b.p.length!==p.n||b.ho?.length||b.airborneRoof)continue;
+    if(p.link){
+      if(b.c!=='house'||b.use!=='publicServices')continue;
+      b.c='commercial';
+      b.rf={m:'flat'};
+      b.r='roofFlatWhite';
+      b.w='plasterClean';
+    }else if(b.c!=='commercial'||b.rf?.m!=='flat')continue;
+    b.campus47={collision:collisionRing(b)};
+    b.h=p.h;
+    b.estimate={source:'scan',h:b.h};
+    b.calibrated=false;
+  }
+}
+
+const paint=s=>new Color('#'+s).toArray();
+const pale=paint('ded6c6'),cream=paint('dfd5ba'),edge=paint('aba290');
+const panel=(x,w,b,t,type='light')=>({x,w,b,t,type});
+const regular=(u,d,n)=>Array.from({length:n},(_,i)=>u+i*d);
+const bays=(xs,w,rows)=>rows.flatMap(([b,t])=>xs.map(x=>panel(x,w,b,t)));
+const early=[[1.38,3.23],[4.69,6.56],[8.11,9.52]];
+const later=[[1.84,3.58],[5.01,6.79],[8.14,9.85]];
+// Where the cloud shows a continuous deep ribbon but not all mullions,
+// the inner divisions are interpolated between the visible piers.
+const strips={
+  '1280_6':bays([1.37,4.14,6.91,9.66],2.17,early),
+  '1280_11':bays([1.56,4.14,6.73,9.37,12.05],2.11,early.slice(1)),
+  '1280_12':bays(regular(1.34,2.60,14),2.13,early),
+  '1281_0':bays(regular(1.65,2.59,15),2.19,later),
+  '1281_4':bays([1.44,4.11,6.75,9.43,12.11,14.74,17.41,20.07,22.72],2.19,later),
+  '1281_6':bays([1.25,3.82,6.36,8.94],2.15,later),
+  '1282_2':bays(regular(1.39,2.58,14),2.12,later),
+  '1282_4':bays(regular(1.47,2.55,20),2.13,later)
+};
+
+export function renderCampus47(b,builder,dem,grid){
+  if(!b.campus47)return false;
+  const p=b.p,base=b.yg+.14,h=b.h;
+  const body=b.campus47.collision;
+  grid.addPolygon(body);
+  const at=([x,z],t)=>[x,base+t,z];
+  const length=(a,c)=>Math.hypot(a[0]-c[0],a[1]-c[1]);
+  const solid=(a,c,lo,hi,rgb=pale,key='plasterClean')=>{
+    const d=length(a,c);
+    if(hi<=lo||d<.01)return;
+    const N=[(a[1]-c[1])/d,0,(c[0]-a[0])/d];
+    builder.addQuad(key,at(a,lo),at(c,lo),at(c,hi),at(a,hi),[0,0],[d/4,0],[d/4,(hi-lo)/4],[0,(hi-lo)/4],N,rgb);
+  };
+  const face=(a,c,top,cells=[],color=pale)=>{
+    if(!schoolFace({...b,h:top},'campus',builder,base,dem,null,a,c,{color,cells,bands:[]}))
+      solid(a,c,-3,top,color);
+  };
+  const standard=(i,j=(i+1)%p.length)=>{
+    if(!renderSchoolFront(b,i,builder,base,dem,grid))face(p[i],p[j],h,strips[b.i+'_'+i],b.i===1280?cream:pale);
+  };
+  function deck(points,level,dark=false,soffit=false,thickness=.42){
+    const indices=earcut(points.flat()),color=dark?[.64,.63,.61]:[.86,.86,.84];
+    for(let i=0;i<indices.length;i+=3){
+      const ps=indices.slice(i,i+3).map(k=>points[k]);
+      builder.addTri(soffit?'roofSoffit':'roofFlatWhite',...ps.map(q=>at(q,level)),
+        ...ps.map(([x,z])=>[x/5,z/5]),[0,soffit?-1:1,0],color);
+    }
+    if(!soffit)points.forEach((q,i)=>solid(q,points[(i+1)%points.length],level-thickness,level,edge));
+  }
+
+  if(b.i===1283||b.i===1284){
+    // The low return band on the north of 1283 ends at ~1.24 m,
+    // with sparse higher returns up to U 16. The glazing and frame
+    // subdivision here are inferred. Do not copy it onto the solid
+    // north wall of 1284 or invent doors at the attached ends.
+    body.forEach((v,i)=>{
+      const next=body[(i+1)%body.length];
+      if(b.i===1283&&i===1){
+        face(v,next,h,[panel(13.78,15.77,1.08,3.15)],cream);
+      }else solid(v,next,-3,h,cream);
+    });
+    deck(body,h+.42);
+    return true;
+  }
+  if(b.i===1281||b.i===1282){
+    if(b.i===1281){
+      for(const i of [0,1,2,3,4,8,9])standard(i);
+      face(p[5],p[8],h,strips['1281_6']);
+    }else p.forEach((_,i)=>standard(i));
+    deck(body,h+.42,b.i===1282);
+    return true;
+  }
+
+  // The E-shaped school has three parallel pavilions separated by two
+  // lower links. The back wall is not divided in the cadastral polygon;
+  // the roof breaks lie opposite edges 14 and 22, not at edge midpoints.
+  const A=mix(p[10],p[11],.662),C=mix(p[8],p[9],.662);
+  const link=7.3;
+  for(const i of [0,1,5,6,7,9,11,12,13,14,20,21,22,28])standard(i);
+  deck([A,p[11],p[12],p[13],p[14],p[15]],h+.42);
+  deck([C,p[9],p[10],p[20],p[21],p[22],p[23]],h+.42,true);
+  deck([p[28],p[0],p[1],p[2],p[5],p[6],p[7],p[8]],h+.42);
+  const small=[[1.37,3.06],[5.02,6.31]];
+  for(const [a,end,front,outer] of [[A,11,15,20],[C,9,23,28]]){
+    const start=front===15?p[10]:p[8];
+    // Two levels remain visible on the back of each connector.
+    face(start,a,link,bays(regular(1.34,2.64,8),2.13,small),cream);
+    face(a,p[end],h,bays([1.36,4.03,6.68,9.31],2.13,early),cream);
+    for(const j of [front,outer-1]){
+      const pos=length(p[j],p[j+1]);
+      face(p[j],p[j+1],link,bays([pos*.17,pos*.5,pos*.83],1.96,small),cream);
+    }
+    solid(p[front],a,link+.42,h,cream);
+    solid(start,p[outer],link+.42,h,cream);
+    deck([start,a,p[front],p[front+1],p[outer-1],p[outer]],link+.42);
+    // The return rises behind the shallow entry canopy.
+    const j=front+1,l=p[j],r=p[j+3],U=body[j+1],V=body[j+2];
+    solid(l,r,4.36,link,cream);
+    solid(l,U,-3,3.24,cream);
+    solid(V,r,-3,3.24,cream);
+    const mid=length(U,V)/2;
+    face(U,V,3.24,[panel(mid,2.06,0,3.09,'door'),...bays([mid-2.15,mid+2.15],1.91,[[.68,3.09]])],cream);
+    const canopy=[l,p[j+1],p[j+2],r];
+    deck(canopy,4.36,false,false,1.12);
+    deck([U,p[j+1],p[j+2],V],3.24,false,true);
+    grid.addCeiling?.(canopy,base+3.24);
+    // Thin returns at both ends of the broad fascias. Keep the span
+    // between supports open to the driver and the inspection camera.
+    const inset=front===15?.12:.15;
+    const a0=mix(p[j+1],l,inset),a1=mix(p[j+2],r,inset);
+    const L=length(a0,a1),dx=(a1[0]-a0[0])/L,dz=(a1[1]-a0[1])/L;
+    for(const [x,z] of [mix(a0,a1,.02),mix(a1,a0,.02)]){
+      roofBox(builder,{x,z,dx,dz},0,0,base-1,base+3.24,.2,.24,'plasterClean',pale);
+      grid.addPolygon([[-.1,-.12],[-.1,.12],[.1,.12],[.1,-.12]].map(
+        ([u,v])=>[x+dx*u-dz*v,z+dz*u+dx*v]));
+    }
+  }
+  // Separate narrow vestibule on the south elevation. The original points
+  // stop near 3.8 m. The classrooms continue on the wall behind it.
+  face(p[2],p[3],3.38,[panel(.94,1.42,0,3.19,'door')],cream);
+  face(p[3],p[4],3.38,bays([.68,1.91],.94,[[1.31,3.23]]),cream);
+  face(p[4],p[5],3.38,bays([1.06],1.29,[[1.31,3.22]]),cream);
+  deck([p[2],p[3],p[4],p[5]],3.8);
+  solid(p[2],p[5],3.8,h,cream);
+  return true;
+}

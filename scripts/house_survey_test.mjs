@@ -7,6 +7,7 @@ import reviewed from '../src/data/house-roof-review.json' with {type:'json'};
 import sections from '../src/data/house-sections.json' with {type:'json'};
 import reviewed45 from '../src/data/house-review45.json' with {type:'json'};
 import sections46 from '../src/data/house-sections46.json' with {type:'json'};
+const eaves47={1025:3.3,1426:2.55,2583:4.06,2804:3.8,2814:5.43,2816:3.8,2822:3.8};
 const roofs={...reviewed,...reviewed45,...sections,...sections46};
 import {DemField} from '../src/engine/dem.js';
 
@@ -20,7 +21,8 @@ let windows=0,solid=0,doors=0;
 for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   const [i,edge]=key.split('_').map(Number);
   const b={...buildings.get(i),c:audit.get(i).category,sectionEave:sections46[i]?.h??sections[i]?.h,h:roofs[i]?.h??audit.get(i).h};
-  assert.equal(roofs[i]?.previous[0]??b.h,height,key);
+  if(eaves47[i])b.measuredEave47=b.h;
+  assert.equal(roofs[i]?.previous[0]??eaves47[i]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];
   const L=Math.hypot(x1-x0,z1-z0);
   const ground=u=>dem.surfaceAt(x0+(x1-x0)*u/L,z0+(z1-z0)*u/L)-b.yg-.14;

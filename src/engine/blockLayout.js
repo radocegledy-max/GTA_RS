@@ -190,7 +190,7 @@ export function apartmentLayout(b,edge,groundAt) {
       if(sill<Math.max(.41,bottom+.10)||head>b.h-.16)continue;
       cells.push({l:x-width*.5,r:x+width*.5,b:hasDeck?threshold:sill,t:head,
         source:ref.measured||e.ref?'survey':'block',
-        kind:row===0 && landingSlot(b.i,edge,x)?'entrance':'window',row,axis:k,balcony:hasDeck,deck});
+        kind:row===0 && (landingSlot(b.i,edge,x)||e.ref?.entryAxes?.includes(j))?'entrance':'window',row,axis:k,balcony:hasDeck,deck});
     }
   }
   return cells;

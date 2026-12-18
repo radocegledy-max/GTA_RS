@@ -1,3 +1,4 @@
+import {hasWestFront} from '../src/engine/westHomeFronts.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Vector3} from 'three';
@@ -20,11 +21,12 @@ assert.deepEqual(models.map(b=>[b.i,b.c,b.h,b.yg,JSON.stringify(b.p)]),before);
 const photos=new Set(atlas.photoKeys);
 let windows=0,doors=0,gates=0,buildings=0,walls=0,blank=0,triangles=0;
 for(const b of models) {
-  if(!(b.sectionWindows && b.p[0][0]<-700 && !b.sectionEave))continue;
+  if(!(b.sectionWindows && Object.keys(b.sectionWindows).some(edge=>hasWestFront(b.i,+edge)) && b.p[0][0]<-700 && !b.sectionEave))continue;
   assert.equal(b.c,'house');
   buildings++;
   for(const [edge,plan] of Object.entries(b.sectionWindows)){
     const i=+edge,key=b.i+'_'+i;
+    if(!hasWestFront(b.i,i))continue;
     assert.ok(photos.has(key)&&!atlas.surveyViews?.[key]&&!surveyed[key],key);
     assert.ok(!(b.f?.[i]&1),key);
     const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];

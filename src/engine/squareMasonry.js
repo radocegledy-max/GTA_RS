@@ -100,8 +100,8 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   }
   for(const [index,q] of bays.entries()){
     const {l,r,b,t,entry,type}=q, w=r-l, x=(r+l)/2;
-    const shop=type==='shop', arch=type==='arch'||type==='portal';
-    const short=t-b<1.1,casement=plan.style==='house'?lime:modern||entry||shop?dark:(id%3?lime:wood);
+    const shop=type==='shop', niche=type==='niche', arch=niche||type==='arch'||type==='portal';
+    const short=t-b<1.1,casement=plan.casement?tint(plan.casement):plan.style==='house'?lime:modern||entry||shop?dark:(id%3?lime:wood);
     const surround=ornate&&w>1&&!short;
     const jamb=Math.min(w*.095,entry?.102:.066);
     const recess=entry?-.285:-.166;
@@ -112,7 +112,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     for(const u of [l,r]){
       quad(tone(wall,.58),u===l?normalX:negativeX,[u,b,0],[u,spring,0],[u,spring,recess],[u,b,recess]);
       const c=u===l?u:u-jamb;
-      band(casement,c,c+jamb,b,spring,recess+.069,recess-.004);
+      if(!niche)band(casement,c,c+jamb,b,spring,recess+.069,recess-.004);
       if(surround){
         const m=u===l?u-.107:u;
         band(trim,m,m+.107,b-.05,spring,.078);
@@ -120,7 +120,8 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     }
     quad(sand,up,[l,b,0],[r,b,0],[r,b,recess],[l,b,recess]);
     const d=recess+.062;
-    builder.addQuad('sashPane',at(l,b,recess),at(r,b,recess),at(r,t,recess),at(l,t,recess),
+    if(niche)quad(tone(wall,.89),n,[l,b,recess],[r,b,recess],[r,t,recess],[l,t,recess]);
+    else builder.addQuad('sashPane',at(l,b,recess),at(r,b,recess),at(r,t,recess),at(l,t,recess),
       [seed,0],[seed+.998,0],[seed+.998,1],[seed,1],n,glass);
     if(arch){
       const radial=(i,a,v)=>[x+(w*.5+a)*Math.cos(i*Math.PI/14),spring+(rise+a)*Math.sin(i*Math.PI/14),v];
@@ -132,7 +133,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
         quad(trim,n,radial(j,0,.062),radial(j+1,0,.062),radial(j+1,s,.062),radial(j,s,.062));
         quad(shadow,null,radial(j,s,0),radial(j+1,s,0),radial(j+1,s,.062),radial(j,s,.062));
       }
-      if(!short){
+      if(!short&&!niche){
         band(trim,x-.1,x+.1,t-.024,t+.21,.13);
         // Narrow radial bars follow the fanlight, ending inside the arch.
         for(let i=1;i<8;i++){
@@ -149,6 +150,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
         if(plan.style==='baroque')band(trim,x-.138,x+.138,t-.024,t+.267,.198);
       }
     }
+    if(niche){ band(trim,l-.06,r+.06,b-.08,b,.08);continue; }
     band(casement,l,r,spring-jamb,spring,d,recess-.01);
     band(casement,l,r,b,b+jamb,d,recess-.01);
     const transom=plan.transoms!==false&&!short&&!arch&&spring-b>1.46;
@@ -164,7 +166,13 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     }
     if(entry){
       const c=type==='portal'?wood:dark;
-      band(c,l,r,b,b+(bar-b)*.29,d+.018,recess);
+      if(plan.woodenPortal && type==='portal'){
+        band(c,l,r,b,bar,d+.018,recess);
+        for(const a of [l,x])for(const [lo,hi] of [[b+.17,b+.78],[b+.94,bar-.2]]){
+          band(tone(c,.57),a+.12,a+w/2-.12,lo,hi,d+.032,d+.018);
+          band(tone(c,.86),a+.17,a+w/2-.17,lo+.05,hi-.05,d+.053,d+.032);
+        }
+      }else band(c,l,r,b,b+(bar-b)*.29,d+.018,recess);
       band(c,x-.045,x+.045,b,bar,d+.02,recess);
       band(tint('#b7975a'),x+.093,x+.132,b+.78,b+1.26,d+.108,d);
     }else if(!short){

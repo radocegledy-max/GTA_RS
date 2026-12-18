@@ -9,6 +9,7 @@ import {houseLayout} from './houseSurvey.js';
 // 1812, 3920 and 1555 use the SRF1 elevations above the photo as well.
 // Never mirror a reading on the return or the other half of a house.
 const plans = new Map();
+export const hasWestFront=(id,edge)=>plans.get(id)?.has(edge)??false;
 const w = (left,right,sill,head)=>[left,sill,right,head];
 const gate = (l,r,t,color,panels=0)=>({l,r,t,color,panels});
 function front(key,door,...readings) {

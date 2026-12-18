@@ -1,0 +1,363 @@
+import {CanvasTexture, Color, MeshStandardMaterial, SRGBColorSpace} from 'three';
+import {perforatedWall} from './facadePlan.js';
+import {retailTrim} from './retailSurvey.js';
+import {drawSection} from './industrialRoofs.js';
+
+// U is measured from the first vertex of the wall in the source model.
+// Y is relative to b.yg + .14. All offsets are in metres, including signs.
+// Sources: local colour SRF1 returns and rectified frames by building_edge.
+const paint = hex=>new Color('#'+hex).toArray();
+const steel=paint('969ca1'),slate=paint('414951'),white=paint('edece7'),red=paint('c5342b');
+const yellow=paint('efe04f'),ash=paint('d5d4ce'),sand=paint('ddbd9a');
+const up=[0,1,0],down=[0,-1,0];
+function frame(b,i){
+  const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length],L=Math.hypot(u-x,v-z);
+  const a=(u-x)/L,c=(v-z)/L;
+  return {x,z,L,a,c,n:[-c,0,a],at:(s,d)=>[x+a*s-c*d,z+c*s+a*d]};
+}
+
+// Section 934_20. Three rows of returns in plan: fascia at v=0,
+// piers near -1.35 and a solid back at -4.85. Only the area below the
+// soffit is free. Never punch a passage through to the opposite street.
+const dock={left:2.8,right:26.3,back:-4.85,top:3.72,piers:[8.7,14.7,20.7]};
+export function retailCollider47(b,grid){
+  if(b.i!==934||b.c!=='commercial'||b.h<=dock.top||!b.p[21])return false;
+  const {at,L}=frame(b,20),{left,right,back,top,piers}=dock;
+  if(L<right+.1)return false;
+  const cut=[at(left,0),at(left,back),at(right,back),at(right,0)];
+  grid.addPolygon([...b.p.slice(0,21),...cut,...b.p.slice(21)]);
+  grid.addCeiling?.(cut,b.yg+.14+top);
+  for(const u of piers)grid.addPolygon([at(u-.44,-1.28),at(u+.44,-1.28),at(u+.44,-2.16),at(u-.44,-2.16)]);
+  return true;
+}
+
+export function localFacade47(b,i,builder,base){
+  const f=frame(b,i),{at,a,c,n}=f;
+  const p=(u,y,v)=>{const [x,z]=at(u,v);return [x,base+y,z];};
+  const face=(l,r,s,t,d,col,material='plasterClean')=>
+    builder.addQuad(material,p(l,s,d),p(r,s,d),p(r,t,d),p(l,t,d),[0,0],[1,0],[1,1],[0,1],n,col);
+  const side=(u,s,t,d,e,dir,col)=>builder.addQuad('plasterClean',p(u,s,d),p(u,s,e),p(u,t,e),p(u,t,d),
+    [0,0],[1,0],[1,1],[0,1],[dir*a,0,dir*c],col);
+  const slab=(l,r,y,d,e,N,col,mat='plasterClean')=>builder.addQuad(mat,p(l,y,d),p(r,y,d),p(r,y,e),p(l,y,e),
+    [0,0],[(r-l)/3,0],[(r-l)/3,Math.abs(d-e)/3],[0,Math.abs(d-e)/3],N,col);
+  function box(l,r,s,t,d,e,col){
+    face(l,r,s,t,e,col);
+    builder.addQuad('plasterClean',p(l,s,d),p(l,t,d),p(r,t,d),p(r,s,d),
+      [0,0],[0,1],[1,1],[1,0],n.map(v=>-v),col);
+    side(l,s,t,d,e,-1,col);side(r,s,t,d,e,1,col);
+    slab(l,r,s,d,e,down,col);slab(l,r,t,d,e,up,col);
+  }
+  return {...f,builder,p,face,side,slab,box};
+}
+
+function drawDock(f){
+  const {left:l,right:r,back:d,top:t,piers}=dock;
+  f.face(l,r,-3,t,d,steel);
+  f.side(l,-3,t,0,d,1,ash);f.side(r,-3,t,0,d,-1,ash);
+  f.slab(l,r,t,d,0,down,undefined,'roofSoffit');
+  for(const u of piers)f.box(u-.44,u+.44,-3,t,-2.16,-1.28,ash);
+  // Terrain is continuous under this building. Do not put an extra
+  // collision surface or a raised floor at the mouth of the bays.
+}
+
+// [left,right,sill,head,kind]. A null sill follows the terrain under a door.
+// Only the 934 recess is traversable. The sectional gates here are shut.
+const gate=(l,r,t)=>[l,r,null,t,'gate'];
+const door=(x,w,t)=>[x-w/2,x+w/2,null,t,'door'];
+const shop=(l,r,t)=>[l,r,null,t,'shop'];
+const panes=(xs,w,b,t)=>xs.map(x=>[x-w/2,x+w/2,b,t]);
+const run=(l,r,count,b,t)=>Array.from({length:count},(_,i)=>[l+i*(r-l)/count+.05,l+(i+1)*(r-l)/count-.05,b,t]);
+const sheds=[14.21,30.73,47.2,74.62,102.3];
+const walls={
+  '934_4':[ash,[...run(7.25,41.25,12,1.35,3.05),...run(.6,48.5,23,5.95,7.62)]],
+  '934_9':[ash,[shop(6.57,8.65,2.64),...run(.7,18,11,5.71,7.5)]],
+  '934_20':[ash,[]],
+  '1225_1':[ash,[shop(7.88,9.57,2.95),shop(10.43,12.08,2.95)]],
+  '1225_2':[ash,[shop(.9,3.17,2.75)]],
+  '1225_4':[ash,[[4.78,5.65,.5,2.1],...panes([6.94,8.53,9.63,10.69],.53,1.46,2.13)]],
+  '1225_5':[ash,[shop(.15,2.6,2.63),...panes([4,5.48,6.98,8.49],.48,1.45,2.11),[9.76,10.51,.72,2.08]]],
+  '1861_2':[paint('bf5733'),[[.58,1.92,.55,2.24],[4.26,6.19,.55,2.24]]],
+  '1861_3':[ash,[shop(.19,1.58,2.56)]],
+  '1861_4':[paint('bf5733'),[[1.04,1.58,1.72,2.26]]],
+  '1862_1':[sand,[shop(.54,1.62,2.41),[3.63,4.53,.81,2.34]]],
+  '1862_2':[sand,[shop(1.37,2.41,2.48)]],
+  '1862_4':[sand,[shop(1.44,2.33,2.48)]],
+  '1862_5':[sand,[[.8,1.74,.56,2.23],door(2.46,.75,2.19),[3.28,3.86,1.52,2.23],[4.26,4.83,1.52,2.23]]],
+  '2075_3':[red,[...panes([37.28,40.86],1.9,5.35,6.84),...panes([46.32,48.55,50.35,52.4,54.45],1.02,5.35,6.84),
+    shop(23.34,28.22,3.4),shop(28.48,33.21,3.4),gate(50.02,53.11,3.21)]],
+  '3051_7':[ash,[...sheds.map(x=>door(x,1.4,2.75)),...panes([18.58,28.96,34.65,41.65,70.56],1.2,1.2,2.8)]],
+  '4056_2':[ash,[...panes([.53,1.34,2.95,4.07,5.15,8.05,9.23],.68,2.97,3.59),door(6.6,1.06,3.6)]],
+  '4056_3':[ash,[...panes([1.25,2.24,3.22],.68,2.94,3.62),shop(4.21,5.07,3.47)]],
+  '4165_2':[white,[shop(7.23,9.63,2.91),shop(10.24,12.51,2.91),shop(14.24,16.58,2.91),shop(19.52,21.32,2.91),
+    shop(22.13,24.88,2.91),shop(25.71,27.56,2.91),shop(28.15,30.52,2.91),shop(31.37,33.48,2.91),shop(34.15,36.57,2.91)]],
+  '4077_26':[steel,[door(3.1,1.73,2.72),door(5.52,1.15,2.72),door(8.67,1.85,2.72),door(11.9,1.08,2.72),door(14.63,1.72,2.72)]],
+  '4077_30':[steel,[gate(5.13,7.8,4.05),gate(9.05,11.75,4.05)]],
+  '4226_0':[yellow,[]],
+  '4226_1':[yellow,[gate(1.17,6.05,2.55),gate(6.34,10.58,2.55)]],
+  '4226_3':[yellow,[gate(.82,2.96,2.99),gate(3.21,5.63,2.99)]],
+  '4227_0':[yellow,[gate(1.14,4.47,3.25),door(7.36,.86,2.15)]],
+  '4227_1':[yellow,[[2.54,3.91,1.61,2.14],[7.51,7.98,1.61,2.14]]],
+  '4227_2':[yellow,[door(2.38,.92,2.41),gate(4.1,6.96,3.05)]],
+  '4227_3':[yellow,[]],
+  '4235_0':[sand,[shop(.24,5.07,3.52),shop(5.42,8.77,3.52),shop(9.16,14.06,3.52)]]
+};
+export const retail47Faces=Object.keys(walls);
+
+export function inset(f,{l,r,b:s,t,kind},id){
+  const reveal=paint('757778'),d=-.14;
+  f.side(l,s,t,d,0,1,reveal);f.side(r,s,t,d,0,-1,reveal);
+  f.slab(l,r,t,d,0,down,reveal);f.slab(l,r,s,d,0,up,reveal);
+  const trim=id===1861||id===1862?paint('564237'):white;
+  f.face(l,r,s,t,d,kind==='door'&&id!==4227?steel:trim);
+  if(kind==='gate'){
+    const n=Math.max(4,Math.round((t-s)/.42)),step=(t-s)/n;
+    for(let i=1;i<n;i++)f.face(l,r,s+step*i,s+step*i+.024,d+.01,steel);
+    if(id===4227||id===4226)for(const [a,b] of run(l+.07,r-.07,3,1.1,1.57))
+      f.face(a,b,1.1,1.57,d+.018,undefined,'winGlassModern');
+  }else if(kind==='door'){
+    const mid=r-l>1.55?(l+r)/2:r-.095;
+    if(r-l>1.55)f.face(mid-.015,mid+.015,s,t,d+.015,slate);
+    f.face(mid-.22,mid-.05,s+1,s+1.052,d+.03,slate);
+  }else{
+    const rows=kind==='shop'&&t-s>3?[s+.09,s+2.35,t-.09]:[s+.07,t-.07];
+    const count=Math.max(1,Math.round((r-l)/(kind==='shop'?1.13:1.55)));
+    for(let j=1;j<rows.length;j++)for(const [a,b]of run(l+.025,r-.025,count))
+      f.face(a,b,rows[j-1]+.026,rows[j]-.026,d+.016,undefined,kind==='shop'?'shopGlass':'winGlassModern');
+  }
+}
+
+// Major fixed signs only, identified by both position on the SRF1 facade
+// and legible text or a matching OSM POI. Omit temporary sales posters.
+// Plain typesetting is intentional. A sign projecting above the parapet
+// does not imply a corresponding increase in height of the whole shop.
+const signs={
+  '4223_0':[
+    [.12,5.95,5.1,8.24,'856457','GATE'],[20.2,26.32,5.1,8.24,'201f22','CCC','dfb490'],
+    [40.42,46.47,5.1,8.24,'205ca3','SPORTISIMO']],
+  '4223_5':[
+    [25.25,31.3,5.1,8.1,'1958aa','OKAY'],[38.65,44.8,5.1,8.1,'175cab','TEDi','ffdc23'],
+    [52.25,58.25,5.1,8.1,'13b1ae','101']],
+  '4076_3':[
+    [11.2,19.41,5.62,8.57,'eeeeee','NAY','1e4b85'],[24,36.32,5.62,8.57,'204686','pepco'],
+    [37.7,46.7,5.5,7.42,'eaeaea','DEICHMANN','14573d'],[54.4,58.67,5.5,7.42,'e8ac25','TAKKO','34271b'],
+    [60.4,66.13,4.65,6.3,'217045','DRÁČIK','ffd964']],
+  '4165_2':[[21.48,29.87,3.49,4.83,'f4d653','HECHT','b02028']],
+  '4077_6':[[22.21,31.16,4.52,7.19,'eeeeee','TESCO','bf2537']],
+  '4077_7':[[34,42.85,3.55,6.55,'eeeeee','TESCO','bf2537']],
+  '4231_7':[[3.86,10.05,5.55,8.68,'af2039','Mountfield']],
+  '4228_0':[[1.04,5.95,5.1,7.83,'67514e','Zoraya']],
+  '3051_1':[[1,9,4.56,6.65,'c6ccd4','Spektrum','374971']],
+  '3051_3':[[25.84,27.83,5.04,6.44,'eeeeee','W','b82039'],[42.4,44.4,5.04,6.44,'338b45','1. day'],
+    [53.3,55.17,5.04,6.44,'daedd8','Dr. Max','27603b'],[58.7,60.8,5.04,6.44,'119998','101']],
+  '3051_4':[[1.43,3.51,5.17,6.62,'213e70','JYSK'],[12.1,14.1,5.17,6.62,'eed447','SUPER ZOO','b22121'],
+    [23.36,25.2,5.17,6.62,'eeeeee','TESCO','bf2537']],
+  '3051_5':[[17.68,19.82,5.04,6.54,'21222b','Sinsay'],[56.34,58.2,5.04,6.54,'eeeaea','KiK','b31e2b'],
+    [77.4,80.6,5.04,6.54,'eeeeee','ACTION','2a4788']],
+  '4057_0':[[7.5,10.1,4.35,6.91,'1b488a','LIDL','ffdc37']],
+  '4235_0':[[5,8.64,3.9,4.94,'355882','Christ']]
+};
+const labels=Object.values(signs).flat();
+const material='retailLetters47';
+function letterAtlas(mats){
+  if(!mats)return false;
+  if(Object.hasOwn(mats,material))return !!mats[material]?.map;
+  if(typeof document==='undefined')return false;
+  const canvas=document.createElement('canvas');
+  canvas.width=2048;canvas.height=1024;
+  const ctx=canvas.getContext?.('2d');
+  if(!ctx)return false;
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  labels.forEach(([l,r,s,t,bg,value,ink='ffffff'],j)=>{
+    const x=(j%4)*512,y=(j>>2)*128;
+    ctx.fillStyle='#'+bg;ctx.fillRect(x,y,512,128);
+    ctx.save();ctx.translate(x+256,y+66);ctx.scale(4*(t-s)/(r-l),1);
+    ctx.font='bold 84px Arial, sans-serif';ctx.fillStyle='#'+ink;
+    ctx.fillText(value,0,0,113*(r-l)/(t-s));
+    ctx.restore();
+  });
+  const map=new CanvasTexture(canvas);
+  map.colorSpace=SRGBColorSpace;
+  mats[material]=new MeshStandardMaterial({map,roughness:.58});
+  return true;
+}
+function drawSign(f,board,mats){
+  const [l,r,s,t,bg]=board;
+  f.box(l,r,s,t,-.03,.185,paint(bg));
+  if(!letterAtlas(mats))return;
+  const j=labels.indexOf(board),u=(j%4)*.25,v=1-(j>>2)/8;
+  const {p,n,builder}=f;
+  builder.addQuad(material,p(l,s,.19),p(r,s,.19),p(r,t,.19),p(l,t,.19),
+    [u+.002,v-.121],[u+.248,v-.121],[u+.248,v-.004],[u+.002,v-.004],n);
+}
+
+export function renderRetail47(b,i,builder,base,dem,mats){
+  if(b.f?.[i]&1)return false;
+  const key=b.i+'_'+i,boards=signs[key],plan=walls[key];
+  if(!boards&&!plan)return false;
+  const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
+  if(boards)for(const board of boards)drawSign(f,board,mats);
+  // A sign above already surveyed glazing is additive, not a second wall.
+  if(!plan)return false;
+  const [color,holes]=plan;
+  const cells=holes.map(([l,r,s,t,kind])=>{
+    const ground=dem.surfaceAt(...f.at((l+r)/2,0))-base;
+    return {l,r,b:s??ground-.04,t,kind};
+  });
+  const recess=key==='934_20'&&b.h>dock.top&&L>dock.right+.1;
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,color,undefined,undefined,
+    recess?[dock.left,dock.right,dock.top]:null);
+  if(recess)drawDock(f);
+  for(const cell of cells)inset(f,cell,b.i);
+  if(key==='2075_3'){
+    retailTrim(builder,b,i,[x,z],[a,c],n,L,base);
+    f.box(47.48,55.33,4.42,4.89,0,1.52,slate);
+  }
+  if(key==='3051_7')for(const u of sheds)f.box(u-2.95,u+2.95,4.2,4.6,0,1.65,slate);
+  if(key==='4077_26'){
+    // Five steel doors including the double door visible in the shadow
+    // at the far left of the 4077_26 camera frame.
+    for(const u of [4.57,12.88])f.box(u-.29,u+.29,3.52,3.66,0,.19,white);
+    for(const u of [8.68,16.78]){
+      const y=u<10?3.16:.51;
+      f.face(u-.43,u+.43,y,y+.78,.018,slate);
+      for(let j=1;j<7;j++)f.face(u-.43,u+.43,y+j*.11,y+j*.11+.044,.035,steel);
+    }
+    f.box(0,L,5.28,5.36,0,.085,steel);
+  }
+  if(key==='4165_2'){
+    // Blue and red reveals form distinct groups under the twin ridges.
+    for(const [lo,hi,start,end,c] of [[6.62,17.26,0,3,paint('1159a3')],[21.4,L,4,9,paint('c6213b')]]){
+      let edge=lo;
+      for(const {l,r} of cells.slice(start,end)){
+        f.face(edge,l,-.45,2.91,.013,c);
+        edge=r;
+      }
+      f.face(edge,hi,-.45,2.91,.013,c);
+      f.face(lo,hi,2.91,3.45,.013,c);
+    }
+  }
+  if(key==='4077_30')f.box(4.62,12.08,4.45,4.74,0,1.39,slate);
+  if(b.i===4227||b.i===4226)f.face(0,L,b.h-.52,b.h-.05,.018,red);
+  if(key==='4235_0'){
+    f.face(0,L,3.77,4.15,.016,red);
+    f.face(0,L,4.15,4.56,.016,yellow);
+    f.face(0,L,4.56,4.96,.016,paint('428552'));
+  }
+  return true;
+}
+
+const sections={
+  1861:{angle:132.709,points:[[0,5.91],[1.48,7.24],[11.3,4.45]]},
+  1862:{angle:-47.231,points:[[0,5.94],[8,3.58]]}
+};
+const profiles={1225:[4.65,6.76],1861:[4.45,7.24],1862:[3.58,5.94],4057:[4.83,9.16],4165:[4.1,7.83]};
+export function prepareRetail47(models){
+  for(const b of models){
+    const s=profiles[b.i];
+    if(!s||b.zbgis||b.square||b.ho?.length||b.surveyedComplex)continue;
+    b.h=s[0];b.surveyRidge=s[1];b.rise=+(s[1]-s[0]).toFixed(2);
+    b.estimate={source:'scan',h:b.h};
+    b.calibrated=false;
+    b.rf={m:'flat'};b.r=b.i===4165?'roofSlate':'roofTerra';
+    b.retail47=true;
+  }
+}
+function tile(builder,key,rgb,a,b,c){
+  const uv=([x,,z])=>[x/3.5,z/3.5];
+  builder.addTri(key,a,b,c,uv(a),uv(b),uv(c),up,rgb,true);
+}
+
+// The two gables on 4057_9 and 4057_0 have different ridges. Cut out
+// the valleys in the dominant slope before adding the lower cross gable.
+function crossed(b,builder,base,key,rgb){
+  const p=b.p,f=frame(b,9);
+  const u=(p[2][0]-f.x)*f.a+(p[2][1]-f.z)*f.c;
+  const v=(p[2][1]-f.z)*f.a-(p[2][0]-f.x)*f.c;
+  const q=f.at(u,0),h=f.at(u-(u-12.98)*(7.41-b.h)/(9.16-b.h),v*.5);
+  const main=[...p.slice(2),q,h];
+  const draw={addTri(k,...args){
+    // Only the two coplanar valley seams are internal. All other gable
+    // triangles retain the material of the observed blue-grey cladding.
+    if(k==='plasterClean'){
+      if(args.slice(0,3).some(([x,,z])=>Math.hypot(x-h[0],z-h[1])<1e-6))return;
+      args[7]=paint('566b80');
+    }
+    builder.addTri(k,...args);
+  }};
+  drawSection({p:main},draw,base+b.h,key,rgb,
+    {angle:Math.atan2(f.c,f.a)*180/Math.PI,points:[[0,b.h],[12.98,9.16],[u,b.h]]});
+  const lift=([x,z],height=b.h)=>[x,base+height,z];
+  const peak=lift(p[0].map((x,i)=>(x+p[1][i])/2),7.41),join=lift(h,7.41);
+  const a=lift(p[0]),d=lift(p[1]);
+  for(const [x,y,z] of [[lift(q),a,peak],[lift(q),peak,join],[d,lift(p[2]),join],[d,join,peak]])
+    tile(builder,key,rgb,x,y,z);
+  builder.addTri('plasterClean',a,d,peak,[0,0],[4,0],[2,1],frame(b,0).n,paint('778590'));
+}
+
+const dormers={
+  1:[1.82,5.02,17.4,20.56],3:[1.33,4.52,7.77,11.02],
+  4:[4.3,7.57],5:[7.76,11],6:[3.95,7.3,10.82,14.22]
+};
+function dormer(f,u,key,rgb){
+  const {p,n,builder}=f,l=u-.91,r=u+.91;
+  const front=-.22,eave=6.06,peak=6.64;
+  f.face(l,r,4.67,eave,front,ash);
+  f.side(l,4.67,eave,-3.15,front,-1,ash);
+  f.side(r,4.67,eave,-3.15,front,1,ash);
+  const tip=p(u,peak,front);
+  builder.addTri('plasterClean',p(l,eave,front),p(r,eave,front),tip,[0,0],[1,0],[.5,.4],n,ash);
+  f.face(u-.68,u+.68,4.88,5.97,front+.036,white);
+  for(const x of [u-.61,u+.035])f.face(x,x+.575,4.93,5.9,front+.048,undefined,'winGlassModern');
+  for(const x of [l-.11,r+.11]){
+    const a=p(x,eave,-.05),b=p(x,eave,-3.16),c=p(u,peak,-4.32),d=p(u,peak,-.05);
+    tile(builder,key,rgb,a,b,c);tile(builder,key,rgb,a,c,d);
+  }
+}
+
+// 1225 has a broad hipped perimeter and 16 distinct dormers. The two
+// short clipped corners terminate at single points on the upper deck.
+function hipped(b,builder,base,key,rgb){
+  const f=frame(b,1);
+  const at=(x,d)=>{const [u,v]=f.at(x-2.7,d-18.3);return [u,base+6.76,v];};
+  const a=at(4.5,13.8),c=at(23.3,13.8),d=at(23.3,4.5),e=at(4.5,4.5);
+  const cap=[a,a,c,c,d,at(15.3,4.5),e];
+  const rim=b.p.map(([x,z])=>[x,base+b.h,z]);
+  for(let i=0;i<7;i++){
+    const j=(i+1)%7;
+    tile(builder,key,rgb,rim[i],rim[j],cap[j]);
+    if(cap[i]!==cap[j])tile(builder,key,rgb,rim[i],cap[j],cap[i]);
+  }
+  tile(builder,'roofBitumen',undefined,a,c,d);tile(builder,'roofBitumen',undefined,a,d,e);
+  for(const [i,xs]of Object.entries(dormers)){
+    const ctx=localFacade47(b,+i,builder,base);
+    for(const x of xs)dormer(ctx,x,key,rgb);
+  }
+}
+// Camera 4165_2 and metre-wide LiDAR bins show two separate peaks,
+// the valley at 19 m, and a lower attached wing measured on face 0.
+function twinHall(b,builder,base,key,rgb){
+  const p=b.p,f=frame(b,2),angle=Math.atan2(f.c,f.a)*180/Math.PI;
+  const along=([x,z])=>(x-f.x)*f.a+(z-f.z)*f.c;
+  const ratio=-along(p[10])/(along(p[11])-along(p[10]));
+  const q=p[10].map((x,i)=>x+ratio*(p[11][i]-x));
+  const main=[...p.slice(1,11),q];
+  drawSection({p:[p[0],p[1],q,p[11]]},builder,base+b.h,key,rgb,
+    {angle:angle+90,points:[[0,5.68],[22.6,b.h]]});
+  const offset=-Math.min(...main.map(along));
+  drawSection({p:main},builder,base+5.48,key,rgb,{angle,points:[
+    [0,5.48],[9.78+offset,7.79],[19.1+offset,5.94],[27.58+offset,7.83],[36.8+offset,5.99],[42.3+offset,5.79]
+  ]});
+  // Bring the taller hall down to the shared eave on the low wing.
+  for(let i=0;i<main.length;i++){
+    const g=localFacade47({p:main},i,builder,base);
+    g.face(0,g.L,b.h,5.48,0,white);
+  }
+}
+export function renderRetailRoof47(b,builder,yTop,key,rgb){
+  if(!b.retail47)return false;
+  if(b.i===4165)twinHall(b,builder,yTop-b.h,key,rgb);
+  else if(b.i===4057)crossed(b,builder,yTop-b.h,key,rgb);
+  else if(b.i===1225)hipped(b,builder,yTop-b.h,key,rgb);
+  else drawSection(b,builder,yTop,key,rgb,sections[b.i]);
+  return true;
+}

@@ -44,7 +44,7 @@ for (const [key,count] of Object.entries({
   '1282_3':0,'1223_0':0,'1223_2':0,'1223_1':22,'1795_5':14,'2529_7':15,
   '4504_1':0,'4504_2':20,'3871_7':0,'4104_3':0,'4104_6':18
 })) assert.equal(walls[key]?.length,count,key);
-assert.equal(models.find(b=>b.i===1280).h,9.62);
+assert.equal(models.find(b=>b.i===1280).h,10.58); // SRF1 parapet 11.00, school slabs only
 assert.equal(models.find(b=>b.i===1278).h,8.24);
 assert.equal(models.find(b=>b.i===5138).h,7.72);
 // Tall apartment blocks used to be classified as workshops before the

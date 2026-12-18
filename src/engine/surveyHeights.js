@@ -1,3 +1,7 @@
+import {prepareSmallProfiles47} from './smallProfiles47.js';
+import {prepareRetail47} from './retail47.js';
+import {prepareHouseFronts47} from './houseFronts47.js';
+import {prepareGarageProfiles47} from './garageProfiles47.js';
 import {prepareBartok46} from './bartok46.js';
 import {prepareHouseSections46} from './houseSections46.js';
 import {prepareGarageProfiles46} from './garageProfiles46.js';
@@ -6,6 +10,7 @@ import {prepareTower1874} from './tower1874.js';
 import {preparePhotoGates} from './photoGates.js';
 import {prepareHouseReview45} from './houseReview45.js';
 import {prepareCommercial45} from './commercialSurvey45.js';
+import {prepareCampus47} from './campus47.js';
 import {preparePublicRoofs46} from './publicRoofs46.js';
 import {preparePublicRoofs45} from './publicRoofs45.js';
 import {prepareWestHomeFronts} from './westHomeFronts.js';
@@ -97,8 +102,8 @@ const reviewedSections = {
   // centre tower across the entire building. Cell median 10.8 m.
   4083: { h: 10.71, flat: true, source: 'bu_group', ref: '5E04A640-77D1-4345-81B6-EC9AC60D49DB',
     refs: ['5E04A640-77D1-4345-81B6-EC9AC60D49DB','DA797D02-CF8E-4D5B-AA50-5F9BB2BF7E36'] },
-  // Both 16 m records agree. The upper decile begins at 16.2 m.
-  4709: { h: 13.10, source: 'bu_group', ref: '5687DAED-E7B6-4275-BB2B-197ED955A2C0',
+  // Two 16 m ridges. SRF1 eaves at 11.14 m in the common street datum.
+  4709: { h: 11.14, source: 'bu_group', ref: '5687DAED-E7B6-4275-BB2B-197ED955A2C0',
     refs: ['5687DAED-E7B6-4275-BB2B-197ED955A2C0','9B4E116E-421F-413D-9740-B063A3085E5F'] },
   // School: the main 20 m roof covers 67% of the plan. Its 744 interior
   // cells have a median of 18.8 m. The 13 m annex is a separate BU.
@@ -311,12 +316,21 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseRoofs44(models);
   prepareHouseReview45(models);
   prepareHouseSections46(models);
+  prepareHouseFronts47(models);
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
+  prepareCampus47(models);
+  prepareRetail47(models);
   prepareSurvey46(models);
   prepareCommercial45(models);
   preparePhotoGates(models);
   prepareGarageProfiles46(models);
+  prepareGarageProfiles47(models);
+  prepareSmallProfiles47(models);
+  for(const b of models){
+    if(b.i===2408)b.countyHouse46=true;
+    if(b.i===4709){b.tompu47=true;b.c="historic";}
+  }
   prepareTower1874(models);
   for(const b of models)if(b.i===2128){
     b.bartokProfile=true;

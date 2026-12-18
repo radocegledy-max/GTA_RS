@@ -201,7 +201,7 @@ export const streetHouseKeys=Object.keys(rows);
 const ids=new Set(streetHouseKeys.map(k=>+k.split('_')[0]));
 
 export function streetHouseOpenings(b,i,len,groundAt) {
-  if(b.c!=='house'||!ids.has(b.i)||b.f?.[i]&1||b.sectionWindows||b.homeDoors?.[i])return null;
+  if(b.c!=='house'||!ids.has(b.i)||b.f?.[i]&1||b.sectionWindows?.[i]||b.homeDoors?.[i])return null;
   const face=rows[b.i+'_'+i];
   if(!face)return null;
   const result=[];

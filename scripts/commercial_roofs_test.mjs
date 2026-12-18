@@ -47,9 +47,9 @@ for(const b of reviewed) {
   assert.equal(b.estimate?.source,id===2395?'airborne':'scan',id);
   assert.equal(b.h,section.h,id);
   assert.ok(!b.calibrated,id);
-  const measured=gables[id]??wings[id];
+  const measured=gables[id]??wings[id]??(id===4165?7.83:null);
   if(measured){
-    assert.ok(gables[id]?b.bartok46:b.publicRoof46,id);
+    assert.ok(id===4165?b.retail47:gables[id]?b.bartok46:b.publicRoof46,id);
     close(b.surveyRidge,measured,id);
     close(b.h+b.rise,measured,id);
     pitched++;

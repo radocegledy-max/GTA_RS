@@ -6,6 +6,16 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['cerpacka','Čerpacia stanica',3901,[986,-1.7,991],[1006,-2,986]],
+  ['tompu-strecha','Námestie M. Tompu · strecha',4709,[17,57,-211],[58,14,-261]],
+  ['zupny-dom','Župný dom',2408,[18.4,29,-242.3],[44.3,12.8,-183.6]],
+  ['tompu-609','Námestie M. Tompu 609/1',4709,[40,8.3,-230.3],[47.4,8.6,-251]],
+  ['rimava-vchod','Sídlisko Rimava · vchody',2350,[-324.59,2.50,332.03],[-311.24,1.60,326.57]],
+  ['malohontska-vchod','Malohontská · vstupy',2230,[-524.32,-.67,60.63],[-537.8,-1.57,65.76]],
+  ['dobsinskeho','Pavilóny na P. Dobšinského',1280,[-665,75,268],[-715,1,359]],
+  ['rampa','Zásobovanie · kryté státia',934,[-1687.8,1.54,117.3],[-1674.6,1.1,103.6]],
+  ['lidl','Predajňa Lidl',4057,[-864.1,-.61,-291.5],[-844.2,0,-278]],
+  ['zeleznicna-31','Železničná 31',4929,[366,8,-240],[350.8,10,-239]],
   ['muzeum','Gemersko-malohontské múzeum',2046,[-13.56,10,-199.93],[-36.5,7,-174.08]],
   ['tomasovska','Tomašovská · veža',1874,[-1147,5.25,571],[-1124.47,3.8,578.65]],
   ['obchodny-dom','Obchodný dom · presklené priečelie',2132,[-267,8.6,79],[-267,5.8,52]],

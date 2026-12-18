@@ -387,3 +387,27 @@ test('City steering, straightening and counter-steering stay consistent at 10–
     }
   }
 });
+
+test('Measured service station keeps the road through its two pump roofs accessible',async()=>{
+  const models=read('rs-buildings-3d'),osm=read('rimavska-sobota-osm');
+  const dem=new DemField(read('rimavska-sobota-dem'));
+  const {useMeasuredHeights}=await import('../src/engine/surveyHeights.js');
+  useMeasuredHeights(models,read('rs-bu'),read('rs-scan-facades').facades,read('rs-height-estimates'));
+  const buildings=models.filter(b=>b.coveredLink47);
+  assert.deepEqual(buildings.map(b=>b.i).sort(),[3216,3901,3919]);
+  const builder=new BucketBuilder(),grid=new SpatialCollisionGrid();
+  buildLoD3Buildings(buildings,dem,{},builder,grid,null);
+  const [a,c]=osm.roads[623].p;
+  const dx=c[0]-a[0],dz=c[1]-a[1],distance=Math.hypot(dx,dz);
+  for(const spec of VEHICLE_SPECS){
+    const v=car(spec,a[0],a[1],Math.atan2(dx,dz));
+    const roof=grid.ceilingAlong(v.pos,{x:c[0],z:c[1]});
+    assert.ok(Number.isFinite(roof));
+    for(let i=0;i<80;i++){
+      assert.ok(roof-dem.surfaceAt(v.pos.x,v.pos.z)>3.6);
+      assert.equal(driveStep(grid,v,distance/80,0),0,'station lane '+spec.name);
+    }
+    assert.equal(driveStep(grid,v,-distance,0),0);
+    close(v.pos.x,a[0]);close(v.pos.z,a[1]);
+  }
+});

@@ -90,7 +90,35 @@ const geometry46 = new Set([
   4212,4314,4339,4343,4347,4359,4369,4401,4408,4429,4454,4503,4605,4660,4667,4668,4672,4707,4764,4838,4847,4851,4852,4853,
   4874,4904,4908,4915,4917,4921,4925,4936,5330,5435,5879,5957,5973,
 ]);
+const geometry47 = new Set([
+  576,600,802,804,808,811,813,814,816,817,822,823,824,826,830,832,835,836,837,838,934,1025,1043,1045,
+  1050,1054,1057,1060,1063,1065,1066,1074,1075,1076,1085,1088,1089,1092,1094,1102,1122,1149,1154,1179,1225,1231,1235,1237,
+  1238,1240,1244,1246,1248,1254,1255,1256,1258,1263,1265,1266,1268,1273,1275,1276,1280,1281,1282,1283,1284,1288,1289,1290,
+  1291,1296,1297,1298,1300,1303,1305,1308,1310,1311,1312,1313,1316,1317,1318,1319,1320,1322,1324,1325,1326,1329,1357,1359,
+  1361,1363,1371,1396,1405,1406,1420,1426,1430,1454,1461,1463,1474,1483,1486,1498,1499,1501,1503,1507,1508,1515,1516,1520,
+  1523,1531,1538,1540,1546,1555,1561,1570,1573,1578,1581,1585,1586,1589,1592,1594,1604,1641,1647,1652,1657,1673,1695,1697,
+  1702,1745,1747,1759,1861,1862,1936,1944,1994,1995,1996,2002,2013,2024,2040,2064,2065,2075,2085,2107,2122,2130,2134,2140,
+  2163,2164,2205,2206,2208,2210,2211,2213,2214,2215,2229,2230,2231,2232,2233,2237,2238,2239,2240,2241,2242,2243,2245,2246,
+  2247,2249,2251,2252,2253,2254,2255,2256,2257,2258,2259,2260,2262,2263,2264,2265,2266,2267,2268,2270,2271,2274,2275,2278,
+  2279,2280,2281,2282,2283,2284,2285,2286,2288,2289,2291,2292,2293,2294,2296,2297,2299,2300,2301,2302,2304,2306,2307,2309,
+  2310,2350,2365,2366,2367,2368,2369,2370,2372,2373,2381,2384,2408,2417,2489,2494,2500,2502,2513,2531,2539,2573,2578,2579,
+  2581,2582,2583,2584,2586,2588,2589,2590,2591,2614,2617,2619,2621,2624,2626,2628,2633,2635,2641,2645,2653,2660,2661,2666,
+  2669,2672,2676,2681,2683,2685,2688,2705,2706,2709,2714,2717,2718,2723,2729,2736,2738,2744,2746,2747,2749,2755,2757,2767,
+  2773,2803,2804,2808,2814,2816,2822,2823,2840,2843,2848,2856,2859,2869,2906,2911,2912,2913,2914,2915,2920,2923,2928,2929,
+  2930,2935,2936,2938,2939,2944,2946,2981,2992,3010,3021,3029,3051,3077,3176,3216,3217,3223,3227,3228,3229,3234,3235,3236,
+  3241,3250,3254,3257,3265,3274,3281,3282,3283,3288,3293,3299,3313,3316,3317,3318,3320,3321,3498,3504,3515,3517,3526,3530,
+  3536,3539,3542,3549,3552,3555,3558,3560,3563,3564,3567,3574,3576,3579,3586,3587,3590,3673,3674,3676,3677,3678,3680,3682,
+  3684,3685,3687,3689,3691,3692,3695,3696,3697,3699,3702,3706,3707,3709,3710,3712,3723,3725,3726,3727,3730,3731,3732,3733,
+  3740,3742,3743,3746,3747,3748,3749,3757,3762,3764,3765,3766,3772,3779,3780,3781,3782,3786,3792,3797,3802,3804,3805,3806,
+  3807,3808,3809,3810,3811,3812,3813,3814,3815,3816,3817,3821,3901,3919,3922,4056,4057,4063,4064,4070,4076,4077,4096,4102,
+  4165,4183,4188,4196,4197,4223,4226,4227,4228,4231,4235,4263,4319,4332,4358,4416,4423,4431,4432,4438,4449,4455,4483,4486,
+  4492,4614,4628,4629,4630,4631,4632,4634,4635,4636,4638,4643,4645,4650,4651,4652,4653,4654,4655,4706,4709,4744,4759,4760,
+  4770,4771,4773,4776,4781,4786,4793,4794,4795,4835,4841,4842,4843,4854,4855,4862,4864,4866,4867,4868,4869,4871,4872,4873,
+  4878,4881,4883,4886,4888,4891,4892,4893,4896,4897,4898,4902,4907,4915,4929,4933,4937,4938,4940,4941,4943,4950,4958,4960,
+  4975,4981,4986,4999,5001,5004,5012,5017,5020,5023,5024,5026,5027,5031,5033,5037,5040,5070,5318,5324,5577,5583,5593,5633,
+]);
 const sources = {
+  opravy47: ['42.7 · zmenená geometria', b => geometry47.has(b.id)],
   opravy46: ['42.6 · zmenená geometria', b => geometry46.has(b.id)],
   opravy45: ['Upravené vo verzii 42.5', b => geometry45.has(b.id) || material45.has(b.id)],
   tvary45: ['42.5 · zmenená geometria', b => geometry45.has(b.id)],
@@ -218,6 +246,16 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  934:'Pod prístreškom na stene 20 sú štyri otvorené polia. Medzi tromi stĺpmi možno zájsť po zadnú stenu približne 4,85 m od okraja fasády.',
+  1280:'Tri podlažia pavilónu dosahujú 11 m, spojovacie časti majú výšku 7,72 m a dve predsiene 4,36 m. V zákryte sú osi okien doplnené podľa viditeľných polí.',
+  1281:'Podľa ortofota a skenu má krídlo školy rovný bok. Odstránený výstupok ostáva viditeľný v pôvodnom mapovom podklade.',
+  1283:'Nízka spojovacia chodba medzi pavilónmi má strechu vo výške 3,88 m. Počet polí súvislého presklenia je odhadnutý.',
+  1284:'Spojovacia chodba s plochou strechou dosahuje 3,68 m. Počet polí súvislého presklenia je odhadnutý.',
+  2408:'Župný dom má osem vežičiek. Najvyššia dosahuje 26,73 m nad základňou modelu. Rozdiel voči výške ZBGIS je 9,05 m. Neviditeľné spoje strešných rovín sú odhadnuté.',
+  3901:'Podľa farebného skenu majú oba prístrešky čerpacej stanice spolu tri ostrovčeky a šesť podpier. Oblúkové prestrešenie pokračuje na susednej časti.',
+  4709:'Na fotografii steny 5 je oblúkový portál s drevenou bránou. Na stene 12 vidno päť slepých výklenkov. Polohy dvoch svetlíkov vychádzajú z ortofota. Horné okná a členenie skiel sú čiastočne odvodené.',
+  4744:'Hĺbka vstupnej striešky 2,10 m vychádza z bodov v rozmedzí 2,07 až 2,15 m.',
+  4929:'Na čelnej strane je drevená brána, vetracie otvory a balkón. Sken dokladá vysunutie balkóna približne 1,46 m.',
   2087:'Na fotografii policajnej budovy vidno štyri podlažia. Vstup so schodmi a prístreškom je zameraný. V uličných dátach ostáva posun medzi prejazdmi.',
   2391:'Hrebeň hlavnej časti je vo výške 12,71 m. Nižšie krídlo má dva vikiere, ktoré vidno na fotografii. Porovnanie s leteckým skenom pokrýva iba zameranú časť.',
   2394:'Dve úrovne okien a presklenia vychádzajú zo skenu. Valbu s vrcholom 14,22 m vidno na ortofotomape. Rozdelenie skiel je približné.',
@@ -277,7 +315,7 @@ for (const [id,delta] of [[2229,4.4],[2230,4.1],[2231,4.5],[2232,4],[2233,4.2]])
   observations[id]='Na Malohontskej sme na strešnom plechu namerali medzi prejazdmi rozdiel približne '+unit(delta,'m')+'. V skene je zdvojená aj vozovka. Model vychádza z prejazdu, ktorý lepšie zodpovedá terénu.';
 }
 for (const id of [2309,2310,2350]) {
-  observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
+  observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy nástupov vychádzajú z bodov pri teréne. Počet schodov a podrobnosti zábradlia sú odhadnuté.';
 }
 for (const [ids,note] of [
   [[572, 583, 1163, 1294, 1301, 1330, 1533, 1674, 1786, 1947, 2012, 2049, 2102, 2123, 2137, 2329, 2330, 2478, 2540, 2595, 2632, 2904, 3040, 3061, 3068, 3089, 3092, 3189, 3245, 3495, 3497, 3544, 3568, 3701, 3708, 3711, 3729, 3783, 3924, 3937, 3942, 3961, 4015, 4030, 4315, 4338, 4365, 4367, 4394, 4404, 4414, 4419, 4660, 4662, 4665, 4667, 4670, 4671, 4717, 4725, 4726, 4742, 4746, 4762, 4768, 4853, 4874, 4919, 5365, 5376, 5378, 5564, 5608, 5670, 5706, 5810, 5817, 5838, 5849, 5879, 5890, 5990, 5999, 6011, 6027, 6050],"V kolmých rezoch sú vysoké body rozptýlené, nezodpovedajú súvislej rovine strechy."],
@@ -298,8 +336,11 @@ for (const [ids,note] of [
   [[5435],"Vedenie nad prístavbou netvorí strechu. Použitá nižšia súvislá šikmá plocha."],
   [[5713],"Časti v rozličných výškach 1,7 / 3,8 / 5,2 m. HRES ukazuje segmenty, bodový záznam končí pred časťou pôdorysu. Neextrudovať na jednotnú výšku."],
 ]) for (const id of ids) observations[id] ??= note;
-const views = {2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
-  2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
+for(const id of [2804,2814,2816,2822]){
+  observations[id]='Na Trhovom námestí sú v skene dve podobne sklonené strešné plochy približne päť metrov nad sebou. Model vychádza z nižšej vrstvy. Príčina posunu medzi meraniami zostáva otvorená.';
+}
+const views = {2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+  2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
   if (b.count == null) return;

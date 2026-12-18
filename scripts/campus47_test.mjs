@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+import {readFileSync as file} from 'node:fs';
+import * as THREE from 'three';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {prepareCampus47} from '../src/engine/campus47.js';
+import {DemField} from '../src/engine/dem.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+
+const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.url)));
+const models=read('rs-buildings-3d'),dem=new DemField(read('rimavska-sobota-dem'));
+const survey=read('rs-scan-facades'),bu=read('rs-bu');
+const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const heights=new Map([[1280,[3.8,4.36,7.72,11]],[1281,[11.19]],[1282,[11.14]],[1283,[3.88]],[1284,[3.68]]]);
+const rings=new Map(models.filter(b=>heights.has(b.i)).map(b=>[b.i,structuredClone(b.p)]));
+useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
+assert.equal(models.filter(b=>b.campus47).length,heights.size);
+const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
+  const [u,v]=p[(i+1)%p.length];
+  return a+(x*v-z*u)/2;
+},0));
+for(const [id,peaks] of heights){
+  const b=models.find(q=>q.i===id),base=b.yg+.14;
+  assert.ok(b.campus47,id);
+  const old=structuredClone(b);
+  prepareCampus47([b]);
+  assert.deepEqual(b,old);
+  const levels=new Map(),collisions=[],soffits=[];
+  let glass=0,doors=0,holes=0,peak=-Infinity;
+  const collect=vs=>{
+    assert.ok(vs.flat().every(Number.isFinite),id);
+    for(const p of vs)peak=Math.max(peak,p[1]-base);
+  };
+  buildLoD3Buildings([b],dem,mats,{
+    addPanel(k,p){collect(p);holes+=p.length/4-1;},
+    addQuad(k,a,c,d,e){collect([a,c,d,e]);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');},
+    addTri(k,a,c,d){
+      collect([a,c,d]);
+      if(k!=='roofFlatWhite')return;
+      const top=+(a[1]-base).toFixed(2);
+      assert.equal(a[1],c[1]);
+      assert.equal(c[1],d[1]);
+      const proj=area([a,c,d].map(([x,,z])=>[x,z]));
+      assert.ok(proj>.0001);
+      levels.set(top,(levels.get(top)??0)+proj);
+    }
+  },{addPolygon(p){collisions.push(p);},addCeiling(p,y){soffits.push(y-base);}},survey);
+  assert.deepEqual(b.p,rings.get(id));
+  assert.deepEqual([...levels.keys()].sort((a,b)=>a-b),peaks);
+  assert.ok(Math.abs(peak-peaks.at(-1))<.001);
+  assert.equal(holes,glass+doors);
+  assert.deepEqual(collisions[0],b.campus47.collision);
+  const roof=[...levels.values()].reduce((s,n)=>s+n,0);
+  assert.ok(Math.abs(roof-area(id===1280?b.p:b.campus47.collision))<.0001);
+  const recess=area(b.p)-area(b.campus47.collision);
+  if(id===1280){
+    assert.ok(recess>36&&recess<45);
+    assert.ok(soffits.length===2&&soffits.every(h=>Math.abs(h-3.24)<.001));
+    assert.equal(collisions.length,5);
+    assert.ok(collisions.slice(1).every(p=>Math.abs(area(p)-.048)<1e-5));
+    assert.equal(doors,3);
+    assert.ok(levels.get(7.72)>442);
+  }
+  if(id===1281)assert.ok(recess>25&&recess<27);
+  if(id===1282||id===1284)assert.equal(recess,0);
+  if(id===1283||id===1284){
+    assert.equal(b.c,'commercial');
+    assert.equal(b.use,'publicServices');
+    assert.equal(b.rf.m,'flat');
+    assert.equal(b.r,'roofFlatWhite');
+    assert.equal(doors,0);
+  }
+  if(id===1283)assert.ok(recess>17&&recess<19);
+  assert.equal(glass,({1280:379,1281:110,1282:118,1283:1,1284:0})[id]);
+  console.log({id,levels,doors,glass,recess});
+}

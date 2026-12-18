@@ -1,9 +1,19 @@
+import {renderCoveredLink47} from './smallProfiles47.js';
+import {renderWorkshop47} from './workshopFronts47.js';
+import {renderStreetShops47} from './streetShops47.js';
+import {renderRetail47,renderRetailRoof47,retailCollider47} from './retail47.js';
+import {renderRimavaRoof2350} from './rimavaCovers.js';
+import {renderTompu47} from './tompu47.js';
+import {renderCountyHouse46} from './countyHouse46.js';
+import {rimavaShell,renderRimavaAccess} from './rimavaAccess.js';
+import {renderEstateCanopy} from './estateEntrances.js';
 import {renderBartok46Face,renderBartok46Roof} from './bartok46.js';
 import {renderSurvey46,renderSurveyRoof46} from './survey46.js';
 import {renderApartmentRoofDetails} from './apartmentRoofDetails.js';
 import {renderTower1874} from './tower1874.js';
 import {renderCentreMall} from './centreMall.js';
 import {renderCommercial45,renderCommercialRoof45} from './commercialSurvey45.js';
+import {renderCampus47} from './campus47.js';
 import {renderPublicAnnex46,renderPublicRoof46} from './publicRoofs46.js';
 import {renderPublicRoof45} from './publicRoofs45.js';
 import {renderWestHomeGates,westHomeBays} from './westHomeFronts.js';
@@ -273,7 +283,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     bldBuilder.addQuad(matKey, [x0, yTopBand, z0], [ox0, yTopBand, oz0], [ox1, yTopBand, oz1], [x1, yTopBand, z1], [0, 0], [0.2, 0], [0.2, seg / 3], [0, seg / 3], [0, 1, 0]);
   };
 
-  for (const model of buildings3d) for (const b of model.surveyWings ?? [model]) {
+  for (const model of buildings3d) for (const source of model.surveyWings ?? [model]) {
+    const b=rimavaShell(source);
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -282,6 +293,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.amphitheatre && renderAmphitheatre(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     // 1. Open architectural canopies (Autobusová stanica, gas stations)
     if (b.c === 'canopy') {
+      if (renderCoveredLink47(b,bldBuilder,dem,colliderGrid)) continue;
       if (renderStation(b,bldBuilder,dem,colliderGrid)) continue;
       const yDeck = b.y0 + (b.h || 4.3);
       const deckThick = 0.42;
@@ -321,14 +333,17 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       continue;
     }
 
+    if(b.campus47&&renderCampus47(b,bldBuilder,dem,colliderGrid))continue;
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid) : null;
-    if(!portal)colliderGrid.addPolygon(pts);
+    if(!portal&&!retailCollider47(b,colliderGrid))colliderGrid.addPolygon(pts);
     if(idx===1874 && renderTower1874(b,bldBuilder))continue;
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
     if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
     if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
     if(b.bartokProfile && renderBartok(b,bldBuilder,dem)) continue;
     if(b.centreMall && renderCentreMall(b,bldBuilder,dem,colliderGrid))continue;
+    if(b.countyHouse46 && renderCountyHouse46(b,bldBuilder,dem)) continue;
+    if(b.tompu47 && renderTompu47(b,bldBuilder,dem)) continue;
     const cat=b.c;
     const retailEntry=['retail','commercial','historic','supermarket','industrial'].includes(cat) && pts.some((_,i)=>retailDoor(b,i)!=null);
     const block=cat==='cinziak'||cat==='tower';
@@ -396,7 +411,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     }
 
-    const entrance=block ? blockEntrance(b,entry??primaryStreetEdge,
+    const entrance=block && !b.rimavaFlights ? blockEntrance(b,entry??primaryStreetEdge,
       (x,z)=>dem.surfaceAt(x,z)-yStreet,portal) : null;
 
     const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
@@ -451,7 +466,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
+      if (!isParty && renderStreetShops47(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderWorkshop47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       const rectified=!isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
@@ -617,6 +635,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             if(h>=1.8)box(gatePool,u,base+h/2,.045,doorW,h,.10);
           } else if (free>1.78) {
             addDoor(x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,rotY,doorW,Math.min(free,2.16));
+            if(block && renderEstateCanopy(b,i,u,yStreet+base,bldBuilder))continue;
             if(block && free>2.51 && u>.88 && seg-u>.88 &&
                 bays.every(q=>q.b>base+2.52||q.l>u+.89||q.r<u-.89)){
               box(framePool,u,base+2.378,.475,1.66,.08,.97);
@@ -657,7 +676,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     renderCampusRoof(b,bldBuilder,yStreet);
     if(block) {
       renderHTower(b,bldBuilder,yStreet);
-      renderRimava(b,bldBuilder,yStreet);
+      if(!renderRimavaRoof2350(b,bldBuilder,yStreet))renderRimava(b,bldBuilder,yStreet);
+      renderRimavaAccess(b,dem,bldBuilder,colliderGrid,addDoor,trimPool,framePool,ironPool);
       renderMalo(b,bldBuilder,yStreet);
       renderRoznavska(b,bldBuilder,yStreet);
       renderBlockRoof(b,bldBuilder,yStreet);
@@ -707,6 +727,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     } else if (renderPublicRoof46(b,bldBuilder,yTop,pitchTriangle) ||
                renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderRetailRoof47(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderSurveyRoof46(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCommercialRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {

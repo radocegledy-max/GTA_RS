@@ -1,3 +1,4 @@
+import {prepareEstateEntrances} from './estateEntrances.js';
 import {prepareApartmentSections} from './apartmentSections.js';
 
 // Orthorectified elevation measurements. Keys match rs-scan-facades.json,
@@ -193,4 +194,5 @@ export function prepareApartmentEvidence(models) {
     }
     b.series = {...b.series, edges};
   }
+  prepareEstateEntrances(models);
 }

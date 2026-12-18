@@ -256,7 +256,12 @@ export function renderSchoolFront(b,i,builder,base,dem,collision){
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
-  const [x,z]=b.p[i], [a,c]=b.p[(i+1)%b.p.length];
+  return schoolFace(b,key,builder,base,dem,collision,b.p[i],b.p[(i+1)%b.p.length],plan);
+}
+
+// Also used on split and recessed walls with measured endpoints that
+// do not extend along an entire cadastral edge.
+export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
   const frame={x,z,dx,dz}, n=[-dz,0,dx];
   const ground=u=>dem.surfaceAt(x+dx*u,z+dz*u)-base;

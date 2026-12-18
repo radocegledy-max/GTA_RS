@@ -50,7 +50,7 @@ const pitched={2321:[14.92,17.51,'roofTerra'],944:[17.24,21.22,'roofSlate']};
 
 export function prepareBlockRoofs(models){
   for(const b of models){
-    if(b.c!=='cinziak'||b.series||b.surveyRidge||b.zbgis||!Number.isFinite(b.yg))continue;
+    if(b.c!=='cinziak'||(b.series&&!b.blockRoof)||b.surveyRidge||b.zbgis||!Number.isFinite(b.yg))continue;
     const profile=pitched[b.i]??folded[b.i];
     if(profile && b.rf?.m===(b.i===944 || b.foldedRim?'flat':'mansard')){
       const [h,crest,material]=profile;
