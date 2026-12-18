@@ -1,3 +1,4 @@
+import {prepareEstateFacades53,paintEstateFacades53} from './estateFacades53.js';
 import {prepareEstateFacades52,paintEstateFacades52} from './estateFacades52.js';
 import {prepareEstateFacades51,paintEstateFacades51} from './estateFacades51.js';
 import {paintBlock} from './blockPaint.js';
@@ -18,6 +19,7 @@ const survey=new Set([2202,2377,2380,2381,2383,3333,3341,4045,4347,4885]);
 export function prepareEstateFacades50(models){
   prepareEstateFacades51(models);
   prepareEstateFacades52(models);
+  prepareEstateFacades53(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -157,7 +159,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     builder.addTri('plasterClean',point(l,lo,d),point(r,lo,d),point((l+r)/2,hi,d),
       [0,0],[1,0],[.5,1],n,rgb);
   }
-  const update=paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     wallCourses(L,bottom,H,update.bays,patches,update.paint,quad);
     return update.bays;

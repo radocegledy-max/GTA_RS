@@ -50,7 +50,17 @@ for(const b of reviewed) {
   assert.equal(b.h,id===4120?7.81:id===2156?4.39:id===2811?8.11:oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
-  if(oblique[id]){
+  if(id===6){
+    assert.ok(b.civicRoof53,id);
+    close(b.surveyRidge,11.37,id);
+    close(b.h+b.rise,11.37,id);
+    pitched++;
+  } else if(id===5069){
+    assert.ok(b.roof53,id);
+    close(b.surveyRidge,18.2567,id);
+    close(b.h+b.rise,18.2567,id);
+    pitched++;
+  } else if(oblique[id]){
     assert.ok(b.roof52,id);
     close(b.surveyRidge,oblique[id][1],id);
     close(b.h+b.rise,oblique[id][1],id);
@@ -98,7 +108,7 @@ for(const b of reviewed) {
       triangles++;
     }
   },grid,null);
-  close(maxY-b.yg-.14,id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08,id);
+  close(maxY-b.yg-.14,id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08,id);
   close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);

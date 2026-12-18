@@ -72,7 +72,7 @@ export function prepareSlabDetails(models){
 export function renderSlabDetails(b,builder,base){
   const fit=fittings[b.i];
   if(!fit || b.fittingDatum==null)return;
-  const [dx,dz,sites]=fit,at=axes(b.p,dx,dz);
+  const [dx,dz,sites]=fit,at=axes(b.fittingPlan??b.p,dx,dz);
   builder.antennaPass?.(true);
   for(const [u,v,height] of sites){
     const [x,z]=at(u,v);

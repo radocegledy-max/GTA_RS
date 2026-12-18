@@ -1,4 +1,11 @@
+import {garageGate53,garageSide53} from './garageDetails53.js';
+import {renderBlueHalls53} from './blueHalls53.js';
+import {renderHouseDetails53} from './houseFronts53.js';
+import {renderSmallRoofs53} from './smallRoofs53.js';
+import {renderWorkshop53,renderWorkshopRoof53} from './workshop53.js';
+import {renderCivicRoof53} from './civicRoofs53.js';
 import {renderPublicRoof52} from './publicRoofs52.js';
+import {renderCivicFace53} from './civicFaces53.js';
 import {renderPublicFace52} from './publicFaces52.js';
 import {renderShopRoof52} from './shops52.js';
 import {renderSmallRoofs52} from './smallRoofs52.js';
@@ -312,7 +319,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   };
 
   for (const model of buildings3d) for (const source of model.surveyWings ?? [model]) {
-    const b=rimavaShell(source);
+    // Družstevná keeps distinct eaves on a single editable footprint.
+    const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
+    const b=rimavaShell(delta?{...source,h:source.h+delta}:source);
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -384,7 +393,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const closed=i=>block && (info.edges[i]?.blind || info.edges[i]?.ref?.windows?.length===0);
     const entry = idx===5138 ? 0 : b.garageEntry ?? b.houseEntry ?? wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
-    const roofRgb = b.roofFinish44 && b.roofFinish44.key===b.r ? b.roofFinish44.rgb : roofTint(b);
+    const finish = b.hallFinish53 ?? b.roofFinish44;
+    const roofRgb = finish?.key===b.r ? finish.rgb : roofTint(b);
     // Keep landmarks and unsurveyed roofs on their original material.
     // The Blender exporter uses plain material keys and reads the same
     // measurements directly from rs-roof-survey.json by object ID.
@@ -507,12 +517,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
       if (renderDepot50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderWorkshop53(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPremises51(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderYard50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop48(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCivicFace50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCivicFace53(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderPublicFace52(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPublicFace51(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
@@ -553,7 +565,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const door=block ? (onFace[0]?.x??null) :
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
       const entrySpan=onFace[0]?.span??seg;
-      const checkedBays=b.west?sobotkaFactoryBays(b,i,seg):null;
+      const checkedBays=b.west?sobotkaFactoryBays(b,i,seg):b.blueHallBays53?.[i]??null;
       const access=checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
@@ -570,7 +582,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
       if (isParty) continue;
 
+      if (cat==='house') renderHouseDetails53(b,i,bldBuilder,yStreet,groundAt,bays,access);
       if (cat === 'garage') {
+        garageSide53(b,i,bldBuilder,yStreet);
         // Only the likely access edge gets a gate. Party walls stay clear.
 
         if ((i===entry || b.garageEntries?.includes(i)) && seg>=2.35 && b.h>=1.8) {
@@ -595,6 +609,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
               ironPool.pushBox(x+.068*nx+tx*u,y,z+.068*nz+tz*u,.064,height,.15,angle);
             }
             ironPool.pushBox(x+.077*nx,base+height+.042,z+.077*nz,width+.16,.084,.18,angle);
+            if(garageGate53(b,i,bldBuilder,base,along,width,height,rgb))continue;
             ironPool.pushBox(x+.095*nx,base+height*.39,z+.095*nz,.19,.04,.056,angle);
             for (const sign of [-1,1]) for (const yPin of [.21,.78]){
               const u=sign*width*.483;
@@ -760,6 +775,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.civicRoof53){renderCivicRoof53(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof52){renderPublicRoof52(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof51){renderPublicRoof51(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof48){renderCentreRoof48(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
@@ -770,6 +786,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderSmallRoofs50(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderSmallRoofs51(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderSmallRoofs52(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderSmallRoofs53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,wallRgb))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);
@@ -786,6 +803,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderServicesRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderNorthRoof49(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderDepotRoof50(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderWorkshopRoof53(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderBlueHalls53(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderShopRoof52(b,bldBuilder,yTop) ||
                renderYardRoof50(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorkshopRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||

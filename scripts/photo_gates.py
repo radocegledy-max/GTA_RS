@@ -110,6 +110,27 @@ spans={
     '2978_0':[[2.79,2.85]], '2995_3':[[4.68,2.88]],
     '3095_2':[[1.95,2.35],[4.64,2.41]],
 }
+# The white row is a continuous run. Its piers measure 0.70–0.85 m
+# across successive overlapping rectifications. The crops drift along
+# the road, so anchor the repeated units to the surveyed party walls.
+# Only use edges with a direct panel view, leaving three units untouched.
+for i,length in {
+    1913:3.26,1914:3.32,1915:3.26,1916:3.18,1917:3.26,1918:3.26,
+    1919:3.26,1920:3.18,1921:3.32,1922:3.26,1923:3.26,1924:3.18,
+    1927:3.26,1928:3.18,1930:3.26,1931:3.26,1932:3.18,
+}.items():
+    spans[f'{i}_1']=[[length/2,2.44]]
+# Retain a wider solid pier at the observed cabinet, jamb or vent.
+spans.update({
+    '2012_0':[[1.83,2.22]],'2102_0':[[1.79,2.26]],
+    '2123_0':[[1.96,2.30]],'2137_3':[[1.78,2.52]],
+    '2632_3':[[1.36,2.40]],'2753_1':[[2.16,2.46]],
+    '3089_3':[[1.64,2.32]],'3245_1':[[1.55,2.68]],
+    '4338_1':[[1.36,2.34]],'4365_1':[[1.34,2.31]],
+    '4367_3':[[1.32,2.26]],'4401_3':[[1.31,2.29]],
+    '4404_1':[[1.36,2.36]],'4726_1':[[2.14,2.34]],
+    '4874_0':[[1.29,2.27]],
+})
 panel(76,55,'989_2',20)
 panel(53,55,'1387_1')
 panel(26,36,'1447_1',23,15)

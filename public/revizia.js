@@ -152,7 +152,15 @@ const geometry52 = new Set([
   4416,4492,4605,4616,4620,4622,4624,4632,4633,4639,4705,4710,4731,4738,4743,4750,4751,4752,4778,4787,4849,4907,4911,4918,
   4928,4950,4958,4962,4968,4984,5005,5014,5020,5029,5034,5038,5039,5139,5283,5292,5358,5551,6385,
 ]);
+const geometry53 = new Set([
+  2,6,868,908,937,1034,1059,1294,1301,1368,1428,1448,1503,1532,1646,1694,1698,1725,1913,1914,1915,1916,1917,1918,
+  1919,1920,1921,1922,1923,1924,1927,1928,1930,1931,1932,1949,1971,2012,2049,2102,2123,2137,2481,2483,2484,2486,2487,2488,
+  2597,2598,2602,2603,2605,2607,2613,2616,2629,2632,2753,2804,2813,2814,2816,2822,2907,2942,3050,3051,3089,3135,3155,3238,
+  3245,3835,3839,3850,3852,3859,3866,3869,3876,3937,3943,3995,4048,4078,4094,4096,4115,4188,4272,4338,4365,4367,4401,4404,
+  4705,4726,4772,4844,4858,4874,4890,4934,4938,5005,5009,5018,5049,5054,5056,5069,5148,5149,5153,5154,5160,5165,5579,
+]);
 const sources = {
+  opravy53: ['42.13 · úpravy modelov', b => geometry53.has(b.id)],
   opravy52: ['42.12 · úpravy modelov', b => geometry52.has(b.id)],
   opravy51: ['42.11 · úpravy modelov', b => geometry51.has(b.id)],
   opravy50: ['42.10 · úpravy modelov', b => geometry50.has(b.id)],
@@ -503,7 +511,38 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-okna',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "6": "Na Okružnej vedie vonkajšie schodisko k podeste vo výške 4,31 m. Model má zábradlie, otvory pod schodmi a samostatnú kolíziu.",
+  "868": "Vyššie podlažie vidno v celom priečnom reze skenu. Priečelie má po oprave 11 okien a odkvap vo výške 9,82 m.",
+  "908": "V odsadenom priečelí plavárne sú dve úrovne zasklenia. Rozdelenie vychádza zo záberu 908_18 a farebných bodov.",
+  "937": "Rozmiestnenie brán dielne vychádza z fotografie 937_3 a skenu. Na rade je sedem brán.",
+  "1725": "Na stene 5 majú štyri spodné polia iné členenie ako horné. Rozmery sú odčítané zo skenu.",
+  "1920": "Pri 17 záberoch spoločného radu sa poloha kamery postupne rozchádza s osami brán. Šírka jednodielnej brány je odhadnutá na 2,44 m z rozstupov deliacich pilierov. Odtiene a nízke kľučky vychádzajú zo záberov.",
+  "2483": "Priečne rezy ukazujú dve výšky krídel. Štyri rady okien sa v nižšom krídle menia na tri. Obe časti majú rovnaký identifikátor budovy.",
+  "2484": "Tri a štyri rady okien vychádzajú z rôznych výšok krídel na Družstevnej.",
+  "2486": "V nižšom krídle sú tri rady okien. Na vyššom krídle pokračuje pravidelný raster cez štyri podlažia.",
+  "2487": "Dve výšky krídel podľa skenu. Spodný rad má technické okná.",
+  "2597": "Na Školskej 26 a 28 sú pod tromi radmi bytových okien menšie okná suterénu. Dva vchody sú oddelené od balkónov.",
+  "2602": "Šírka stredných okien sa líši od krajných. Poloha zadného vstupu je odhad.",
+  "2605": "Upravené šírky a rozstupy okien. Poloha zadného vstupu je odhad.",
+  "2607": "Mriežka vychádza zo záberu priečelia. Poloha zadného vstupu je odhad.",
+  "2813": "Na Trhovom námestí 826/2 má brána zasklený nadsvetlík. Členenie okien a dva strešné profily vychádzajú z fotografie a prierezov skenu. Časť bodov nad strechou ostáva na kontrolu.",
+  "2816": "Podľa registrovaných záberov je opravené členenie okien a otvoru s nadsvetlíkom. Za hrebeňom je sklon odvodený z ortofota.",
+  "3050": "Podľa dvoch rezov skenu dosahujú obe vonkajšie schodiská výšku približne 1,62 m. Nad soklom je päť radov okien a na streche dve samostatné nadstavby.",
+  "3852": "Sken ukazuje tri rady okien medzi červenými pásmi. Úroveň odkvapu 10,52 m je odhad po odčítaní lokálneho terénu.",
+  "3937": "Na dvoch stranách sú viditeľné tabule. Text je nečitateľný, preto sú v modeli len ich plochy a skrinka.",
+  "3943": "Dve samostatné jazdy ukazujú spád 0,287 a 0,288 m na meter. Poloha steny vychádza z jazdy Západ 4, ktorá sedí s pôdorysom. Druhá je posunutá približne o 6,7 m. Na stene 4 sú tri zmerané okná. Zadný sklon je odhad.",
+  "3995": "Spád strechy 0,355 a 0,356 m na meter potvrdzujú dva prejazdy skenera. Za hrebeňom je sklon odvodený. Nad strechou zostali body z ďalšej výškovej vrstvy.",
+  "4048": "Na Cukrovarskej 43 má stena 9 štyri okná. Pôvodný profil prekrýval posledné okno.",
+  "4188": "Pozdĺž dielne je dvadsať farebne odlíšených brán. Priečny rez strechy má sedlový tvar.",
+  "4858": "Na stene 2 sú dve okná a samostatný vchod. Rozmiestnenie vychádza z fotografie 4858_2.",
+  "4874": "Na bočnej stene sú dva vysoko umiestnené otvory. Prvý má mriežku. Zvyšok steny čiastočne zakrýva vegetácia.",
+  "5149": "Pás okien a výška brány vychádzajú z lokálneho rozdielu 0,84 m medzi skenom a terénom. Horná hrana strechy ostáva vo výške 9,87 m.",
+  "5579": "Na fotografii 5579_0 je plné čelo s vertikálnym nápisom HOTEL. Písmená a farebný pás sú vytvorené samostatne."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {2813:'trhova-brana',2483:'druzstevna-20',2597:'skolska-26',3050:'dve-schodiska',908:'plavaren',5579:'hotel-celo',3852:'dielne-1864',1920:'biele-brany',3943:'modre-haly',4048:'cukrovarska-43',4858:'dom-2016',3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-okna',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 // Orthographic projections of the same returns counted in the table.
 // All depths overlap. Never infer a roof change or clear a flag from a dot.

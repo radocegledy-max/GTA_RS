@@ -51,6 +51,15 @@ for(const b of models) {
     assert.ok(b.civicRoof50);
     continue;
   }
+  if(b.i===5165){
+    // Registered slopes replace the symmetric gable, keeping the same
+    // polygon and an editable roof measured above the street.
+    assert.equal(b.sectionEave,7.34);
+    assert.equal(b.roof53.crest,12.0585);
+    assert.equal(b.surveyRidge,b.roof53.crest);
+    assert.equal(renderHouseGable(b),false);
+    continue;
+  }
   if(b.i===1949){
     // Full 3D section now replaces the old symmetric four-triangle fit.
     // Its exact area and height are tested in house_sections49_test.
@@ -99,6 +108,6 @@ for(const b of models) {
   assert.equal(renderHouseGable({...b,airborneRoof:true}),false);
   changed++;
 }
-assert.equal(changed,Object.keys(gables).length-3);
+assert.equal(changed,Object.keys(gables).length-4);
 assert.ok(changed>=75 && strong>=30 && aerial>=50);
 console.log({changed,aerial,strong,checked,medianGainCm:gains.sort((a,b)=>a-b)[Math.floor(checked/2)]});

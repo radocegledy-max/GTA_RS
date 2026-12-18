@@ -6,6 +6,8 @@
 // rise, width, landing depth, recess under the projecting core, trim
 // thickness. Values in metres. Stair counts and metalwork are estimates.
 const profiles={
+  // 3050_3. Both landings near y=2.0, pavement y=0.34–0.50.
+  3050:[1.60,3.20,1.46,0,.045],
   // L. Svobodu. Edge 1 of 5783 has a 1.55 m rise, confirmed again on
   // edges 3 and 5. The green block has a wider, steeper flight than 5724.
   5783:[1.58,3.32,1.52,0,.065],

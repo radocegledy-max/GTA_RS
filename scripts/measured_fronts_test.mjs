@@ -1,3 +1,4 @@
+import {renderWorkshop53} from '../src/engine/workshop53.js';
 import {renderServices48} from '../src/engine/services48.js';
 import * as THREE from 'three';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
@@ -21,7 +22,21 @@ for(const key of measuredFrontKeys){
     assert.ok(p.slice(0,4).flat().every(Number.isFinite));
     panes+=+(k==='winGlassModern');doors+=+(k==='shopGlass');gates+=+(k==='garageWall');
   },addPanel(k,p,uv,index){
-    if(key!=='3036_4')expectedPanels.add(JSON.stringify(p));
+    if(key==='5149_2'){
+      // Re-register the same loading bay with the newly measured lintel.
+      let checked=false;
+      assert.ok(renderWorkshop53(b,i,{addQuad(){},addPanel(k,pts){
+        assert.equal(pts.length,p.length);
+        const top=points=>Math.max(...points.slice(4).map(q=>q[1]))-b.yg-.14;
+        assert.ok(Math.abs(top(pts)-5.25)<.001);
+        assert.ok(Math.abs(top(p)-4.43)<.001);
+        for(let j=4;j<pts.length;j++)
+          assert.ok(Math.hypot(pts[j][0]-p[j][0],pts[j][2]-p[j][2])<.02);
+        expectedPanels.add(JSON.stringify(pts));
+        checked=true;
+      }},b.yg+.14,dem));
+      assert.ok(checked);
+    }else if(key!=='3036_4')expectedPanels.add(JSON.stringify(p));
     else {
       // The new loading shelter adds a door below the two original windows.
       // Compare both surveyed cuts and require the extra opening in the game.
