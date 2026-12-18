@@ -6,6 +6,16 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['fabryho-1','J. Fábryho · dvojštít',3078,[-7.6,18,-174.3],[14,6,-148]],
+  ['gorkeho-7','Gorkého · nárožie',4752,[63,11.4,-395],[46,10,-410]],
+  ['dve-podlazia','Priečelie · dve podlažia',4738,[77.18,12.5,-339.34],[58.05,11.2,-350.2]],
+  ['zeleznicna-39','Železničná 39',4928,[397.2,11,-218.5],[396.8,9.3,-233.95]],
+  ['kraskova-2','Kraskova 2',4911,[129,10.2,-300],[143,9.4,-289]],
+  ['vyvody','Strešné vývody',4051,[-971,14,-210],[-938,2,-193]],
+  ['prevadzka-942','Západ · spojovacie krídla',942,[-1096,45,279],[-1182,3,226]],
+  ['stupne-haly','Stupňovité haly',4086,[-1223,50,-517],[-1148,9,-519]],
+  ['mikszatha-51','K. Mikszátha 51 až 55',4605,[-306,22,-466],[-339,10,-493]],
+  ['sobotka-4','Sobôtka · dom č. 4',6385,[-2345,25,-985],[-2364,16,-992]],
   ['evanjelicky','Evanjelický kostol',4049,[-602,19,-311],[-662,17,-353]],
   ['teatrium','Teátrium',2351,[-75,2,435],[-102,-.9,422]],
   ['zaboj','Záboj',3213,[-91,12,464],[-62,4,445]],

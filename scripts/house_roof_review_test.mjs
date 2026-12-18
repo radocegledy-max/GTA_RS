@@ -24,7 +24,7 @@ function area(outline){
 }
 
 // Finer measured roofs keep these eaves but replace the coarse decks.
-const revised={4486:7.7651,4635:10.109};
+const revised={3078:12.0814,4486:7.7651,4635:10.109};
 for(let pass=0;pass<2;pass++){
   useMeasuredHeights(models,...inputs);
   for(const [id,s] of Object.entries(sections)){
@@ -35,7 +35,7 @@ for(let pass=0;pass<2;pass++){
     assert.equal(b.h,s.h,id);
     close(b.h+b.rise,revised[id]??s.crest,id);
     assert.equal(b.surveyRidge,revised[id]??s.crest,id);
-    if(revised[id])assert.equal(b.roof46.crest,revised[id],id);
+    if(revised[id])assert.equal((b.roof52??b.roof46).crest,revised[id],id);
     else assert.deepEqual(b.rf.k,[[s.deck,[]]],id);
     assert.ok(s.testCells>=32 && s.after+.29<s.before && s.after<.951,id);
   }
