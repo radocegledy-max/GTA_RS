@@ -71,6 +71,15 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   // by a plaster gable with an attic opening (street_survey55_test).
   if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
   if(i===1484)b.h=6.51;
+  if(i===2777){
+    // The survey rectangles predate the shop doors and high gable
+    // opening. Keep their 5.09 m datum for this source-layout check.
+    // The current geometry is exercised in house_gables and plant62.
+    assert.equal(audit.get(i).h,3.34,key);
+    assert.equal(audit.get(i).top,8.61,key);
+    assert.equal(height,5.09,key);
+    b.h=5.09;
+  }
   if(i===4831)b.h=3.8;
   const raised59={2650:[5.42,6.96],2839:[4.57,6.88],2032:[5.62,6.44]}[i];
   if(raised59){assert.equal(audit.get(i).h,raised59[1],key);b.h=raised59[0];}

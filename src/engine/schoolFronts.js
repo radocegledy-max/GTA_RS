@@ -124,9 +124,12 @@ wall('4506_1',yellow,[bank([1.17,3.83,6.56,9.03,12.61,16.45,19.13,21.76,24.49,27
 // I. Hatvaniho. The colour blocks on the short wall are superimposed.
 // No image planes, and no classroom windows behind the painted rectangles.
 wall('4501_4','9db3cb',[],[
-  band('8070aa',[2.01,6.21,4.14,6.2]),band('286ab5',[3.03,8.65,1.49,4.13]),
-  band('c83230',[7.28,9.54,4.68,6.2]),band('f8d633',[7.03,8.64,3.54,5.6]),
-  band('e87539',[5.34,6.99,3.01,4.63]),band('449344',[6.11,8.26,.8,3.32])]);
+  // 4501_4 cuts off the upper edge. SRF1 returns extend purple and
+  // red to 7.2 m before the same 0.3 m shift as the classroom roof.
+  // The yellow square is superimposed on red, green on orange.
+  band('8070aa',[2.01,6.10,4.06,6.89]),band('286ab5',[3.03,6.13,1.57,4.06]),
+  band('c83230',[6.10,9.54,3.52,6.89]),band('f8d633',[6.10,8.02,3.52,5.51]),
+  band('e87539',[5.34,6.89,3.16,4.68]),band('449344',[6.10,8.56,1.04,3.52])]);
 // I. Hatvaniho. The near window returns on 3, 21 and 38 are about
 // 0.4 m behind their piers. The deeper bays have a second face roughly
 // 2 m behind the outline and a short front panel at each floor. The
@@ -136,7 +139,7 @@ const classroom=(left,right)=>[[.81,2.77],[4.12,6.08]].map(([b,t])=>
 const gallery=(left,right,levels=[[.17,2.73],[3.43,6.03]])=>levels.map(([b,t])=>
   pane((left+right)/2,right-left,'gallery',b,t));
 wall('4501_3','abbdd0',[classroom(2.12,7.34),classroom(8.13,12.32)],
-  band('b23f44',[1.51,2.11,4.08,6.23]));
+  [band('b23f44',[1.51,2.11,4.08,6.23]),band('eb985a',[1.56,2.11,.74,2.64])]);
 wall('4501_16','abbdd0',gallery(10.27,14.96,[[3.64,6.18]]));
 wall('4501_21','a6baca',classroom(2.03,6.96),[
   band('d6d15e',[7.04,7.58,.2,2.74]),band('6285af',[5.09,7.55,3.04,3.94])]);
@@ -147,7 +150,7 @@ wall('4501_38','afc6db',[classroom(.74,4.69),classroom(5.57,10.77)],
   band('78ae66',[10.8,11.46,.2,2.77]));
 wall('4501_42','aec3d8',[gallery(2.08,7.49),gallery(8.59,13.97)],[
   band('7097bb',[1.5,2.05,3.48,6.05]),band('bb5057',[14,14.52,3.46,6.05]),
-  band('89ad66',[14,14.52,.15,2.67])]);
+  band('89ad66',[1.5,2.05,.15,2.67]),band('eb985a',[14,14.62,.15,2.67])]);
 wall('4501_28','adc4d6',[bank([2.45,4.21],1.05,[1.6,3]),bank([6.46,7.53,8.57],.66,[1.94,3.12])],
   band('7b9fb3',[9.92,12.92,.38,4.75]));
 
@@ -311,6 +314,8 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   const quad=(k,P,Q,R,S,N=n,tint)=>builder.addQuad(k,P,Q,R,S,[0,0],[1,0],[1,1],[0,1],N,tint);
   const face=(k,l,r,s,t,d,col)=>quad(k,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,col);
   const bar=(k,l,r,s,t,d,depth,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,depth,k,col);
+  // The yellow cabinet stands below the gap after the two wide lights.
+  if(key==='4501_28')bar('plasterClean',5.31,5.85,.56,1.18,.084,.188,tone('d4ac38'));
   if(plan.classic){
     buildElevation(builder,plan.classic,b.i,[x,z],[dx,dz],n,len,base,b.h,ground);
     // Keep pediments below the modelled roof; only project the cornices.

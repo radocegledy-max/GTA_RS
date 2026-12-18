@@ -9,10 +9,14 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
+import { readTourArtwork } from './billboardArt.js';
 import { createBillboardStudio } from './billboardStudio.js';
 import {
   createBillingManager,
+  readBillingState,
+  evaluateSlotSchedule,
   todayIso,
   addDaysIso,
   addMonthsIso,
@@ -265,6 +269,7 @@ const DEFAULT_SLOTS = [
     glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
   },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
+  ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...roadsideSlots.map(slot => ({...slot, ...defaultScheduleFields('B')})),
 ];
 
@@ -345,7 +350,51 @@ function makeTextBannerTexture(title, subtitle, bg, fg) {
   return tex;
 }
 
-export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTeleport, onToast }) {
+function mergeLoadedSlots(loadedSlots, base = DEFAULT_SLOTS) {
+  if (!Array.isArray(loadedSlots)) return base.map(s => ({ ...s }));
+  const byId = new Map(base.map((s) => [s.id, { ...s }]));
+  for (const item of loadedSlots) {
+    if (!item || !item.id) continue;
+    if (byId.has(item.id)) {
+      byId.set(item.id, { ...byId.get(item.id), ...item });
+    } else {
+      byId.set(item.id, { ...defaultScheduleFields('C'), ...item, builtin: false });
+    }
+  }
+  return Array.from(byId.values());
+}
+
+async function loadCampaign(invoices) {
+  let slots = DEFAULT_SLOTS.map(s => ({ ...s }));
+  try {
+    const res = await fetch('/data/rs-ads.json?v=27', { cache: 'no-cache' });
+    if (res.ok) {
+      const pub = await res.json();
+      slots = mergeLoadedSlots(pub.slots || pub);
+    }
+  } catch {
+    // Optional public file
+  }
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      // Migrate only old local snapshots in memory. A subsequent edit
+      // saves version 3, so explicit reactivation survives future loads.
+      const local = parsed.version === 2 && Array.isArray(parsed.slots)
+        ? parsed.slots.filter(s => !isUnchangedDemo(s, invoices))
+        : parsed.slots || parsed;
+      slots = mergeLoadedSlots(local, slots);
+    }
+  } catch {
+    // Ignore corrupt storage
+  }
+  return slots;
+}
+
+// Both modes use the same positions, visibility gates, textures and lighting.
+// No editor, billing controls or input listeners are installed by this layer.
+function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
   const adGroup = new THREE.Group();
   adGroup.name = 'AdStudioRoot';
   scene.add(adGroup);
@@ -353,13 +402,154 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x1e242d, roughness: 0.35, metalness: 0.72 });
   const backingMat = new THREE.MeshStandardMaterial({ color: 0x11151c, roughness: 0.65, metalness: 0.3 });
 
-  let slots = DEFAULT_SLOTS.map((s) => ({ ...s }));
   const meshMap = new Map(); // id -> { group, faceMesh, frameMesh, slot }
+  let isNightMode = false;
+
+  function rebuildSlotMesh(slot) {
+    const old = meshMap.get(slot.id);
+    if (old) {
+      adGroup.remove(old.group);
+      old.group.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material && obj.material !== frameMat && obj.material !== backingMat) {
+          if (obj.material.map) obj.material.map.dispose();
+          obj.material.dispose();
+        }
+      });
+      meshMap.delete(slot.id);
+    }
+
+    // Automatic time-frame & billing visibility gate!
+    // Expired, not-yet-started, disabled, or unpaid-gated banners are automatically removed from the 3D building.
+    const status = billing.evaluateSlot(slot);
+    if (!status.visible) return;
+
+    const grp = new THREE.Group();
+    const baseY = dem.heightAt(slot.x, slot.z);
+    grp.position.set(slot.x, baseY + (Number(slot.yOff) || 4.0), slot.z);
+    grp.rotation.y = Number(slot.rotY) || 0;
+
+    const w = Math.max(1.2, Math.min(28, Number(slot.w) || 8.0));
+    const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
+
+    const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
+    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), frameMat);
+    housing.position.z = board ? 0 : -0.06;
+    housing.castShadow = true;
+    grp.add(housing);
+
+    if (!board) {
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.18, h + 0.18), backingMat);
+      back.position.z = -0.15;
+      back.rotation.y = Math.PI;
+      grp.add(back);
+    }
+
+    const faceMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.38,
+      metalness: 0.04,
+      emissive: new THREE.Color(slot.glow ? 0xffffff : 0x000000),
+      emissiveIntensity: slot.glow ? (isNightMode ? 0.95 : 0.22) : 0.0,
+    });
+
+    const applyTex = (tex) => {
+      if (!tex) return;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 4;
+      faceMat.map = tex;
+      if (slot.glow) faceMat.emissiveMap = tex;
+      faceMat.needsUpdate = true;
+      repaint();
+    };
+
+    const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
+    const vacant = (!!board || slot.gable) && !graphic && !slot.title?.trim() && !slot.subtitle?.trim();
+    if (vacant) {
+      faceMat.color.set(slot.bg);
+      faceMat.roughness = .78;
+    } else if (graphic) {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
+        const tex = new THREE.Texture(img);
+        tex.needsUpdate = true;
+        applyTex(tex);
+      };
+      img.onerror = () => {
+        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
+        applyTex(makeTextBannerTexture(slot.title || slot.label, 'Nepodarilo sa načítať obrázok', slot.bg, slot.fg));
+      };
+      img.src = graphic;
+    } else {
+      if ((board || slot.gable) && !slot.title?.trim()) {
+        applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));
+      } else {
+        applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
+      }
+    }
+
+    const faceMesh = new THREE.Mesh(board?.face ?? new THREE.PlaneGeometry(w, h), faceMat);
+    faceMesh.position.z = board ? 0 : 0.035;
+    faceMesh.userData.vacant = vacant;
+    faceMesh.userData.adSlotId = slot.id;
+    grp.add(faceMesh);
+
+    adGroup.add(grp);
+    meshMap.set(slot.id, { group: grp, faceMesh, faceMat, slot });
+  }
+
+  function setNight(flag) {
+    isNightMode = !!flag;
+    for (const { faceMat, slot } of meshMap.values()) {
+      faceMat.emissiveIntensity = slot.glow ? (isNightMode ? 0.95 : 0.22) : 0.0;
+    }
+  }
+
+  function refreshVisibility(slots) {
+    let changed = false;
+    for (const s of slots) {
+      const shouldShow = billing.evaluateSlot(s).visible;
+      const isShown = meshMap.has(s.id);
+      if (shouldShow !== isShown) {
+        rebuildSlotMesh(s);
+        changed = true;
+      }
+    }
+    return changed;
+  }
+
+  return {meshMap, rebuildSlotMesh, setNight, refreshVisibility};
+}
+
+export function createTourBoards({scene, dem, repaint}) {
+  const {config, invoices} = readBillingState();
+  const billing = {evaluateSlot: slot => evaluateSlotSchedule(slot, todayIso(), invoices, config)};
+  const artwork = new Map();
+  const layer = createAdLayer({scene, dem, billing, artwork, repaint});
+  let timer, closed = false;
+  const ready = Promise.all([loadCampaign(invoices), readTourArtwork()]).then(([slots, saved]) => {
+    if (closed) return;
+    for (const [id, art] of saved) artwork.set(id, art);
+    const refresh = () => {
+      if (layer.refreshVisibility(slots)) repaint();
+    };
+    refresh();
+    timer = setInterval(refresh, 60000);
+  });
+  return {setNight: layer.setNight, ready, dispose() {
+    closed = true;
+    clearInterval(timer);
+  }};
+}
+
+export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTeleport, onToast }) {
+  let slots = DEFAULT_SLOTS.map((s) => ({ ...s }));
   let selectedId = slots[0].id;
   let panelOpen = false;
   let panelMode = 'simple';
   let placingMode = false;
-  let isNightMode = false;
 
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -391,6 +581,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const inpW = document.getElementById('ad-w');
   const inpH = document.getElementById('ad-h');
   const inpY = document.getElementById('ad-y');
+  const sliders = [inpW, inpH, inpY].map(input => ({input,step:input.step,max:input.max}));
   const valW = document.getElementById('ad-w-val');
   const valH = document.getElementById('ad-h-val');
   const valY = document.getElementById('ad-y-val');
@@ -462,113 +653,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     },
   });
 
-  function mergeLoadedSlots(loadedSlots, base = DEFAULT_SLOTS) {
-    if (!Array.isArray(loadedSlots)) return;
-    const byId = new Map(base.map((s) => [s.id, { ...s }]));
-    for (const item of loadedSlots) {
-      if (!item || !item.id) continue;
-      if (byId.has(item.id)) {
-        byId.set(item.id, { ...byId.get(item.id), ...item });
-      } else {
-        byId.set(item.id, { ...defaultScheduleFields('C'), ...item, builtin: false });
-      }
-    }
-    slots = Array.from(byId.values());
-  }
-
-  function rebuildSlotMesh(slot) {
-    const old = meshMap.get(slot.id);
-    if (old) {
-      adGroup.remove(old.group);
-      old.group.traverse((obj) => {
-        if (obj.geometry) obj.geometry.dispose();
-        if (obj.material && obj.material !== frameMat && obj.material !== backingMat) {
-          if (obj.material.map) obj.material.map.dispose();
-          obj.material.dispose();
-        }
-      });
-      meshMap.delete(slot.id);
-    }
-
-    // Automatic time-frame & billing visibility gate!
-    // Expired, not-yet-started, disabled, or unpaid-gated banners are automatically removed from the 3D building.
-    const status = billing.evaluateSlot(slot);
-    if (!status.visible) return;
-
-    const grp = new THREE.Group();
-    const baseY = dem.heightAt(slot.x, slot.z);
-    grp.position.set(slot.x, baseY + (Number(slot.yOff) || 4.0), slot.z);
-    grp.rotation.y = Number(slot.rotY) || 0;
-
-    const w = Math.max(1.2, Math.min(28, Number(slot.w) || 8.0));
-    const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
-
-    const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
-    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), frameMat);
-    housing.position.z = board ? 0 : -0.06;
-    housing.castShadow = true;
-    grp.add(housing);
-
-    if (!board) {
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.18, h + 0.18), backingMat);
-      back.position.z = -0.15;
-      back.rotation.y = Math.PI;
-      grp.add(back);
-    }
-
-    const faceMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      roughness: 0.38,
-      metalness: 0.04,
-      emissive: new THREE.Color(slot.glow ? 0xffffff : 0x000000),
-      emissiveIntensity: slot.glow ? (isNightMode ? 0.92 : 0.22) : 0.0,
-    });
-
-    const applyTex = (tex) => {
-      if (!tex) return;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      tex.anisotropy = 4;
-      faceMat.map = tex;
-      if (slot.glow) faceMat.emissiveMap = tex;
-      faceMat.needsUpdate = true;
-    };
-
-    const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
-    const vacant = !!board && !graphic && !slot.title?.trim() && !slot.subtitle?.trim();
-    if (vacant) {
-      faceMat.color.set(slot.bg);
-      faceMat.roughness = .78;
-    } else if (graphic) {
-      const img = new Image();
-      img.crossOrigin = 'anonymous';
-      img.onload = () => {
-        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
-        const tex = new THREE.Texture(img);
-        tex.needsUpdate = true;
-        applyTex(tex);
-      };
-      img.onerror = () => {
-        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
-        applyTex(makeTextBannerTexture(slot.title || slot.label, 'Nepodarilo sa načítať obrázok', slot.bg, slot.fg));
-      };
-      img.src = graphic;
-    } else {
-      if (board && !slot.title?.trim()) {
-        applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));
-      } else {
-        applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
-      }
-    }
-
-    const faceMesh = new THREE.Mesh(board?.face ?? new THREE.PlaneGeometry(w, h), faceMat);
-    faceMesh.position.z = board ? 0 : 0.035;
-    faceMesh.userData.vacant = vacant;
-    faceMesh.userData.adSlotId = slot.id;
-    grp.add(faceMesh);
-
-    adGroup.add(grp);
-    meshMap.set(slot.id, { group: grp, faceMesh, faceMat, slot });
-  }
+  const {meshMap, rebuildSlotMesh, setNight, refreshVisibility} = createAdLayer({scene, dem, billing, artwork});
 
   function rebuildAll() {
     for (const s of slots) rebuildSlotMesh(s);
@@ -648,6 +733,12 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     inpGlow.checked = !!s.glow;
     inpImgUrl.value = (s.imageData && !s.imageData.startsWith('data:')) ? s.imageData : '';
     inpUrl.value = s.url || '';
+    // A name or schedule edit must not round a measured panel or
+    // cut the 11.06 m Malohontská board down to the old 10 m limit.
+    for (const {input,step,max} of sliders) {
+      input.step = s.gable ? '0.001' : step;
+      input.max = s.gable && input === inpH ? '14' : max;
+    }
     inpW.value = String(s.w ?? 8.0);
     inpH.value = String(s.h ?? 1.8);
     inpY.value = String(s.yOff ?? 4.2);
@@ -965,7 +1056,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result));
-        mergeLoadedSlots(parsed.slots || parsed);
+        slots = mergeLoadedSlots(parsed.slots || parsed);
         if (parsed.billing) billing.importPayload(parsed.billing);
         selectedId = slots[0].id;
         rebuildAll();
@@ -1106,56 +1197,17 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     return false;
   }
 
-  function setNight(flag) {
-    isNightMode = !!flag;
-    for (const { faceMat, slot } of meshMap.values()) {
-      faceMat.emissiveIntensity = slot.glow ? (isNightMode ? 0.95 : 0.22) : 0.0;
-    }
-  }
-
   // Automatic 60-second expiration & schedule activation watchdog
   setInterval(() => {
-    let changed = false;
-    for (const s of slots) {
-      const shouldShow = billing.evaluateSlot(s).visible;
-      const isShown = meshMap.has(s.id);
-      if (shouldShow !== isShown) {
-        rebuildSlotMesh(s);
-        changed = true;
-      }
-    }
-    if (changed) {
+    if (refreshVisibility(slots)) {
       renderSlotList();
       syncFormFromSelected();
       billing.renderModal();
     }
   }, 60000);
 
-  // Boot: load optional public campaign (/data/rs-ads.json) then overlay user's localStorage edits
   (async () => {
-    try {
-      const res = await fetch('/data/rs-ads.json?v=27', { cache: 'no-cache' });
-      if (res.ok) {
-        const pub = await res.json();
-        mergeLoadedSlots(pub.slots || pub);
-      }
-    } catch {
-      // Optional public file
-    }
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        // Migrate only old local snapshots in memory. A subsequent edit
-        // saves version 3, so explicit reactivation survives future loads.
-        const local = parsed.version === 2 && Array.isArray(parsed.slots)
-          ? parsed.slots.filter(s => !isUnchangedDemo(s, billing.getInvoices()))
-          : parsed.slots || parsed;
-        mergeLoadedSlots(local, slots);
-      }
-    } catch {
-      // Ignore corrupt storage
-    }
+    slots = await loadCampaign(billing.getInvoices());
     await artwork.ready;
     rebuildAll();
     syncFormFromSelected();

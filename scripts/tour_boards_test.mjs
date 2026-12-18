@@ -1,0 +1,122 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createTourBoards} from '../src/engine/adstudio.js';
+import {estateBoards67} from '../src/engine/estateBoards67.js';
+import {roadsideSlots} from '../src/engine/roadsideBoards.js';
+import {BILLING_STORAGE_KEY, todayIso, addDaysIso} from '../src/engine/billing.js';
+import {signArtwork} from '../src/engine/billboardArt.js';
+
+const [upper,lower,side] = estateBoards67.map(b=>b.id);
+const day = todayIso();
+const slotKey = 'gta_rs_adstudio_v1';
+function openTour(t, {local=[], published=[], invoices=[], records=null, requirePaid=false}={}) {
+  const values = {
+    [slotKey]: JSON.stringify({version:3,slots:local}),
+    [BILLING_STORAGE_KEY]: JSON.stringify({config:{requirePaid},invoices})
+  };
+  const writes=[], transactions=[], images=[];
+  // No DOM, editor controls, file picker or private credentials.
+  const globals={
+    localStorage:{getItem:k=>values[k]??null, setItem:k=>writes.push(k), removeItem:k=>writes.push(k)},
+    fetch:async()=>({ok:true,json:async()=>({slots:published})}),
+    indexedDB:{
+      databases:async()=>records?[{name:'rs-billboards'}]:[],
+      open(name,version){
+        transactions.push([name,version]);
+        const req={result:{
+          transaction(store,mode){
+            transactions.push([store,mode]);
+            const tx={objectStore:()=>({getAll:()=>({result:records})})};
+            queueMicrotask(()=>tx.oncomplete());
+            return tx;
+          },
+          close(){}
+        }};
+        queueMicrotask(()=>req.onsuccess());
+        return req;
+      }
+    },
+    Image:class Image {constructor(){images.push(this);}}
+  };
+  const previous = Object.getOwnPropertyDescriptors(globalThis);
+  Object.assign(globalThis,globals);
+  const scene=new THREE.Scene();
+  let paints=0;
+  const tour=createTourBoards({scene,dem:{heightAt:()=>3},repaint:()=>paints++});
+  t.after(()=>{
+    tour.dispose();
+    for(const key of Object.keys(globals)){
+      if(previous[key])Object.defineProperty(globalThis,key,previous[key]);
+      else delete globalThis[key];
+    }
+    assert.deepEqual(writes,[]);
+  });
+  const face=id=>{
+    let result=null;
+    scene.traverse(o=>{if(o.userData?.adSlotId===id)result=o;});
+    return result;
+  };
+  return {tour,face,transactions,images,paints:()=>paints};
+}
+
+test('Tour shows the same three gable panels and roadside panels without creating storage or an editor',async t=>{
+  const {tour,face,transactions,paints}=openTour(t);
+  await tour.ready;
+  assert.deepEqual(Object.keys(tour).sort(),['dispose','ready','setNight']);
+  assert.deepEqual(transactions,[]);
+  assert.equal(paints(),1);
+  for(const s of [...estateBoards67,...roadsideSlots]){
+    const panel=face(s.id);
+    assert.ok(panel?.userData.vacant,s.id);
+    assert.deepEqual(panel.parent.position.toArray(),[s.x,3+s.yOff,s.z]);
+    assert.equal(panel.parent.rotation.y,s.rotY);
+    if(!s.gable)continue;
+    assert.equal(panel.geometry.parameters.width,s.w);
+    assert.equal(panel.geometry.parameters.height,s.h);
+  }
+  assert.equal(face('amfi_1'),null);
+});
+
+test('Local changes override the public campaign, including disabled, future, expired and unpaid states',async t=>{
+  const scheduled={enabled:true,scheduleEnabled:true,startDate:addDaysIso(day,-2),endDate:addDaysIso(day,2)};
+  const expired=roadsideSlots[0].id, future=roadsideSlots[1].id;
+  const {tour,face}=openTour(t,{
+    published:[{id:upper,enabled:true},{id:lower,...scheduled},{id:side,...scheduled}],
+    local:[{id:upper,enabled:false},{id:expired,...scheduled,endDate:addDaysIso(day,-1)},{id:future,...scheduled,startDate:addDaysIso(day,1)}],
+    invoices:[side,expired,future].map(slotId=>({slotId,status:'paid'})),requirePaid:true
+  });
+  await tour.ready;
+  for (const id of [upper,lower,expired,future])assert.equal(face(id),null,id);
+  assert.ok(face(side));
+});
+
+test('Only readonly transactions are used. A signature made with another key is ignored',async t=>{
+  const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
+  const record=await signArtwork(pair.privateKey,upper,'data:image/webp;base64,ZW1wdHk=',true);
+  const {tour,face,transactions,images}=openTour(t,{records:[record,{...record,id:lower},null]});
+  await tour.ready;
+  assert.deepEqual(transactions,[['rs-billboards',1],['art','readonly']]);
+  assert.ok(face(upper).userData.vacant && face(lower).userData.vacant);
+  assert.equal(images.length,0);
+});
+
+test('Deferred artwork repaints the still camera and obeys current lighting',async t=>{
+  const imageData='data:image/png;base64,ZW1wdHk=';
+  const {tour,face,images,paints}=openTour(t,{published:[{id:upper,mode:'image',imageData,glow:true}]});
+  tour.setNight(true);
+  await tour.ready;
+  assert.equal(images.length,1);
+  assert.equal(images[0].src,imageData);
+  assert.equal(paints(),1);
+  const mat=face(upper).material;
+  assert.equal(mat.map,null);
+  images[0].onload();
+  assert.equal(paints(),2);
+  assert.equal(mat.map.image,images[0]);
+  assert.equal(mat.map.colorSpace,THREE.SRGBColorSpace);
+  assert.equal(mat.emissiveMap,mat.map);
+  assert.equal(mat.emissiveIntensity,.95);
+  tour.setNight(false);
+  assert.equal(mat.emissiveIntensity,.22);
+});

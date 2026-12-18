@@ -1,3 +1,4 @@
+import {clinicHousing62} from './clinic62.js';
 import sections from '../data/small-roofs54.json' with {type:'json'};
 import {renderHouseSection} from './houseSections.js';
 
@@ -33,6 +34,7 @@ export function prepareSmallRoofs54(models){
 export function renderSmallRoofs54(b,yTop,builder,key,rgb,walls,ironPool){
   if(!b.roof54 || !b.sectionEave)return false;
   upperLights(b,yTop-b.sectionEave,builder);
+  if(b.i===2405)clinicHousing62(b,yTop,builder);
   return renderHouseSection({...b,c:'house',roof46:b.roof54},yTop,builder,key,rgb,walls,ironPool);
 }
 
@@ -45,6 +47,7 @@ const chalk=tone('e8e5de'),oak=tone('6d5747'),steel=tone('433f41');
 // Openings above the head of the neighbouring low annex, on the gable
 // or on the level above a registered storefront. Do not stretch the shop.
 const lights={
+  2457:[8,[[6.94,7.79,.52,3.91,6.28]]],
   4540:[3,[[4.47,5.08,1.58,2.44,4.87,7.33],[6.47,7.06,1.58,2.44,4.87,7.33]]],
   4567:[5,[[6.20,7.27,.83,8.12,9.96]]],
   5103:[2,[[5.15,6.36,1.13,1.05,4.21],[5.9,6.46,.36,6.12,7.75]]],

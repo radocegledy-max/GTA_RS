@@ -23,6 +23,12 @@ for(const b of models){
     const k=b.i+'_'+j;
     assert.ok(!retailFront(b,j) && !elevations[k] && !(b.f[j]&1),k);
     assert.ok(plan.notes);
+    if(k==='2388_1')assert.deepEqual(plan.floors[1].openings.map(q=>q.x),[2.2,5.57,8.44]);
+    if(k==='2395_0')assert.deepEqual(plan.floors.map(f=>f.openings.length),[5,7]);
+    if(k==='4733_11'){
+      assert.equal(plan.floors[0].openings.length,8);
+      assert.deepEqual(plan.floors[1].openings.map(q=>q.x),[24.59,29.76]);
+    }
     if(scan.facades[k])photos++;
     else povstania++;
     const [ex,ez]=b.p[(j+1)%b.p.length],len=Math.hypot(ex-x,ez-z);
@@ -49,5 +55,5 @@ for(const b of models){
   bays+=expected;
   buildings++;
 }
-assert.deepEqual({walls,bays,photos,povstania,buildings},{walls:60,bays:456,photos:47,povstania:13,buildings:25});
+assert.deepEqual({walls,bays,photos,povstania,buildings},{walls:60,bays:447,photos:47,povstania:13,buildings:25});
 console.log({walls,bays,photos,povstania,buildings});

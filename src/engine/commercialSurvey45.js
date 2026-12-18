@@ -1,3 +1,5 @@
+import {localFacade47} from './retail47.js';
+import {druzstevnaCanopy} from './centreFaces56.js';
 import {civicOpening56} from './civicPassage56.js';
 import {roofBox} from './rimava.js';
 import {drawSection} from './industrialRoofs.js';
@@ -123,8 +125,11 @@ const faces={
   '939_7':[],
   '2485_0':[...windows([2.59,5.73,8.87,12.01,15.15],2.94,1.33,3.32),
     ...windows([2.59,5.73,8.87,12.01,15.15,18.29],2.94,5.25,7.59),door(18.22,2.77,3.49)],
-  '2485_3':[...windows([7.89,10.42,12.94,15.46,17.98],2.28,1.94,3.21),
-    ...windows([8.63,11.79,14.95,18.11,21.27,24.43],2.98,5.3,7.47),door(22.32,1.88,3.1)],
+  // 2485_3. The lower band ends beside the canopy. In the upper band
+  // the last two glazed bays run further, to the pier at u=24.95.
+  '2485_3':[...windows([8.26],2.08,2.43,3.54),...windows([11.41,14.67,17.49],2.61,2.43,3.54),
+    ...windows([20.09],1.70,2.43,3.54),
+    ...windows([8.26],2.08,5.65,7.28),...windows([11.41,14.67,17.49,20.75,23.56],2.64,5.65,7.28),door(22.32,1.88,3.35)],
   '2774_6':[],
   '2774_12':[door(19.55,1.66,2.52),...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
     ...windows([5.92,9.42,12.92,16.42,28.23,31.29],1.87,2.27,3.86),
@@ -184,6 +189,15 @@ export function renderCommercial45(b,i,builder,base,dem){
     plan.passage=civicOpening56(b,i);
     plan.color='#ebebef';
     plan.transoms=false;
+  }
+  if(key==='2485_3'){
+    plan.color='#e7e6ea';
+    plan.ground='#777381';
+    plan.trim='#c6c6d0';
+    plan.cladding={height:3.64,joints:[]};
+    plan.transoms=false;
+    plan.floors=[{openings:openings.filter(o=>o.t<3.64)},{openings:openings.filter(o=>o.t>=3.64)}];
+    druzstevnaCanopy(localFacade47(b,i,builder,base),true);
   }
   if(b.i===2876){
     plan.color='#beb7aa';

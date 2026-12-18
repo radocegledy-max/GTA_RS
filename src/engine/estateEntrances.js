@@ -1,3 +1,4 @@
+import {renderSvoboduCanopy66} from './estateFacades66.js';
 import {renderEstateCanopy58} from './estateFacades58.js';
 import {renderEstateCanopy57} from './estateFacades57.js';
 import {roofBox} from './rimava.js';
@@ -85,6 +86,7 @@ export function prepareEstateEntrances(models){
 // sunshade only where a measured canopy is present. Bay coordinates are
 // independent of street slope. All material keys also exist in Blender.
 export function renderEstateCanopy(b,edge,u,ground,builder){
+  if(renderSvoboduCanopy66(b,edge,u,ground,builder))return true;
   if(renderEstateCanopy58(b,edge,u,ground,builder))return true;
   if(renderEstateCanopy57(b,edge,u,ground,builder))return true;
   const pitched=row1532[b.i],flat=walkups[b.i];

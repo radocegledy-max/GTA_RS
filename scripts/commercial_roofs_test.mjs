@@ -6,6 +6,7 @@ import sections from '../src/data/commercial-roofs.json' with {type:'json'};
 import {prepareCommercialRoofs} from '../src/engine/commercialRoofs.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {renderPublicRoof51} from '../src/engine/publicRoofs51.js';
 import {DemField} from '../src/engine/dem.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -50,10 +51,18 @@ for(const b of reviewed) {
   assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(b.estimate?.source,id===2395||id===2156?'airborne':'scan',id);
-  assert.equal(b.h,id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
+  assert.equal(b.h,id===3108?6.26:id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
-  if(workshop[id]){
+  if(id===3108){
+    // Ground photographs 3108_3 and 3108_8 separate two horizontal
+    // decks. The old 8.10 m section was a single plane. Test both.
+    assert.equal(section.h,8.1);
+    assert.ok(b.front62);
+    assert.equal(b.rf.m,'flat');
+    close(b.surveyRidge,7.64,id);
+    close(b.h+b.rise,7.64,id);
+  } else if(workshop[id]){
     assert.ok(b.workshop56,id);
     close(b.surveyRidge,workshop[id][1],id);
     close(b.h+b.rise,workshop[id][1],id);
@@ -123,19 +132,46 @@ for(const b of reviewed) {
     pitched++;
   } else assert.equal(b.rf.m,'flat',id);
   let maxY=-Infinity,covered=0;
+  let lowerArea=0,upperArea=0;
+  // The steep cheeks of the vestibule and the small high return on
+  // Dom osvety are plaster. Count only those triangles that also occur
+  // in the clipped roof, without admitting any other masonry.
+  const cheeks=new Set(),signature=(p,q,r)=>[p,q,r].flat().map(x=>x.toFixed(7)).join(',');
+  if(id===4733){
+    renderPublicRoof51(b,{addQuad(){},addTri(k,p,q,r){
+      if(k==='plasterClean')cheeks.add(signature(p,q,r));
+    }},b.yg+.14+b.h,b.r);
+    assert.ok(cheeks.size>0);
+  }
   // Validate the actual generated game roof including all sloped skirts,
   // with no missing or doubled triangle area on a multi-wing footprint.
   buildLoD3Buildings([{...b,s:null}],dem,mats,{
     addPanel(){},addQuad(){},
     addTri(key,p,q,r,u,v,w){
-      if(!key.toLowerCase().includes('roof') || key==='roofSoffit')return;
+      const cheek=key==='plasterClean' && cheeks.size>0 && cheeks.delete(signature(p,q,r));
+      if(!cheek&&(!key.toLowerCase().includes('roof') || key==='roofSoffit'))return;
       assert.ok([p,q,r,u,v,w].flat().every(Number.isFinite),id);
-      covered+=area([p,q,r].map(([x,,z])=>[x,z]));
+      const footprint=area([p,q,r].map(([x,,z])=>[x,z]));
+      covered+=footprint;
+      if(id===3108){
+        close(p[1],q[1],id);
+        close(p[1],r[1],id);
+        if(Math.abs(p[1]-b.yg-.14-6.26)<.00001)lowerArea+=footprint;
+        else{
+          close(p[1]-b.yg-.14,7.64,id);
+          upperArea+=footprint;
+        }
+      }
       maxY=Math.max(maxY,p[1],q[1],r[1]);
       triangles++;
     }
   },grid,null);
-  close(maxY-b.yg-.14,workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  if(id===3108){
+    close(lowerArea,1223.749956,id);
+    close(upperArea,275.045044,id);
+  }
+  close(maxY-b.yg-.14,id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  assert.equal(cheeks.size,0,id+' missing roof transition');
   close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);

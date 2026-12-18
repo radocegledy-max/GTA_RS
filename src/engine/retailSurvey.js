@@ -59,9 +59,12 @@ wall(4927,4,.156,glass(.274,.495,1,3.08,.94));
 // and the western retail district. Do not copy these to the rear walls.
 wall(2382,0,.906,glass(.526,.852,4,3.76),windows(.197,.47,5,3.68,4.98,.24));
 wall(2385,1,null,windows(.216,.4,4,1.95,2.88,.37),windows(.426,.749,5,1.95,2.88,.66));
-wall(2391,1,.431,glass(.126,.318,1,3.16),glass(.508,.682,1,3.16),
-  windows(.081,.931,4,4.87,6.99,1.08));
-wall(2395,1,.499,glass(.15,.417,2),glass(.59,.923,2), windows(.201,.919,2,4.95,6.94,1.89));
+// Bartóka. Independent axes in the colour section, including the
+// masonry pier between the grocery doorway and the second display.
+wall(2391,1,.371,glass(.089,.274,1,2.49,.52),glass(.453,.623,1,2.49,.52),
+  ...[.142,.356,.546,.822].map(u=>windows(u-.052,u+.052,1,5.03,6.93)));
+wall(2395,1,.465,glass(.12,.391,2,2.57,.49),glass(.663,.877,2,2.57,.49),
+  ...[.325,.778].map(u=>windows(u-.067,u+.067,1,5.27,7.39)));
 wall(2397,1,null,glass(.314,.59,4,3.78,.78), glass(.619,.885,2,3.78,.78));
 wall(2397,3,.304,glass(.024,.121),glass(.568,.758));
 wall(2397,7,.35,windows(.245,.31,1,2.2,2.97), windows(.413,.589,3,2.2,2.97,1.12),

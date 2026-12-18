@@ -8,6 +8,24 @@ export function wallCamera(source,edge,crop){
   const length=Math.hypot(u-x,v-z),width=length*(right-left),height=top-base;
   if(!(left>=0 && right<=1 && width>0 && height>0 &&
       [length,height,source.yg,base].every(Number.isFinite)))return null;
+  // The source is rectified onto a plane. Recreate the same rays from
+  // the measured camera centre. An off-axis frustum keeps the reference
+  // rectangle fixed while projecting objects in front of or behind it.
+  if(Array.isArray(crop?.eye)){
+    const [along,level,depth]=crop.eye;
+    if(![along,level,depth].every(Number.isFinite)||depth<=.1)return null;
+    const c=new THREE.PerspectiveCamera(60,width/height,.035,depth+80);
+    const tx=(u-x)/length,tz=(v-z)/length;
+    c.position.set(x+tx*along-tz*depth,source.yg+.14+level,z+tz*along+tx*depth);
+    c.lookAt(x+tx*along,source.yg+.14+level,z+tz*along);
+    c.updateMatrixWorld();
+    const scale=c.near/depth;
+    c.projectionMatrix.makePerspective(
+      (left*length-along)*scale,(right*length-along)*scale,
+      (top-level)*scale,(base-level)*scale,c.near,c.far);
+    c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
+    return {camera:c,aspect:width/height};
+  }
   const mid=(left+right)/2;
   const center=new THREE.Vector3(x+(u-x)*mid,source.yg+.14+base+height/2,z+(v-z)*mid);
   const c=new THREE.OrthographicCamera(-width/2,width/2,height/2,-height/2,.01,12);

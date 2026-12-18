@@ -124,7 +124,9 @@ export async function openEditor(embedded) {
     el('#wallDetail small').textContent = image ? 'Výrez z panorámy podľa roviny steny a polohy kamery' :
       frames?.length === 1 ? 'Premietnuté zo záberu '+frames[0] :
       frames || photos.has(key) || typeof atlas==='string' ? 'Projekcia z panorám a skenu' : 'Farby zo skenu';
-    if(comparison)el('#wallDetail small').textContent+=' · Porovnávame výrez v rozsahu pôvodného merania. Zarovnanie je približné.';
+    if(comparison)el('#wallDetail small').textContent+=image && reviews[key]?.eye
+      ? ' · Model sledujeme z polohy skenera. Zarovnanie je približné.'
+      : ' · Porovnávame výrez v rozsahu pôvodného merania. Zarovnanie je približné.';
     detail.showModal();
   }
   let id,root,live,frame,previous=0;

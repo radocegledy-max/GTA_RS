@@ -14,6 +14,23 @@ import select_drive_views as sv
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def wall_eye(w, spec, pose, datum):
+    """Camera centre in metres relative to the measured wall plane.
+
+    Along is expressed in the original plan axis units used to make the
+    photo crop. Depth remains metric and positive towards the street.
+    """
+    x,y,z = pose[0]
+    dx,dz = x-w['x0'], z-w['z0']
+    u = dx*w['tx'] + dz*w['tz']
+    d = dx*w['nx'] + dz*w['nz'] - spec['offset']
+    slope = spec['slope']
+    scale = (1+slope*slope)**.5
+    eye = ((u+slope*d)/(scale*scale), y-datum-w['y0']-spec.get('groundLift',0),
+           (d-slope*u)/scale)
+    return [round(float(c),4) for c in eye]
+
+
 def rectify(key, w, spec, panorama, pose, datum):
     left, right, base, top = [spec[k] for k in ('left','right','base','top')]
     if not (0 <= left < right <= 1 and top > base):
@@ -26,6 +43,8 @@ def rectify(key, w, spec, panorama, pose, datum):
     # At 2864 the survey lawn and cornice are both elevated by 2.10 m
     # relative to the game's local ground. Keep the same image rays.
     cam_height = pose[0][1] - datum - w['y0'] - spec.get('groundLift',0)
+    if 'eye' in spec and spec['eye'] != wall_eye(w, spec, pose, datum):
+        raise ValueError(f'Check camera position for {key}')
     if not 0 < cam_height < 5:
         raise ValueError(f'Unexpected camera level for {key}')
     plane = dict(spec, cameraHeight=float(cam_height), span=right-left)

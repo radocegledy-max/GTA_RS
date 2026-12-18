@@ -16,11 +16,13 @@ const before=structuredClone(models);
 prepareCentreFaces56(models);
 assert.deepEqual(models,before);
 const cases=[
+  [2115,3.78,[[4,9]]],
+  [4502,5.26,[[1,4],[5,3]]],
   [2570,9.51,[[3,4],[4,1],[6,7]]],
   [2799,11.92,[[1,8],[2,2],[6,3]]],
   [2382,9.26,[[0,10],[1,13],[3,6]]],
   [2396,7.24,[[1,6]]],
-  [2397,7.36,[[0,6],[6,2]]],
+  [2397,7.36,[[0,6],[6,2],[7,14]]],
   [2485,8.21,[[2,7]]],
   [4736,11.75,[[4,0]]],
   [5069,11.41,[[1,6]]],
@@ -74,9 +76,13 @@ for(const [id,h,walls] of cases){
   high=0;glass=0;facade=false;
   buildLoD3Buildings([b],dem,mats,{
     ...builder,addPanel(key,p){collect(p);},
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collision++;}});
+  },{addPolygon(outline){
+    if(collision===0 || id!==2396)assert.deepEqual(outline,b.p);
+    else assert.equal(outline.length,4);
+    collision++;
+  }});
   console.log({id,high,panels,glass,expected,pv});
-  assert.equal(collision,1);
+  assert.equal(collision,id===2396?11:1);
   assert.ok(glass>=expected);
   if(id===2485)assert.equal(pv,277);
   if(id===4736)assert.ok(Math.abs(high-14.70)<.01);

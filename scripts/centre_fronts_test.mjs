@@ -71,7 +71,28 @@ for(const b of models) {
   }};
   const grid={addPolygon(r){polygons.push(r);},addOrientedBox(){}};
   buildLoD3Buildings([{...b,s:null}],dem,mats,builder,grid,null);
-  assert.deepEqual(polygons,[b.p]);
+  assert.deepEqual(polygons[0],b.p);
+  if(b.i===2396){
+    // Malohontská 1931/16A. The 3 stair footprints and 7 canopy
+    // supports on face 6 project in front of the cadastral outline.
+    const [x,z]=b.p[6],[u,v]=b.p[7],length=Math.hypot(u-x,v-z);
+    const tx=(u-x)/length,tz=(v-z)/length;
+    const rect=(l,r,s,t)=>[[l,s],[r,s],[r,t],[l,t]];
+    const post=(d,n)=>rect(d-.065,d+.065,n-.065,n+.065);
+    const expected=[
+      post(4.04,.72),post(6.23,.72),rect(4.12,6.17,0,.87),
+      post(9.93,.76),post(12.19,.76),rect(9.99,12.15,0,.87),
+      post(20.11,1.32),post(23.28,1.32),post(26.43,1.32),rect(20.15,26.43,0,.87),
+    ];
+    assert.equal(polygons.length,1+expected.length);
+    for(const [j,ring] of polygons.slice(1).entries()){
+      assert.equal(ring.length,4);
+      for(const [i,[X,Z]] of ring.entries()){
+        const [d,n]=expected[j][i];
+        assert.ok(Math.hypot(X-x-tx*d+tz*n,Z-z-tz*d-tx*n)<.001,'2396_6 collision '+j);
+      }
+    }
+  }else assert.equal(polygons.length,1,String(b.i));
   assert.ok(panes>=expected,b.i+' '+panes+' of '+expected);
   assert.equal(shape,JSON.stringify([b.p,b.h,b.yg,b.rise,b.rf]));
   bays+=expected; buildings++;

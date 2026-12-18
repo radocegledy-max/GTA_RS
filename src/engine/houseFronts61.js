@@ -1,4 +1,4 @@
-import {CanvasTexture,Color,MeshStandardMaterial,SRGBColorSpace} from 'three';
+import {CanvasTexture,Color,TextureLoader,MeshStandardMaterial,SRGBColorSpace} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
 import albedo from '../data/roof-albedo.json' with {type:'json'};
@@ -135,7 +135,9 @@ function joinery(f,q,trim,showroom){
     return;
   }
   const sill=door?b+.32:b+.065;
-  face(l+.052,r-.052,sill,t-.061,-depth+.01,undefined,glass);
+  // A showroom has a continuous sheet of glass with the transoms below.
+  // The residential map contains a second, incompatible set of mullions.
+  face(l+.052,r-.052,sill,t-.061,-depth+.01,undefined,showroom?'shopGlass':glass);
   for(const s of posts){
     const x=l+s*(r-l);
     box(x-.036,x+.036,b+.019,t-.023,-depth+.01,-depth+.058,trim);
@@ -183,6 +185,44 @@ function label(f,mats,j,l,r,b,t){
     [.006,v-.122],[.994,v-.122],[.994,v-.003],[.006,v-.003],f.n);
 }
 
+// The two yellow vertical captions sit on separate bakery windows.
+// Only the printed bread advert is sampled from the reviewed crop,
+// excluding the window frame, lettering and reflections to its left.
+function bakeryWindows(f,mats){
+  if(!mats||typeof document==='undefined')return;
+  const key='bakeryCaptions62',poster='bakeryBread62';
+  if(!Object.hasOwn(mats,key)){
+    const c=document.createElement('canvas');
+    c.width=256;c.height=1024;
+    const ctx=c.getContext?.('2d');
+    if(ctx){
+      ctx.font='900 119px Arial, sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillStyle='#ffdb39';
+      ['PEKÁREŇ','REJAN'].forEach((word,j)=>{
+        [...word].forEach((letter,i)=>ctx.fillText(letter,64+128*j,(i+.54)*1024/word.length,116));
+      });
+      const texture=new CanvasTexture(c);
+      texture.colorSpace=SRGBColorSpace;
+      mats[key]=new MeshStandardMaterial({map:texture,alphaTest:.32,roughness:.48});
+    }
+    if(typeof document.createElementNS==='function'){
+      const map=new TextureLoader().load('/textures/wall-reviews/2618_6.jpg');
+      map.colorSpace=SRGBColorSpace;
+      mats[poster]=new MeshStandardMaterial({map,roughness:.57});
+    }
+  }
+  const ad=(m,l,r,b,t,u0,v0,u1,v1)=>{
+    if(!mats?.[m]?.map)return;
+    const pt=(x,y)=>f.p(x,y,-.132);
+    f.builder.addQuad(m,pt(l,b),pt(r,b),pt(r,t),pt(l,t),
+      [u0,v0],[u1,v0],[u1,v1],[u0,v1],f.n);
+  };
+  ad(key,19.5,19.84,.85,3.15,.003,0,.497,1);
+  ad(key,22.58,22.93,.85,3.15,.503,0,.997,1);
+  ad(poster,22.98,24.73,.815,2.50,416/641,1-174/218,526/641,1-81/218);
+}
+
 function shop(f,mats,b,w){
   const {L,box,face}=f;
   if(b.i===2618){
@@ -197,6 +237,7 @@ function shop(f,mats,b,w){
     box(3.01,13.22,3.32,3.47,0,.23,peach);
     label(f,mats,0,6.92,9.63,3.57,4.04);
     label(f,mats,1,17.54,24.96,3.48,4.15);
+    bakeryWindows(f,mats);
   }else{
     const clay=paint('755449'),grout=paint('b09583'),cream=paint('e3dbcb');
     box(.01,16.35,3.15,3.68,0,.095,cream);
@@ -208,7 +249,16 @@ function shop(f,mats,b,w){
     for(const [l,r] of [[.08,7.22],[9.79,16.25]])box(l,r,.25,.64,0,.41,clay);
     const spans=[w.windows[0],w.windows[1],w.door,w.windows[2],w.windows[3]];
     spans.forEach(([l,,r,t],i)=>label(f,mats,i+2,l,r,t-.68,t-.062));
-    label(f,mats,7,19.51,L-.17,2.73,3.77);
+    label(f,mats,7,20.36,L-.17,2.81,3.66);
+    // Round badge mounted independently beside the lettering.
+    const cx=19.63,cy=3.22;
+    const arc=(r,a,d)=>f.p(cx+r*Math.cos(a),cy+r*Math.sin(a),d);
+    for(let i=0;i<32;i++){
+      const a=i*Math.PI/16,b=(i+1)*Math.PI/16;
+      f.builder.addQuad('plasterClean',arc(.46,a,.16),arc(.59,a,.16),arc(.59,b,.16),arc(.46,b,.16),
+        [0,0],[1,0],[1,1],[0,1],f.n,paint('b9bdcc'));
+    }
+    for(const dy of [-.09,.09])box(cx-.315,cx+.315,cy+dy-.045,cy+dy+.045,.014,.163,paint('b9bdcc'));
   }
   box(.01,L-.01,b.h-.08,b.h+.10,-.04,.36,iron);
 }

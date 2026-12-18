@@ -1,3 +1,4 @@
+import {osvetaProfile62} from './osveta62.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs along the indicated surveyed edge. The two axes start at
@@ -70,10 +71,7 @@ const sections={
     [...along(11.61,7,16.36,3.37),[0,.76,0],[0,-.73,11.45]],
     [...across(10.98,6.54,15.68,3.37),[-.73,0,11.95]]
   ]],
-  4733:[12,11,10.53,'roofChurchTerra','9cb6aa',[
-    across(10.11,4,16.16,3.96),
-    [...along(27.1,22.26,31.9,3.42),[0,-.73,11.8]]
-  ]],
+  4733:[12,11,10.53,'roofChurchTerra','f0dfb5',osvetaProfile62.wings],
 
   // Technical campus. Both gable end returns on #1624 give the same
   // mid-span ridge. Lower cross roof on the narrow T extension.
@@ -103,7 +101,7 @@ export function preparePublicRoofs51(models){
     const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
     const u=Math.min(...b.p.map(([X,Z])=>(X-x)*dx+(Z-z)*dz));
     const v=Math.min(...b.p.map(([X,Z])=>(Z-z)*dx-(X-x)*dz));
-    const wings=planes.map(wing=>wing.map(([s,t,h])=>[s,-t,eave+h-s*u-t*v]));
+    const wings=b.i===4733 ? planes : planes.map(wing=>wing.map(([s,t,h])=>[s,-t,eave+h-s*u-t*v]));
     // Keep source heights separate from derived wall/crest values.
     if([2402,2421,5041,5043,5360,5362,5042].includes(b.i)){
       b.estimate=b.i===5041||b.i===5043?{...b.estimate,h:eave}:{h:eave,source:'scan'};
@@ -112,7 +110,7 @@ export function preparePublicRoofs51(models){
     b.h=eave;
     b.r=material;
     if(planes.length){
-      b.publicRoof51=squareMesh(b,{edge,eave,wings});
+      b.publicRoof51=squareMesh(b,b.i===4733 ? {...osvetaProfile62,edge,eave} : {edge,eave,wings});
       // Three pre-existing survey rings retain the same eave and
       // crest. Keep them available as source data in the inspector.
       if(!ringFits.has(b.i))b.rf={m:'hip'};

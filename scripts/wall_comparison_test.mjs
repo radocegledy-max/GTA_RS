@@ -73,3 +73,25 @@ import {DemField} from '../src/engine/dem.js';
   assert.equal(kept.aspect,before.aspect);
   assert.deepEqual(kept.camera.matrixWorld,before.camera.matrixWorld);
 }
+
+// Even if the scanner stood beyond the left end of the facade, all
+// objects intersected by one camera ray must land on the same pixel.
+for(const [key,crop] of Object.entries(reviews)){
+  if(!crop.eye) continue;
+  const [id,edge]=key.split('_').map(Number),b=originals.get(id);
+  const [x,z]=b.p[edge],[u,v]=b.p[(edge+1)%b.p.length];
+  const {camera}=wallCamera(b,edge,crop);
+  assert.ok(camera.isPerspectiveCamera,key);
+  const mid=(crop.left+crop.right)/2;
+  const p=new THREE.Vector3(x+(u-x)*mid,b.yg+.14+(crop.base+crop.top)/2,z+(v-z)*mid);
+  const direction=p.clone().sub(camera.position).normalize();
+  for(const d of [-.4,0,1.85]){
+    const q=p.clone().addScaledVector(direction,d);
+    const uv=q.clone().project(camera);
+    assert.ok(Math.hypot(uv.x,uv.y)<1e-6 && Math.abs(uv.z)<1,key);
+    assert.ok(q.distanceTo(uv.unproject(camera))<1e-6,key);
+  }
+  assert.equal(wallCamera(b,edge,{...crop,eye:[0,1,0]}),null);
+  assert.ok(wallCamera(b,edge,{...crop,eye:null}).camera.isOrthographicCamera);
+}
+assert.ok(reviews['2757_0'].eye[0]<0);

@@ -105,7 +105,8 @@ export function drawSquareRoof(builder,b,yTop,key,color){
         const u=((p[0]-a[0])*dx+(p[1]-a[1])*dz)/len;
         const v=((q[0]-a[0])*dx+(q[1]-a[1])*dz)/len;
         if(Math.min(u,v)<-1e-6||Math.max(u,v)>len+1e-6)continue;
-        const base=yard!==null && k===10 ? yard : customWalls?.includes(k)?bottom:yTop;
+        const edgeTop=yTop+((b.squareRoof.wallLevels?.[k]??eave)-eave)*scale;
+        const base=yard!==null && k===10 ? yard : customWalls?.includes(k)?bottom:edgeTop;
         const l=points[i],r=points[j];
         if(Math.max(l[1],r[1])>base+.0001){
           builder.addQuad('plasterClean',[l[0],base,l[2]],[r[0],base,r[2]],r,l,

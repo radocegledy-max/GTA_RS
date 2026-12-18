@@ -70,6 +70,35 @@ for(const current of models) {
     continue;
   }
   let row=audit.get(b.i);
+  if (b.i===2777) {
+    // The shop now has a pierced plaster gable and two dormers.
+    // Its two upper planes meet the actual wall edges, not the former
+    // overhanging hip ring. Check both the new mesh and old fixture.
+    assert.ok(b.front62);
+    assert.equal(b.h,3.34);
+    assert.equal(b.surveyRidge,8.61);
+    assert.equal(row.h,b.h);
+    assert.equal(row.top,b.surveyRidge);
+    const sheets=[],panels=[];
+    buildLoD3Buildings([b],dem,mats,{
+      addPanel(key,p){panels.push(p);},addQuad(){},
+      addTri(key,a,c,d){
+        if(key.toLowerCase().includes('roof')&&key!=='roofSoffit')sheets.push([a,c,d]);
+      }
+    },{addPolygon(p){assert.deepEqual(p,b.p);}});
+    assert.equal(sheets.length,4);
+    assert.ok(Math.abs(sheets.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0)-area(b.p))<.0001);
+    const heights=sheets.flat().map(p=>p[1]-b.yg-.14);
+    assert.ok(Math.abs(Math.min(...heights)-b.h)<.001);
+    assert.ok(Math.abs(Math.max(...heights)-b.surveyRidge)<.001);
+    const attic=panels.find(p=>p.length===8&&p[0][1]>b.yg+3);
+    assert.ok(attic);
+    const y=attic.slice(4).map(p=>p[1]-b.yg-.14);
+    assert.ok(Math.abs(Math.min(...y)-5.03)<.001);
+    assert.ok(Math.abs(Math.max(...y)-5.66)<.001);
+    assert.equal(renderHouseGable(b),false);
+    b={...b,front62:false,rf:originalRoofs.get(b.i),h:5.09,rise:row.top-5.09};
+  }
   if (b.i===2670) {
     // Mládeže 929/27 has a front dormer. Its full section renders first,
     // with opening clearances and coverage exercised in house_fronts59.

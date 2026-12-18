@@ -45,6 +45,42 @@ export function openArtStore() {
   });
 }
 
+// A tour may display verified, saved art but must never initialise or
+// upgrade the editor's database. Abort the upgrade if no database exists
+// (older browsers have no databases() method, and deletion can race it).
+export async function readTourArtwork() {
+  const saved = new Map();
+  try {
+    if (!globalThis.crypto?.subtle || !globalThis.indexedDB) return saved;
+    if (indexedDB.databases && !(await indexedDB.databases()).some(db => db.name === 'rs-billboards')) return saved;
+    const records = await new Promise((resolve, reject) => {
+      const req = indexedDB.open('rs-billboards', 1);
+      req.onupgradeneeded = () => req.transaction.abort();
+      req.onerror = () => reject(req.error);
+      req.onblocked = () => resolve([]);
+      req.onsuccess = () => {
+        const db = req.result;
+        try {
+          const tx = db.transaction('art', 'readonly');
+          const result = tx.objectStore('art').getAll();
+          tx.oncomplete = () => resolve(result.result);
+          tx.onabort = () => reject(tx.error);
+        } catch (error) {
+          reject(error);
+        } finally {
+          db.close();
+        }
+      };
+    });
+    for (const record of records) {
+      if (await verifyArtwork(record).catch(() => false)) saved.set(record.id, record.art);
+    }
+  } catch {
+    // Private mode / denied storage: keep ordinary campaign visibility.
+  }
+  return saved;
+}
+
 export function layoutImage(ratio, width, height, cover) {
   const w = Math.round(Math.min(2048, 1536 * ratio));
   const h = Math.round(w / ratio);

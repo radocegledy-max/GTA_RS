@@ -1,3 +1,5 @@
+import {gables67} from './estateFacades67.js';
+import {prepareSvobodu66,svobodu66} from './estateFacades66.js';
 import {malohontska65} from './estateFacades65.js';
 import {prepareWest64,west64} from './estateFacades64.js';
 import {rear63} from './estateFacades63.js';
@@ -37,6 +39,7 @@ export function prepareEstateFacades50(models){
   prepareEstateFacades58(models);
   prepareMladeze59(models);
   prepareWest64(models);
+  prepareSvobodu66(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -65,7 +68,7 @@ export function prepareEstateFacades50(models){
         // entrance. Preserve the regular opening grid. This block has
         // individually mounted decks, see the surveyed locations below.
         edges[0]={...profile([2.81,6.42,9.71],[2.2,2.2,1.19]),entryAxes:[2],floors:8};
-        edges[2]={...edges[2],balconies:[]};
+        edges[2]={...edges[2],windows:[[1.68,1.04],[7.64,1.81]],balconies:[]};
         break;
       case 4045:
         // Cukrovarská. The small service openings sit below a dark
@@ -179,7 +182,8 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     builder.addTri('plasterClean',point(l,lo,d),point(r,lo,d),point((l+r)/2,hi,d),
       [0,0],[1,0],[.5,1],n,rgb);
   }
-  const update=malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  if(b.i===2377)bays=mountedDecks(i,bays);
+  const update=gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     wallCourses(L,bottom,H,update.bays,patches,update.paint,quad);
     return update.bays;
@@ -191,9 +195,6 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       else return normal();
       stripe(0,L,0,1.1,[.629,.45,.34]);
       break;
-    case 2377:
-      bays=mountedDecks(i,bays);
-      return normal();
     case 2380:
       if(i!==1)return normal();
       paint=[.58,.636,.68];

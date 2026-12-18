@@ -26,7 +26,7 @@ function light(builder,p,u,v,w,h,pv){
     const j=(i+1)%4;
     quad('plasterClean',[low[i],low[j],top[j],top[i]],charcoal);
   }
-  quad(pv?'plasterClean':'winGlassModern',inner,pv||undefined);
+  quad(pv?'plasterClean':'shopGlass',inner,pv||undefined);
 }
 
 function solar(b,builder,base){

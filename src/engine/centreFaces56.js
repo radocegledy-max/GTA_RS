@@ -44,6 +44,7 @@ const plans={
     [null,'cbcbd1',[]]]],
   '2382_3':[9.26,[-343.3,103.7,-363,120.2],steel,[
     [4.23,'c52336',[]],[null,'ccc9c3',[...row([6.14,8.95,11.76,14.57,17.38,20.19],1.98,5.71,7.9,2)]]]],
+  '2396_6':[7.24,[-491.2,37.5,-468.9,62.8]],
   '2396_1':[7.24,[-466,66.1,-455.1,56.6],pale,[
     [null,'eeeae5',[[2.61,7.18,1.06,2.99,4,2.56,red],[8.51,11.26,1.02,2.94,3,2.52],
       door(11.64,12.72,2.79),[12.98,13.66,.78,2.84],[2.51,7.01,4.51,6.31,4],[8.32,12.73,4.51,6.31,3]]]]],
@@ -52,10 +53,26 @@ const plans={
       door(6.77,8.17,2.88,2),[9.22,11.24,1.2,2.68],[.97,5.55,4.97,6.54,4]]]]],
   '2397_6':[7.36,[-436.6,97.1,-427.2,89],pale,[
     [null,'ead5c4',[[.52,2.94,1.14,3.4,2,2.97],door(9.84,11.72,3.1,2)]]]],
+  // 2397_7. The view crops the upper floor. SRF1 shows three high
+  // strips, two deeper pairs and a separated final light at 27.8 m.
+  '2397_7':[7.36,[-427.2,89,-447.1,65.9],pale,[
+    [null,'eedccd',[[7.58,9.21,2.22,3.04],door(9.92,11.58,3.02,2),
+      [12.69,14.06,2.31,3.05,2],[16.36,17.92,2.3,3.04],
+      [18.55,20.05,2.24,3.04,1,null,red],[20.21,21.14,null,3.08,1,2.34,red],
+      [22.29,23.64,1.92,3.02,1,null,red],[24.83,26.24,null,3.08,2,2.39,red],
+      ...row([7.26,10.29,13.33],2.42,5.86,6.91,2),
+      ...row([16.34,19.38],2.31,5.22,6.91,2),[26.69,29.06,5.22,6.07,2]]]]],
   '2485_2':[8.21,[496.5,52.8,481.5,74.1],slate,[
     [4.12,'695863',[[6.52,12.14,1.71,3.64,4,3.11],door(13.13,15.11,3.65,2),
       [15.86,18.78,1.71,3.64,2,3.11],[19.68,25.55,1.71,3.64,4,3.11]]],
     [null,'b5b4b8',[[6.6,12.31,5.72,7.21,3],[12.91,18.95,5.72,7.21,3],[19.52,25.54,5.72,7.21,3]]]]],
+  '4502_0':[5.26,[-637.3,-272.9,-620.6,-254.3]],
+  '4502_1':[5.26,[-620.6,-254.3,-605.1,-268.2],pale,[
+    [null,'dec7bd',[...row([4.34,9.13],.89,2.77,3.54),[17.11,18.42,2.77,3.54],[18.58,19.41,2.77,3.54]]]]],
+  '4502_4':[5.26,[-608.6,-273.5,-621.1,-287.5]],
+  '4502_5':[5.26,[-621.1,-287.5,-637.3,-272.9],pale,[
+    [null,'dac1a4',[...row([15.49,17.23,18.56],.68,2.74,3.25)]]]],
+  '2115_4':[3.78,[-2.6,528.5,13.5,499.6]],
   '4736_4':[11.75,[10.3,-304,14.8,-309],pale,[
     [.61,'b64f43',[]],[null,'e8e5e2',[]]]],
   '5069_1':[11.41,[438.9,-265.6,445.1,-258.8],brown,[
@@ -79,6 +96,13 @@ export function prepareCentreFaces56(models){
   // Continuous coping heights in sections 2382_1/_2/_3 and 4736_3/_4/_5/_8.
   // Leave the single 15 m cluster on Jesenského as a separate roof room.
   for(const b of models){
+    // 2115_4. The 4.35 m estimate passed through fifteen independent
+    // tilted racks. Measure the coping and the rack tops separately.
+    if(b.i===2115 && b.c==='commercial' && b.h===4.35 && b.p.length===5 && !b.surveyRidge &&
+       !b.ho?.length && b.rf?.m==='flat' && !b.sectionEave && matches(b,4,plans['2115_4'][1])){
+      b.h=3.78;b.estimate={source:'scan',h:b.h};b.calibrated=false;
+      b.surveyRidge=4.64;b.rise=.86;
+    }
     const hall=b.i===2382;
     if((!hall && b.i!==4736) || b.h!==(hall?8.37:9.31) || b.p.length!==(hall?5:9) ||
        b.c!=='commercial' || b.rf?.m!=='flat'|| b.ho?.length || b.surveyRidge || b.sectionEave ||
@@ -115,13 +139,13 @@ function recess(f,q,trim,solid){
   }
 }
 
-// Segmental arch at the Družstevná shop. The spring points and crown
-// follow 2485_2. The curved sheet has a dark rim and two end supports.
-function canopy(f){
+// The two arches on Družstevná have different spans and projections.
+// The narrow one on 2485_3 projects further from the wall.
+export function druzstevnaCanopy(f,secondary=false){
   const {p,n,builder}=f;
-  const depth=1.47;
+  const [centre,span,crown,rise,depth]=secondary?[22.64,3.77,4.74,.72,2.21]:[16.33,8.56,5.87,1.42,1.47];
   for(let j=0;j<16;j++){
-    const curve=(k)=>[16.33+(k-8)*.535,5.87-1.42*((k-8)/8)**2];
+    const curve=k=>[centre+(k-8)*span/16,crown-rise*((k-8)/8)**2];
     const [u,h]=curve(j),[v,t]=curve(j+1);
     const quad=(a,b,c,d,normal,tint)=>builder.addQuad('plasterClean',a,b,c,d,
       [0,0],[1,0],[1,1],[0,1],normal,tint);
@@ -130,13 +154,160 @@ function canopy(f){
     quad(p(u,h-.16,depth),p(v,t-.16,depth),p(v,t,depth),p(u,h,depth),n,steel);
     if(!(j%4))f.box(u-.035,u+.035,h-.18,h+.02,0,depth+.025,slate);
   }
-  for(const u of [12.10,20.56])f.box(u-.05,u+.05,3.98,4.51,0,depth,steel);
+  for(const side of [-1,1]){
+    const u=centre+side*(span/2-.05);
+    f.box(u-.05,u+.05,crown-rise-.47,crown-rise+.06,0,depth,steel);
+  }
 }
 
-export function renderCentreFace56(b,i,builder,base,dem){
+// I. Hatvaniho 4126/15. On edge 0 the SRF1 returns jump from the
+// fascia to a wall 1.95 m behind it, above a continuous raised deck.
+// The five shop lights and entrance on edge 4 are only 0.9 m back.
+// Both recesses sit on solid plinths, not drive-through passages.
+function hatvaniho(f,front,h,base){
+  const [l,r,d,s,t]=front?[.29,18.38,-.9,.38,3.96]:[2.96,22.94,-1.95,.49,4.27];
+  const col=front?rgb('cc9e83'):rgb('9a847b');
+  f.face(0,l,-3,t,0,col);f.face(r,f.L,-3,t,0,col);
+  f.face(l,r,-3,s,0,steel);
+  f.face(0,f.L,t,h,0,col);
+  f.slab(l,r,s,d,0,up,slate);
+  f.slab(l,r,t,d,0,down,reveal);
+  f.side(l,s,t,d,0,1,col);f.side(r,s,t,d,0,-1,col);
+  const back=localFacade47({p:[f.at(l,d),f.at(r,d)]},0,f.builder,base);
+  if(!front){
+    // Blue-grey lower panels. Only the small high lights give
+    // separate dark clusters at this depth in 4502_0.
+    back.face(0,back.L,s,2.52,0,rgb('8b9db9'));
+    const slots=row([8.18,10.69,17.11],1.29,2.63,3.26)
+      .map(([a,c,b,t])=>({l:a-l,r:c-l,b,t,n:1}));
+    perforatedWall(f.builder,[back.x,back.z],[back.a,back.c],back.n,back.L,
+      base,2.52,t,slots,rgb('bab8b5'));
+    for(const slot of slots)recess(back,slot,steel);
+    f.box(l,r,3.99,4.29,-.48,.038,steel);
+    return;
+  }
+  const slots=[...row([2.21,5.04,8.35,14.23,17.07],2.44,1.42,3.71,2,3.14),
+    [10.78,12.19,s+.022,3.64,2,2.96]]
+    .map(([a,c,b,t,n,rail])=>({l:a-l,r:c-l,b,t,n,rail,entry:b<1}));
+  perforatedWall(f.builder,[back.x,back.z],[back.a,back.c],back.n,back.L,
+    base,s,t,slots,rgb('d8c6b0'));
+  for(const slot of slots)recess(back,slot,pale);
+  f.box(l,r,3.92,4.06,-.02,.08,steel);
+}
+
+// Image 1776945901.746523. Nine individually framed blue panels.
+// Only the last three carry the dark glazed row at the top.
+function blueFront(f,base,dem){
+  const limits=[.31,3.89,7.53,11.12,14.78,18.36,22.27,25.79,29.35,32.91];
+  const cells=limits.slice(1).map((u,j)=>{
+    const l=limits[j]+.063,r=u-.063;
+    return {l,r,b:dem.surfaceAt(...f.at((l+r)/2,0))-base-.04,t:3.34};
+  });
+  perforatedWall(f.builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,3.78,cells,pale);
+  const colors=['476387','1c5185','124c80','1c507d','5a7397','5a779b','587aa0','5e7d9f','627f9e'].map(rgb);
+  for(const [j,{l,r,b,t}] of cells.entries()){
+    f.side(l,b,t,-.105,0,1,slate);f.side(r,b,t,-.105,0,-1,slate);
+    f.slab(l,r,t,-.105,0,down,steel);
+    f.face(l,r,b,t,-.105,colors[j]);
+    if(j>=6)for(let k=0;k<4;k++){
+      const u=l+k*(r-l)/4;
+      f.face(u+.035,u+(r-l)/4-.035,2.14,3.27,-.086,undefined,'winGlassModern');
+    }
+    if(j>=4){
+      const u=(l+r)/2;
+      f.face(u-.025,u+.025,b,j>=6?2.12:t,-.079,steel);
+    }
+  }
+  f.box(.04,f.L-.04,3.41,3.52,-.02,.11,slate);
+}
+
+// Counted from the orthophoto. The short rack is nearest the first
+// vertex of edge 4. Crest spacing and inclination follow the SRF1 slice.
+function solarRacks(f){
+  const panel=rgb('405771'),rim=rgb('c1c4c9');
+  const slope=.43/1.79,length=Math.hypot(slope,1);
+  const normal=[-f.a*slope/length,1/length,-f.c*slope/length];
+  for(let i=0;i<15;i++){
+    const u=.38+2.194*i,r=u+1.79,N=i?10:5;
+    for(const a of [u+.15,r-.15]){
+      const y=4.21+(a-u)*.43/(r-u);
+      f.box(a-.034,a+.034,3.85,y+.002,-.19-.97*N,-.19,slate);
+    }
+    for(let k=0;k<N;k++){
+      const d=-.19-k*.97;
+      const strip=(a,b,h,z,tint)=>f.builder.addQuad('plasterClean',
+        f.p(a,h,d),f.p(b,z,d),f.p(b,z,d-.927),f.p(a,h,d-.927),
+        [0,0],[1,0],[1,1],[0,1],normal,tint);
+      strip(u,r,4.21,4.64,rim);
+      strip(u+.042,r-.042,4.229,4.639,panel);
+    }
+  }
+}
+
+// Malohontská 1931/16A. The rear wall runs behind the cadastral line.
+// Median depths in the raw section are about 2.2 m at street level
+// and 1.85 m above the lintels. The raised pavement, the red backing
+// and three entrance canopies are separate from the window ribbons.
+function malohontska(f,base,dem,grid){
+  const upper=[[.06,1.17,4.68,6.23],[2.67,7.19,4.68,6.23,4],
+    [8.98,13.23,4.68,6.23,4],[14.86,19.26,4.68,6.23,4],
+    [20.94,25.39,4.68,6.23,4],[26.83,31.42,4.68,6.23,4],[32.96,33.64,4.68,6.23]];
+  const lower=[[.06,1.17,1.02,2.74],[2.73,4,1.02,2.74],door(4.12,6.26,2.74,2),
+    [6.38,7.16,1.02,2.74],[8.95,9.76,1.02,2.74],door(9.89,12.12,2.74,2),
+    [12.26,13.19,1.02,2.74],[14.86,19.22,1.02,2.74,4],
+    door(20.86,22.26,2.74),door(23.86,25.62,2.74,2),
+    [26.83,31.42,.97,2.87,4,2.46,red],[32.96,33.64,.97,2.87,1,2.46,red]];
+  for(const [cells,bottom,top,d] of [[upper,3.19,6.92,-1.84],[lower,.37,3.19,-2.14]]){
+    const wall=localFacade47({p:[f.at(0,d),f.at(f.L,d)]},0,f.builder,base);
+    const openings=cells.map(([l,r,b,t,n=1,rail,cover])=>({l,r,b:b??.403,t,n,rail,cover,entry:b==null}));
+    perforatedWall(f.builder,[wall.x,wall.z],[wall.a,wall.c],wall.n,wall.L,
+      base,bottom,top,openings,rgb('e4e6ea'));
+    for(const slot of openings)recess(wall,slot,pale);
+    f.side(0,bottom,top,d,0,1,pale);
+    f.side(f.L,bottom,top,d,0,-1,pale);
+  }
+  f.face(0,f.L,6.92,7.24,0,pale);
+  f.slab(0,f.L,6.92,-1.84,0,down,reveal);
+  f.slab(0,f.L,3.19,-2.14,-1.84,down,reveal);
+  f.face(0,f.L,-3,.37,0,slate);
+  f.slab(0,f.L,.37,-2.14,0,up,slate);
+
+  // The frames at U=4..6 and 10..12 are narrow. A third, wider
+  // canopy has one intermediate support. Treads fit local DEM.
+  for(const [l,r,d,posts] of [[3.91,6.38,.94,[4.04,6.23]],[9.78,12.36,.98,[9.93,12.19]],
+    [19.94,26.64,1.54,[20.11,23.28,26.43]]]){
+    f.box(l,r,2.89,3.24,-2.14,d,steel);
+    f.box(l-.03,r+.03,3.24,3.3,-1.84,d+.06,slate);
+    for(const u of posts){
+      const v=d-.22;
+      f.box(u-.065,u+.065,-1.5,2.89,v-.065,v+.065,steel);
+      grid?.addPolygon([f.at(u-.065,v-.065),f.at(u+.065,v-.065),f.at(u+.065,v+.065),f.at(u-.065,v+.065)]);
+    }
+    const foot=dem.surfaceAt(...f.at((l+r)*.5,.87))-base;
+    if(foot<.28){
+      for(let j=0;j<3;j++)
+        f.box(l+.21,r-.21,-1.5,.37-(.37-foot)*(j+1)/4,j*.29,(j+1)*.29,slate);
+      grid?.addPolygon([f.at(l+.21,0),f.at(r-.21,0),f.at(r-.21,.87),f.at(l+.21,.87)]);
+    }
+  }
+}
+
+export function renderCentreFace56(b,i,builder,base,dem,grid){
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan || b.h!==plan[0] || !matches(b,i,plan[1]) || (b.sectionEave && !(b.i===5069 && b.roof53)))return false;
   const f=localFacade47(b,i,builder,base),{box,face,L}=f;
+  if(key==='2396_6'){
+    malohontska(f,base,dem,grid);
+    return true;
+  }
+  if(key==='2115_4'){
+    blueFront(f,base,dem);
+    return true;
+  }
+  if(key==='4502_0'||key==='4502_4'){
+    hatvaniho(f,i===4,b.h,base);
+    return true;
+  }
   let bottom=-3;
   for(const [height,col,openings] of plan[3]){
     const top=height??b.h;
@@ -170,7 +341,16 @@ export function renderCentreFace56(b,i,builder,base,dem){
     box(7.13,7.98,3.31,3.87,.01,.37,reveal);
     for(let k=0;k<5;k++)face(7.18,7.86,3.38+k*.083,3.42+k*.083,.384,steel);
   }
-  if(b.i===2397){
+  if(key==='2397_7'){
+    for(const [a,c] of [[0,9.92],[11.58,20.21],[21.14,24.83],[26.24,L]])
+      face(a,c,-2,1.86,.009,rgb('c3916b'));
+    for(const u of [.31,6.24,12.37,18.22,21.58]){
+      // The first two upper strip windows start just behind a pier.
+      box(u-.22,u+.22,1.86,u===6.24||u===12.37?5.83:b.h,0,.052,pink);
+    }
+    box(0,L,3.17,3.39,0,.17,steel);
+    box(9.12,12.01,3.49,4.22,0,.105,rgb('67abae'));
+  }else if(b.i===2397){
     const u=i===0?6.34:5.82;
     box(u-.22,u+.22,1.76,b.h,0,.063,pink);
     box(0,L,3.37,3.45,0,.07,pale);
@@ -186,7 +366,7 @@ export function renderCentreFace56(b,i,builder,base,dem){
   }
   if(b.i===2485){
     box(0,L,4.08,4.23,0,.13,slate);
-    canopy(f);
+    druzstevnaCanopy(f);
   }
   if(b.i===4736)box(0,L,1.14,1.22,0,.036,rgb('b57a71'));
   if(b.i===5069){
@@ -200,6 +380,8 @@ export function renderCentreFace56(b,i,builder,base,dem){
 
 export function renderCentreDeck56(b,builder,base){
   if(b.rf?.m!=='flat'||b.ho?.length)return;
+  if(b.i===2115 && b.h===3.78 && b.surveyRidge===4.64 && matches(b,4,plans['2115_4'][1]))
+    solarRacks(localFacade47(b,4,builder,base));
   if(b.i===4736 && b.h===11.75 && matches(b,3,[-8.5,-319.5,10.3,-304])){
     const {box}=localFacade47(b,3,builder,base);
     // The white roof room starts at 2 m behind the facade. On its near

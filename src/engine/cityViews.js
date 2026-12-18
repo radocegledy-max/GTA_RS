@@ -2,10 +2,25 @@ import {weatherLight, streetWeather} from './weatherLight.js';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {setApartmentTime} from './apartmentLights.js';
+import {createTourBoards} from './adstudio.js';
 import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['janosikova-panely','Jánošíkova · reklamné plochy',2202,[-576.11,3.27,7.62],[-559.85,2.67,-1.4]],
+  ['malohontska-panel','Malohontská · reklamná plocha',2381,[-254.93,5.69,157.03],[-269.65,5.26,145.85]],
+  ['kupelna-brana','Kúpeľná · zelená brána',2757,[148.25,-1.09,446.49],[152.7,-0.31,449.2]],
+  ['svobodu-1741','L. Svobodu 1741 · lodžie',929,[-1734.61,11.24,230.6],[-1710.55,10.52,211.75]],
+  ['dobsinskeho-1095','P. Dobšinského 1095 · štít',2377,[-287.41,6.44,551.59],[-292.3,5.04,574.75]],
+  ['stanica-obchody','Obchody pri stanici',3108,[434.75,9.16,-103.15],[442.05,8.46,-120.35]],
+  ['skolska-30-trakt','Školská · spojovací trakt',2601,[387.4,2.04,493.94],[399.0,-0.56,481.35]],
+  ['dukelskych-32','Dukelských hrdinov 32 · dvojgaráž',2874,[253.23,-0.54,769.34],[243.0,-3.34,782.0]],
+  ['billa-rampa','Billa · zásobovanie',2078,[167.77,1.72,332.84],[147.35,0.83,326.4]],
+  ['malohontska-16a','Malohontská 16A · zadný vstup',2396,[-493.73,2.11,64.87],[-480.05,0.91,50.15]],
+  ['dukelskych-12','Dukelských hrdinov 12 · polvalba',2844,[132.03,2.74,669.15],[126.8,-1.69,659.6]],
+  ['dom-osvety','Dom osvety · priečelie',4733,[86.7, 11.85, -359.87],[69.4, 10.25, -369.9]],
+  ['bartoka-8','B. Bartóka 8 · bistro',2391,[-297.04, 0.75, 31.75],[-303.6, 1.35, 37.15]],
+  ['nemocnica-strecha','Nemocnica · strešná nadstavba',2405,[242.37, 35.72, -153.12],[228.37, 25.72, -164.43]],
   ['mladeze-stresne-okna','Mládeže 27 · strešné okná',2670,[243.7,6.2,733.68],[234.77,0.3,727.81]],
   ['tomasovska-2','Tomašovská 2 · reštaurácia',561,[-873.66,-0.02,315.67],[-877.6,-1.42,305.8]],
   ['zupny-dom-okna','Župný dom · okenné osi',2408,[28.41,11.69,-185.18],[41.3,10.54,-173.55]],
@@ -309,12 +324,14 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host
     }
   }
   const repaint=()=>{dirty=true;schedule();};
+  const boards=createTourBoards({scene,dem,repaint});
   canvas.addEventListener('webglcontextrestored',repaint);
   function lighting(state=null){
     wet=!!(state?.rain || state?.snow);
     effects.set(state);
     const mood=state?env.applyWeather(weatherLight(state)):env.applyMood(time);
     setApartmentTime(mood);
+    boards.setNight(mood.isNight);
     mats.streetLampBulb.emissiveIntensity=mood.isNight?3.2:.35;
     button.textContent=state?'Ručný čas':hours[time][1];
     button.title=state?'Vypnúť počasie podľa reality':'Zmeniť čas';

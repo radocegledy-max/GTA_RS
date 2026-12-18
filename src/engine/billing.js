@@ -577,13 +577,10 @@ export function openPrintableInvoice(inv, config) {
 
 // -------------------- Billing Manager Controller --------------------
 
-export function createBillingManager({ getSlots, onSelectSlot, onSlotsChanged, onToast }) {
+// The tour uses the same visibility gates without creating the billing UI.
+export function readBillingState() {
   let config = { ...DEFAULT_BILLING_CONFIG };
   let invoices = [];
-  let previewDate = null; // null = live today; YYYY-MM-DD = Time-Travel preview!
-  let modalOpen = false;
-  let activeTab = 'invoices'; // 'invoices' | 'campaigns' | 'settings'
-
   // Load persisted billing state
   try {
     const raw = localStorage.getItem(BILLING_STORAGE_KEY);
@@ -595,6 +592,15 @@ export function createBillingManager({ getSlots, onSelectSlot, onSlotsChanged, o
   } catch {
     // Ignore storage error
   }
+
+  return {config, invoices};
+}
+
+export function createBillingManager({ getSlots, onSelectSlot, onSlotsChanged, onToast }) {
+  let {config, invoices} = readBillingState();
+  let previewDate = null; // null = live today; YYYY-MM-DD = Time-Travel preview!
+  let modalOpen = false;
+  let activeTab = 'invoices'; // 'invoices' | 'campaigns' | 'settings'
 
   function saveBilling() {
     try {

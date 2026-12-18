@@ -1,3 +1,4 @@
+import {prepareNorthCourts62} from './northCourts62.js';
 import {prepareWestGable60} from './westGable60.js';
 import {prepareDostojevskeho60} from './dostojevskeho60.js';
 import {prepareHurbanova60} from './hurbanova60.js';
@@ -165,6 +166,7 @@ export function addOutbuildings(models, osmBuildings, dem) {
   preparePremises51(models,osmBuildings,dem);
   prepareCukrovarska59(models,osmBuildings,dem);
   prepareWestGable60(models,osmBuildings,dem);
+  prepareNorthCourts62(models,osmBuildings,dem);
   prepareDostojevskeho60(models,osmBuildings,dem);
   prepareHurbanova60(models,osmBuildings,dem);
   prepareHousesBu60(models,osmBuildings,dem);

@@ -76,22 +76,27 @@ for(const [id,edge,h,color,parter,upper] of [
 
 // B. Bartóka. Juxtaposed survey walls show the archways on the left,
 // a single door on the right of 14A and three repeated arcades on 14.
+// The top row is clipped in atlas view 2388_1. Three casements, at
+// U=2.2, 5.57 and 8.44, are distinct above 6.4 m in the SRF1 returns.
+const bartokNotes='B. Bartóka. Snímky priečelí a registrovaný rez SRF1. Hĺbka portálov a hrany schodov sú približné.';
 add(2388,1,9.46,'#efd8cd','#e9cdc5','baroque',[
-  row(1.48,4.12,portal(2.84,2.52,3.98),run([6.17],1.18,'arch'),bay(8.97,1.12,'arch',2.24,4.12),door(8.97,1.19,2.14)),
-  row(5.58,8.11,run([1.51,4.22,6.17,8.97],1.26)),
-]);
-add(2389,1,9.31,'#eee0ca','#ead1b1','baroque',[
-  row(.83,3.61,portal(1.95,2.81,4.02),run([4.75,7.04,9.39],1.23,'arch')),
-  row(5.56,8.08,run([1.96,4.75,7.04,9.39],1.26)),
-]);
-add(2395,0,7.8,'#dedcd0','#d3cfc6','classic',[
-  row(1.02,3.43,run([3.56,9.09,17.41],1.49),door(13.14,1.57,2.45),
-    run([21.66,24.09,26.64,29.24],1.02).map(o=>({...o,b:2.41}))),
-  row(4.96,7.18,run([3.56,9.09,17.41,21.66,27.83],1.48),bay(13.14,1.57,'window',2.61,7.18)),
-]);
-add(2395,3,7.8,'#dad6ce','#d3cfc6','plain',[
-  row(1.08,2.19,run([2.62],1.19)),row(4.8,6.92,run([2.62],1.12)),
-]);
+  row(2.24,4.27,{...portal(2.29,2.25,4.01),landing:.38,recess:.66},
+    run([5.58],1.09,'arch'),bay(8.42,1.08,'arch',2.24,4.27),door(8.42,1.21,2.09)),
+  row(6.42,8.52,run([2.2,5.57,8.44],1.23)),
+],{casement:'#7b452f',notes:bartokNotes});
+add(2389,1,9.31,'#eee0ca','#ead1b1','house',[
+  row(1.02,3.04,{...portal(1.65,2.49,4.12),landing:.6,recess:.61},run([4.09,6.33,8.63],1.22)),
+  row(5.96,8.13,run([1.92,4.09,6.33,8.63],1.18)),
+],{casement:'#6c402d',notes:bartokNotes});
+add(2395,0,7.8,'#dedcd0','#d3cfc6','house',[
+  row(1.31,3.58,run([3.78,9.32,17.42],1.46),door(13.35,1.43,2.17),
+    bay(21.67,1.14,'window',2.56,3.5)),
+  row(5.18,7.37,run([3.78,9.32,17.42,21.67,27.88],1.47),
+    bay(13.35,1.53,'window',2.74,5.95),bay(13.35,1.53,'window',6.42,7.37)),
+],{casement:'#61402d',notes:bartokNotes});
+add(2395,3,7.8,'#dad6ce','#d3cfc6','house',[
+  row(1.08,3.29,run([2.62],1.09)),row(5.19,7.38,run([2.62],1.12)),
+],{notes:bartokNotes});
 add(2391,3,7.8,'#e5d6c6','#d5c6b6','classic',[
   row(1.03,4.38,run([2.37,4.69,7.12],1.27,'arch')),
 ]);
@@ -141,19 +146,33 @@ for(const [edge,xs] of [[29,[1.8,5.18,8.8,12.39,15.73]],[31,[2.31,6.18,10.14]],
   ]);
 }
 
-// J. Fábryho and Šrobárova. The four deep-set openings and high sills
-// here occupy just one tall storey, including the adjoining rusticated bay.
-for(const [id,edge,xs] of [[2420,12,[2.48,6.05,9.11,12.54]],[2420,11,[2.37,5.35,11.88,15.32,18.71,22.17]],
-  [2421,1,[2.53]],[2421,3,[2.17,4.52]],[2421,5,[2.76]],[3020,1,[2.27]],[3020,3,[2.11,4.91]],[3020,5,[2.22]]]){
+// J. Fábryho, Šrobárova and Bakulínyho. The colour atlas spans the
+// *original* wall height. Re-measure openings in registered SRF1 returns
+// from yg + .14 instead of scaling bitmap coordinates to the roof.
+for(const [id,edge,xs] of [[2420,12,[2.09,5.58,8.56,12.02]],[2420,11,[2.37,5.25,11.9,15.29,18.79,22.07]],
+  [2421,1,[2.38]],[2421,3,[1.84,3.69]],[2421,5,[2.44]],[3020,1,[2.52]],[3020,3,[2.17,4.87]],[3020,5,[1.89]]]){
   const h={2420:7.04,2421:7.36,3020:7.12}[id];
-  const tone={2420:'#e3c6b1',2421:'#dbbe9f',3020:'#cfccd1'}[id];
-  add(id,edge,h,tone,tone,'classic',[row(1.81,id===2420?4.47:4.85,run(xs,1.23))]);
+  const tone={2420:'#e6c6ab',2421:'#c5a07b',3020:'#e2dfdd'}[id];
+  const side=id===3020&&edge!==3;
+  const [sill,head,w]=id===3020?[2.17,4.42,side?1.86:1.16]:id===2421?[2.32,4.54,1.14]:[2.34,4.4,1.04];
+  const openings=run(xs,w);
+  // A small high light at the end of 2420_11 is not a full-height sash.
+  if(id===2420&&edge===11)Object.assign(openings[0],{b:3.37,w:.65});
+  add(id,edge,h,tone,tone,'house',[row(sill,head,openings)],{
+    trim:id===3020?'#f3eeea':'#e7d8c6',casement:id===3020?'#ece7dc':'#594c43',
+    divisions:side?3:2,notes:'Snímka '+id+'_'+edge+' a registrovaný rez SRF1. Obrysy štukových prvkov a farby sú približné.',
+  });
 }
-add(4733,0,10.53,'#91b0a7','#7f9d94','classic',[
-  row(2.65,5.56,run([2.61,5.66,8.77,11.79,14.36],1.53)),
-  row(7.2,9.81,run([2.61,5.66,8.77,11.79,14.36],1.55)),
-],{trim:'#d8d1a7'});
-add(4733,11,10.53,'#9cb6aa','#8ca69c','classic',[
-  row(1.56,4.79,run(series(2.8,3.42,6),1.9),door(24.67,1.99,4.12),run([29.26],1.46)),
-  row(6.39,9.16,run([...series(2.8,3.42,6),24.67,29.26],1.75)),
-],{trim:'#e2d6af'});
+// Jesenského 340/5. Six tall lights below the cornice of DOM OSVETY.
+// Only the two bays above the yellow entrance wing have upper windows.
+const cultureNotes='Dom osvety. Steny 4733_0 a 4733_11 z registrovaných snímok a rezu SRF1. Nízka sála, vyšší vstupný trakt. Členenie dvora je čiastočne odhadnuté.';
+const flank=[2.15,5.08,8.05,11.02,14.06];
+add(4733,0,9.27,'#91b0a7','#7f9d94','house',[
+  row(2.2,4.36,run(flank,1.46)),
+  row(5.96,8.01,run(flank,1.48)),
+],{trim:'#d8d1a7',casement:'#55352b',notes:cultureNotes});
+add(4733,11,8.08,'#9cb6aa','#8ca69c','house',[
+  row(1.54,4.98,run([2.77,6.21,9.78,13.21,16.75,20.18],1.94),
+    door(24.59,2.1,4.39),bay(29.76,1.64,'window',1.53,4.36)),
+  row(5.58,7.53,run([24.59,29.76],1.67)),
+],{trim:'#e2d6af',casement:'#663a2f',divisions:3,notes:cultureNotes});

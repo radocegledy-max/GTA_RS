@@ -190,7 +190,7 @@ export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
   }
   for(let j=1;j<panes;j++)
     box(trim,x+w*((c.asymmetric?.319:j/panes)-.5),a,z+.041,.055,high-low-.085,.076);
-  if(c.transom)box(trim,x,low+.50,z+.041,w-.06,.05,.074);
+  if(c.transom)box(trim,x,low+(c.transomHeight??.50),z+.041,w-.06,.05,.074);
   if(!c.balcony){
     box(iron,x,y-.021,.036,w+.103,.04,.16);
     return true;

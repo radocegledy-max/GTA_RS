@@ -27,7 +27,10 @@ for(const [key,count] of Object.entries(expectedCounts)){
   const pts=new Set(),walls=[];
   let holes=0,glass=0;
   const check=(mat,p,n)=>{
-    if(mat==='winGlassModern')glass++;
+    if(mat==='winGlassModern'||mat==='shopGlass'){
+      assert.equal(mat,id===2618||id===2634?'shopGlass':'winGlassModern');
+      glass++;
+    }
     assert.ok(p.flat().every(Number.isFinite),key);
     assert.ok(Math.abs(Math.hypot(...n)-1)<1e-6,key);
     for(const [X,Y,Z] of p){
@@ -77,9 +80,11 @@ for(const [key,count] of Object.entries(expectedCounts)){
 const words=[];
 const ctx=new Proxy({fillText:t=>words.push(t)},{get:(obj,key)=>obj[key]??(()=>{})});
 globalThis.document={createElement:()=>({getContext:()=>ctx})};
-let signs=0;
-const builder={addPanel(){},addTri(){},addQuad(key){if(key==='skolskaLetters61')signs++;}};
+let signs=0,vertical=0;
+const builder={addPanel(){},addTri(){},addQuad(key){if(key==='skolskaLetters61')signs++;if(key==='bakeryCaptions62')vertical++;}};
 for(const id of [2618,2634])assert.ok(renderHouseFront61(models.find(b=>b.i===id),6,builder,0,[],mats));
 assert.equal(signs,8);
+assert.equal(vertical,2);
+assert.equal(words.filter(x=>x.length===1).join(''),'PEKÁREŇREJAN');
 assert.ok(words.includes('PEKÁREŇ REJAN')&&words.includes('Bez škodcov')&&words.includes('CFMOTO'));
 console.log({walls:Object.keys(expectedCounts).length,openings:total,faces,signs});

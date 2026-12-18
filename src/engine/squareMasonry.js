@@ -15,10 +15,10 @@ export function squareBays(plan,h,len,groundAt){
       const x=o.x, l=Math.max(.035,x-o.w/2), r=Math.min(len-.035,x+o.w/2);
       const entry=o.type==='portal'||o.type==='door';
       const sill=(o.b??row.bottom)*scale;
-      const b=entry&&floor===0 ? groundAt(x)-.025 : Math.max(sill,groundAt(x)+.035);
+      const b=entry&&floor===0 ? groundAt(x)+(o.landing??-.025) : Math.max(sill,groundAt(x)+.035);
       const t=Math.min(h-.055,(o.t??row.top)*scale);
       if(t-b<.14||r-l<.12||bays.some(q=>q.l<r&&q.r>l&&q.t>b&&q.b<t))continue;
-      bays.push({l,r,b,t,floor,entry,type:o.type,balcony:o.balcony});
+      bays.push({l,r,b,t,floor,entry,type:o.type,balcony:o.balcony,...(o.recess?{recess:o.recess}:{})});
     }
   }
   return bays;
@@ -113,7 +113,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     const short=t-b<1.1,casement=plan.casement?tint(plan.casement):plan.style==='house'?lime:modern||entry||shop?dark:(id%3?lime:wood);
     const surround=ornate&&w>1&&!short;
     const jamb=Math.min(w*.095,entry?.102:.066);
-    const recess=entry?-.285:-.166;
+    const recess=q.recess?-q.recess:entry?-.285:-.166;
     const rise=arch?Math.min(w*.48,(t-b)*.42):0,spring=t-rise;
     const glass=panes[(id+index*3)%panes.length], seed=((id*7+index*11)%197)+.001;
     const wall=q.floor?front:lower;
@@ -168,7 +168,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     if(plan.frostedBelow && !entry && q.floor===0 && plan.frostedBelow>b+jamb){
       band(tint('#bdc3c6'),l+jamb,r-jamb,b+jamb,Math.min(t-jamb,plan.frostedBelow),recess+.017,recess+.004);
     }
-    const divisions=entry?2:w<.88?1:shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2;
+    const divisions=entry?2:w<.88?1:plan.divisions??(shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2);
     for(let j=1;j<divisions;j++){
       const u=l+w*j/divisions;
       band(casement,u-.03,u+.03,b,bar,d+.005,recess-.005);

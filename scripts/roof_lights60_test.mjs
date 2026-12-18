@@ -27,7 +27,7 @@ for(const [id,count]of [[1225,4],[2390,5],[2670,4],[4928,28]]){
     assert.ok(points.flat().every(Number.isFinite));
     parts.push(points);
     if(parts.length%6===0){
-      assert.equal(k,id===4928?'plasterClean':'winGlassModern');
+      assert.equal(k,id===4928?'plasterClean':'shopGlass');
       assert.ok(p[8][1]>.6,'normal faces up');
     }
   }};
