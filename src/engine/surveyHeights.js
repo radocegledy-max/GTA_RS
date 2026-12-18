@@ -1,3 +1,7 @@
+import {prepareFoldedRoofs60} from './foldedRoofs60.js';
+import {prepareAnnexHalls59} from './annexHalls59.js';
+import {prepareCourtGates59} from './courtGates59.js';
+import {preparePlant59} from './plant59.js';
 import {prepareIndustrial58} from './industrial58.js';
 import {prepareMarkusa58} from './markusa58.js';
 import {prepareMarkusaRoofs58} from './markusaRoofs58.js';
@@ -414,6 +418,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareIndustrial54(models);
   prepareIndustrial57(models);
   prepareIndustrial58(models);
+  preparePlant59(models);
   prepareWorkshop56(models);
   prepareWorks56b(models);
   preparePlant56b(models);
@@ -429,6 +434,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareYardSections54(models);
   prepareWestGarages54(models);
   prepareGarageBanks56(models);
+  prepareCourtGates59(models);
   prepareSmallProfiles47(models);
   prepareSmallRoofs49(models);
   for(const b of models){
@@ -463,6 +469,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseFronts57(models);
   prepareHouseFronts58(models);
   prepareWestSections55(models);
+  prepareFoldedRoofs60(models);
+  prepareAnnexHalls59(models);
   prepareWestSections57(models);
   prepareMarkusa58(models);
   prepareMarkusaRoofs58(models);

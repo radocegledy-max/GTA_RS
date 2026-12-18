@@ -122,7 +122,7 @@ function cut(poly,t,sign){
   return out;
 }
 
-export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[]}){
+export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHeightFaces}){
   const theta=angle*Math.PI/180,tx=Math.cos(theta),tz=Math.sin(theta);
   const pos=b.p.map(([x,z])=>x*tx+z*tz),origin=Math.min(...pos);
   const p=b.p.map(([x,z],i)=>[x,z,pos[i]-origin]);
@@ -190,6 +190,8 @@ export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[]}){
     // Extend only boundary faces to the roof, leaving no diagonal infill
     // walls inside the halls. Ring winding follows the city model.
     for(let i=0;i<ringLength;i++){
+      // Some plans already supply full-height perforated exterior walls.
+      if(fullHeightFaces?.has(i))continue;
       const a=p[i],c=p[(i+1)%ringLength],delta=c[2]-a[2];
       if(Math.max(a[2],c[2])<u||Math.min(a[2],c[2])>end)continue;
       const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);

@@ -153,7 +153,14 @@ export function school610Bays(i,L){
     const axes=bank(Math.floor(L/3.03),3.03);
     for(const y of [1.01,4.41,7.81,11.21])row(axes,2.56,y,y+1.91,3);
   }
-  if([14,15,16,21,24,27,30].includes(i)){
+  if(i===27){
+    // Short, high first opening. The dark opening at 3.9–6.4 m
+    // continues down to grade, and is drawn as a solid gate.
+    row([1.51],2.21,2.37,3.21,3,'survey');
+    row([9.11],1.53,1.26,3.07,2,'survey');
+    row([12.53],1.77,1.24,3.07,2,'survey');
+  }
+  if([14,15,16,21,24,30].includes(i)){
     const axes=bank(Math.floor(L/3.35),3.35);
     row(axes,2.15,1.08,2.82,3);
     if(i<=16)row(axes,2.15,4.16,5.84,3);

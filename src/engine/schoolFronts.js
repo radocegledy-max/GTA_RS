@@ -1,5 +1,6 @@
 import {renderCivicDetail55} from './civicDetails55.js';
 import {Color} from 'three';
+import {courtyard4501} from './publicRoofs45.js';
 import {perforatedWall} from './facadePlan.js';
 import {buildElevation} from './squareMasonry.js';
 import {roofBox} from './rimava.js';
@@ -126,6 +127,27 @@ wall('4501_4','9db3cb',[],[
   band('8070aa',[2.01,6.21,4.14,6.2]),band('286ab5',[3.03,8.65,1.49,4.13]),
   band('c83230',[7.28,9.54,4.68,6.2]),band('f8d633',[7.03,8.64,3.54,5.6]),
   band('e87539',[5.34,6.99,3.01,4.63]),band('449344',[6.11,8.26,.8,3.32])]);
+// I. Hatvaniho. The near window returns on 3, 21 and 38 are about
+// 0.4 m behind their piers. The deeper bays have a second face roughly
+// 2 m behind the outline and a short front panel at each floor. The
+// coloured piers are visible in SRF1. Hidden sash divisions are estimates.
+const classroom=(left,right)=>[[.81,2.77],[4.12,6.08]].map(([b,t])=>
+  pane((left+right)/2,right-left,'classroom',b,t));
+const gallery=(left,right,levels=[[.17,2.73],[3.43,6.03]])=>levels.map(([b,t])=>
+  pane((left+right)/2,right-left,'gallery',b,t));
+wall('4501_3','abbdd0',[classroom(2.12,7.34),classroom(8.13,12.32)],
+  band('b23f44',[1.51,2.11,4.08,6.23]));
+wall('4501_16','abbdd0',gallery(10.27,14.96,[[3.64,6.18]]));
+wall('4501_21','a6baca',classroom(2.03,6.96),[
+  band('d6d15e',[7.04,7.58,.2,2.74]),band('6285af',[5.09,7.55,3.04,3.94])]);
+wall('4501_26','9eb4cd',gallery(2.34,7.27),[
+  band('dfd643',[1.61,2.32,.22,2.74],[7.29,8.13,.22,2.74]),
+  band('677fc1',[1.61,2.32,3.13,6.11],[7.29,8.13,3.13,6.11])]);
+wall('4501_38','afc6db',[classroom(.74,4.69),classroom(5.57,10.77)],
+  band('78ae66',[10.8,11.46,.2,2.77]));
+wall('4501_42','aec3d8',[gallery(2.08,7.49),gallery(8.59,13.97)],[
+  band('7097bb',[1.5,2.05,3.48,6.05]),band('bb5057',[14,14.52,3.46,6.05]),
+  band('89ad66',[14,14.52,.15,2.67])]);
 wall('4501_28','adc4d6',[bank([2.45,4.21],1.05,[1.6,3]),bank([6.46,7.53,8.57],.66,[1.94,3.12])],
   band('7b9fb3',[9.92,12.92,.38,4.75]));
 
@@ -172,7 +194,11 @@ wall('2526_2',pistachio,[bank([4.87,7.75,10.8,13.91,16.99,19.93,22.94],2.26,[.88
 // The three sister wings share spacing. End offsets follow the observed
 // reveals, rather than stretching one facade over the whole block.
 const oat='d7ccae';
-const first=[1.38,3.23],second=[4.69,6.56],third=[8.11,9.32];
+// The three sill and lintel transitions, including the top row at
+// 7.94–9.72, recur on both long runs. Match the divided return panels.
+export const dobsinskeho1280=[[1.24,3.16],[4.58,6.52],[7.94,9.72]];
+export const dobsinskeho1281=[[1.38,3.35],[4.74,6.68],[8.02,10.01]];
+const [first,second,third]=dobsinskeho1280;
 for(const i of [0,13,21])wall('1280_'+i,oat,[],band('b9ad90',[.03,10.9,.45,1.25]));
 wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
 wall('1280_5',oat,[bank([1.34,3.98,6.59,9.55,12.11,14.86,17.83,20.52,23.07,...seq(25.93,2.66,7)],
@@ -183,7 +209,9 @@ for(const i of [20,28])wall('1280_'+i,'ede2cb',[bank(seq(1.47,2.54,14),2.13,firs
 for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
 for(const [id,i,axes] of [[1281,3,[1.44,4.11,6.71,9.43]],[1282,0,[1.59,4.18,6.76,9.46]],
     [1282,5,[1.41,4.01,6.68,9.32]]]){
-  wall(id+'_'+i,'e1d8c8',[bank(axes,2.15,[5.04,6.95],[8.02,9.96])]);
+  // Both short walls of 1282 have shorter lights above the links.
+  const rows=id===1282?[[5.26,6.68],[8.51,10.04]]:[[5.04,6.95],[8.02,9.96]];
+  wall(id+'_'+i,'e1d8c8',[bank(axes,2.15,...rows)]);
 }
 wall('1281_8','e1d8c8',[bank(seq(1.38,2.74,6),2.08,[2,3.78],[5.04,6.95],[8.02,9.96])]);
 wall('2596_21','cbb7a4',[bank(seq(4.62,1.66,9),1.31,[.96,2.57]),door(20.37,2.27,2.81)]);
@@ -259,7 +287,8 @@ export function renderSchoolFront(b,i,builder,base,dem,collision){
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
-  return schoolFace(b,key,builder,base,dem,collision,b.p[i],b.p[(i+1)%b.p.length],plan);
+  const wall=b.i===4501&&b.publicRoof45&&courtyard4501.has(i)?{...b,h:b.surveyRidge}:b;
+  return schoolFace(wall,key,builder,base,dem,collision,b.p[i],b.p[(i+1)%b.p.length],plan);
 }
 
 // Also used on split and recessed walls with measured endpoints that
@@ -305,7 +334,9 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   }
   for(const {l,r,b:s,t,type} of openings){
     const w=r-l,h=t-s,isDoor=type==='door',isGate=type==='gate',gym=type==='gym',screen=type==='screen';
-    const d=type==='recess'?-2.45:type==='deepRibbon'?-1.42:isDoor||isGate?-.24:-.15;
+    const gallery=type==='gallery';
+    const d=gallery?-2.04:type==='classroom'?-.43:type==='recess'?-2.45:
+      type==='deepRibbon'?-1.42:isDoor||isGate?-.24:-.15;
     const p=[[l,s],[r,s],[r,t],[l,t]];
     for(let j=0;j<4;j++){
       const A=p[j],B=p[(j+1)%4];
@@ -315,6 +346,11 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     if(type==='recess'){
       face('plasterClean',l,r,s,t,d,shade);
       continue;
+    }
+    if(gallery){
+      const curb=Math.min(t-.38,s+1.02);
+      bar('plasterClean',l,r,s,curb,-.47,.12,plan.color);
+      bar('anthraciteMetal',l,r,curb-.03,curb+.04,-.47,.16);
     }
     const red=key==='6_1'&&isGate;
     if(red)face('plasterClean',l,r,s,t,d,burgundy);
@@ -332,7 +368,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       for(const f of [.18,.31,.49,.59,.79])rails.push(s+h*f);
     }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*.28);
     for(const y of rails)face(trim,l,r,y,y+.06,d+.053);
-    if(!isGate&&!isDoor){
+    if(!isGate&&!isDoor&&!gallery){
       quad('trimWhite',point(l,s,d),point(r,s,d),point(r,s,.12),point(l,s,.12),[0,1,0]);
       face('trimWhite',l-.047,r+.047,s-.048,s,.12);
     }

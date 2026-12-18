@@ -9,6 +9,7 @@ import gables from '../src/data/house-gables.json' with {type:'json'};
 
 const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const models=read('rs-buildings-3d'), survey=read('rs-bu');
+const originalRoofs=new Map(models.map(b=>[b.i,b.rf]));
 const dem=new DemField(read('rimavska-sobota-dem'));
 const audit=new Map(read('rs-city-audit').buildings.map(b=>[b.id,b]));
 useMeasuredHeights(models,survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
@@ -21,7 +22,8 @@ function area(pts){
 }
 let changed=0, strong=0, aerial=0, checked=0;
 const gains=[];
-for(const b of models) {
+for(const current of models) {
+  let b=current;
   const ref=gables[b.i];
   if(!ref){
     assert.equal(renderHouseGable(b),false);
@@ -67,8 +69,21 @@ for(const b of models) {
     assert.equal(renderHouseGable(b),false);
     continue;
   }
+  let row=audit.get(b.i);
+  if (b.i===2670) {
+    // Mládeže 929/27 has a front dormer. Its full section renders first,
+    // with opening clearances and coverage exercised in house_fronts59.
+    assert.equal(b.h,4.29);
+    assert.equal(b.sectionEave,b.h);
+    assert.equal(b.roof46.crest,b.surveyRidge);
+    assert.equal(renderHouseGable(b),false);
+    // Keep the original gable fixture and its editor translation checks.
+    const [h,top]=b.roof46.previous;
+    row={...row,h,top};
+    b={...b,h,rise:top-h,surveyRidge:top,rf:originalRoofs.get(b.i),
+       sectionEave:null,roof46:null};
+  }
   assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
-  const row=audit.get(b.i);
   const roof=[],gable=[];
   let collisions=0;
   buildLoD3Buildings([b],dem,mats,{

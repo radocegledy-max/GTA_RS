@@ -1,5 +1,6 @@
 import {Color} from 'three';
 import earcut from 'earcut';
+import {bartokYard59} from './bartokYard59.js';
 
 const at=([a,b,c],[u,v])=>a*u+b*v+c;
 const cross=([u,v],[x,z],[s,t])=>(x-u)*(t-v)-(z-v)*(s-u);
@@ -75,6 +76,7 @@ export function drawSquareRoof(builder,b,yTop,key,color){
   // A large user reduction of the street eave must not bury the rear
   // wings. Only compress the portion below the eave when necessary.
   const scale=eave>floor ? Math.min(1,Math.max(0,b.h-1)/(eave-floor)) : 1;
+  const yard=b.i===2393 ? bartokYard59(builder,b,yTop-b.h,b.h+(floor-eave)*scale) : null;
   const patches=scale===1?cells:cells.flatMap(([poly,f])=>
     divide(poly,f,[0,0,eave]).filter(part=>part.length>=3).map(part=>[part,f]));
   const world=([u,v],h)=>[x+tx*u+tz*v,yTop+(h-eave)*(h<eave?scale:1),z+tz*u-tx*v];
@@ -103,7 +105,7 @@ export function drawSquareRoof(builder,b,yTop,key,color){
         const u=((p[0]-a[0])*dx+(p[1]-a[1])*dz)/len;
         const v=((q[0]-a[0])*dx+(q[1]-a[1])*dz)/len;
         if(Math.min(u,v)<-1e-6||Math.max(u,v)>len+1e-6)continue;
-        const base=customWalls?.includes(k)?bottom:yTop;
+        const base=yard!==null && k===10 ? yard : customWalls?.includes(k)?bottom:yTop;
         const l=points[i],r=points[j];
         if(Math.max(l[1],r[1])>base+.0001){
           builder.addQuad('plasterClean',[l[0],base,l[2]],[r[0],base,r[2]],r,l,

@@ -1,3 +1,5 @@
+import {skolska60} from './estateFacades60.js';
+import {shapeEstateFacades59,prepareMladeze59,skolska59} from './estateFacades59.js';
 import {prepareEstateFacades58,paintEstateFacades58} from './estateFacades58.js';
 import {prepareEstateFacades57,paintEstateFacades57,loggias57} from './estateFacades57.js';
 import {prepareEstateFacades56,shapeEstateFacades56,paintEstateFacades56} from './estateFacades56.js';
@@ -28,6 +30,7 @@ export function prepareEstateFacades50(models){
   prepareEstateFacades56(models);
   prepareEstateFacades57(models);
   prepareEstateFacades58(models);
+  prepareMladeze59(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -156,6 +159,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
   if(opening&&b.i===4529&&(i===32||i===33)&&b.series?.floors===5)bays=loggias57(bays);
   if(opening||info.edges[i].party)return normal();
   bays=shapeEstateFacades56(b,i,info,bays);
+  bays=shapeEstateFacades59(b,i,info,bays);
   const L=info.edges[i].len,H=b.h;
   const patches=[],stripe=(l,r,low,top,color)=>patches.push([l,r,low,top,color]);
   const end=(l,r,low,top,color)=>stripe(l*L,r*L,low*H,top*H,color);
@@ -169,7 +173,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     builder.addTri('plasterClean',point(l,lo,d),point(r,lo,d),point((l+r)/2,hi,d),
       [0,0],[1,0],[.5,1],n,rgb);
   }
-  const update=paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     wallCourses(L,bottom,H,update.bays,patches,update.paint,quad);
     return update.bays;

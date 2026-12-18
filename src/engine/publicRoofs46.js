@@ -82,7 +82,11 @@ export function renderPublicAnnex46(b,i,builder,base){
 
 export function renderPublicRoof46(b,builder,yTop,pitchTriangle){
   if(b.publicEquipment46)renderEquipment46(b,builder,yTop,equipment[b.i]);
-  if(!b.publicRoof46||b.i===2087)return false;
+  if(!b.publicRoof46)return false;
+  if(b.i===2087){
+    renderEquipment46(b,builder,yTop,{angle:-64.863645});
+    return false; // still render the original deck and its parapet
+  }
   const p=profiles[b.i], base=yTop-b.h;
   const v=vertices(b,base), atDeck=([x,,z])=>[x,base+annexTop,z];
   for(let j=0;j<p.triangles.length;j+=3){
@@ -113,7 +117,19 @@ function renderEquipment46(b,builder,yTop,p){
   const frame={dx,dz,x:a*dx-c*dz,z:a*dz+c*dx};
   const box=(u,v,w,d,s,t,k,paint)=>roofBox(builder,frame,u,v,yTop+s,yTop+t,w,d,k,paint);
   const white=[.83,.81,.76];
-  if(b.i===2577){
+  if(b.i===2087){
+    // Roof of the police building. At U=34 m the lower SRF1 pass
+    // peaks at 18.87 m, the overlapping one at 24.05 m. The paired
+    // street levels differ by 5.28 m. Keep only one light housing.
+    // Width and cap are estimates from the HRES plan and return span.
+    const pale=[.72,.76,.8];
+    box(33.91,4.85,1.30,1.72,-.04,3.54,'plasterClean',pale);
+    box(33.91,4.85,1.46,1.86,3.52,3.64,'roofFlatWhite');
+    // Lower strip aligned with the short projection of the end wall.
+    // Most returns on V=1.84 reach 17.01 m between U=36 and 37.7.
+    box(37.32,1.16,2.77,1.29,-.04,1.73,'plasterClean',pale);
+    box(37.32,1.16,2.87,1.36,1.71,1.83,'roofFlatWhite');
+  }else if(b.i===2577){
     // Školská 31/15. Returns on V=42.64 and 46.27, end wall at U=24.3.
     // The light back and rust-coloured cap are visible in SRF1 and HRES.
     box(28.02,44.45,7.44,3.55,.02,6.51,'plasterClean',white);

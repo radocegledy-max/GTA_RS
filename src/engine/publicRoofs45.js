@@ -15,6 +15,10 @@ const profiles={
   5778:{angle:-142.651,category:'hall',edges:6},
 };
 
+// Both levels are modelled by schoolFronts, including measured openings.
+// Do not fill the upper openings with the default vertical roof skirt.
+export const courtyard4501=new Set([3,4,16,21,26,38,42]);
+
 export function preparePublicRoofs45(models) {
   for(const b of models) {
     const plan=profiles[b.i];
@@ -64,8 +68,9 @@ export function renderPublicRoof45(b,builder,yTop,key,rgb){
   if(b.i===4501){
     // The low single-storey link lies between the two painted wings.
     // Ground bias +0.3 to +0.4 m, roof traces at 4.65 and 8.09 m.
-    return section([[0,7.77],[47.17,7.77],[47.17,4.29],[60.43,4.29],
-      [60.43,7.77],[84.42,7.77]],angle);
+    return drawSection(b,builder,yTop,key,rgb,{angle,fullHeightFaces:courtyard4501,
+      points:[[0,7.77],[47.28,7.77],[47.28,4.29],[60.40,4.29],
+        [60.40,7.77],[84.42,7.77]]});
   }
 
   const box=(k,l,r,v,w,s,t,col)=>roofBox(builder,F,(l+r)/2,(v+w)/2,base+s,base+t,r-l,w-v,k,col);

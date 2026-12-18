@@ -10,7 +10,7 @@ const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.ur
 const models=read('rs-buildings-3d'),dem=new DemField(read('rimavska-sobota-dem'));
 const survey=read('rs-scan-facades');
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
-const peaks=new Map([[2087,15.6],[2526,10.42],[2528,11.55],[2529,15.33],[2910,18.64],[3111,16.73]]);
+const peaks=new Map([[2087,18.82],[2526,10.42],[2528,11.55],[2529,15.33],[2910,18.64],[3111,16.73]]);
 const rings=new Map(models.filter(b=>peaks.has(b.i)).map(b=>[b.i,structuredClone(b.p)]));
 useMeasuredHeights(models,read('rs-bu'),survey.facades,read('rs-height-estimates'));
 assert.equal(models.filter(b=>b.publicRoof46).length,peaks.size);
@@ -60,7 +60,11 @@ for(const [id,peak] of peaks){
     addTri(k,a,c,d){collect([a,c,d]);},
   },{addPolygon(p){polygons.push(p);}},survey);
   assert.ok(polygons.includes(b.p),id);
-  if(id===2087)assert.ok(polygons.some(p=>p.length===4),'external stair collision');
+  if(id===2087){
+    assert.ok(polygons.some(p=>p.length===4),'external stair collision');
+    assert.ok(ys.some(y=>Math.abs(y-15.6)<.001),'unaltered parapet');
+    assert.ok(ys.some(y=>Math.abs(y-17.01)<.001),'lower housing');
+  }
   assert.ok(Math.abs(Math.max(...ys)-peak)<.001,id+' '+Math.max(...ys)+' / '+peak);
   console.log(id,peak,projected.toFixed(2),ys.length);
 }

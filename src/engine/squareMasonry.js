@@ -88,16 +88,23 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   if(ornate){
     for(let y=plinth+.36;y<Math.min(endGround,belt)-.08;y+=.42)run(tone(lower,.64),y,y+.022,.009);
   }
-  function balcony(x,y,width){
+  function balcony(x,y,width,depth=.915){
     const l=x-width/2,r=x+width/2;
-    band(trim,l,r,y-.16,y,.915);
-    for(const c of [l+.15,r-.15])band(shadow,c-.095,c+.095,y-.38,y-.16,.56);
-    for(const v of [y+.12,y+.96])band(dark,l,r,v,v+.05,.894,.82);
-    for(const c of [l,r])band(dark,c-.024,c+.024,y+.96,y+1.01,.88);
+    band(trim,l,r,y-.16,y,depth);
+    for(const c of [l+.15,r-.15])band(shadow,c-.095,c+.095,y-.38,y-.16,depth*.61);
+    for(const v of [y+.12,y+.96])band(dark,l,r,v,v+.05,depth-.021,depth-.095);
+    for(const c of [l,r]){
+      for(const v of [y+.12,y+.96])band(dark,c-.024,c+.024,v,v+.05,depth-.035);
+      const sideCount=Math.ceil(depth/.155);
+      for(let j=1;j<sideCount;j++){
+        const d=(depth-.035)*j/sideCount;
+        band(dark,c-.014,c+.014,y,y+.96,d+.014,d-.014);
+      }
+    }
     const count=Math.ceil(width/.155);
     for(let k=0;k<=count;k++){
       const c=l+k*width/count;
-      band(dark,c-.014,c+.014,y,y+.96,.88,.84);
+      band(dark,c-.014,c+.014,y,y+.96,depth-.035,depth-.075);
     }
   }
   for(const [index,q] of bays.entries()){
@@ -198,7 +205,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   }
   if(plan.balcony){
     const {x,y,w}=plan.balcony;
-    balcony(x,y*h/plan.eave,w);
+    balcony(x,y*h/plan.eave,w,plan.balcony.depth);
   }
   if(ornate&&upper.length){
     const row=upper.filter(q=>q.floor===1).sort((a,b)=>a.l-b.l);

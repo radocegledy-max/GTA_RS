@@ -21,6 +21,9 @@ assert(windows(3).every(q=>q.source==='survey'&&q.panes===6&&q.b===3.98&&q.t===6
 assert.equal(windows(5).length,3,'return interrupted by the hall');
 assert.equal(windows(18).length,18*4);
 assert.equal(windows(36).length,18*4);
+assert.equal(windows(27).length,3);
+assert.ok(windows(27).every(w=>w.r<3.91||w.l>6.42),'annex gate clear');
+assert.ok(windows(27)[0].b>windows(27)[1].b+1);
 for(let i=0;i<p.length;i++){
   const cells=windows(i);
   for(const a of cells){

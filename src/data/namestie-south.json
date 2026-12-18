@@ -2,36 +2,36 @@
   "2191_6": {
     "eave": 11.24,
     "ridge": 15.95,
-    "color": "#e8d9cb",
+    "color": "#e7dcd5",
     "trim": "#faf3e6",
-    "ground": "#d9b8a3",
+    "ground": "#e7d5c2",
     "style": "classic",
     "floors": [
       {
-        "bottom": 0.59,
-        "top": 3.98,
+        "bottom": 1.1,
+        "top": 3.79,
         "openings": [
           {
             "x": 1.42,
             "w": 1.58,
-            "type": "arch"
+            "type": "door"
           },
           {
             "x": 3.79,
             "w": 1.66,
-            "type": "arch"
+            "type": "shop"
           },
           {
             "x": 6.13,
             "w": 1.62,
-            "type": "arch"
+            "type": "shop"
           },
           {
             "x": 8.6,
             "w": 1.72,
-            "type": "portal",
+            "type": "door",
             "b": 0.22,
-            "t": 4.03
+            "t": 3.79
           }
         ]
       },
@@ -62,14 +62,15 @@
         ]
       }
     ],
-    "notes": "Na skene sú štyri osi a rímsa spoločná so susedným domom 2189. Nad oknami sú štyri vikiere. Plochy ich striešok sú odvodené z leteckého skenu, rámy sú odhadnuté."
+    "notes": "Štyri osi. Na zábere 2191_6 sú rovné preklady, vstupy na krajoch, dva výklady s oranžovým soklom v strede a podokenné reliéfy. Štyri vikiere vychádzajú z leteckého skenu, rámy sú odhadnuté.",
+    "casement": "#513833"
   },
   "2189_5": {
     "eave": 11.24,
     "ridge": 15.95,
     "color": "#dfd1c5",
     "trim": "#faf3e6",
-    "ground": "#c9a998",
+    "ground": "#e2d4c6",
     "style": "classic",
     "floors": [
       {
@@ -112,7 +113,8 @@
           {
             "x": 3.56,
             "w": 1.18,
-            "type": "window"
+            "type": "door",
+            "b": 4.98
           },
           {
             "x": 5.83,
@@ -127,7 +129,14 @@
         ]
       }
     ],
-    "notes": "Štyri osi okien podľa hĺbky ostení. Na prízemí je vpravo vstup a v strede sú široké výklady. Štyri vikiere nadväzujú na susedný dom 2191. Členenie ich okien je odhadnuté."
+    "notes": "Fotografia 2189_5 a priečny rez SRF1 ukazujú balkón cez dve stredné osi. Vysunutie približne 1,23 m, výška dosky 5,06 m nad terénom. Horný prístup je v druhej osi, vpravo na prízemí je vchod. Členenie okien vikierov je odhadnuté.",
+    "casement": "#66473e",
+    "balcony": {
+      "x": 4.78,
+      "w": 4.26,
+      "y": 4.92,
+      "depth": 1.23
+    }
   },
   "2188_7": {
     "eave": 11.49,
@@ -149,9 +158,9 @@
           {
             "x": 5.42,
             "w": 1.58,
-            "type": "portal",
+            "type": "door",
             "b": 0.25,
-            "t": 4.02
+            "t": 3.4
           },
           {
             "x": 8.88,
@@ -177,8 +186,8 @@
           {
             "x": 5.39,
             "w": 1.15,
-            "type": "window",
-            "b": 5.93,
+            "type": "door",
+            "b": 5.19,
             "t": 8.27
           },
           {
@@ -194,14 +203,20 @@
         ]
       }
     ],
-    "notes": "Tri oblúkové otvory pod piatimi osami poschodia. Prostredný otvor pod vystupujúcim balkónom je užší. Zadné krídlo má nižšiu priečnu strechu."
+    "notes": "Záber 2188_7 ukazuje dva oblúkové výklady po bokoch a užší vstup s rovným prekladom pod balkónom. SRF1 potvrdzuje vysunutie zábradlia asi 1,13 m. Pod stredným oknom je prístup na balkón. Zadné krídlo má nižšiu priečnu strechu.",
+    "balcony": {
+      "x": 5.43,
+      "w": 3.04,
+      "y": 5.13,
+      "depth": 1.13
+    }
   },
   "2190_0": {
     "eave": 8.46,
     "ridge": 12.85,
     "color": "#e7d8cf",
     "trim": "#f6edda",
-    "ground": "#dfc9b9",
+    "ground": "#e6d3c4",
     "style": "classic",
     "floors": [
       {
@@ -261,14 +276,16 @@
         ]
       }
     ],
-    "notes": "Dve dvojice horných okien s plným stredovým poľom. Vľavo široký podchod, napravo dvere medzi výkladmi. V zadnej časti dvora sú medzery v meraní a nízke časti sú len približné."
+    "notes": "Dve dvojice horných okien s plným poľom uprostred. Na snímke 2190_0 je vľavo drevená dvojkrídlová brána, vpravo dvojjazyčný nápis kníhkupectva a vstup medzi výkladmi. Zadný dvor je zachytený len čiastočne.",
+    "woodenPortal": true,
+    "casement": "#593c31"
   },
   "2020_6": {
     "eave": 8.42,
     "ridge": 12.8,
-    "color": "#e3dfe4",
+    "color": "#ece7e6",
     "trim": "#f8f2e7",
-    "ground": "#c6c3cd",
+    "ground": "#ede8e4",
     "style": "classic",
     "floors": [
       {
@@ -321,14 +338,15 @@
         ]
       }
     ],
-    "notes": "Hlavná uličná stena má štyri okná v dvojiciach a tri výklady s oblúkmi. Kvetinové stojany zakrývajú spodnú časť."
+    "notes": "Na zábere 2020_6 sú štyri okná v dvojiciach, tri červeno-hnedé oblúkové rámy, nápis KVETY a VIRÁG a strieška nad stredným vstupom. Kvetinové stojany zakrývajú spodnú časť.",
+    "casement": "#742d2a"
   },
   "2167_3": {
     "eave": 8.49,
     "ridge": 11.91,
-    "color": "#dce1dc",
+    "color": "#aeb8b3",
     "trim": "#89ad9b",
-    "ground": "#c57b69",
+    "ground": "#d48775",
     "style": "modern",
     "floors": [
       {
@@ -379,6 +397,20 @@
             "type": "window"
           },
           {
+            "x": 5.96,
+            "w": 0.89,
+            "type": "window",
+            "b": 5.55,
+            "t": 6.14
+          },
+          {
+            "x": 7.91,
+            "w": 0.89,
+            "type": "window",
+            "b": 5.55,
+            "t": 6.14
+          },
+          {
             "x": 9.84,
             "w": 0.85,
             "type": "window"
@@ -406,14 +438,14 @@
         ]
       }
     ],
-    "notes": "Bočné priečelie so štyrmi dvojitými oknami a jedným užším. Vpravo zostáva plná stena. Odtiene a rozstupy vychádzajú zo skenu."
+    "notes": "Štyri dvojité okná, jedno užšie a dva malé vetracie otvory na poschodí medzi druhým a tretím vysokým oknom. Zvod oddeľuje pravú plnú časť. Záber 2167_3 a zvislý rez SRF1."
   },
   "2167_4": {
     "eave": 8.49,
     "ridge": 11.91,
     "color": "#dce1dc",
     "trim": "#89ad9b",
-    "ground": "#c57b69",
+    "ground": "#dedbd0",
     "style": "modern",
     "floors": [
       {
@@ -439,14 +471,15 @@
         ]
       }
     ],
-    "notes": "Úzky nárožný diel pri hlavnom vstupe. Os presklenia je mierne posunutá od stredu."
+    "notes": "Úzky nárožný diel pri hlavnom vstupe. Os presklenia je mierne posunutá od stredu.",
+    "casement": "#794331"
   },
   "2167_8": {
     "eave": 8.49,
     "ridge": 11.91,
     "color": "#dce1dc",
     "trim": "#89ad9b",
-    "ground": "#c57b69",
+    "ground": "#d7d2c2",
     "style": "modern",
     "floors": [
       {
@@ -472,26 +505,32 @@
         "top": 5.98,
         "openings": [
           {
-            "x": 0.82,
-            "w": 1.04,
+            "x": 1.12,
+            "w": 1.06,
             "type": "window"
           },
           {
-            "x": 3.67,
-            "w": 1.04,
+            "x": 2.64,
+            "w": 0.63,
+            "type": "window"
+          },
+          {
+            "x": 4.11,
+            "w": 1.05,
             "type": "window"
           }
         ]
       }
     ],
-    "notes": "Stredná časť priečelia s preskleným parterom. Odlesky sťažujú rozlíšenie dverí a výkladov."
+    "notes": "Na zábere 2167_8 sú dve široké horné okná a medzi nimi úzke okno nad nápisom ČSOB. Vstup a bočné presklenie sú pri zemi sčasti zakryté.",
+    "casement": "#774f39"
   },
   "2167_12": {
     "eave": 8.49,
     "ridge": 11.91,
     "color": "#dce1dc",
     "trim": "#89ad9b",
-    "ground": "#c57b69",
+    "ground": "#dedbd0",
     "style": "modern",
     "floors": [
       {
@@ -499,13 +538,18 @@
         "top": 2.71,
         "openings": [
           {
-            "x": 1.31,
-            "w": 1.97,
+            "x": 1.19,
+            "w": 1.56,
             "type": "shop"
           },
           {
-            "x": 3.58,
-            "w": 1.88,
+            "x": 2.61,
+            "w": 1.06,
+            "type": "door"
+          },
+          {
+            "x": 3.99,
+            "w": 1.41,
             "type": "shop"
           }
         ]
@@ -515,19 +559,25 @@
         "top": 5.98,
         "openings": [
           {
-            "x": 0.75,
-            "w": 1.06,
+            "x": 1.13,
+            "w": 1.08,
             "type": "window"
           },
           {
-            "x": 3.68,
-            "w": 1.06,
+            "x": 2.59,
+            "w": 0.67,
+            "type": "window"
+          },
+          {
+            "x": 4.09,
+            "w": 1.08,
             "type": "window"
           }
         ]
       }
     ],
-    "notes": "Dve horné okná. Spodné presklenie je sčasti zakryté markízou, delenie je odhadnuté."
+    "notes": "Na zábere 2167_12 sú tri horné okná, z ktorých stredné je užšie. Pod markízou je vchod medzi výkladmi. Šírka a členenie skiel sú odhadnuté.",
+    "casement": "#796051"
   },
   "2167_15": {
     "eave": 8.49,
@@ -635,12 +685,12 @@
           {
             "x": 4.71,
             "w": 1.44,
-            "type": "arch"
+            "type": "portal"
           },
           {
             "x": 6.8,
             "w": 1.47,
-            "type": "arch"
+            "type": "portal"
           },
           {
             "x": 8.97,
@@ -676,7 +726,8 @@
         ]
       }
     ],
-    "notes": "Široká ľavá brána a tri menšie oblúky. Prvé horné okno je čiastočne zakryté. Osi zodpovedajú zvislým pásom v skene."
+    "notes": "Ľavá široká brána a tri menšie oblúky. Dva vnútorné oblúky na 2392_5 siahajú až po prah pri vstupe do jedálne. Horné okná majú zdobené nadpražia. Prvá os je sčasti zakrytá.",
+    "casement": "#9e5531"
   },
   "2393_2": {
     "eave": 10.25,
@@ -714,7 +765,8 @@
         ]
       }
     ],
-    "notes": "Ľavá časť trojdielneho priečelia. Prízemný výklad je široký a horné okná majú samostatné parapety."
+    "notes": "Ľavá časť trojdielneho priečelia. Prízemný výklad je široký a horné okná majú samostatné parapety.",
+    "casement": "#a45b33"
   },
   "2393_4": {
     "eave": 10.25,
@@ -751,7 +803,8 @@
           {
             "x": 1.37,
             "w": 1.06,
-            "type": "window"
+            "type": "door",
+            "b": 4.97
           },
           {
             "x": 3.98,
@@ -761,7 +814,13 @@
         ]
       }
     ],
-    "notes": "Rizalit s veľkou oblúkovou bránou. Balkón zakrýva horné okná, preto je ich poloha odhadnutá z vedľajších osí."
+    "notes": "SRF1 má výraznú vodorovnú dosku naprieč rizalitom vo výške približne 4,95 m. Zábradlie nadväzuje na záber 2393_6. Jeho členenie a poloha vstupu na balkón sú odhadnuté podľa krajných osí.",
+    "balcony": {
+      "x": 2.65,
+      "w": 5.23,
+      "y": 4.91,
+      "depth": 1.23
+    }
   },
   "2393_6": {
     "eave": 10.25,
@@ -811,6 +870,7 @@
         ]
       }
     ],
-    "notes": "Pravá časť má úzky vstup, veľký výklad a tri horné osi. Zábradlie prekrýva prvé okno. Za uličným traktom sú dve nižšie sedlové strechy."
+    "notes": "Pravá časť má úzky vstup, veľký výklad a tri horné osi. Zábradlie prekrýva prvé okno. Za uličným traktom sú dve nižšie sedlové strechy.",
+    "casement": "#a45b33"
   }
 }

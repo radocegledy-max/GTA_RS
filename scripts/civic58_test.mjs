@@ -18,7 +18,7 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
 },0))*.5;
 const V=THREE.Vector3;
-for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,9.17],[2827,11.63]]){
+for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,6.72],[2827,11.63]]){
   const b=models.find(q=>q.i===id),base=b.yg+.14,before=structuredClone(b);
   prepareCivicRoofs58([b]);
   assert.deepEqual(b,before);

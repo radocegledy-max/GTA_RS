@@ -1,3 +1,4 @@
+import sections59 from '../src/data/house-sections59.json' with {type:'json'};
 import sections58 from '../src/data/house-sections58.json' with {type:'json'};
 import sections49 from '../src/data/house-sections49.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
@@ -71,6 +72,12 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
   if(i===1484)b.h=6.51;
   if(i===4831)b.h=3.8;
+  const raised59={2650:[5.42,6.96],2839:[4.57,6.88],2032:[5.62,6.44]}[i];
+  if(raised59){assert.equal(audit.get(i).h,raised59[1],key);b.h=raised59[0];}
+  if(sections59[i]){
+    assert.equal(audit.get(i).h,sections59[i].h,key);
+    if(!roofs[i])b.h=sections59[i].previous[0];
+  }
   if(sections58[i]){
     assert.equal(audit.get(i).h,sections58[i].h,key);
     if(!roofs[i])b.h=sections58[i].previous[0];

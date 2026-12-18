@@ -101,6 +101,6 @@ for(const id of targets){
   assert.deepEqual([glass,doors],layouts[id],id);
   openings+=glass+doors;
 }
-assert.equal(civicFaceKeys.length,29);
+assert.equal(civicFaceKeys.length,30);
 assert.equal(openings,100);
 console.log({buildings:targets.size,roofs:civicRoofIds.length,faces:civicFaceKeys.length,openings});

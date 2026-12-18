@@ -26,7 +26,7 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
     const pos=(u,h,v=0)=>[a[0]+u*dx-v*dz,y(h),a[1]+u*dz+v*dx];
     const box=(key,u,v,h,t,w,d,tint)=>roofBox(builder,frame,u,v,y(h),y(t),w,d,key,tint);
     const panel=(key,u,r,h,t,v,tint)=>quad(key,pos(u,h,v),pos(r,h,v),pos(r,t,v),pos(u,t,v),n,tint,r-u,t-h);
-    const tint=i===33||i===32?blue:i===0||i===6||i===10?grey:pale;
+    const tint=i===27?[.26,.45,.53]:i===33||i===32?blue:i===0||i===6||i===10?grey:pale;
     const cells=school610Bays(i,L);
     // Original inward corner at the Športová entrance, second door in
     // the low south wing. Ground-level positions are reconstructed.
@@ -35,14 +35,18 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
       if(i===21)cells.splice(0,cells.length);
       cells.push({l:x-1.24,r:x+1.24,b:.1,t:2.79,panes:2,door:true});
     }
-    const foot=bottom<0 ? (cells.some(q=>q.door)?.05:.45) : bottom;
+    // On the annex pass pavement is near -1.0 m and the common
+    // lintel at 2.2 m. The dark gate and three lights sit 0.3–0.4 m
+    // behind the pale blue wall. Keep the existing street collision.
+    if(i===27)cells.push({l:3.91,r:6.42,b:.07,t:3.23,gate:true});
+    const foot=bottom<0 ? (cells.some(q=>q.door||q.gate)?.05:.45) : bottom;
     if(bottom<0)panel('plinthArch',0,L,bottom,foot,0);
     perforatedWall(builder,a,[dx,dz],n,L,base,foot*scale,top*scale,
       cells.map(q=>({...q,b:q.b*scale,t:q.t*scale})),tint);
-    for(const {l,r,b:s,t,panes,door} of cells){
-      const depth=i===3||i===5?.26:.15;
+    for(const {l,r,b:s,t,panes,door,gate} of cells){
+      const depth=i===27?.35:i===3||i===5?.26:.15;
       const key=door ? iron:trim;
-      panel('winGlassModern',l,r,s,t,-depth);
+      panel(gate?iron:'winGlassModern',l,r,s,t,-depth);
       for(const u of [l,r]){
         const sign=u===l?1:-1;
         quad(plaster,pos(u,s),pos(u,t),pos(u,t,-depth),pos(u,s,-depth),
@@ -52,6 +56,10 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
         quad(trim,pos(l,h,-depth),pos(r,h,-depth),pos(r,h,.055),pos(l,h,.055),
           h===s?up:[0,-1,0],undefined,r-l,depth+.055);
         panel(key,l,r,h-.048,h+.048,-depth+.025);
+      }
+      if(gate){
+        for(const x of [l,r])box(iron,x,-.13,s,t,.08,.36);
+        continue;
       }
       for(let j=0;j<=panes;j++){
         const u=l+j*(r-l)/panes,w=j===0||j===panes?.069:.035;

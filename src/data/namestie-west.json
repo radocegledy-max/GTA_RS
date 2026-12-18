@@ -23,14 +23,15 @@
             "b": 0.03
           },
           {
-            "x": 5.96,
-            "w": 2.22,
+            "x": 5.77,
+            "w": 1.87,
             "type": "shop"
           },
           {
-            "x": 8.42,
-            "w": 1.97,
-            "type": "shop"
+            "x": 8.22,
+            "w": 2.55,
+            "type": "portal",
+            "t": 4.26
           }
         ]
       },
@@ -69,95 +70,96 @@
           {
             "x": 0.71,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 1.15,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 1.59,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 2.03,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 3.06,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 3.5,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 3.94,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 4.38,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 5.38,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 5.82,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 6.26,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 6.7,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 7.64,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 8.08,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 8.52,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           },
           {
             "x": 8.96,
             "w": 0.26,
-            "type": "arch"
+            "type": "niche"
           }
         ]
       }
     ],
-    "notes": "Hlavné námestie 39/20. La Cubana. Fotografia priečelia potvrdzuje štyri osi, balkón vpravo a štyri skupiny slepých oblúčikov v atike. Prízemie čiastočne zakrýva terasa. Výška hrebeňa podľa skenu nezahŕňa štíhly prvok nad strechou."
+    "notes": "Hlavné námestie 39/20. La Cubana. Na zábere 3124_1 je pod pravým balkónom drevená oblúková brána, v atike štyri skupiny slepých oblúčikov. Pred ľavou časťou je terasa. Výška hrebeňa podľa skenu nezahŕňa štíhly prvok nad strechou.",
+    "woodenPortal": true
   },
   "2094_0": {
     "eave": 9.55,
     "ridge": 14.18,
-    "style": "plain",
-    "color": "#d9d3bb",
+    "style": "baroque",
+    "color": "#e1ddd2",
     "trim": "#f4ecd8",
-    "ground": "#d3d2c1",
+    "ground": "#dedbd3",
     "floors": [
       {
         "bottom": 0.68,
@@ -166,25 +168,28 @@
           {
             "x": 1.24,
             "w": 1.51,
-            "type": "shop"
+            "type": "shop",
+            "t": 2.47
           },
           {
             "x": 3.19,
             "w": 1.23,
             "type": "door",
-            "b": 0.03
+            "b": 0.03,
+            "t": 2.47
           },
           {
             "x": 5.15,
             "w": 1.57,
-            "type": "shop"
+            "type": "shop",
+            "t": 2.47
           },
           {
             "x": 8.13,
             "w": 2.55,
             "type": "portal",
             "b": 0.02,
-            "t": 4.05
+            "t": 3.1
           }
         ]
       },
@@ -220,7 +225,9 @@
         ]
       }
     ],
-    "notes": "Hlavné námestie 42/23. Na poschodí sken ukazuje päť pravidelných okenných osí. Výklady a široký tmavý otvor vpravo sú čiastočne prekryté. Oblúk prejazdu je odhad."
+    "notes": "Hlavné námestie 42/23. Záber 2094_0 potvrdzuje päť osí s profilovanými rímsami a reliéfmi, tmavú drevenú bránu vpravo a nízke výklady. Spodky výkladov a brány sú čiastočne prekryté.",
+    "woodenPortal": true,
+    "casement": "#563c2d"
   },
   "2185_7": {
     "eave": 10.36,

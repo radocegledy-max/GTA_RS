@@ -58,7 +58,7 @@ for(const [key,plan] of Object.entries(elevations)){
   assert.equal(windows.length,plan.floors.flatMap(q=>q.openings).length,key);
   total+=windows.length;
 }
-assert.equal(total,361);
+assert.equal(total,366);
 console.log({towerReturns:count,height:maxHeight-home.position.y,fronts:Object.keys(elevations).length,openings:total});
 
 // Regression checks for surveyed structures above roof level and the

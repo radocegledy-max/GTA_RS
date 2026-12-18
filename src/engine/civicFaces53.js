@@ -31,7 +31,10 @@ add(908,[18],'dadadd',[
   ...[[.76,1.38],[2.54,1.96],[4.55,1.78]].flatMap(([x,w])=>row([x],w,[2.08,4.47],[4.56,7.99]))
 ]);
 add(908,[19],'c9cdd0');
-add(3155,[1],'96979b',[],[band(6.34,6.63,'e6ddbf')]);
+// The rear is largely obscured. No repeated window grid can be
+// confirmed. The light edge on the short wall meets the rear eave.
+add(3155,[0],'96979b');
+add(3155,[1],'96979b',[],[band(5.34,5.51,'e6ddbf')]);
 
 // The lower bank is inset by ~1.2 m in the point cloud. Its width
 // is independent of the two small service windows at the left end.
