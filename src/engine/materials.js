@@ -478,6 +478,7 @@ export function createMaterialLibrary(renderer) {
     grass: makeStd('T_HF_Grass_Meadow.jpg', 'T_HF_Grass_Meadow_N.jpg', { roughness: 0.94, color: 0xdae8ca, nScale: 0.65 }),
     parkLawn: makeStd('T_HF_Grass_Meadow.jpg', 'T_HF_Grass_Meadow_N.jpg', { roughness: 0.92, color: 0xc8e0ae, nScale: 0.55 }),
     roadMarked: makeStd('T_RS_Road_Marked.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.80, color: 0xc2c8d0, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
+    bayMark: new THREE.MeshStandardMaterial({color:0xbdb9ad, roughness:.88, polygonOffset:true, polygonOffsetFactor:-3, polygonOffsetUnits:-3}),
     roadPlain: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xc2c6cc, nScale: 0.65, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     hlavneRoadGranite: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', {
       roughness: 0.78,

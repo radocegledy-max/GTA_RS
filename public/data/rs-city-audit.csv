@@ -916,7 +916,7 @@
 914,,,house,model,ok,-1512.308,61.299,48.3821493,20.001745,51.82,2.99,4.48,,Odkvap odhadnutý zo skenu,-3.33,923,2,0,False,0,0,0,,
 915,,J. Bodona 1649/2 · J. Bodona 1649/4 · J. Bodona 1649/6 · J. Bodona 1649/8 · J. Bodona 1649/10,cinziak,model,ok,-1631.663,-77.334,48.3833947,20.0001306,1320.52,26.759999999999998,34.05,,Odhad zo skenu,-1.13,101329,0,15,True,18,9,0,,
 916,,Rybárska 1634/1 · Rybárska 1634/3 · Rybárska 1634/5 · Rybárska 1634/7 · Rybárska 1634/9,cinziak,model,ok,-1708.018,-102.13,48.3836174,19.9990979,1119.06,18.159999999999997,20.43,,Odhad zo skenu,-0.54,65603,1,4,True,12,7,0,,
-917,,"Rimavská Sobota, súp. č. 666",industrial,model,ok,-1762.133,-146.867,48.3840193,19.9983659,383.05,5.6,8.8,,Modelový odhad,-0.55,3910,0,3,True,2,2,0,,
+917,Potraviny · Rybárska,"Rimavská Sobota, súp. č. 666",retail,model,ok,-1761.224,-147.512,48.3840251,19.9983782,418.49,4.39,4.81,,Kalibrácia podľa ZBGIS,-0.55,4236,0,3,True,2,2,0,,
 918,,,cinziak,model,ok,-1662.64,-164.112,48.3841742,19.9997117,1118.75,26.7,29.16,,Odhad zo skenu,-0.93,82167,0,22,True,20,16,0,,
 919,,"Rimavská Sobota, súp. č. 68",house,model,ok,-1754.956,-80.409,48.3834223,19.998463,72.72,4.72,6.31,,Odkvap odhadnutý zo skenu,-0.55,1528,0,3,True,2,0,0,,
 920,,Rybárska 1630/4 · Rybárska 1630/6 · Rybárska 1630/8,cinziak,model,ok,-1784.064,-107.462,48.3836653,19.9980693,584.52,18.38,21.19,19.95,Odhad zo skenu,-0.52,15653,0,3,True,4,2,0,,

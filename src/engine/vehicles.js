@@ -233,6 +233,23 @@ function normalizeCarRoot(rawScene, spec, isTraffic = false) {
   return { wrapper, wheelNodes };
 }
 
+// The two cars in the measured bays use the same assets as traffic. A
+// tour of this shop only needs these two, and can fall back to instances.
+const bayCars=VEHICLE_SPECS.filter(s=>s.id==='bmw_e30'||s.id==='tesla_m3');
+export async function loadBayCars(){
+  const loader=createLoader();
+  return Object.fromEntries(await Promise.all(bayCars.map(async spec=>
+    [spec.id,await loader.loadAsync(spec.file)])));
+}
+
+export function parkedCar(assets,index){
+  const spec=bayCars[index];
+  if(!assets?.[spec.id])return null;
+  const {root}=createVehicleInstance(spec,assets[spec.id],{isTraffic:true});
+  root.scale.setScalar(4.36/spec.targetLen);
+  return root;
+}
+
 export async function loadAllAAAModels(onProgress) {
   const loader = createLoader();
   const loadOne = async (url) => {

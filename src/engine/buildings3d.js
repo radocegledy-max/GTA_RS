@@ -1,3 +1,4 @@
+import {renderRybarskaShop} from './rybarskaShop.js';
 import {renderHouseSection} from './houseSections.js';
 import {renderGarageSurvey} from './garageSurvey.js';
 import {renderStation} from './stationRoofs.js';
@@ -321,6 +322,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
     if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
+    if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.restaurant){buildWestRestaurant(b,bldBuilder,dem);continue;}
     if (idx===2972) {
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);

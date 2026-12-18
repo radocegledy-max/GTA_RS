@@ -34,6 +34,7 @@ const places=[
   ['duzavska','Dúžavská cesta',36,[-1405,57,2103],[-1426,22,1990]],
   ['sobotka','Sobôtka',6370,[-2532,31,-680],[-2498,7,-624]],
   ['restauracia','Reštaurácia pri L. Svobodu',5942,[-1817.48,3.8,-116.52],[-1827.72,2,-105.56]],
+  ['potraviny','Potraviny na Rybárskej',917,[-1788.9,2.3,-137.4],[-1770.4,1.64,-139.0]],
   ['rybarska','Rybárska',922,[-1770,24,-28],[-1712,9,-42]],
   ['rimava','Sídlisko Rimava',2350,[-376,39,332],[-272,12,353]],
   ['rieka','Veže pri Rimave',2314,[-355,23,416],[-277,12,408]],

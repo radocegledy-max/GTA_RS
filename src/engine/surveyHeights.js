@@ -1,3 +1,4 @@
+import {prepareRybarskaShop} from './rybarskaShop.js';
 import {prepareHouseSections} from './houseSections.js';
 import {applyGarageSurvey} from './garageSurvey.js';
 import {prepareStations} from './stationRoofs.js';
@@ -264,6 +265,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareCommercialRoofs(models);
   applyGarageSurvey(models);
   prepareWestRestaurant(models);
+  prepareRybarskaShop(models);
   prepareAmphitheatre(models);
   preparePurpleHouse(models);
   prepareReviewedRoofs(models);

@@ -24,7 +24,7 @@ import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/la
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import {advanceVehicle,parkVehicle} from './engine/traction.js';
 import {vehicleHull,constrainChase,safePlacement,exitSpot} from './engine/drivingCollision.js';
-import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
+import { VEHICLE_SPECS, loadAllAAAModels, loadBayCars, parkedCar, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
 import { ScanSurfelEngine, fetchScanManifest } from './engine/scanSurfels.js';
@@ -131,7 +131,7 @@ async function boot() {
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
-    inspection?null:loadAllAAAModels((done, total) => {
+    inspection ? (params.get('pohlad')==='potraviny' ? loadBayCars().catch(()=>null) : null) : loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
   ]);
@@ -156,7 +156,7 @@ async function boot() {
   document.getElementById('rs-facade-count').textContent=numberOfWalls.toLocaleString('sk-SK')+' stien';
   applyHeights(buildings3d);
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades));
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i));
   if(inspection) {
     const {cityViews}=await import('./engine/cityViews.js');
     const lighting=cityViews(scene,camera,renderer,envRig,mats,dem,params,weather,weatherHost);

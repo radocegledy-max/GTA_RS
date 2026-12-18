@@ -132,6 +132,7 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  917: 'Predajňa potravín na Rybárskej má plochú strechu a krytý vstup vpravo. Podkladom sú dve fotografie bočných stien, LiDAR, ortofotomapa a výška 5 m zo ZBGIS. Presná grafika označenia a delenie vstupného skla sú odhady.',
   4003: 'Hľadisko má päť sektorov a 28 radov podľa ortofotomapy. Výšky stupňov sú odhad. Reklamné plochy pri Cukrovarskej čakajú na čitateľnú grafiku.',
   5942: 'Reštaurácia bola identifikovaná podľa miestnej informácie. Výška pochádza zo ZBGIS, presklenie z farebného skenu. Nápis a vybavenie sú ilustračné.',
   4042: 'Strechy pri kurtoch a polohy solárnych panelov vychádzajú z ortofotomapy. Údaje o strednej časti fasády sú neúplné.',
@@ -160,7 +161,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;

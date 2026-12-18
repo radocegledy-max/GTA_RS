@@ -189,6 +189,8 @@ export async function openEditor(embedded) {
     }else if(b.west){
       const plan=b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
       el('#origin').textContent='Sobôtka · pôdorys '+plan+(b.calibrated?' · výška podľa ZBGIS. Fasáda a tvar strechy sú odhadnuté.':' · odhad výšky, fasády a strechy.');
+    }else if(b.shopParts){
+      el('#origin').textContent='Potraviny na Rybárskej · bočné steny podľa fotografií 917_1 a 917_3. Prístrešok a vstup podľa LiDARu. Písmo a členenie skla sú odhadnuté.';
     }else if(b.restaurant){
       el('#origin').textContent='Reštaurácia pri L. Svobodu · členenie priečelia podľa farebného skenu. Nápis a vybavenie sú odhadnuté.';
     }else if (civicTops[id]){
@@ -278,6 +280,7 @@ export async function openEditor(embedded) {
       }).sort((a,b)=>b.score-a.score);
       const front=candidates[0];
       const direction = id===OROL_ID ? new THREE.Vector3(.49,.24,-.87).normalize() :
+        b.shopParts ? new THREE.Vector3(-.21,.24,1).normalize() :
         id===2182 ? new THREE.Vector3(-.69,.23,.724).normalize() :
         id===2165 ? new THREE.Vector3(-.25,.25,1).normalize() :
         id===2099 ? new THREE.Vector3(1,.26,.12).normalize() :
@@ -291,7 +294,8 @@ export async function openEditor(embedded) {
       const slope = Math.tan(camera.fov*Math.PI/360);
       const bounds = new THREE.Box3().setFromObject(root);
       let distance = 1;
-      for (const [x,z] of b.p) for (const y of [bounds.min.y,bounds.max.y]) {
+      const plan=b.shopParts ? raw.p : b.p;
+      for (const [x,z] of plan) for (const y of [bounds.min.y,bounds.max.y]) {
         const d = new THREE.Vector3(x,y,z).sub(sphere.center);
         const extent = Math.max(Math.abs(d.dot(right))/camera.aspect,Math.abs(d.dot(up)));
         distance = Math.max(distance,d.dot(direction)+1.2*extent/slope);

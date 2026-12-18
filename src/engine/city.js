@@ -1,3 +1,4 @@
+import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
@@ -474,7 +475,7 @@ export class SpatialCollisionGrid {
   }
 }
 
-export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null, scanFacades = null) {
+export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null, scanFacades = null, createParkedCar = null) {
   const cityRoot = new THREE.Group();
   cityRoot.name = 'RS_City_Root';
   const colliderGrid = new SpatialCollisionGrid(24);
@@ -665,6 +666,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     return Math.sqrt(bestSq);
   };
 
+  const shop = buildings3d?.some(b=>b.shopParts);
   const joins=pavementJoins(roadBuilder,dem,(x,z,pad)=>pointHitsCarRoad(x,z,-1,pad)||isInsideHlavnePlaza(x,z));
   const lampCandidates=[];
   const pavementWidth = frontageWidths(osm.buildings || buildings3d || []);
@@ -721,7 +723,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       vs.push(vAcc / uvLen);
     }
     if (withSidewalks) {
-      const blocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z);
+      const blocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z)
+        || (shop && road?.n==='Rybárska' && isShopForecourt(x,z));
       addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,blocked,joins.collect,
         allRoads[roadIdx]?.n?.match(/hlavné námestie/i)?null:lampCandidates,roadW*.5);
       addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,blocked,joins.collect,null,roadW*.5);
@@ -986,6 +989,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
   joins.finish();
+  const shopCars = [];
+  if (shop) addShopForecourt(roadBuilder,dem,colliderGrid,shopCars);
   cityRoot.add(roadBuilder.buildMeshes(mats, false, true));
 
   // =========================================================================
@@ -1163,6 +1168,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     addParkedRow(-95.5, 412.5, 0.9630, 1, 5, 3.6, 10.0, 1);    // Teátrium (P. Hostinského 2593) customer lot!
     addParkedRow(860.5, 941.5, -0.769, 1, 5, 3.8, 10.0, 2);    // STK u Myšiaka (Školská 38/A) forecourt!
 
+    for(const [i,spot] of shopCars.entries()){
+      const model=createParkedCar?.(i);
+      if(!model){parked.push(spot);continue;}
+      const [x,z,rot]=spot;
+      model.rotation.y=rot;
+      model.position.set(x,dem.heightAt(x,z)+.16,z);
+      cityRoot.add(model);
+    }
     if (parked.length > 0) {
       // Sculpted aerodynamic European sedan/hatchback side profile (sloped hood, raked windshield, curved roof & trunk!)
       const carProf = new THREE.Shape();
