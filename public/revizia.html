@@ -47,6 +47,7 @@
               <option value="name">Podľa názvu</option>
               <option value="area">Najväčšia plocha</option>
               <option value="height">Najvyššie budovy</option>
+              <option value="roof">Najväčšia odchýlka strechy</option>
               <option value="points">Najviac bodov z uličného skenu</option>
             </select>
           </div>
@@ -74,6 +75,18 @@
           <div id="issues"></div>
           <a id="editor" class="primary" href="/"></a>
           <div id="overlaps"></div>
+          <section id="aerial" hidden>
+            <h3>Strecha a letecký LiDAR</h3>
+            <dl id="roofStats"></dl>
+            <p id="roofNote"></p>
+            <details id="roofMethod">
+              <summary>Podrobnosti merania</summary>
+              <dl id="roofDetail"></dl>
+              <p>V každom štvorci 1 × 1 m porovnávame výšku modelu s bodmi skenu na rovnakom mieste. Vynechávame okraj pôdorysu, nízke body a nesúvislé plochy. Potrebujeme aspoň tri body v štvorci a tri štvorce na budovu.</p>
+              <p>Každý štvorec má rovnakú váhu. Najprv berieme medián absolútnych rozdielov v štvorci, potom medián za strechu. Výškový posun zachováva znamienko. Kladná hodnota znamená, že model je vyšší ako sken.</p>
+              <p>Ten istý sken slúžil aj na úpravu niektorých striech. Porovnanie môžu ovplyvniť stromy, presnosť zarovnania aj zmeny od snímkovania.</p>
+            </details>
+          </section>
           <section id="lidar" hidden>
             <h3>Uličný LiDAR v pôdoryse</h3>
             <dl id="returns"></dl>

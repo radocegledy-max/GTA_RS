@@ -62,7 +62,7 @@
         ]
       }
     ],
-    "notes": "Na skene sú štyri osi a rímsa spoločná so susedným domom 2189. Nameraný pás vikierov siaha po 14,7 m. Vrchol je odhad podľa spoločnej stavby ZBGIS."
+    "notes": "Na skene sú štyri osi a rímsa spoločná so susedným domom 2189. Nad oknami sú štyri vikiere. Plochy ich striešok sú odvodené z leteckého skenu, rámy sú odhadnuté."
   },
   "2189_5": {
     "eave": 11.24,
@@ -127,7 +127,7 @@
         ]
       }
     ],
-    "notes": "Štyri osi okien podľa hĺbky ostení. Na prízemí je vpravo vstup a v strede sú široké výklady. So susedným domom 2191 majú spoločnú výšku v ZBGIS."
+    "notes": "Štyri osi okien podľa hĺbky ostení. Na prízemí je vpravo vstup a v strede sú široké výklady. Štyri vikiere nadväzujú na susedný dom 2191. Členenie ich okien je odhadnuté."
   },
   "2188_7": {
     "eave": 11.49,
@@ -194,7 +194,7 @@
         ]
       }
     ],
-    "notes": "Tri oblúkové otvory pod piatimi osami poschodia. Prostredný otvor pod vystupujúcim balkónom je užší. Vrchol podľa obrysu ZBGIS."
+    "notes": "Tri oblúkové otvory pod piatimi osami poschodia. Prostredný otvor pod vystupujúcim balkónom je užší. Zadné krídlo má nižšiu priečnu strechu."
   },
   "2190_0": {
     "eave": 8.46,
@@ -261,7 +261,7 @@
         ]
       }
     ],
-    "notes": "Dve dvojice horných okien s plným stredovým poľom. Vľavo široký podchod, napravo dvere medzi výkladmi. Výška strechy je odhad podľa skupiny stavieb ZBGIS."
+    "notes": "Dve dvojice horných okien s plným stredovým poľom. Vľavo široký podchod, napravo dvere medzi výkladmi. V zadnej časti dvora sú medzery v meraní a nízke časti sú len približné."
   },
   "2020_6": {
     "eave": 8.42,
@@ -321,7 +321,7 @@
         ]
       }
     ],
-    "notes": "Hlavná uličná stena má štyri okná v dvojiciach a tri výklady s oblúkmi. Kvetinové stojany zakrývajú spodnú časť. Vrchol je odhad."
+    "notes": "Hlavná uličná stena má štyri okná v dvojiciach a tri výklady s oblúkmi. Kvetinové stojany zakrývajú spodnú časť."
   },
   "2167_3": {
     "eave": 8.49,
@@ -611,7 +611,7 @@
         ]
       }
     ],
-    "notes": "Úzky dom s tromi osami. Stredné horné okno má slabé odrazy, jeho rozmery sú odvodené zo susedných okien. Vrchol podľa spoločnej stavby ZBGIS."
+    "notes": "Úzky dom s tromi osami. Stredné horné okno má slabé odrazy, jeho rozmery sú odvodené zo susedných okien."
   },
   "2392_5": {
     "eave": 9.06,
@@ -811,6 +811,6 @@
         ]
       }
     ],
-    "notes": "Pravá časť má úzky vstup, veľký výklad a tri horné osi. Zábradlie prekrýva prvé okno. Výška hrebeňa je odhad pomocou ZBGIS."
+    "notes": "Pravá časť má úzky vstup, veľký výklad a tri horné osi. Zábradlie prekrýva prvé okno. Za uličným traktom sú dve nižšie sedlové strechy."
   }
 }

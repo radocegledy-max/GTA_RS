@@ -60,11 +60,6 @@ const sections={
   '5_1': [[2.42,[9.78]]],
   '6_0': [],
   '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
-  // Three measured bands below the raised classroom storey, not
-  // the single high ribbon of the adjoining workshop.
-  '610_18': [[2.6,sequence(1.84,3.03,18),[[1.27,3.22],[4.67,6.62],[8.07,10.02]],'model']],
-  '610_36': [[2.6,sequence(1.84,3.03,18),[[1.27,3.22],[4.67,6.62],[8.07,10.02]],'model']],
-  '610_3': [[2.52,split([2.94,8.74,14.74,20.74],1.38)]],
   '909_17': [[2.42,sequence(1.63,2.96,10),[[5.87,7.8],[9.1,11]],'model']],
   '909_30': [[1.87,[10.6,12.78,14.96,17.92,20,22.07],[[2.6,4.3]]]],
   '1122_13': [],
@@ -132,6 +127,40 @@ const sections={
   '5133_9': []
 };
 
+// U starts at the original OSM edge. SRF1 resolves breaks between the
+// four wide trusses on edge 3. The other long side is partially occluded
+// by the hall. Preserve the same axes there. No high ribbon on the ends.
+// The street face of the hall is obscured by trees. Its reconstructed
+// bays share the court-side spacing. Sash subdivisions are approximate.
+export function school610Bays(i,L){
+  const cells=[];
+  function row(centres,width,sill,head,panes,source='model'){
+    for(const x of centres){
+      if(x-width/2<.15||x+width/2>L-.15)continue;
+      cells.push({kind:'window',l:x-width/2,r:x+width/2,b:sill,t:head,panes,source});
+    }
+  }
+  const bank=(n,pitch,centre=L/2)=>Array.from({length:n},(_,k)=>centre+(k-(n-1)/2)*pitch);
+  if(i===3)row([2.94,8.74,14.74,20.74],5.01,3.98,6.34,6,'survey');
+  if(i===5)row([3.05,9.12,15.18],4.93,3.98,6.34,6);
+  if(i===0 || i===6 || i===10){
+    const axes=i===0 ? bank(8,6.04) : i===6 ? [2.91,8.96,15.01,20.05] : [4.1];
+    const w=i===6 ? 4.36 : 5.46;
+    row(axes,w,2.52,4.7,5);
+    row(axes,w,5.04,7.19,5);
+  }
+  if([11,12,13,17,18,36,37].includes(i)){
+    const axes=bank(Math.floor(L/3.03),3.03);
+    for(const y of [1.01,4.41,7.81,11.21])row(axes,2.56,y,y+1.91,3);
+  }
+  if([14,15,16,21,24,27,30].includes(i)){
+    const axes=bank(Math.floor(L/3.35),3.35);
+    row(axes,2.15,1.08,2.82,3);
+    if(i<=16)row(axes,2.15,4.16,5.84,3);
+  }
+  return cells;
+}
+
 export function civicLayout(b,edge,L,groundAt,street,entry) {
   const type=civicType(b);
   if (!type) return null;
@@ -147,6 +176,12 @@ export function civicLayout(b,edge,L,groundAt,street,entry) {
     if (sill<Math.max(groundAt(l),groundAt(center),groundAt(r))+.14) return;
     if (cells.some(q=>Math.max(l-q.r,q.l-r,sill-q.t,q.b-head)<.15)) return;
     cells.push({kind:'window',l,r,b:sill,t:head,source});
+  }
+  if(b.i===610){
+    // Sectioned wings can rise above the principal eave. Consumers
+    // requesting one facade only receive the rows below that eave.
+    for(const q of school610Bays(edge,L)) add((q.r+q.l)/2,q.r-q.l,q.b,q.t,q.source);
+    return cells;
   }
   if (sections[wall]) {
     for (const [width,centres,rows,source] of sections[wall]) {

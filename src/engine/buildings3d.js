@@ -1,3 +1,4 @@
+import {renderDaxnera} from './daxnera.js';
 import {renderRoof4516} from './roof4516.js';
 import {renderAirborneRoof} from './airborneRoofs.js';
 import {renderTatraRoof} from './tatraRoof.js';
@@ -8,7 +9,7 @@ import {renderStation} from './stationRoofs.js';
 import {renderCampusRoof} from './campusRoofs.js';
 import {renderReviewedRoofs} from './reviewedRoofs.js';
 import {renderMinorStructure} from './minorStructures.js';
-import {renderSobotkaHome} from './sobotkaHomes.js';
+import {renderSobotkaHome,sobotkaBays} from './sobotkaHomes.js';
 import {renderAmphitheatre} from './amphitheatre.js';
 import {renderPurpleHouse} from './purpleHouse.js';
 import {buildWestRestaurant} from './westRestaurant.js';
@@ -30,6 +31,7 @@ import {tompovaRoof,tompovaElevation} from './tompova.js';
 import {rowRoof} from './squareRoof.js';
 import {elevations} from './squareElevations.js';
 import {buildElevation} from './squareMasonry.js';
+import {historicElevation} from './historicFronts.js';
 import { apartmentBalcony } from './apartmentBalcony.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
@@ -296,6 +298,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid) : null;
     if(!portal)colliderGrid.addPolygon(pts);
+    if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
     const cat=b.c;
     const retailEntry=['retail','commercial','historic','supermarket','industrial'].includes(cat) && pts.some((_,i)=>retailDoor(b,i)!=null);
     const block=cat==='cinziak'||cat==='tower';
@@ -324,6 +327,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===610 && renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
     if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.restaurant){buildWestRestaurant(b,bldBuilder,dem);continue;}
@@ -371,6 +375,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
       if(b.office4516)break;
+      if(b.squareRoof?.customWalls?.includes(i))continue;
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[(i + 1) % pts.length];
       const dx = x1 - x0, dz = z1 - z0;
@@ -388,7 +393,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const u0 = uAcc / uvM;
       uAcc += seg;
 
-      const plan=idx===2924 ? tompovaElevation(i) : elevations[idx+'_'+i];
+      const plan=idx===2924 ? tompovaElevation(i) : elevations[idx+'_'+i] ?? historicElevation(b,i);
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
         buildElevation(bldBuilder,plan,idx,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,terrain);
@@ -447,6 +452,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         retail ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+      if (b.west && b.c==='house') bays=sobotkaBays(b,i,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
         q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');

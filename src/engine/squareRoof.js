@@ -1,15 +1,6 @@
 import earcut from 'earcut';
 
-// [street edge, setback of the main crest in metres]. Estimates from
-// registered vertical sections perpendicular to the row. The back pitch
-// and the lower roofs over long courtyard wings are approximations.
-const sections={
-  2191:[6,6.45],2189:[5,6.45],2188:[7,6.48],2190:[0,6.6],2020:[6,6.1],
-  3124:[1,6.65],2094:[0,6.45],2185:[7,5.25],2186:[0,5.12],2187:[3,6.1],
-  1999:[4,6.55],2179:[2,4.52],2181:[5,7.36],2180:[10,5.18],
-  2172:[5,5.94],2174:[4,5.9],2175:[7,7.0],2173:[5,7.86],2170:[5,7.54],2171:[5,7.99],
-  2169:[9,7.66]
-};
+import {drawSquareRoof} from './squareRoofMesh.js';
 
 // Slice triangles rather than an entire concave plan. Every generated
 // vertex belongs to exactly one slope and UVs are continuous in that plane.
@@ -49,16 +40,20 @@ function mast(builder,pos,rise){
 }
 
 export function rowRoof(builder,b,yTop,key,color){
-  const section=sections[b.i];
-  if(!section||!b.square||!b.rise||b.ho?.length)return false;
-  const [edge,run]=section, p=b.p, [x,z]=p[edge],[ex,ez]=p[(edge+1)%p.length];
+  if(!b.square||!b.rise||b.ho?.length)return false;
+  if(b.squareRoof){
+    drawSquareRoof(builder,b,yTop,key,color);
+    return true;
+  }
+  if(b.i!==3124)return false;
+  const edge=1,run=6.65,p=b.p, [x,z]=p[edge],[ex,ez]=p[(edge+1)%p.length];
   const length=Math.hypot(ex-x,ez-z),tx=(ex-x)/length,tz=(ez-z)/length;
   const vertices=p.map(([u,v])=>[(u-x)*tx+(v-z)*tz,(u-x)*tz-(v-z)*tx]);
   const pos=([u,v],dy)=>[x+tx*u+tz*v,yTop+dy,z+tz*u-tx*v];
   const indices=earcut(vertices.flat());
   const min=Math.min(0,...vertices.map(v=>v[1])),max=Math.max(...vertices.map(v=>v[1]));
   const rise=b.rise;
-  if(b.i===3124) mast(builder,pos,rise);
+  mast(builder,pos,rise);
   const profile=[[min,0],[run,rise]];
   if(max>2.65*run){
     const gutter=1.94*run;

@@ -30,6 +30,9 @@ const places=[
   ['zahrada','Mestská záhrada',4042,[-1153,19,-220],[-1186,3,-181]],
   ['sportova','Športová',2059,[-649,6,104],[-628,.67,120]],
   ['gymnazium','Gymnázium Ivana Kraska',2827,[-143,52,453],[-62,6,539]],
+  ['telocvicna','Športová · školský dvor',610,[-670,1.12,80],[-695,3,103]],
+  ['kultura','Dom kultúry a Daxnerovo námestie',2166,[-144,4,170.03],[-113,6.4,116]],
+  ['povstania','Povstania pri Tatre',2178,[-233.5,3.92,-78.6],[-206.4,5.6,-102.68]],
   ['uciliste','Učilište služieb',610,[-807,48,192],[-734,6,128]],
   ['skola','Základná škola na Západe',909,[-1628,58,98],[-1554,6,42]],
   ['tompa','Škola Mihálya Tompu',1795,[-1589,48,253],[-1522,5,205]],
@@ -45,7 +48,7 @@ const places=[
   ['obchody','Francisciho',2000,[-48,3.8,46],[-73,3.6,30]],
   ['podjazd','Škultétyho',4529,[-497.3,.03,-194.92],[-488.7,.45,-203]],
   ['centrum','Námestie',2165,[-306,14,-27],[-322,18,-104.5]],
-  ['kostol','Reformovaný kostol',2099,[-313,12,-21],[-362.7,19,-14.8]],
+  ['kostol','Reformovaný kostol',2099,[-295,16,-24],[-361,23,-15]],
   ['teatrium','Teátrium',2351,[-77,1.3,423.3],[-102.23,-1.7,422.05]]
 ];
 const hours=[['den','Deň'],['podvecer','Podvečer'],['vecer','Večer']];

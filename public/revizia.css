@@ -75,9 +75,13 @@ h2:focus{outline:none}
 #issues ul{padding-left:17px;margin:0}
 #issues li+li{margin-top:5px}
 #issues p{margin:6px 0 0;font-weight:500;color:var(--ink)}
-#returns dd{color:var(--deep)}
-#measurement{font-size:13px}
-#measurement summary{font-weight:650;cursor:pointer;color:var(--deep);padding:4px 0}
+#returns dd,#roofStats dd{color:var(--deep)}
+#roofStats dd,#roofDetail dd{white-space:nowrap}
+#measurement,#roofMethod{font-size:13px}
+#measurement summary,#roofMethod summary{font-weight:650;cursor:pointer;color:var(--deep);padding:4px 0}
+#roofMethod p{margin-top:9px}
+#aerial.roof-warning #roofStats .row:first-child dd,.item.roof-warning small,#badge.roof-warning{color:var(--review)}
+#badge.roof-warning::before{background:var(--review)}
 .primary{border-radius:9px;padding:13px 15px;background:var(--deep);color:#fff}
 .primary::after{content:"→";font-size:18px;line-height:1}
 h3{font-size:16px;letter-spacing:-.03em;margin:19px 0 5px}

@@ -6,6 +6,7 @@ import {applyRoadFits} from './engine/roadFits.js';
 import {addOutbuildings} from './engine/outbuildings.js';
 import {OROL_ID,OROL_EAVE} from './engine/ciernyOrol.js';
 import {installToolbar} from './engine/toolbar.js';
+import {installBuildingPicker} from './engine/buildingPicker.js';
 import {HEKSCHOV_EAVE} from './engine/hekschov.js';
 import {liveWeather} from './engine/liveWeather.js';
 import {weatherLight, streetWeather} from './engine/weatherLight.js';
@@ -238,6 +239,7 @@ async function boot() {
   const splashEl = document.getElementById('splash-overlay');
   const hudRoot = document.getElementById('hud-root');
   installToolbar();
+  const picker = installBuildingPicker({canvas,camera,models:buildings3d,landmarks:landmarks.root,raw:osm.buildings,dem});
   const btnPlay = document.getElementById('btn-play');
   const interactEl = document.getElementById('interact-prompt');
   const toastEl = document.getElementById('hud-toast');
@@ -534,6 +536,7 @@ async function boot() {
     mapOpen = !!flag;
     mapModal.classList.toggle('hidden', !mapOpen);
     if (mapOpen) {
+      picker.close();
       toastTimer = 0;
       toastEl.classList.add('hidden');
       drawFullMap();
@@ -660,6 +663,7 @@ async function boot() {
     onCycleMood: toggleMood,
     onToggleLidar: toggleScanMode,
     onOpenAdStudio: (mode = 'simple') => {
+      picker.close();
       if (!started) startGame();
       if (mapOpen) setMapOpen(false);
       adStudio.setPanelMode(mode === 'pro' ? 'pro' : 'simple');
@@ -690,6 +694,7 @@ async function boot() {
     },
     onModalToggle: (open) => {
       if (open) {
+        picker.close();
         toastTimer = 0;
         toastEl.classList.add('hidden');
         if (mapOpen) setMapOpen(false);
@@ -708,7 +713,18 @@ async function boot() {
     itinerary?.setModalOpen(!itinerary.isModalOpen());
   });
   document.getElementById('tb-map').addEventListener('click', () => setMapOpen(!mapOpen));
+  function togglePicker() {
+    if (!started || mapOpen || itinerary?.isModalOpen() || adStudio.billing.isModalOpen()) return;
+    if (adStudio.isOpen() || adStudio.isPlacing()) {
+      showToast('Najprv zatvor 3D nápisy.');
+      return;
+    }
+    document.getElementById('ad-offer-card')?.classList.add('hidden');
+    picker.toggle();
+  }
+  document.getElementById('tb-identify').addEventListener('click', togglePicker);
   document.getElementById('tb-ads')?.addEventListener('click', () => {
+    picker.close();
     if (mapOpen) setMapOpen(false);
     itinerary?.closeModal();
     adStudio.setOpen(!adStudio.isOpen());
@@ -809,6 +825,7 @@ async function boot() {
       if (adStudio.isOpen()) adStudio.setOpen(false);
       itinerary?.setModalOpen(!itinerary.isModalOpen());
     } else if (e.code === 'KeyB' || (e.code === 'Escape' && adStudio.isOpen())) {
+      picker.close();
       if (mapOpen) setMapOpen(false);
       itinerary?.closeModal();
       adStudio.setOpen(!adStudio.isOpen());
@@ -818,6 +835,11 @@ async function boot() {
       setMapOpen(!mapOpen);
     } else if (itinerary?.isModalOpen() || mapOpen) {
       return;
+    } else if (e.code === 'KeyJ') {
+      if (!document.getElementById('tb-menu').hidden) document.getElementById('tb-more').click();
+      togglePicker();
+    } else if (e.code === 'Escape' && picker.active()) {
+      picker.close();
     } else if (e.code === 'Escape' && itinerary?.getState().popupVisible) {
       itinerary.hideStopPopup();
     } else if (e.code === 'Escape' && !document.getElementById('ad-offer-card')?.classList.contains('hidden')) {
@@ -858,16 +880,19 @@ async function boot() {
 
   let pointerDownX = 0;
   let pointerDownY = 0;
+  let pickerTap = false;
   canvas.addEventListener('pointerdown', (e) => {
     if (camPointerId !== null) return;
     camPointerId = e.pointerId;
     pointerDownX = e.clientX;
     pointerDownY = e.clientY;
+    pickerTap = picker.active() && e.button === 0;
     lastMouseX = e.clientX;
     lastMouseY = e.clientY;
   });
   window.addEventListener('pointermove', (e) => {
     if (e.pointerId !== camPointerId) return;
+    if (pickerTap && Math.hypot(e.clientX-pointerDownX,e.clientY-pointerDownY) >= (e.pointerType === 'touch' ? 12 : 6)) pickerTap = false;
     camYawOffset -= (e.clientX - lastMouseX) * 0.0055;
     camPitch = THREE.MathUtils.clamp(camPitch + (e.clientY - lastMouseY) * 0.004, 0.04, 0.85);
     lastMouseX = e.clientX;
@@ -879,7 +904,9 @@ async function boot() {
       const moved = Math.hypot(e.clientX - pointerDownX, e.clientY - pointerDownY);
       const maxTapDrag = e.pointerType === 'touch' ? 12 : 6;
       if (moved < maxTapDrag && e.target === canvas) {
-        adStudio.handleCanvasClick(e.clientX, e.clientY);
+        if (picker.active()) {
+          if (pickerTap && e.button === 0) picker.pick(e.clientX, e.clientY);
+        } else if (!pickerTap) adStudio.handleCanvasClick(e.clientX, e.clientY);
       }
     }
     camPointerId = null;

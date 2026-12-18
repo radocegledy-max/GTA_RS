@@ -48,7 +48,9 @@ def garage_profiles(plans,roads):
     # These three single- or double-sided blocks are outside scan coverage.
     # Preserve the measured BU outline and height. Count the underlying OSM
     # bays on each long face, including those without a separate address.
-    gate_counts={6222:{1:7,3:8},6239:{0:8,2:8},6255:{3:9}}
+    # 5398–5400 extend the nine-bay row #6255 south by 9.91 metres.
+    # On #6060 the MV SR points are 1.62, 5.44 and 8.78 m along edge 2.
+    gate_counts={6060:{2:3},6222:{1:7,3:8},6239:{0:8,2:8},6255:{3:9}}
     for b in plans:
         if b['i'] in gate_counts:b['gateCounts']=gate_counts[b['i']]
 
@@ -260,7 +262,7 @@ def compile_west(osm_path, registry):
         if str(i) in links:links[str(i)].sort()
         use=meta.get('use') or t.get('building')
         area=p.area
-        if i in (6199,6222,6239,6255):c='garage'
+        if i in (6060,6199,6222,6239,6255):c='garage'
         elif i in (6278,6442):c='house'
         elif use in ('garage','garages') or (not labels[j] and area<38):c='garage'
         elif use in ('industrial','agriculture','farm_auxiliary','hangar') or area>470:c='industrial'

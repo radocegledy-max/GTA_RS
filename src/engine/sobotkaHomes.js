@@ -1,5 +1,6 @@
 import earcut from 'earcut';
 import homes from '../data/sobotka-homes.json' with {type:'json'};
+import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
 // IDs in the normal pipeline, including subsequent edits to cornice heights.
@@ -18,7 +19,12 @@ export function prepareSobotkaHomes(models) {
   for (const b of models) {
     const plan = homes[b.i];
     if (!plan || b.c !== 'house' || !b.west) continue;
-    if (slabAccess[b.i]) {
+    const registration=access[b.i];
+    if(registration)b.sobotkaAccess=registration;
+    if (registration?.axes) {
+      b.houseEntry=Object.keys(registration.axes).map(Number);
+      b.homeDoors=registration.axes;
+    } else if (slabAccess[b.i]) {
       const [edge,...positions] = slabAccess[b.i];
       b.houseEntry = [edge];
       b.homeDoors = {[edge]:positions};
@@ -38,6 +44,14 @@ export function prepareSobotkaHomes(models) {
     }
     if (plan.flat) b.rf = {m:'flat'};
     else if (plan.faces || plan.gable) b.rf = {m:'hip',e:plan.eaves || b.p};
+    // The footprint-based slope can consume most of a low measured
+    // building. Retain the BU top and cap the estimated rise so that
+    // a ground-level entrance and lintel still fit below the cornice.
+    if(registration?.top && b.rf.m==='hip'){
+      const peak=registration.top-Math.max(0,b.yg-b.y0);
+      if(peak>4 && peak-hipRise(b.rf.e)<2.55)
+        b.westRise=Number((peak-2.85).toFixed(2));
+    }
   }
 }
 
@@ -102,15 +116,16 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   // An official low height may have ruled out a pitched roof entirely.
   if(b.rf?.m!=='hip' || (!plan.faces && !plan.gable)) return false;
   const edge=b.rf.e || pts;
-  const rise=b.rise ?? hipRise(edge);
+  const rise=b.westRise ?? b.rise ?? hipRise(edge);
   if (plan.gable) {
-    const e=pts.map(([x,z])=>[x,yTop,z]);
+    const ring=plan.gableEdge ? [...pts.slice(1),pts[0]] : pts;
+    const e=ring.map(([x,z])=>[x,yTop,z]);
     const tip=(a,c)=>[(a[0]+c[0])/2,yTop+rise,(a[2]+c[2])/2];
     const left=tip(e[0],e[1]), right=tip(e[2],e[3]);
     slope(builder,key,[e[1],e[2],right,left],rgb);
     slope(builder,key,[e[3],e[0],left,right],rgb);
     for(const [j,peak] of [[0,left],[2,right]]) {
-      const [x,z]=pts[j],[a,c]=pts[j+1], length=Math.hypot(a-x,c-z);
+      const [x,z]=ring[j],[a,c]=ring[j+1], length=Math.hypot(a-x,c-z);
       builder.addTri('plasterClean',e[j],e[j+1],peak,[0,0],[length/10,0],[length/20,rise/10],
         [(z-c)/length,0,(a-x)/length],[.82,.74,.63]);
     }
@@ -122,4 +137,14 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   for(const [x,z,t] of plan.ridges) vertices.push([x,yTop+lip+t*(rise-lip),z]);
   for(const face of plan.faces) slope(builder,key,face.map(i=>vertices[i]),rgb);
   return true;
+}
+
+// Only generated bays are filtered. A registered opening, if added to the
+// survey later, is stronger evidence than the current land-use record.
+export function sobotkaBays(b,edge,bays) {
+  const limits=b.sobotkaAccess;
+  if (!limits) return bays;
+  const blocked=limits.blocked?.[edge] ?? [];
+  return bays.filter(bay=>bay.source!=='model' || (!limits.ancillary &&
+    !blocked.some(([l,r])=>bay.r>l && bay.l<r)));
 }

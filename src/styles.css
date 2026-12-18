@@ -2947,3 +2947,38 @@ body.autopilot-on .quest-hud-card {
 .ad-mode-admin .ad-slot-item.bb-target, #bb-drop.bb-target, #bb-drop:hover { background:#13483f; border-color:#74f6c1; }
 #bb-target-label { position:fixed; z-index:90; padding:7px 12px; border-radius:8px; background:#104739;
   color:#e4fffa; pointer-events:none; font-size:13px; }
+
+#gl-canvas.identify { cursor: crosshair; }
+#building-picker {
+  position: fixed;
+  top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+  right: max(12px, env(safe-area-inset-right));
+  z-index: 31;
+  width: min(288px, calc(100vw - 24px));
+  padding: 12px 14px;
+  pointer-events: auto;
+  background: #0e121aeb;
+  border: 1px solid #ffffff30;
+  border-radius: 16px;
+  box-shadow: 0 8px 26px #0005;
+  color: #f8fafc;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#building-picker [role="status"] { padding-right: 28px; }
+#building-picker :is(a,button) { color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+#building-picker a { text-underline-offset: 3px; }
+#building-picker :focus-visible { outline: 2px solid #facc15; outline-offset: 2px; }
+#building-picker button { background: #ffffff19; border: 0; border-radius: 10px; }
+#building-picker button:hover { background: #ffffff30; }
+#building-picker #picker-close { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; font-size: 21px; }
+#building-picker :is(strong,#picker-editor) { color: #fde68a; font-size: 15px; letter-spacing: .04em; }
+#picker-editor { user-select: text; -webkit-user-select: text; }
+#picker-label { margin: 4px 0 0; color: #dbe5f1; overflow-wrap: anywhere; max-height: 5.6em; overflow-y: auto; }
+#picker-actions:not([hidden]) { margin-top: 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#picker-actions > * { padding-block: 9px; }
+#picker-copy { padding-inline: 12px; }
+#picker-url { margin-top: 8px; width: 100%; padding: 6px; user-select: text; -webkit-user-select: text; }
+@media (max-width: 660px) {
+  #building-picker:not([hidden]) ~ .quest-hud-card { visibility: hidden; }
+}

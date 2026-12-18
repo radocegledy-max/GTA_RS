@@ -1,5 +1,6 @@
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
+import {pavePovstania} from './povstaniaPaving.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
@@ -787,7 +788,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
     const key = isHlavneStreet ? 'hlavneRoadGranite' : baseKey;
     const uvLen = isHlavneStreet ? 10.0 : 11.0;
-    addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad, isCarRoad && rt !== 'service', Boolean(rd.bridge));
+    if (!pavePovstania(roadBuilder,dem,rd,cityRoot,colliderGrid,mats)) {
+      // Daxnera crosses several streets. Its paving sits below asphalt,
+      // so let it run under the junction instead of cutting 5 m at a time.
+      const daxnera = rt === 'pedestrian' && rd.n === 'Námestie Š. M. Daxnera';
+      addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
+    }
 
     if (rd.n && pts.length >= 2) {
       const mid = pts[Math.floor(pts.length / 2)];
@@ -908,18 +914,34 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (!inWorld(cx,cz)) continue;
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
-    const tris = triangulatePolyXZ(pts);
-    for (const [ia, ib, ic] of tris) {
-      const a = pts[ia], b = pts[ib], c = pts[ic];
+    // Alej dejateľov includes the paths on Daxnera. Its original 100 m
+    // triangles crossed the paths up to 55 cm above the pavers. Subdivide
+    // along the longest edge to keep the lawn on grade between the walks.
+    const alley = pk.n === 'Alej dejateľov';
+    const level = alley ? .055 : .155;
+    function lawn(a,b,c) {
+      if (alley) {
+        const dist = (p,q) => (p[0]-q[0])**2 + (p[1]-q[1])**2;
+        const ab=dist(a,b),bc=dist(b,c),ca=dist(c,a);
+        if (Math.max(ab,bc,ca)>16) {
+          if (bc>=ab && bc>=ca) [a,b,c]=[b,c,a];
+          else if (ca>=ab) [a,b,c]=[c,a,b];
+          const m=[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
+          lawn(a,m,c);
+          lawn(m,b,c);
+          return;
+        }
+      }
       roadBuilder.addTri(
         'parkLawn',
-        [a[0], dem.heightAt(a[0], a[1]) + 0.155, a[1]],
-        [b[0], dem.heightAt(b[0], b[1]) + 0.155, b[1]],
-        [c[0], dem.heightAt(c[0], c[1]) + 0.155, c[1]],
+        [a[0], dem.heightAt(a[0], a[1]) + level, a[1]],
+        [b[0], dem.heightAt(b[0], b[1]) + level, b[1]],
+        [c[0], dem.heightAt(c[0], c[1]) + level, c[1]],
         [a[0] / 8, a[1] / 8], [b[0] / 8, b[1] / 8], [c[0] / 8, c[1] / 8],
         [0, 1, 0]
       );
     }
+    for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c]);
   }
 
   for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true);

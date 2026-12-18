@@ -1,8 +1,11 @@
+import {catholicPlan} from './catholicChurch.js';
+import {reformedPlan} from './reformedChurch.js';
 import {blockInfo} from './blockLayout.js';
 import {civicType} from './civicSurvey.js';
 import addresses from '../data/addresses.json' with {type:'json'};
 import {addOutbuildings} from './outbuildings.js';
 import {OROL_ID,OROL_EAVE,orolRaw,createOrolModel} from './ciernyOrol.js';
+import {historicElevation} from './historicFronts.js';
 import {elevations} from './squareElevations.js';
 import {createHekschov,HEKSCHOV_EAVE} from './hekschov.js';
 import {liveWeather} from './liveWeather.js';
@@ -133,7 +136,7 @@ export async function openEditor(embedded) {
     const church = id===2165 ? createCatholicChurch : id===2099 ? createReformedChurch : null;
     const landmark = civicTops[id] ? (field,materials,h)=>createCivicBuilding(id,field,materials,h) : id===OROL_ID ? createOrolModel : id===2182 ? createHekschov : id===2351 ? createTeatrium : church;
     if(civicTops[id])b.h=civicTops[id];
-    if (church) b.h=churchTips[id];
+    if (church) { b.h=churchTips[id]; b.p=id===2165?catholicPlan:reformedPlan; }
     if(id===2351) b.h=survey[id]?.h ?? 5;
     if(id===2182){b.h=HEKSCHOV_EAVE; b.yg=dem.heightAt(-404.6,-106.7); b.scanHeight=21;}
     if(id===OROL_ID){b.h=OROL_EAVE; b.yg=dem.heightAt(-409.5,-67.8); b.scanHeight=21;}
@@ -157,10 +160,11 @@ export async function openEditor(embedded) {
       b.zbgis ? 'Výška ZBGIS po vrchol '+match.h+' m' : match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
     if(b.surveyRidge)el('#source').textContent+=' · hrebeň z LiDAR '+b.surveyRidge+' m nad ulicou';
     if(id===OROL_ID)el('#source').textContent='Po rímsu '+OROL_EAVE.toLocaleString('sk')+' m · odhad podľa uličného profilu';
-    if(b.square)el('#source').textContent='Výška po odkvap '+b.square.eave.toLocaleString('sk')+' m'+
-      (b.square.ridge?' · po strechu '+b.square.ridge.toLocaleString('sk')+' m':'');
+    if(b.square)el('#source').textContent='Výška po odkvap '+(b.squareRoof?.eave ?? b.square.eave).toLocaleString('sk')+' m'+
+      (b.surveyRidge || b.square.ridge?' · po strechu '+(b.surveyRidge ?? b.square.ridge).toLocaleString('sk')+' m':'');
+    if(id===610)el('#source').textContent='Telocvičňa 9,12 m · učebne 14,76 m · schodisko 16,39 m';
     if(id===2182)el('#source').textContent='Rímsy 11,6 a 12,5 m · vrchol vežičky 20,55 m nad nárožím';
-    el('label').textContent=civicTops[id]?'Celková výška (m)':church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
+    el('label').textContent=id===610?'Referenčná výška (m)':civicTops[id]?'Celková výška (m)':church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';
     el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
     el('h2').textContent = raw.n || (id===2182?'Hekschov roh':'Budova '+id);
     el('#model-address').textContent=addresses[id]||'';
@@ -182,7 +186,13 @@ export async function openEditor(embedded) {
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if([4003,4031,4014,4028,4001,4034].includes(id)){
+    if(id===610){
+      el('#origin').textContent='Športová 1 · výšky podľa skenu, skladba striech podľa ortofotomapy. Skryté fasády a vstupy sú odhadnuté.';
+    }else if(id===2166){
+      el('#origin').textContent='Dom kultúry · javisková veža a členenie objemov podľa skenu. Členenie presklenia je približné.';
+    }else if(id===2119){
+      el('#origin').textContent='Daxnerovo námestie · šesť výškových stupňov podľa LiDAR. Členenie okien je odhadnuté.';
+    }else if([4003,4031,4014,4028,4001,4034].includes(id)){
       el('#origin').textContent='Amfiteáter · obrysy a hľadisko podľa ortofota, rozmery podľa dostupných skenov. Výška stupňov a vybavenie sú odhadnuté.';
     }else if(id===4042 || id===4267){
       el('#origin').textContent='Mestská záhrada · strechy a solárne panely podľa ortofota. Fasády a výška zadného krídla sú odhadnuté.';
@@ -197,8 +207,8 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Samostatný model podľa dostupných podkladov. Členenie fasád a doplnky sú odhadnuté.';
     }else if (id===OROL_ID){
       el('#origin').textContent='Čierny orol · uličné priečelia podľa LiDAR. Nádvorie a zadné krídlo sú rekonštrukciou.';
-    }else if (b.square){
-      const notes=[...new Set(b.p.map((_,i)=>elevations[id+'_'+i]?.notes).filter(Boolean))];
+    }else if (b.square || b.p.some((_,i)=>historicElevation(b,i))){
+      const notes=[...new Set(b.p.map((_,i)=>elevations[id+'_'+i]?.notes ?? historicElevation(b,i)?.notes).filter(Boolean))];
       el('#origin').textContent=notes.shift() || 'Hlavné námestie · individuálny model. Časť detailov je odhadnutá.';
       if(notes.length){
         const details=document.createElement('details'), title=document.createElement('summary');
@@ -231,6 +241,12 @@ export async function openEditor(embedded) {
       el('#origin').textContent+=' · pravdepodobný školský objekt. Nezdokumentované časti sú odhadnuté.';
     } else if (items.has(id)) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
+    }
+    if (church || b.squareRoof) {
+      const note=document.createElement('p');
+      note.textContent=church?'Tvar pôdorysu, strechy a veže podľa uličného a leteckého skenu. Členenie fasády je približné.':
+        'Tvar strechy vychádza z leteckého skenu. Detaily strešnej krytiny sú odhadnuté.';
+      el('#origin').append(note);
     }
     if (b.airborneRoof || b.office4516 || id===2178) {
       const crest=b.office4516?b.h*b.surveyRidge/b.estimate.h:b.h+b.rise;
@@ -283,7 +299,7 @@ export async function openEditor(embedded) {
       const candidates = b.p.map(([x,z],i)=>{
         const [u,v]=b.p[(i+1)%b.p.length], normal=new THREE.Vector3(z-v,0,u-x);
         const key=id+'_'+i;
-        const score = elevations[key] ? 3000+normal.length() : photos.has(key) ? normal.length()+2000 :
+        const score = elevations[key] ? 3000+normal.length() : historicElevation(b,i) ? 2500+normal.length() : photos.has(key) ? normal.length()+2000 :
           scan.facades[key] ? 1000+normal.length() :
           wallDetails.entrances[id]===i ? 500 : b.f?.[i]&2 ? normal.length() : 0;
         return {normal,score};

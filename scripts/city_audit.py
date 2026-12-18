@@ -60,7 +60,7 @@ def outline(b):
         body = max(polygon_parts(volumes),key=lambda p:p.area,default=None)
         if body is not None and .45*shape.area < body.area < 1.65*shape.area:
             return body,'mesh'
-    return shape, 'osm' if b.get('kind')=='landmark' and b['i'] not in (2182,6057) else 'plan'
+    return shape, 'osm' if b.get('kind')=='landmark' and b['i'] not in (2099,2165,2182,6057) else 'plan'
 
 
 def ring(r):
@@ -73,6 +73,7 @@ def by_id(keys):
 
 def report(models):
     osm = read('rimavska-sobota-osm')
+    schools = json.loads((ROOT/'src/data/school-wings.json').read_text())
     aerial = sh.Polygon(json.loads((ROOT/'public/airborne/index.json').read_text())['region'])
     raw = osm['buildings']
     atlas = read('rs-scan-facades')
@@ -121,7 +122,7 @@ def report(models):
         street = sum((flag&3)==2 for flag in b['f']) if b.get('f') else None
         row = dict(id=i,address=addresses.get(str(i),''),referenceTop=reference,
                    baseY=round(b['baseY'],3) if 'baseY' in b else None,count=count,highCells=high,
-                   name=b.get('n') or original.get('n',''),category=b.get('c') or original.get('t',''),
+                   name=b.get('n') or original.get('n',''),category='school' if str(i) in schools else b.get('c') or original.get('t',''),
                    kind=b['kind'],x=round(x,3),z=round(z,3),lat=round(origin['lat']-z/111320,7),
                    lon=round(origin['lon']+x/lon_scale,7),area=round(shape.area,2),
                    h=b.get('h'),top=round(b['top'],2) if b.get('top') else None,

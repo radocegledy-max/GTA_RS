@@ -175,6 +175,52 @@ def entry(plan, p, roads, nearby):
         return min(options)[1]
 
 
+def visible_gable(p, raster, shape):
+    """Approximate roof type only where a clear central split runs end to end.
+
+    Both end thirds and the middle third must have a consistent brightness
+    change across the ridge. A single bright patch can be a skylight.
+    """
+    if len(p)!=4:
+        return
+    e=np.roll(p,-1,axis=0)-p
+    lengths=np.linalg.norm(e,axis=1)
+    j=int(np.argmax(lengths))
+    u=e[j]/lengths[j]
+    if abs(u@e[j-1])/lengths[j-1]>.075:
+        return
+    basis=np.array([u,[-u[1],u[0]]])
+    center=p.mean(0)
+    q=(p-center)@basis.T
+    x,z=np.meshgrid(*(np.arange(l+.6,r-.6,.65) for l,r in zip(q.min(0),q.max(0))))
+    rows,cols=x.shape
+    if rows<8 or cols<11:
+        return
+    X,Z=basis.T@np.vstack([x.ravel(),z.ravel()])+center[:,None]
+    if not sh.contains_xy(shape,X,Z).all():
+        return
+    h,w=raster.shape[:2]
+    # Same registration as sample(); bilinear interpolation at 65 cm.
+    col,row=(X+3276)*w/1260-.5,(Z+2015)*h/4032-.5
+    if col.min()<0 or col.max()>=w-1 or row.min()<0 or row.max()>=h-1:
+        return
+    i,k=col.astype(int),row.astype(int)
+    a,b=col-i,row-k
+    brightness=sum(raster[k+y,i+x].mean(1)*f for x,y,f in
+                   [(0,0,(1-a)*(1-b)),(1,0,a*(1-b)),(0,1,(1-a)*b),(1,1,a*b)]).reshape(rows,cols)
+    scores=[]
+    for band in np.array_split(brightness[:,1:-1],3,axis=1):
+        profile=np.median(band,axis=1)
+        delta=np.median(profile[int(.58*rows):int(.89*rows)])-np.median(profile[int(.1*rows):int(.42*rows)])
+        gradient=np.diff(profile)*np.sign(delta)
+        central=gradient[int(.29*rows):int(.70*rows)]
+        if abs(delta)<22 or central.max()<.24*abs(delta):
+            return
+        scores.append(delta)
+    if np.std(scores)<.47*abs(np.mean(scores)):
+        return {'gable':True,'gableEdge':(j+1)%2,'contrast':np.rint(scores).astype(int).tolist()}
+
+
 def generate():
     plans = read(DATA/'sobotka.json')
     city = read(ROOT/'public/data/rimavska-sobota-osm.json')
@@ -215,8 +261,11 @@ def generate():
             edge = entry(b,p,roads,nearby)
             if edge is not None:
                 info['entry'] = [edge]
+        gable=visible_gable(p,raster,shape) if not flat and rgb is not None and i!=GABLE else None
         if i==GABLE:
             info['gable'] = True
+        elif gable:
+            info.update(gable)
         elif not flat:
             eaves = overhang(shape,p,nearby)
             try:

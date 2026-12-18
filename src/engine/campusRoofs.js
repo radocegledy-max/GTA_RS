@@ -4,15 +4,19 @@
 // The orthophoto resolves the long ridges and membranes, but not the exact
 // construction of the joinery. Window frames and flashings are estimates.
 import {roofBox} from './rimava.js';
+import {renderSchool610} from './school610.js';
 
 const frames = {
-  610: [-698.29946,207.52849, .38710469,-.92203577],
   909: [-1496.70357,47.66919, -.72612152,-.68756639],
   1795: [-1524.46581,163.11407, -.68428593,.7292138],
   2827: [-61.25285,591.17115, .47914919,-.87773347],
 };
 
-export function renderCampusRoof(b,builder,base) {
+export function renderCampusRoof(b,builder,base,roofKey,roofRgb) {
+  if(b.i===610 && b.p.length===38 && b.rf?.m==='flat'){
+    renderSchool610(b,builder,base,roofKey,roofRgb);
+    return true;
+  }
   const values = frames[b.i];
   if (!values || b.rf?.m!=='flat') return;
   const [x,z,dx,dz] = values, eave = base+b.h;
@@ -54,25 +58,6 @@ export function renderCampusRoof(b,builder,base) {
     }
     // Small roof-access housing inside the connecting wing.
     tier(frame(30,60.9),6.1,5.3,.77,cool,'roofBitumen');
-  } else if (b.i===610) {
-    // The taller glazed teaching wing, narrow stair core and dark pitched
-    // hall roof are three separate volumes on the same perimeter.
-    const main=frame(54.65,66.94,.035);
-    tier(main,62.9,9.12,3.41,[.84,.85,.835]);
-    for(const side of [-1,1]) row(main,grid(20,3.03),side*4.56,.59,2.62,2.6);
-    tier(frame(20.24,62.81,.035),4.63,14.26,5.04,cool);
-    const f=frame(89.24,35.28,Math.atan2(50,10.93));
-    const at=(u,v,y)=>[f.x+u*f.dx+v*f.dz,eave+y,f.z+u*f.dz-v*f.dx];
-    for(const sign of [-1,1]){
-      const u=25.05*sign;
-      builder.addTri('plasterClean',at(u,-7.3,.07),at(u,7.3,.07),at(u,0,2.84),
-        [0,0],[4,0],[2,1],[f.dx*sign,0,f.dz*sign],warm);
-      const n=[f.dz*sign*.31,.95,-f.dx*sign*.31];
-      builder.addQuad('roofSlate',at(-25.08,7.4*sign,.38),at(25.08,7.4*sign,.38),
-        at(25.08,0,2.89),at(-25.08,0,2.89),[0,0],[14,0],[14,2.2],[0,2.2],n);
-      solid(f,0,sign*7.3,.06,.42,50.12,.16,'anthraciteMetal');
-    }
-    solid(f,0,0,2.82,2.94,50.2,.25,'anthraciteMetal');
   } else if (b.i===1795) {
     // Keep the gym and its high glazing independent of the street wing.
     const teaching=frame(33.1,8.52);

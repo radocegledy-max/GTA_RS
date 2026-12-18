@@ -146,6 +146,7 @@
         <div id="tb-menu" role="group" aria-label="Ďalšie možnosti" hidden>
           <button id="tb-cam" type="button" class="hud-btn" data-fit>Kamera <kbd>C</kbd></button>
           <button id="tb-buildings" type="button" class="hud-btn" data-fit>Budovy</button>
+          <button id="tb-identify" type="button" class="hud-btn" aria-controls="building-picker" aria-pressed="false" aria-keyshortcuts="J">Zistiť ID budovy <kbd>J</kbd></button>
           <a class="hud-btn" href="/parcely.html" data-fit>Parcely</a>
           <button id="tb-ads" type="button" class="hud-btn" data-fit>3D nápisy <kbd>B</kbd></button>
           <button id="tb-lights" type="button" class="hud-btn">Svetlá <kbd>L</kbd></button>
@@ -162,6 +163,20 @@
         <span id="hud-elev">210 m n. m.</span>
       </div>
     </nav>
+
+    <aside id="building-picker" aria-label="Identifikácia budovy" hidden>
+      <button id="picker-close" type="button" aria-label="Zavrieť identifikáciu budovy" title="Zavrieť (Esc)">×</button>
+      <div role="status">
+        <strong id="picker-title">ID budovy</strong>
+        <a id="picker-editor" target="_blank" rel="noopener noreferrer" title="Otvoriť budovu v editore" hidden></a>
+        <p id="picker-label"></p>
+      </div>
+      <div id="picker-actions" hidden>
+        <button type="button" id="picker-copy">Kopírovať odkaz</button>
+        <a id="picker-portal" target="_blank" rel="noopener noreferrer">Pasport <span aria-hidden="true">↗</span></a>
+      </div>
+      <input id="picker-url" aria-label="Odkaz na budovu na ručné skopírovanie" readonly hidden>
+    </aside>
 
     <!-- Compact Video-Game Active Quest HUD Card -->
     <div id="quest-hud-card" class="quest-hud-card">

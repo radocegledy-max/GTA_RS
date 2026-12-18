@@ -11,7 +11,7 @@ const clean = str => str.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim()
 const terms = str => clean(str).replace(/[.,/·\s]+/g,' ').trim();
 const labels = {all:'Všetky', review:'Preveriť', missing:'Bez modelu', ok:'Bez nálezu'};
 const categories = {
-  garage:'Garáž', house:'Rodinný dom', commercial:'Prevádzka', industrial:'Priemyselná budova',
+  school:'Školská budova',garage:'Garáž', house:'Rodinný dom', commercial:'Prevádzka', industrial:'Priemyselná budova',
   cinziak:'Bytový dom', historic:'Historická budova', hall:'Hala', tower:'Veža', canopy:'Prístrešok',
   retail:'Obchod', modern_office:'Administratívna budova', civic:'Verejná budova', landmark:'Dominanta',
   ancillary:'Vedľajšia stavba', apartments:'Bytový dom', office:'Kancelárie', hospital:'Nemocnica'
@@ -21,16 +21,20 @@ for (const status of Object.keys(labels)) {
   colors[status] = getComputedStyle(document.documentElement).getPropertyValue('--' + (status === 'all' ? 'ink' : status));
 }
 const byID = new Map(), rows = new Map(), perPage = 30;
+const measuredRoof = b => Number.isFinite(b.roof?.medianCm);
+const roofError = b => measuredRoof(b) && b.roof.medianCm > 100;
 const sort = {
   flags: (a,b) => b.flags.length - a.flags.length || Number(b.status==='review')-Number(a.status==='review') || Number(!!b.name)-Number(!!a.name),
   id: (a,b) => a.id-b.id,
   area: (a,b) => b.area-a.area,
   height: (a,b) => (b.top ?? -1) - (a.top ?? -1),
+  roof: (a,b) => (b.roof?.medianCm ?? -1) - (a.roof?.medianCm ?? -1),
   points: (a,b) => (b.count ?? -1) - (a.count ?? -1),
   name: (a,b) => Number(!!b.name)-Number(!!a.name) || (a.name || a.title).localeCompare(b.name || b.title, 'sk')
 };
 const sources = {
   airborne: ['S leteckým skenom', b => !!b.aerial],
+  roof_error: ['Medián odchýlky strechy nad 1 m', roofError],
   roofs: ['Strechy upravené podľa leteckého skenu', b => b.heightSource==='airborne'],
   lidar: ['S bodmi z uličného skenu', b => b.count > 0],
   no_lidar: ['Bez bodov z uličného skenu', b => b.count === 0],
@@ -80,6 +84,11 @@ function renderPage(index) {
     const notes = findings(b);
     let hint = notes.length ? notes[0] + (notes.length > 1 ? '  +' + (notes.length-1) : '') : labels[b.status];
     if (el('order').value === 'points' && b.count != null) hint = 'Uličný sken ' + n(b.count) + ' · ' + hint;
+    if (b.roof && (el('order').value === 'roof' || ['roof_error','airborne','roofs'].includes(el('finding').value))) {
+      hint = measuredRoof(b) ? 'Odchýlka ' + unit(b.roof.medianCm,'cm') + ' · porovnané ' + unit(b.roof.supportPct,'%')
+        : 'Málo bodov na porovnanie strechy';
+      row.classList.toggle('roof-warning', roofError(b));
+    }
     block.append(title, make('small', hint));
     row.title = [labels[b.status], b.title, b.address, ...notes].filter(Boolean).join(' · ');
     row.append(thumbnail(b), block);
@@ -134,6 +143,10 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  610: 'Športová 1 má výškovo oddelenú telocvičňu (9,12 m), spojovaciu halu (8,63 m), učebne (14,76 m) a schodisko (16,39 m). Vstupy na zakrytých stranách sú odhadnuté.',
+  2165: 'Pôdorys kostola a tvary striech vychádzajú zo skenu. Hrot veže a jemné ozdoby sú rekonštrukciou.',
+  2166: 'Sken zachytáva 25 m vysokú javiskovú vežu Domu kultúry. Rozstup deliacich prvkov na presklení je odhadnutý.',
+  2119: 'Výšky šiestich stupňov a jadra na Daxnerovom námestí vychádzajú zo skenu. Presný raster otvorov zostáva odhadom.',
   2178:'Pre Tatru sme z leteckých meraní odvodili štyri krídla strechy, priečny štít a nízke zastrešenie dvora. Priečelie vychádza z uličných záberov.',
   4516:'Letecký sken ukazuje hlavné krídlo, nižšiu prístavbu a nadstavbu na streche. Členenie okien a dverí je odhadnuté.',
   2228:'Nad budovou na Daxnerovom námestí je podľa leteckého skenu sedlová strecha. Okná a dvere sú odhadnuté.',
@@ -166,7 +179,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -189,6 +202,32 @@ function showReturns(b) {
     if (b.flags.includes('higher_points')) el('issues').append(make('p',warning));
     else el('returnNote').textContent = warning;
   }
+}
+function showRoof(b) {
+  const m = b.roof;
+  el('aerial').hidden = !m;
+  if (!m) return;
+  const ready = measuredRoof(b);
+  el('roofMethod').open = false;
+  el('aerial').classList.toggle('roof-warning',roofError(b));
+  facts('roofStats',ready ? [
+    ['Medián odchýlky',unit(m.medianCm,'cm')],
+    ['Štvorce s odchýlkou do 50 cm',unit(m.within50Pct,'%')],
+    ['Porovnaná časť vnútra pôdorysu',unit(m.supportPct,'%')]
+  ] : [['Pôdorys v oblasti skenu',unit(m.coveragePct,'%')]]);
+  el('roofNote').textContent = !ready
+    ? 'Na výpočet odchýlky strechy chýba dostatok použiteľných bodov.'
+    : m.coveragePct < 100
+      ? 'Letecký sken pokrýva iba časť budovy. Výsledok platí len pre porovnané štvorce.'
+      : 'Výsledok platí len pre štvorce s dostatkom bodov.';
+  facts('roofDetail',[
+    ...(ready ? [['Pôdorys v oblasti skenu',unit(m.coveragePct,'%')]] : []),
+    ['Porovnané body',n(m.points)],['Porovnané štvorce',n(m.cells)],
+    ...(ready ? [
+      ['90. percentil odchýlky',unit(m.p90Cm,'cm')],
+      ['Výškový posun (medián)',(m.biasCm > 0 ? '+' : '') + unit(m.biasCm,'cm')]
+    ] : [])
+  ]);
 }
 function openReport(b, zoomIn = true) {
   if (!selected) scroll = el('list').scrollTop;
@@ -215,10 +254,12 @@ function openReport(b, zoomIn = true) {
       el('address').append(details);
     }
   }
-  el('badge').textContent = labels[b.status];
+  el('badge').textContent = roofError(b) && b.status==='ok' ? 'Skontroluj strechu' : labels[b.status];
+  el('badge').classList.toggle('roof-warning',roofError(b));
   el('subtitle').textContent = [b.name ? b.type : '', b.kind === 'missing' ? 'Iba pôdorys' :
     b.kind === 'landmark' ? 'Samostatný model' : '3D model', unit(b.area,'m²')].filter(Boolean).join(' · ');
   const issues = findings(b);
+  if (roofError(b)) issues.push('V porovnanej časti strechy presahuje medián odchýlky 1 m.');
   if (issues.length) {
     const ul = make('ul');
     ul.append(...issues.map(label => make('li', label)));
@@ -226,6 +267,7 @@ function openReport(b, zoomIn = true) {
   } else el('issues').textContent = observations[b.id] ? 'Kontrola podľa skenu' :
     'Automatická kontrola nenašla problém. Vzhľad budovy treba porovnať s realitou osobitne.';
   if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
+  showRoof(b);
   showReturns(b);
   el('overlaps').replaceChildren();
   if (views[b.id] && (!embedded || base)) {
@@ -256,7 +298,7 @@ function openReport(b, zoomIn = true) {
     ...(b.referenceTop != null ? [['Výška podľa ZBGIS',unit(b.referenceTop,'m')]] : [])
   ]);
   facts('walls', [
-    ...(b.aerial ? [['Letecký sken',b.aerial==='full'?'Celý pôdorys':'Časť pôdorysu']] : []),
+    ...(b.aerial && !b.roof ? [['Letecký sken',b.aerial==='full'?'Celý pôdorys':'Časť pôdorysu']] : []),
     ['Uličné steny', b.streetWalls ?? '—'], ['Steny so skenom', b.scanWalls],
     ['Z nich s fotografiou', b.photoWalls], ['Textúry zo snímok v 3D', b.renderPhotos ?? 0]
   ]);
@@ -313,6 +355,7 @@ function controls() {
     if (counts[code]) groups[1].append(new Option(label + ' (' + n(counts[code]) + ')', code));
   }
   el('finding').append(...groups);
+  if (!audit.buildings.some(measuredRoof)) el('order').querySelector('[value=roof]').remove();
   if (!counts.lidar && !counts.no_lidar) el('order').querySelector('[value=points]').remove();
   if (Object.hasOwn(labels, url.get('stav'))) state = url.get('stav');
   if (Object.hasOwn(counts, url.get('nalez'))) el('finding').value = url.get('nalez');
@@ -544,17 +587,23 @@ async function load(file) {
   return res.json();
 }
 async function start() {
+  let roofAudit;
   if (embedded) {
     const snapshot=JSON.parse(embedded.textContent);
     audit=snapshot.audit;
+    roofAudit=snapshot.airborne;
     basemap(snapshot.map);
     el('download').href=URL.createObjectURL(new Blob([snapshot.csv], {type:'text/csv;charset=utf-8'}));
     if (!base) el('editor').hidden=true;
   } else {
     load('rs-city-map').then(basemap).catch(()=>{});
-    audit=await load('rs-city-audit');
+    [audit,roofAudit]=await Promise.all([load('rs-city-audit'),load('rs-airborne-audit').catch(()=>null)]);
   }
   for (const b of audit.buildings) {
+    const m=roofAudit?.[b.id];
+    if (b.aerial && m && Number.isFinite(m.supportPct) && Number.isFinite(m.coveragePct) &&
+        Number.isInteger(m.cells) && Number.isInteger(m.points) &&
+        (m.medianCm===null || [m.medianCm,m.p90Cm,m.biasCm,m.within50Pct].every(Number.isFinite))) b.roof=m;
     b.ref='RS_'+String(b.id).padStart(4,'0');
     b.type=categories[b.category] || 'Budova';
     b.title=b.name || b.type;

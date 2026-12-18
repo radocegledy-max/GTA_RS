@@ -104,7 +104,7 @@
       {"bottom": 1.12, "top": 3.08, "openings": [{"x": 1.68, "w": 1.27, "type": "window"}, {"x": 4.51, "w": 1.27, "type": "window"}, {"x": 7.36, "w": 1.27, "type": "window"}, {"x": 10.17, "w": 1.27, "type": "window"}]},
       {"bottom": 5.09, "top": 7.88, "openings": [{"x": 1.68, "w": 1.33, "type": "window"}, {"x": 4.51, "w": 1.33, "type": "window"}, {"x": 7.36, "w": 1.33, "type": "window"}, {"x": 10.17, "w": 1.33, "type": "window"}]}
     ],
-    "notes": "Hlavné námestie pri mestskom úrade. Svetlá klasicistická fasáda. Sken zachytáva spodné ostenia a časť poschodia. Rozstup osí je odhad podľa fotografie, výška vychádza z údajov ZBGIS."
+    "notes": "Hlavné námestie pri mestskom úrade. Svetlá klasicistická fasáda. Sken zachytáva spodné ostenia a časť poschodia. Rozstup osí je odhadnutý podľa fotografie."
   },
   "2177_0": {
     "eave": 7.54,
@@ -131,7 +131,7 @@
       {"bottom": 0.4, "top": 2.68, "openings": [{"x": 1.52, "w": 1.13, "type": "shop"}, {"x": 3.83, "w": 1.13, "type": "shop"}, {"x": 6.11, "w": 1.17, "type": "shop"}, {"x": 8.65, "w": 1.34, "type": "door", "b": 0.04, "t": 2.94}]},
       {"bottom": 4.32, "top": 6.68, "openings": [{"x": 1.52, "w": 1.05, "type": "window"}, {"x": 3.83, "w": 1.09, "type": "window", "b": 4.06}, {"x": 6.11, "w": 1.06, "type": "window"}, {"x": 8.65, "w": 1.15, "type": "window"}]}
     ],
-    "notes": "Hlavné námestie 23/3. Optika. Päť osí vrátane ľavého vstupu na susednej hrane, tri úzke výklady a kovový balkón podľa fotografie. Hrebeň podľa ZBGIS."
+    "notes": "Hlavné námestie 23/3. Optika. Päť osí vrátane ľavého vstupu na susednej hrane, tri úzke výklady a kovový balkón podľa fotografie. Polohu piatich vikierov určili body leteckého skenu. Členenie okien vikierov je odhadnuté."
   },
   "2179_2": {
     "eave": 9.06,
@@ -158,7 +158,7 @@
       {"bottom": 0.29, "top": 2.87, "openings": [{"x": 1.38, "w": 1.11, "type": "shop"}, {"x": 3.5, "w": 1.16, "type": "shop"}, {"x": 5.66, "w": 1.15, "type": "shop"}, {"x": 8.73, "w": 2.02, "type": "door", "b": 0.05, "t": 3.04}]},
       {"bottom": 5.08, "top": 7.2, "openings": [{"x": 1.38, "w": 1.21, "type": "window"}, {"x": 3.5, "w": 1.21, "type": "window"}, {"x": 5.66, "w": 1.21, "type": "window"}, {"x": 8.73, "w": 1.27, "type": "window"}]}
     ],
-    "notes": "Hlavné námestie 25/5. Mestská galéria. Tri úzke presklenia a širší vstup napravo podľa fotografie. Sken potvrdzuje hornú rímsu a spád strechy."
+    "notes": "Hlavné námestie 25/5. Mestská galéria. Tri úzke presklenia a širší vstup napravo podľa fotografie. Sken potvrdzuje hornú rímsu, spád strechy a štyri vikiere. Členenie ich okien je odhadnuté."
   },
   "2180_10": {
     "eave": 10.04,

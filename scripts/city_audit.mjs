@@ -1,3 +1,5 @@
+import {catholicPlan} from '../src/engine/catholicChurch.js';
+import {reformedPlan} from '../src/engine/reformedChurch.js';
 // Headless geometry pass used by city_audit.py. Ignore browser-local overrides.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
@@ -57,8 +59,9 @@ for (const [i,x,z,n,h] of specials) {
     }
     parts.push(pts);
   });
-  const p=i===2182?hekschovCollider.pts:raw[i].p;
-  report.push({i,n,h,p,parts,baseY:g.position.y,top:box.max.y-g.position.y,kind:'landmark',c:'landmark',source:'landmark'});
+  const churchPlan=i===2165?catholicPlan:i===2099?reformedPlan:null;
+  const p=churchPlan??(i===2182?hekschovCollider.pts:raw[i].p);
+  report.push({i,n,h,p,parts:churchPlan?[]:parts,baseY:g.position.y,top:box.max.y-g.position.y,kind:'landmark',c:'landmark',source:churchPlan?'airborne':'landmark'});
 }
 // Tag each projected atlas entry with its original wall key; count only
 // images that are actually emitted in the finished mesh. The Billa image
@@ -90,7 +93,7 @@ for (const b of models) {
   }
   const {i,p,ho,c,h,yg,y0}=b;
   const f = edges.get(i);
-  const source=b.airborneRoof||b.office4516||i===2178?'airborne':b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
+  const source=b.airborneRoof||b.squareRoof||b.office4516||i===2178?'airborne':b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
   const baseY = c==='canopy'?y0:yg+.14;
   report.push({i,n:raw[i]?.n,p:b.shopParts ? raw[i].p : p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,storeys:residentialStoreys(b),kind:'model',renderPhotos:photos.size,added:b.outbuilding,
     top:high-baseY,ridge:!!b.surveyRidge});

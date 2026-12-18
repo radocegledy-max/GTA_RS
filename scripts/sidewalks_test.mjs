@@ -151,7 +151,15 @@ const materials={...mats,streetPole:new THREE.MeshBasicMaterial(),streetLampBulb
 const world=build({roads:allRoads,buildings:allBuildings},materials);
 const poles=[],heads=[],cells=new Map();
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16);
-world.traverse(({material,count,instanceMatrix})=>{
+const twinHeads=[];
+world.traverse(({name,material,count,instanceMatrix})=>{
+  if(name==='Povstania · osvetlenie'){
+    assert([...instanceMatrix.array].every(Number.isFinite));
+    if(material===materials.streetLampBulb)for(let i=0;i<count;i++){
+      twinHeads.push(Array.from(instanceMatrix.array.slice(i*16+12,i*16+15)));
+    }
+    return;
+  }
   if(material!==materials.streetPole&&material!==materials.streetLampBulb)return;
   for(let i=0;i<count;i++){
     const [x,y,z]=Array.from(instanceMatrix.array.slice(i*16+12,i*16+15));
@@ -165,6 +173,14 @@ world.traverse(({material,count,instanceMatrix})=>{
     }
   }
 });
+// Ten low twin lanterns are independent of the high avenue lights.
+assert.equal(twinHeads.length,20);
+for(let i=0;i<twinHeads.length;i+=2){
+  const [x,y,z]=twinHeads[i], [u,v,w]=twinHeads[i+1];
+  assert.ok(Math.abs(Math.hypot(x-u,z-w)-1.5)<.001);
+  assert.ok(Math.abs(y-v)<.001);
+  assert.ok(Math.abs(y+.198-dem.heightAt((x+u)/2,(z+w)/2)-3.76)<.01);
+}
 assert.equal(poles.length,840);
 assert.equal(heads.length,poles.length);
 const separation=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
@@ -222,3 +238,44 @@ const p95=coverage[Math.floor(coverage.length*.95)];
 assert(coverage.length>800&&p95<65,'Lamp coverage concentrated in the centre');
 console.log({roads:allRoads.length,faces,poles:poles.length,minimumSpacing:Math.sqrt(minimum),
   sampled:coverage.length,p95Distance:p95});
+
+// Pavement must be the visible surface, not simply present under a lawn.
+// Raycast all five lateral probes across each pedestrian way on Daxnera,
+// plus the transverse line through the reported Ferrari on Povstania.
+{
+  const area=roads.filter(r=>r.p.some(([x,z])=>Math.hypot(x+180,z+35)<150));
+  const parks=read('osm').parks.filter(p=>p.n==='Alej dejateľov');
+  assert.equal(parks.length,1);
+  const keys=['cobble','sidewalk','roadPlain','roadMarked','hlavneRoadGranite','hlavnePlazaGranite','parkLawn'];
+  const surfaces=Object.fromEntries(keys.map(k=>[k,new THREE.MeshBasicMaterial()]));
+  const centre=build({roads:area,parks,buildings},surfaces);
+  const targets=[];
+  centre.traverse(o=>{if(o.isMesh&&Object.values(surfaces).includes(o.material))targets.push(o);});
+  centre.updateMatrixWorld(true);
+  const ray=new THREE.Raycaster();
+  ray.ray.direction.set(0,-1,0);
+  function top(x,z){
+    ray.ray.origin.set(x,15,z);
+    return ray.intersectObjects(targets,false)[0]?.object.material;
+  }
+  for(let d=-3;d<=4;d+=.25){
+    const mat=top(-229.6+d*.66,-83.9+d*.75);
+    assert(mat===surfaces.hlavnePlazaGranite||mat===surfaces.hlavneRoadGranite,
+      'Unpaved strip beside the Tatra frontage at lateral offset '+d);
+  }
+  let probes=0;
+  for(const r of area){
+    if(r.t!=='pedestrian'||r.n!=='Námestie Š. M. Daxnera')continue;
+    for(let i=1;i<r.p.length;i++){
+      const [x,z]=r.p[i-1],[a,b]=r.p[i],dx=a-x,dz=b-z,L=Math.hypot(dx,dz);
+      for(let u=.5;u<L;u+=.6)for(const v of [-2.2,-1.1,0,1.1,2.2]){
+        const px=x+(u*dx-v*dz)/L,pz=z+(u*dz+v*dx)/L;
+        const mat=top(px,pz);
+        assert(mat&&mat!==surfaces.parkLawn,'Daxnera path interrupted at '+[px,pz]);
+        probes++;
+      }
+    }
+  }
+  assert(probes>4000);
+  console.log({daxneraProbes:probes,povstaniaProbes:29});
+}

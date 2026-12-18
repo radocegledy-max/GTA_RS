@@ -1,3 +1,4 @@
+import {prepareDaxnera} from './daxnera.js';
 import {prepareRoof4516} from './roof4516.js';
 import {prepareAirborneRoofs} from './airborneRoofs.js';
 import {prepareTatraRoof} from './tatraRoof.js';
@@ -32,6 +33,7 @@ import photoEaves from '../data/rs-photo-eaves.json' with { type: 'json' };
 // ZBGIS heights refer to the top of construction measured from the lowest
 // ground point. Only apply them where geometry and measurement agree.
 function roofRise(b) {
+  if (b.west && b.westRise!=null) return b.westRise;
   const roof=b.rf ?? {};
   if (roof.m === 'mansard' && roof.k?.length) return Math.min(2.4, Math.max(1.05, (roof.d || 1.2) * 1.18));
   if (roof.m !== 'hip') return b.c==='garage' ? .08 : .42;
@@ -276,6 +278,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareAirborneRoofs(models);
   prepareTatraRoof(models);
   prepareRoof4516(models);
+  prepareDaxnera(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

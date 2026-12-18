@@ -21,6 +21,26 @@ HALF=SIZE//2
 OUT=ROOT/'src/data/rs-city-trees.json'
 
 
+# Povstania, NW side of pedestrian way 328. Nine separately visible
+# crowns in the 2024 GKÚ/NLC orthophoto. The SW four have corresponding
+# airborne tops at about 4.3–4.6 m above the DEM. The rest are scaled
+# from their visible crown widths. Positions are moved by 0.2–1.8 m from
+# crown centres to keep the 5.4 m central strip and approach usable.
+# The opening between trees 3 and 4 is visible in both surveys.
+POVSTANIA=[
+    [-236.6,-80.3,4.5],[-226.7,-88.6,4.4],[-216.4,-96.7,4.1],
+    [-197.1,-112.3,4.1],[-188.4,-119.9,3.8],[-179.3,-127.8,4.6],
+    [-169.2,-136.9,4.1],[-160.5,-144.6,4.2],[-151.3,-152.7,4.0],
+]
+
+
+def with_povstania(crowns):
+    # These small trees fall below the automatic 5.2 m threshold.
+    # Preserve the order of the other instances and exclude duplicates.
+    return [c for c in crowns if all((c[0]-x)**2+(c[1]-z)**2>=6.6**2
+                                    for x,z,_ in POVSTANIA)]+POVSTANIA
+
+
 def canopy_scan():
     """Summarise occupied one-metre cells. Allow for cross-tile returns."""
     bias=read(DATA/'rs-wall-alignment.json')['registration']['bias']
@@ -182,7 +202,9 @@ def save(sites):
     print(f'{len(sites)} derived crowns, {int(sites[:,4].sum())} with high SRF1 returns, '
           f'{(sites[:,5]<12).sum()} within 12 m of a road, '
           f'{(sites[:,0]<-1600).sum()} west of x = -1600')
-    OUT.write_text(json.dumps(sites[:,:3].round(1).tolist(),separators=(',',':'))+'\n')
+    crowns=with_povstania(sites[:,:3].round(1).tolist())
+    print(f'{len(crowns)} total including Povstania')
+    OUT.write_text(json.dumps(crowns,separators=(',',':'))+'\n')
 
 
 if __name__=='__main__':
