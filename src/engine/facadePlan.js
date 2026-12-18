@@ -1,3 +1,7 @@
+import {apartmentLayout} from './blockLayout.js';
+import {houseLayout} from './houseSurvey.js';
+import {civicType,civicLayout} from './civicSurvey.js';
+import {retailFront} from './retailSurvey.js';
 import fitted from '../data/fitted-openings.json' with {type:'json'};
 // Plan openings in the wall's local metre coordinates. The scan atlas is a
 // reference for measurements, never a bitmap stretched across this surface.
@@ -30,10 +34,9 @@ const surveyedRows = {
     [5.15, 1.48, 2.24, {0:[4.33,7.66,11.2,14.99,18.43], 2:[3.49,7.04,10.72,14.35,17.92]}]],
 };
 
-export function isShop(b,street){
-  if (b.i===5138) return false;
-  if (b.use==='publicServices'||b.use==='residential'||b.use==='individualResidence')return false;
-  return b.h>3.1 && (b.c==='retail'||(street&&(b.c==='historic'||(b.c==='commercial'&&b.h<=8.4))));
+export function isShop(b,street,edge) {
+  return edge!=null && b.i!==5138 && b.c!=='tower' && b.c!=='cinziak' &&
+    !civicType(b) && retailFront(b,edge);
 }
 
 export function layout(b, edge, length, groundAt, street, entry) {
@@ -41,7 +44,7 @@ export function layout(b, edge, length, groundAt, street, entry) {
   const house=cat==='house', apartment=cat==='cinziak'||cat==='tower';
   const workshop=cat==='industrial'||cat==='hall';
   const old=cat==='historic';
-  const store=isShop(b,street);
+  const store=isShop(b,street,edge);
   const cap=house?.36:old?.42:.36;
   const cells=[];
   const samples=observations[b.i+'_'+edge] || [];
@@ -52,6 +55,7 @@ export function layout(b, edge, length, groundAt, street, entry) {
     if(cells.every(v=>distance(v,rect)>space)) cells.push(rect);
   };
   if(L<1.26 || h<2.1)return cells;
+  if(apartment)return apartmentLayout(b,edge,groundAt,entry);
   const profile=surveyedRows[b.i];
   if (profile) {
     // Scale vertical positions only when the editor changes the wall.
@@ -72,6 +76,8 @@ export function layout(b, edge, length, groundAt, street, entry) {
     }
     return cells;
   }
+  const measured=civicLayout(b,edge,L,groundAt,street,entry) ?? houseLayout(b,edge,L,groundAt);
+  if(measured!=null)return measured;
   // A registered run of glazing takes precedence over an inferred grid.
   // Reference V is normalized to the original (sometimes oversized) height.
   const H=Math.min(b.referenceHeight||h,h*1.065);
@@ -101,33 +107,18 @@ export function layout(b, edge, length, groundAt, street, entry) {
   const span=h-upper;
   const rows=span<2.15 ? 0 : Math.max(1,Math.min(25,Math.round(span/(house?3.18:old?3.57:3.02))));
   const period=span/rows;
-  const spacing=house ? 3.04+(b.i%7)*.18 : apartment ? 3.18 : old ? 2.8 : 3.4;
-  // Propagate an observed row up a block only if it spans most of the elevation.
-  const runs=[];
-  for(const s of cells.filter(s=>s.source==='survey')) {
-    const y=(s.t+s.b)/2;
-    const run=runs.find(r=>Math.abs(r.y-y)<.32);
-    if(run)run.bays.push(s);
-    else runs.push({y,bays:[s]});
-  }
-  const master=runs.sort((a,b)=>b.bays.length-a.bays.length)[0]?.bays;
-  const measured=apartment && master?.length>=3 &&
-    Math.max(...master.map(q=>q.r))-Math.min(...master.map(q=>q.l))>L*.68;
+  const spacing=house ? 3.04+(b.i%7)*.18 : old ? 2.8 : 3.4;
   const count=clamp(Math.round((L-.52)/spacing),1,38);
   const bay=L/count;
   for(let row=0; row<rows; row++){
     const y=upper+period*row+Math.min(period*.558,2.02);
     // Avoid adding a second competing rhythm to a measured row.
     if (cells.some(s=>s.source==='survey'&&Math.abs((s.b+s.t)/2-y)<period*.5))continue;
-    if (measured) {
-      for (const s of master) inferred('window',(s.l+s.r)/2,y,s.r-s.l,Math.min(period*.55,s.t-s.b));
-      continue;
-    }
     if (house && (L<2.45 || (L<3.2&&!street)))continue;
     for(let col=0; col<count; col++){
       if (!row && !store && entry && col===0)continue;
       const x=bay*(col+.5);
-      const w=Math.min(bay-.76,old?1.13:house?[1.17,1.42,1.65,1.31][b.i%4]:apartment?1.62:1.75);
+      const w=Math.min(bay-.76,old?1.13:house?[1.17,1.42,1.65,1.31][b.i%4]:1.75);
       const ht=Math.min(period*.52,old?1.92:house?1.36:1.47,2*(h-y-.33));
       if(w>.6 && ht>.62)inferred('window',x,y,w,ht);
     }
@@ -137,8 +128,17 @@ export function layout(b, edge, length, groundAt, street, entry) {
 
 // Cut actual apertures. The four returns meet the inset glazing. Shared wall
 // vertices keep the memory cost independent of the number of earcut triangles.
-export function perforatedWall(builder, origin, tangent, n, L, base, bottom, top, cells, rgb, material='plasterClean',map=(x,y)=>[x/4.2,y/4.2]) {
-  const xy=[0,bottom,L,bottom,L,top,0,top],holes=[];
+export function perforatedWall(builder, origin, tangent, n, L, base, bottom, top, cells, rgb, material='plasterClean',map=(x,y)=>[x/4.2,y/4.2],opening=null) {
+  // A drive-through passage is part of the outer contour, never a
+  // window touching its boundary. Clip both sides at wall junctions.
+  const xy=[],holes=[];
+  if(opening){
+    const [l,r,h]=opening;
+    if(l>.001)xy.push(0,bottom,l,bottom);
+    xy.push(l,h,r,h);
+    if(r<L-.001)xy.push(r,bottom,L,bottom);
+  } else xy.push(0,bottom,L,bottom);
+  xy.push(L,top,0,top);
   for(const s of cells){
     holes.push(xy.length/2);
     xy.push(s.l,s.b,s.l,s.t,s.r,s.t,s.r,s.b);
@@ -189,45 +189,5 @@ export function fittedFront(builder,origin,tangent,n,L,base,h,cells,atlas) {
     }
     builder.addQuad('trimWhite',at(l-.035,b+.012,depth),at(r+.035,b+.012,depth),
       at(r+.035,b-.006,.07),at(l-.035,b-.006,.07),[0,0],[1,0],[1,.1],[0,.1],[0,1,0]);
-  }
-}
-
-// A balcony needs a floor-level opening, a clear landing and the same
-// mounting points across storeys. Keep observed casements intact.
-export function planBalconies(cells,L,idx,edge) {
-  if(L<7.8)return;
-  for(const s of cells) {
-    const u=(s.l+s.r)/2, w=s.r-s.l;
-    if(s.source!=='model'||s.b<3.35||w<1.17||w>2.2||u<1.45||u>L-1.45)continue;
-    const column=Math.floor(u/3.2);
-    if((column+idx+edge)%3!==1)continue;
-    const lower={...s,b:s.b-.87};
-    if(cells.some(v=>v!==s && distance(v,lower)<.23))continue;
-    s.b=lower.b;
-    s.balcony=true;
-  }
-}
-
-// Partition only in clear vertical strips. No cut may cross a window.
-export function blockElevation(builder,origin,tangent,n,L,base,bottom,top,cells,rgb,id) {
-  const edges=[0];
-  const width=L/Math.max(1,Math.round(L/7.6));
-  for(let u=width;u<L-.1;u+=width){
-    for(const delta of [0,.38,-.38,.8,-.8,1.25,-1.25]){
-      const x=u+delta;
-      if(cells.every(c=>x<=c.l-.14 || x>=c.r+.14)){
-        edges.push(x);
-        break;
-      }
-    }
-  }
-  edges.push(L);
-  for(let i=1;i<edges.length;i++){
-    const a=edges[i-1],z=edges[i];
-    const openings=cells.filter(s=>s.l>=a && s.r<=z).map(s=>({...s,l:s.l-a,r:s.r-a}));
-    const offset=[origin[0]+a*tangent[0],origin[1]+a*tangent[1]];
-    const paint=(i+id)%3===0 ? rgb.map(c=>.45*c+.47) :
-      (i+id)%3===1 ? rgb : rgb.map(c=>.78*c);
-    perforatedWall(builder,offset,tangent,n,z-a,base,bottom,top,openings,paint);
   }
 }

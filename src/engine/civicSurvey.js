@@ -1,0 +1,179 @@
+import wings from '../data/school-wings.json' with {type:'json'};
+import atlas from '../data/civic-survey.json' with {type:'json'};
+
+// Campus footprints were matched to educational POIs/names and adjacent
+// public-service wings. The list includes gyms and service wings. No single
+// use is assumed from e.g. a commercial or residential-looking outline.
+const independent = new Set([1490,2795,2812,2924,2972,3056,4048,4076,4165,4223,4641,4642,5138]);
+const publicHalls = new Set([908,1223,1278]);
+
+export function civicType(b) {
+  if (b.square || independent.has(b.i) || b.c==='retail') return null;
+  if (wings[b.i]) return 'school';
+  if (publicHalls.has(b.i)) return 'public';
+  if (b.i===1123) return 'workshop';
+  if (!['industrial','hall','commercial'].includes(b.c)) return null;
+  if (b.use==='publicServices') return 'public';
+  if (['residential','individualResidence','trade','office','commerceAndServices'].includes(b.use)) return null;
+  if (b.c==='industrial'||b.c==='hall'||b.use==='industrial'||b.use==='agriculture') return 'workshop';
+  return null;
+}
+
+// SRF1 cross sections give wall eaves relative to the raised street datum.
+// Only change reviewed roofs, and preserve the original BU attributes.
+export function prepareCivic(models) {
+  for (const b of models) {
+    const type=civicType(b);
+    if (!type) continue;
+    if (type==='workshop') {
+      if (b.c==='commercial') b.c='industrial';
+    } else if (b.c!=='historic' || [909,1795,2827].includes(b.i)) {
+      b.c='commercial';
+    }
+    // On 909_17 the adjoining low sheds 912–914 cover the bottom
+    // storey only. The upper two classroom rows are visible in SRF1.
+    if (b.i===909 && b.f?.[17]) b.f[17]&=~1;
+    const wing=wings[b.i];
+    const flat=wing?.flat ?? ({3871:8.39,4104:7.19})[b.i];
+    const h=flat ?? wing?.eave;
+    if (!h || b.zbgis || !b.rf || (b.estimate?.source==='scan' && b.surveyRidge)) continue;
+    b.h=h;
+    b.estimate={source:'scan',h};
+    b.calibrated=false;
+    delete b.surveyRidge;
+    delete b.rise;
+    if (flat) b.rf={m:'flat'};
+  }
+}
+
+const sequence=(start,step,count)=>Array.from({length:count},(_,i)=>start+step*i);
+const split=(pairs,offset)=>pairs.flatMap(c=>[c-offset,c+offset]);
+
+// Local U in metres along the original footprint. Each group has a width,
+// centres, and optionally its own [sill, head] pairs. Empty records mark
+// blind walls. Reconstructed portions have source=model even where the
+// pitch was measured in the visible portion. Avoid repeating a neighbouring
+// classroom through solid gym walls, recesses, service wings and portals.
+const sections={
+  '5_1': [[2.42,[9.78]]],
+  '6_0': [],
+  '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
+  '610_3': [[2.52,split([2.94,8.74,14.74,20.74],1.38)]],
+  '909_17': [[2.42,sequence(1.63,2.96,10),[[5.87,7.8],[9.1,11]],'model']],
+  '909_30': [[1.87,[10.6,12.78,14.96,17.92,20,22.07],[[2.6,4.3]]]],
+  '1122_13': [],
+  '1123_9': [],
+  '1123_10': [[.62,[7.06,9.39,11.44],[[2.11,3.39]]]],
+  '1223_0': [],
+  '1223_1': [[2.78,sequence(2.05,3.02,22),[[5.62,7.56]]]],
+  '1223_2': [],
+  '1223_7': [
+    [2.78,sequence(1.62,3.01,18),[[5.67,7.41]]],
+    [2.13,[2,5,8,11,14,17,20,23,30.88,33.6,47.26],[[2.72,3.63]]]
+  ],
+  '1278_4': [[1.65,[9.4],[[4.75,6.45]]]],
+  '1280_5': [
+    [2.26,[1.34,3.98,6.59,9.55,12.11,14.86,17.83,20.52,23.07]],
+    [2.26,sequence(25.93,2.66,7),null,'model']
+  ],
+  '1280_22': [[2.06,[2.15,4.94,7.27,9.92,12.49,14.93,17.61,20.16,22.71,25.26,27.82,30.38,32.93,35.42,37.98]]],
+  '1282_3': [],
+  '1285_1': [],
+  '1631_2': [[1.03,[15.06,16.76,21.36,23.19],[[1.7,2.55]]]],
+  '1725_2': [[1.24,[1.31,3.44,5.77,7.62,10.64,12.48,14.43,16.64,18.84]]],
+  '1795_5': [[2.39,[10.34,13.21,16.3,19.27,22.26,25.15]],[2.05,[27.55]]],
+  '1795_19': [[2.52,[5.4,8.5,11.4,14.37,17.38,20.46],[[3.8,8.4]]]],
+  '2024_1': [],
+  '2024_5': [[2.35,sequence(8.66,3,5),[[1.55,3.21],[5.16,6.51],[8.29,9.64]]]],
+  '2525_5': [[2.51,split([2.95,8.94,14.88,20.91,26.86],1.36)]],
+  '2526_2': [[2.26,[4.87,7.75,10.8,13.91,16.99,19.93,22.94]]],
+  '2529_7': [[2.27,[2.66,5.66,8.7,11.71,14.69]]],
+  '2827_23': [[1.17,[1,6.85,12.6,18.43,24.3]],[2.54,[3.94,9.86,15.77,21.6,27.4]]],
+  '3111_1': [[1.38,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]]],
+  '3111_31': [[1.55,[2.52,4.87,7.06,9.64,11.97,14.14,16.5]]],
+  '3255_1': [[.93,[1.97,4.59,6.14,7.58,9.12,10.64,12.08,13.61,15.21,19.1,21.18,22.43,23.91,25.39,26.99,28.59,30.21],[[2.15,2.88]]]],
+  '3871_7': [],
+  '3871_6': [[.79,[14.63,15.86],[[2.4,3.37],[4.02,5.1],[6.01,6.95]]],[.81,[17.37,18.62],[[2.4,3.37]]]],
+  '4083_1': [[1.63,[...sequence(5.18,3,13),...sequence(47.86,3,8)],[[6.97,9.03]]],
+    [1.63,sequence(76.03,3,10),[[6.97,9.03]],'model']],
+  '4083_8': [[1.87,[19.54,22.08,24.64,28.51],[[3.48,4.65],[6.18,7.85],[8.29,9.13]]]],
+  '4094_0': [],
+  '4094_3': [[2.28,split([8.24,14.4,20.33,26.5,32.42,38.39,44.31,50.43,56.39,62.26,68.51],1.29),[[6.98,8.29]]]],
+  '4096_4': [],
+  '4096_10': [],
+  '4102_0': [],
+  '4102_2': [],
+  '4104_3': [],
+  '4104_6': [[2.22,split([3.21,9.26,15.42,21.32,27.43,33.38,39.17,46.19,52.07],1.22),[[4.9,5.85]]]],
+  '4188_2': [],
+  '4188_3': [],
+  '4196_10': [[1.82,[2.97,5.31,14.94,17.19],[[2.54,4.1],[6.36,7.92]]],
+    [2.26,[8.78],[[6.36,7.92]]]],
+  '4196_15': [[2.15,sequence(1.61,2.65,10),[[2.46,4.02],[6.32,7.79]]]],
+  '4503_0': [[1.87,[1.9,...sequence(7.86,3,10),...sequence(40.9,3,13)]]],
+  '4503_3': [[.96,[2.59,6.37,9.78],[[6.53,8.1]]],[.81,[4.87],[[2.67,4.36]]]],
+  '4503_13': [[2.1,[5.23,8.19,11.23,14.21,17.22],[[7.31,8.34],[10.78,11.77]]],
+    [.99,[5.38,8.8,11.4,16.65],[[3.71,4.87]]]],
+  '4503_17': [[2.16,[3.12]]],
+  '4504_1': [],
+  '4504_2': [[2.06,[3.38,6.34,...sequence(12.37,3,8)]]],
+  '4505_3': [[2.09,sequence(2.77,3,6)],[2.03,[23.78,26.54],[[6.41,8.39]]]],
+  '4506_1': [[1.47,[1.17,3.83,6.56,9.03,12.61,16.45,19.13,21.76,24.49,27.09]],
+    [1.47,sequence(29.76,2.69,7),null,'model']],
+  '4709_3': [[1.26,[1.25,4.02,6.76,9.63,12.36],[[2.03,3.8],[6.32,8.13]]]],
+  '4801_98': [[1.51,[4.93,7.86,11.43,14.41,17.72],[[7.5,9.56],[11.6,13.78]]]],
+  '5133_0': [],
+  '5133_9': []
+};
+
+export function civicLayout(b,edge,L,groundAt,street,entry) {
+  const type=civicType(b);
+  if (!type) return null;
+  const wall=b.i+'_'+edge, wing=wings[b.i], observed=atlas[wall];
+  // Public-service use also covers clinics, offices, historic premises etc.
+  // Leave their original layouts in place unless better evidence exists.
+  if (type==='public' && !publicHalls.has(b.i) && !observed) return null;
+  const cells=[];
+  if (L<1.6 || b.h<2.1) return cells;
+  function add(center,w,sill,head,source='survey') {
+    const l=center-w/2,r=center+w/2;
+    if (l<.14 || r>L-.14 || head>b.h-.26 || sill<.51 || head-sill<.43 || w<.45) return;
+    if (sill<Math.max(groundAt(l),groundAt(center),groundAt(r))+.14) return;
+    if (cells.some(q=>Math.max(l-q.r,q.l-r,sill-q.t,q.b-head)<.15)) return;
+    cells.push({kind:'window',l,r,b:sill,t:head,source});
+  }
+  if (sections[wall]) {
+    for (const [width,centres,rows,source] of sections[wall]) {
+      for (const x of centres) for (const [s,t] of rows??wing.rows) add(x,width,s,t,source);
+    }
+    return cells;
+  }
+  if (observed) {
+    for (const [l,s,r,t] of observed.boxes) add((l+r)/2,r-l,s,t);
+    if (cells.length || !observed.boxes.length) return cells;
+  }
+  if (wing) {
+    if (L<wing.minRun) return cells;
+    const floors=Math.max(1,Math.round(b.h/3.6)), step=b.h/floors;
+    const rows=wing.rows??Array.from({length:floors},(_,j)=>[(j+.26)*step,(j+.75)*step]);
+    const n=Math.max(1,Math.round((L-.54)/wing.pitch)), pitch=(L-.54)/n;
+    for (let j=0;j<n;j++) {
+      for (const [s,t] of rows) {
+        if (entry && j===0 && s<2.45) continue;
+        add(.27+(j+.5)*pitch,Math.min(pitch-.42,wing.width),s,t,'model');
+      }
+    }
+  } else if (type==='workshop' || publicHalls.has(b.i)) {
+    // Use high bands on long service walls only. Short returns, sheds,
+    // gable ends and loading portals need room for the wall and gate.
+    if (L<13 || b.h<4.2 || b.i===1223) return cells;
+    const n=Math.floor((L-1.6)/5.94), pitch=(L-1.6)/n;
+    const h=Math.min(1.48,b.h*.19), head=b.h-Math.min(1.25,b.h*.16);
+    for (let j=0;j<n;j++) {
+      const centre=.8+(j+.5)*pitch;
+      if (entry && Math.abs(centre-L/2)<4.4 && head-h<3.75) continue;
+      for (const x of [centre-1.25,centre+1.25]) add(x,2.27,head-h,head,'model');
+    }
+  }
+  return cells;
+}

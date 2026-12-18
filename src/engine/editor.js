@@ -1,3 +1,5 @@
+import {blockInfo} from './blockLayout.js';
+import {civicType} from './civicSurvey.js';
 import addresses from '../data/addresses.json' with {type:'json'};
 import {addOutbuildings} from './outbuildings.js';
 import {OROL_ID,OROL_EAVE,orolRaw,createOrolModel} from './ciernyOrol.js';
@@ -202,6 +204,17 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Tompova 8 · dve podlažia, tri komíny a šesť okien na dvoch uličných stenách podľa farebného skenu. Vstup z dvora je odhad.';
     }else if (id===2972) {
       el('#origin').textContent='Dva štíty vymodelované podľa skenu. Detaily okien a strechy sú odhadnuté.';
+    } else if(id===2000 || id===3056) {
+      el('#origin').textContent='Chýba záber fasády. Vstup a presklenie sú odhadnuté podľa pôdorysu a okolia.';
+    } else if(items.has(id) && (b.c==='cinziak'||b.c==='tower')) {
+      const info=blockInfo(b);
+      const n=info.edges.filter(e=>e.ref && !e.party && !e.blind).length;
+      const label=info.floors===1?'podlažie':info.floors<5?'podlažia':'podlaží';
+      el('#origin').textContent+=' · '+info.family+' · '+info.floors+' '+label+
+        (n?' · Raster podľa skenov a zhodných fasád.':' · Raster je čiastočne odhadnutý.')+
+        (info.edges.some(e=>e.blind)?' Plné steny šácht sú určené podľa pôdorysu.':'');
+    } else if (items.has(id) && civicType(b)==='school') {
+      el('#origin').textContent+=' · pravdepodobný školský objekt. Nezdokumentované časti sú odhadnuté.';
     } else if (items.has(id)) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
     }

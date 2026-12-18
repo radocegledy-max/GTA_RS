@@ -284,11 +284,15 @@ export class SpatialCollisionGrid {
   constructor(cellSize = 24) {
     this.cellSize = cellSize;
     this.segCells = new Map();
+    this.solidCells = new Map();
+    this.ceilings = [];
     this.circles = [];
   }
 
   _addSeg(ax, az, bx, bz) {
-    const seg = { ax, az, bx, bz };
+    const length = Math.hypot(bx-ax,bz-az);
+    if (length < 1e-6) return;
+    const seg = { ax, az, bx, bz, length, tx:(bx-ax)/length, tz:(bz-az)/length };
     const pad = 2.5;
     const c0 = Math.floor((Math.min(ax, bx) - pad) / this.cellSize);
     const c1 = Math.floor((Math.max(ax, bx) + pad) / this.cellSize);
@@ -306,11 +310,52 @@ export class SpatialCollisionGrid {
 
   addPolygon(pts) {
     if (!pts || pts.length < 3) return;
+    let x0=Infinity, x1=-Infinity, z0=Infinity, z1=-Infinity;
     for (let i = 0; i < pts.length; i++) {
-      const a = pts[i];
-      const b = pts[(i + 1) % pts.length];
-      if (Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.15) {
-        this._addSeg(a[0], a[1], b[0], b[1]);
+      const [x,z]=pts[i], [u,v]=pts[(i+1)%pts.length];
+      this._addSeg(x,z,u,v);
+      x0=Math.min(x0,x); x1=Math.max(x1,x);
+      z0=Math.min(z0,z); z1=Math.max(z1,z);
+    }
+    // A map jump can land deep inside a footprint, far from its edges.
+    for(let i=Math.floor(x0/this.cellSize);i<=Math.floor(x1/this.cellSize);i++){
+      for(let j=Math.floor(z0/this.cellSize);j<=Math.floor(z1/this.cellSize);j++){
+        const key=i+','+j;
+        if(!this.solidCells.has(key))this.solidCells.set(key,[]);
+        this.solidCells.get(key).push(pts);
+      }
+    }
+  }
+
+  contains(x,z) {
+    const key=Math.floor(x/this.cellSize)+','+Math.floor(z/this.cellSize);
+    return !!this.solidCells.get(key)?.some(p=>pointInPolyXZ(x,z,p));
+  }
+
+  addCeiling(pts,y) {
+    this.ceilings.push({pts,y});
+  }
+
+  // Include the whole boom so a high camera cannot look through the
+  // overhead storeys when just entering or leaving a covered passage.
+  ceilingAlong(a,b) {
+    let y=Infinity;
+    for(const roof of this.ceilings) {
+      const p=roof.pts;
+      if(pointInPolyXZ(a.x,a.z,p) || pointInPolyXZ(b.x,b.z,p) ||
+        p.some((q,i)=>segIntersectXZ(q,p[(i+1)%p.length],[a.x,a.z],[b.x,b.z]))) {
+        y=Math.min(y,roof.y);
+      }
+    }
+    return y;
+  }
+
+  visitWalls(x,z,range,visit) {
+    const size=this.cellSize;
+    for(let i=Math.floor((x-range)/size);i<=Math.floor((x+range)/size);i++){
+      for(let j=Math.floor((z-range)/size);j<=Math.floor((z+range)/size);j++){
+        const segments=this.segCells.get(i+','+j);
+        if(segments) for (const s of segments) visit(s);
       }
     }
   }

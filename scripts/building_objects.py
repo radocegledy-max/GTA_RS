@@ -23,6 +23,7 @@ landmark_finishes={
     'churchPlaster':('f4e4cb',.82,0), 'churchWhite':('f6f4ee',.78,0),
     'stonePlinth':('c2bcb0',.88,0), 'copperPatina':('3b8672',.36,.55),
     'darkSpireMetal':('1d2128',.34,.62), 'goldCross':('e6b830',.20,.90),
+    'shopGlass':('324657',.13,.16), 'shopDoorArch':('263946',.16,.14),
     'darkOak':('5c381f',.76,0), 'cathedralGlass':('162638',.10,.12),
 }
 
@@ -67,7 +68,6 @@ def material(key):
     elif key.startswith('scanAtlas_'):tex=textures/'scan-atlases'/atlas[int(key.split('_')[1])]
     elif 'roof' in key.lower():tex=textures/('T_HF_Roof_Terracotta.jpg' if 'Terra' in key else 'T_HF_Roof_Slate.jpg')
     elif key.startswith('winGlass'):tex=textures/'T_HF_Window_Modern.jpg'
-    elif key.startswith('shop'):tex=textures/'T_HF_Shopfront_Interior.jpg'
     elif wall(key):tex=textures/'T_HF_Plaster_Stucco.jpg'
     if tex:
         node=nodes.new('ShaderNodeTexImage')
@@ -88,7 +88,7 @@ def material(key):
             m.node_tree.links.new(tint.outputs[0],bs.inputs['Base Color'])
     elif key.startswith('balcony') and key!='balconyIron':
         bs.inputs['Base Color'].default_value={
-          'balconyPanel':(.66,.65,.6,1),'balconyPanelDark':(.22,.19,.16,1),
+          'balconyPanel':(.66,.65,.6,1),'balconyPanelRed':(.373,.046,.048,1),
           'balconyClay':(.45,.095,.045,1),'balconyLeaf':(.062,.128,.03,1)
         }[key]
     elif key=='garageWall':

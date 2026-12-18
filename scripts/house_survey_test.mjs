@@ -1,0 +1,50 @@
+import {readFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+import {houseEntry,houseLayout} from '../src/engine/houseSurvey.js';
+import {layout} from '../src/engine/facadePlan.js';
+import surveyed from '../src/data/house-openings.json' with {type:'json'};
+import {DemField} from '../src/engine/dem.js';
+
+const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
+const dem=new DemField(json('rimavska-sobota-dem'));
+const buildings=new Map(json('rs-buildings-3d').map(b=>[b.i,b]));
+const audit=new Map(json('rs-city-audit').buildings.map(b=>[b.id,b]));
+
+const ids=new Set();
+let windows=0,solid=0,doors=0;
+for(const [key,[height,openings,door]] of Object.entries(surveyed)){
+  const [i,edge]=key.split('_').map(Number);
+  const b={...buildings.get(i),c:audit.get(i).category,h:audit.get(i).h};
+  assert.equal(b.h,height,key);
+  const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];
+  const L=Math.hypot(x1-x0,z1-z0);
+  const ground=u=>dem.surfaceAt(x0+(x1-x0)*u/L,z0+(z1-z0)*u/L)-b.yg-.14;
+  const bays=houseLayout(b,edge,L,ground);
+  assert.deepEqual(layout(b,edge,L,ground,true,door!==null),bays,key);
+  assert.equal(houseEntry(b,edge),door,key);
+  assert.equal(bays.length,openings.length,key);
+  if(door!==null){
+    assert.ok(door>.68 && door<L-.68 && bays.every(q=>q.l>door+.7||q.r<door-.7||q.b>ground(door)+2.36),key);
+    for(let j=0;j<b.p.length;j++) if(edge!==j) assert.equal(houseEntry(b,j),null,key);
+    doors++;
+  }
+  for(const [j,q] of bays.entries()){
+    assert.ok(q.source==='survey'&&q.kind==='window',key);
+    assert.ok(q.l>=.14&&q.r<=L-.14&&q.b>=.4&&q.t<=b.h-.26,key);
+    assert.ok(q.b>=ground((q.l+q.r)*.5)+.12,key);
+    for(const a of bays.slice(j+1)){
+      assert.ok(Math.max(a.l-q.r,q.l-a.r,a.b-q.t,q.b-a.t)>.095,key);
+    }
+    windows++;
+  }
+  if(!bays.length && door===null) solid++;
+  ids.add(i);
+}
+const fixture={c:'house',i:1025,h:3.3};
+assert.equal(houseLayout(fixture,2,5.9,()=>0).length,2);
+assert.equal(houseEntry(fixture,2),null);
+assert.equal(houseLayout(fixture,99,5.9,()=>0),null);
+assert.equal(houseEntry(fixture,99),undefined);
+assert.equal(houseLayout({...fixture,c:'cinziak'},2,5.9,()=>0),null);
+assert.ok(ids.size>650 && windows>1600 && solid>85 && doors>=50);
+console.log({houses:ids.size,walls:Object.keys(surveyed).length,windows,solid,doors});

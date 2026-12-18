@@ -3,14 +3,13 @@
  * the door threshold at "base". Geometry is shared by the instancing pools.
  * All structural dimensions stay fixed between storeys of a vertical stack.
  */
-export function apartmentBalcony(box, u, base, width, seed) {
+export function apartmentBalcony(box, u, base, width, seed, floor=0, panel='balconyPanel') {
   if (!Number.isFinite(width) || width < 1.8) return;
 
   // Mix consecutive floor/column IDs without depending on traversal order.
   let bits = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
   bits = Math.imul(bits ^ (bits >>> 15), 0x846ca68b);
   bits = (bits ^ (bits >>> 16)) >>> 0;
-  const panel = (bits & 15) === 0 ? 'balconyPanelDark' : 'balconyPanel';
   const cap = (bits & 48) === 0 ? 'balconyIron' : 'trimWhite';
   const side = width / 2 - .065; // centreline of each side return
   const front = 1.085;           // centreline of the front posts
@@ -39,6 +38,7 @@ export function apartmentBalcony(box, u, base, width, seed) {
   box('balconyIron', u, base + .958, front, span, .03, .048);
   box(cap, u, base + 1.0725, front, 2 * side + .065, .055, .07);
 
+  bits ^= Math.imul(floor, 0x846ca68b);
   const detail = (bits >>> 8) & 255;
   const sign = (bits & 64) ? 1 : -1;
   if (detail < 40) {

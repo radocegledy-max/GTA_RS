@@ -18,6 +18,7 @@ import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
+import {vehicleHull,driveStep,constrainChase,safePlacement,exitSpot} from './engine/drivingCollision.js';
 import { VEHICLE_SPECS, loadAllAAAModels, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
@@ -153,6 +154,10 @@ async function boot() {
     if(conditions)refreshWeather();
     return;
   }
+  // Keep the near plane inside the chase camera's wall clearance even
+  // on a wide display. Leave the separate inspection cameras unchanged.
+  camera.near = .19;
+  camera.updateProjectionMatrix();
   const traffic = createAmbientTraffic(scene, dem, city.trafficPaths, gltfAssets);
 
   // Minimap image
@@ -169,6 +174,8 @@ async function boot() {
   ];
   const vehicles = VEHICLE_SPECS.map((spec, i) => {
     const v = createVehicleInstance(spec, gltfAssets[spec.id]);
+    // Exclude the contact-shadow plane from the physical size.
+    v.hull = vehicleHull(spec, new THREE.Box3().setFromObject(v.body).getSize(new THREE.Vector3()));
     const sp = carSpawns[i];
     v.pos.set(sp.x, dem.surfaceAt(sp.x, sp.z), sp.z);
     v.heading = sp.heading;
@@ -289,9 +296,12 @@ async function boot() {
   function exitVehicle() {
     if (!activeVehicle) return;
     const v = activeVehicle;
-    const sideX = v.pos.x - Math.cos(v.heading) * 2.1;
-    const sideZ = v.pos.z + Math.sin(v.heading) * 2.1;
-    ped.pos.set(sideX, dem.surfaceAt(sideX, sideZ), sideZ);
+    const spot = exitSpot(city.colliderGrid,v);
+    if (!spot) {
+      showToast('Na vystúpenie tu nie je miesto. Skús kúsok prejsť.');
+      return;
+    }
+    ped.pos.set(spot.x, dem.surfaceAt(spot.x, spot.z), spot.z);
     ped.heading = v.heading;
     ped.root.position.copy(ped.pos);
     ped.root.rotation.y = ped.heading;
@@ -318,6 +328,14 @@ async function boot() {
   }
 
   function teleportTo(x, z, label, heading = null) {
+    const direction = Number.isFinite(heading) ? heading : (activeVehicle || ped).heading;
+    const spot = safePlacement(city.colliderGrid,x,z,direction,activeVehicle?.hull);
+    if (!spot) {
+      showToast('Na tomto mieste sa nedá bezpečne zastaviť.');
+      return;
+    }
+    x=spot.x;
+    z=spot.z;
     const y = dem.surfaceAt(x, z);
     if (activeVehicle) {
       activeVehicle.pos.set(x, y, z);
@@ -649,6 +667,10 @@ async function boot() {
     onEnsureCarForAutopilot: (x, z, heading) => {
       if (!started) startGame();
       if (!activeVehicle && vehicles[1]) enterVehicle(vehicles[1]);
+      const spot = safePlacement(city.colliderGrid,x,z,heading,activeVehicle?.hull);
+      if (!spot) return;
+      x=spot.x;
+      z=spot.z;
       const y = dem.surfaceAt(x, z);
       if (activeVehicle) {
         activeVehicle.pos.set(x, y, z);
@@ -1190,6 +1212,8 @@ async function boot() {
       inCar: activeVehicle ? activeVehicle.spec.name : null,
       pos: (activeVehicle ? activeVehicle.pos : ped.pos).toArray(),
       heading: activeVehicle ? activeVehicle.heading : ped.heading,
+      cameraPosition: camera.position.toArray(),
+      hull: activeVehicle ? {...activeVehicle.hull} : null,
       speedKmh: activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : 0,
       touchUI,
     }),
@@ -1275,24 +1299,16 @@ async function boot() {
           const targetSteer = turn * (space ? 0.56 : 0.46);
           const steerAlpha = 1 - Math.exp(-11.0 * subDt);
           v.steerAngle = THREE.MathUtils.lerp(v.steerAngle, targetSteer, steerAlpha);
+          let yawStep=0;
           if (Math.abs(v.speed) > 0.12) {
             const steerRate = (v.speed / v.spec.wheelbase) * Math.tan(v.steerAngle) * (space ? 1.42 : 1.0);
             const highSpeedClamp = THREE.MathUtils.clamp(1.0 - Math.abs(v.speed) / 72, 0.34, 1.0);
-            v.heading += steerRate * highSpeedClamp * subDt;
+            yawStep = steerRate * highSpeedClamp * subDt;
           }
 
-          const sFwdX = Math.sin(v.heading);
-          const sFwdZ = Math.cos(v.heading);
-          v.pos.x = THREE.MathUtils.clamp(v.pos.x + sFwdX * v.speed * subDt, -1920, 1920);
-          v.pos.z = THREE.MathUtils.clamp(v.pos.z + sFwdZ * v.speed * subDt, -1920, 1920);
-
-          // Exact 2D polygon-wall collision (ZERO invisible AABB corners on diagonal roads!)
-          const col = city.colliderGrid.resolve(v.pos, 1.25);
-          if (col.hit) {
-            // Smooth tangential wall-sliding: only slow down proportional to head-on angle!
-            const impact = Math.abs(sFwdX * col.nx + sFwdZ * col.nz);
-            v.speed *= Math.max(0.28, 1.0 - impact * 0.68);
-          }
+          const impact = driveStep(city.colliderGrid,v,v.speed*subDt,yawStep);
+          if (impact>.97) v.speed=0;
+          else if (impact>0) v.speed*=1-impact*.68;
         }
 
         // Always grounded mathematically to real DEM surface (NEVER falls through or floats!)
@@ -1346,6 +1362,8 @@ async function boot() {
             camera.position.lerp(camDesired, 1 - Math.exp(-9.0 * dt));
           }
           camTarget.set(v.pos.x + Math.sin(v.heading) * 2.5, v.pos.y + 1.15, v.pos.z + Math.cos(v.heading) * 2.5);
+          constrainChase(city.colliderGrid,v.pos,camera.position,camTarget,dist,true,
+            camera.near,camera.aspect,camera.fov);
         }
         camera.lookAt(camTarget);
       } else {
@@ -1399,6 +1417,8 @@ async function boot() {
             camera.position.lerp(camDesired, Math.min(1, dt * 9.5));
           }
           camTarget.set(ped.pos.x + Math.sin(ped.heading) * 2.2, ped.pos.y + 1.45, ped.pos.z + Math.cos(ped.heading) * 2.2);
+          constrainChase(city.colliderGrid,ped.pos,camera.position,camTarget,dist,false,
+            camera.near,camera.aspect,camera.fov);
         }
         camera.lookAt(camTarget);
       }

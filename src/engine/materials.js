@@ -778,12 +778,12 @@ export function createMaterialLibrary(renderer) {
     // Photorealistic 3D LoD3 Architectural PBR Suite (Higgsfield Cloud Seedream 5.0 Pro + 2026 Rimavská Sobota 3D Scan!)
     sashPane: sashGlass(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.18})),
     plasterClean: (() => {
-      const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.52 });
+      const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { side: THREE.DoubleSide, roughness: 0.85, color: 0xffffff, nScale: 0.52 });
       m.vertexColors = true;
       return m;
     })(),
     trimWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.76, color: 0xf7f5ee, nScale: 0.25 }),
-    plinthArch: makeStd('T_HF_Plinth_Stone.jpg', 'T_HF_Plinth_Stone_N.jpg', { roughness: 0.88, color: 0xc8c3ba, nScale: 0.72, mirrored: true }),
+    plinthArch: makeStd('T_HF_Plinth_Stone.jpg', 'T_HF_Plinth_Stone_N.jpg', { side: THREE.DoubleSide, roughness: 0.88, color: 0xc8c3ba, nScale: 0.72, mirrored: true }),
     winFrameDark: new THREE.MeshStandardMaterial({ color: 0x2c2019, roughness: 0.50, metalness: 0.10 }),
     winGlassArch: (() => {
       const t = loadTex('T_HF_Window_Historic.jpg', true, 1, 1);
@@ -825,46 +825,16 @@ export function createMaterialLibrary(renderer) {
         polygonOffsetUnits: -1,
       });
     })(),
-    shopGlassWarm: (() => {
-      const t = loadTex('T_HF_Shopfront_Interior.jpg', true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshPhysicalMaterial({
-        map: t,
-        color: 0xffffff,
-        emissive: new THREE.Color(0xffe0b0),
-        emissiveMap: t,
-        emissiveIntensity: 0.28,
-        roughness: 0.10,
-        metalness: 0.12,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.06,
-        envMapIntensity: 1.5,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-    })(),
-    shopDoorArch: (() => {
-      const t = loadTex('T_HF_ShopDoor_Historic.jpg', true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshPhysicalMaterial({
-        map: t,
-        color: 0xffffff,
-        emissive: new THREE.Color(0xffdda8),
-        emissiveMap: t,
-        emissiveIntensity: 0.22,
-        roughness: 0.18,
-        metalness: 0.12,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.10,
-        envMapIntensity: 1.35,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-    })(),
+    // No image of somebody else's interior. Opaque backing keeps the sky
+    // and street reflection without a sightline through the whole building.
+    shopGlass: new THREE.MeshPhysicalMaterial({
+      color: 0x324657, roughness: .13, metalness: .16,
+      clearcoat: .9, clearcoatRoughness: .085, envMapIntensity: 1.28,
+    }),
+    shopDoorArch: new THREE.MeshPhysicalMaterial({
+      color: 0x263946, roughness: .16, metalness: .14,
+      clearcoat: .86, clearcoatRoughness: .09, envMapIntensity: 1.21,
+    }),
     winGlassArchB: (() => {
       const t = loadTex('T_HF_Window_Historic_B.jpg', true, 1, 1);
       t.wrapS = THREE.ClampToEdgeWrapping;
@@ -880,46 +850,6 @@ export function createMaterialLibrary(renderer) {
         clearcoat: 1.0,
         clearcoatRoughness: 0.06,
         envMapIntensity: 1.55,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-    })(),
-    shopGlassBoutique: (() => {
-      const t = loadTex('T_HF_Shopfront_Boutique.jpg', true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshPhysicalMaterial({
-        map: t,
-        color: 0xffffff,
-        emissive: new THREE.Color(0xfff0d8),
-        emissiveMap: t,
-        emissiveIntensity: 0.24,
-        roughness: 0.09,
-        metalness: 0.12,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.05,
-        envMapIntensity: 1.55,
-        polygonOffset: true,
-        polygonOffsetFactor: -1,
-        polygonOffsetUnits: -1,
-      });
-    })(),
-    shopGlassBookshop: (() => {
-      const t = loadTex('T_HF_Shopfront_Bookshop.jpg', true, 1, 1);
-      t.wrapS = THREE.ClampToEdgeWrapping;
-      t.wrapT = THREE.ClampToEdgeWrapping;
-      return new THREE.MeshPhysicalMaterial({
-        map: t,
-        color: 0xffffff,
-        emissive: new THREE.Color(0xffdba8),
-        emissiveMap: t,
-        emissiveIntensity: 0.26,
-        roughness: 0.11,
-        metalness: 0.12,
-        clearcoat: 1.0,
-        clearcoatRoughness: 0.07,
-        envMapIntensity: 1.45,
         polygonOffset: true,
         polygonOffsetFactor: -1,
         polygonOffsetUnits: -1,
@@ -1151,7 +1081,7 @@ export function createMaterialLibrary(renderer) {
   sheet.colorSpace=THREE.SRGBColorSpace;
   sheet.anisotropy=maxAniso;
   mats.balconyPanel=new THREE.MeshStandardMaterial({map:sheet,roughness:.58,metalness:.18});
-  mats.balconyPanelDark=new THREE.MeshStandardMaterial({map:sheet,color:0x81796f,roughness:.65,metalness:.19});
+  mats.balconyPanelRed=new THREE.MeshStandardMaterial({map:sheet,color:0xb53f43,roughness:.65,metalness:.19});
   mats.balconyLeaf=new THREE.MeshStandardMaterial({color:0x446032,roughness:.92});
   mats.balconyClay=new THREE.MeshStandardMaterial({color:0xa84b32,roughness:.84});
   garageDoors(maxAniso).forEach((mat,i)=>{mats['gateSteel'+i]=mat;});

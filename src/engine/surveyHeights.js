@@ -1,3 +1,4 @@
+import {prepareCivic} from './civicSurvey.js';
 import {applyFrontSurvey} from './squareElevations.js';
 import roofSections from '../data/roof-sections.json' with {type:'json'};
 import ridges from '../data/ridge-survey.json' with {type:'json'};
@@ -217,4 +218,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   }
   applyRoofSections(models);
   applyFrontSurvey(models);
+  prepareCivic(models);
+  // Preserve the measured shape classification if the local editor subsequently changes the eave.
+  for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }
