@@ -142,6 +142,7 @@ async function boot() {
   osm.roads.push(...westRoads.roads);
   applyRoadFits(osm);
   osm.waterways.push(...westRoads.waterways);
+  osm.walks = westRoads.walks;
   const dem = new DemField(demJson);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)

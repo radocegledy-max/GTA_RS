@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-1.2 TB Real 3D Scan -> Movie-Grade GPU Surfel Tile Compiler for GTA: Rimavska Sobota (v23).
+LiDAR tile compiler for Rimavská Sobota, including the Sobôtka extension.
 
 Streams massive georeferenced EPSG:5514 .las files (or local SLAM map.las + Kabsch JSON)
 in 4M-point chunks, transforms to exact Rimavska Sobota Game (X, Y, Z) coordinates aligned
-to public/data/rimavska-sobota-dem.json, accumulates adaptive 10cm/15cm/22cm colorized voxels
+to the runtime terrain, accumulates adaptive 11cm/16cm/22cm colorized voxels
 into 80m x 80m spatial tiles, computes 3D local normal+AO shading, filters floating scan noise,
 and exports Morton-sorted gzipped binary .srf.gz tiles + overview.srf.gz + index.json.
 """
@@ -43,7 +43,53 @@ with open(DEM_PATH) as f:
 DEM_RES = int(_dem["res"])
 DEM_SPAN = float(_dem["span"])
 DEM_HALF = DEM_SPAN * 0.5
-DEM_H = np.array(_dem["h"], dtype=np.float64).reshape((DEM_RES, DEM_RES))
+DEM_STEP = DEM_SPAN / (DEM_RES - 1)
+
+
+def _terrain():
+    """Rebuild the contiguous DemField grid without moving the game's origin."""
+    def read(name):
+        with open(os.path.join(ROOT, "src/data", name), encoding="utf-8") as f:
+            return json.load(f)
+
+    west = read("sobotka-dem.json")
+    south = read("south-dem.json")
+    grade = read("garage-grade.json")
+    # Fail on missing or incompatible notebook assets. Falling back to a
+    # clamped centre DEM would misregister western roads and reject real roofs.
+    if not (
+        all(_dem[k] == grade[k] for k in ("res", "span", "center_m"))
+        and west["center_m"] == _dem["center_m"]
+        and west["step"] == south["step"] == DEM_STEP
+        and west["z0"] == -DEM_HALF and west["rows"] == DEM_RES
+        and west["x0"] + (west["cols"] - 1) * DEM_STEP == -DEM_HALF
+        and south["x0"] == west["x0"] and south["z0"] == DEM_HALF
+        and south["cols"] == west["cols"] - 1 + DEM_RES
+    ):
+        raise ValueError("Incompatible centre, Sobôtka, south or garage DEM grids")
+
+    core = np.asarray(_dem["h"], dtype=np.float32).reshape(DEM_RES, DEM_RES)
+    for patch in (grade, grade.get("sobotka"), grade.get("court")):
+        if patch:
+            r, c = patch["row"], patch["col"]
+            delta = np.asarray(patch["delta"], dtype=np.float64)
+            core[r:r + len(delta), c:c + delta.shape[1]] += delta
+
+    # See src/engine/dem.js: the corrected central grid owns the common
+    # column. Ease the final four western samples onto it, then use the
+    # assembled terrain's last row as the first south sample.
+    strip = np.asarray(west["h"], dtype=np.float32).reshape(DEM_RES, west["cols"])
+    dy = core[:, 0].astype(np.float64) - strip[:, -1]
+    for i in range(4):
+        t = 1 - i / 4
+        strip[:, -1 - i] += dy * t * t * (3 - 2 * t)
+    lower = np.asarray(south["h"], dtype=np.float32).reshape(south["rows"], south["cols"])
+    grid = np.vstack([np.hstack([strip[:, :-1], core]), lower[1:]])
+    return grid, (west["x0"], -DEM_HALF, DEM_HALF, DEM_HALF + (south["rows"] - 1) * DEM_STEP)
+
+
+DEM_H, SCAN_BOUNDS = _terrain()  # world minX, minZ, maxX, maxZ (metres)
+OLD_WEST_LIMIT = -DEM_HALF + 20.0
 
 # Precompute ultra-accurate linearized EPSG:5514 -> Game (X, Z) affine Jacobian around RS center
 _T_K2W = Transformer.from_crs("EPSG:5514", "EPSG:4326", always_xy=True)
@@ -78,17 +124,42 @@ def krovak_to_game_fast(e, n):
     return gx, gz
 
 
+def in_scan_bounds(xs, zs):
+    """Accept the full surveyed rectangle. Out-of-map samples cannot set the datum."""
+    x0, z0, x1, z1 = SCAN_BOUNDS
+    return (xs >= x0) & (xs <= x1) & (zs >= z0) & (zs <= z1)
+
+
 def dem_height_vec(xs, zs):
-    u = np.clip((xs + DEM_HALF) / DEM_SPAN, 0.0, 1.0) * (DEM_RES - 1)
-    v = np.clip((zs + DEM_HALF) / DEM_SPAN, 0.0, 1.0) * (DEM_RES - 1)
-    c0 = np.minimum(DEM_RES - 2, np.floor(u).astype(np.int32))
-    r0 = np.minimum(DEM_RES - 2, np.floor(v).astype(np.int32))
+    rows, cols = DEM_H.shape
+    u = np.clip((xs - SCAN_BOUNDS[0]) / DEM_STEP, 0.0, cols - 1)
+    v = np.clip((zs - SCAN_BOUNDS[1]) / DEM_STEP, 0.0, rows - 1)
+    c0 = np.minimum(cols - 2, np.floor(u).astype(np.int32))
+    r0 = np.minimum(rows - 2, np.floor(v).astype(np.int32))
     fu = u - c0
     fv = v - r0
     return (
         (DEM_H[r0, c0] * (1.0 - fu) + DEM_H[r0, c0 + 1] * fu) * (1.0 - fv)
         + (DEM_H[r0 + 1, c0] * (1.0 - fu) + DEM_H[r0 + 1, c0 + 1] * fu) * fv
     )
+
+
+def calibrate_datum(sx, sy, sz, surface=0.18):
+    """Estimate one vertical offset per scan, preserving its internal relief."""
+    valid = in_scan_bounds(sx, sz) & np.isfinite(sy)
+    if not np.any(valid):
+        raise ValueError(f"No calibration points inside terrain {SCAN_BOUNDS}")
+    diffs = sy[valid] - dem_height_vec(sx[valid], sz[valid])
+    offset = float(np.percentile(diffs, 12))
+    near_ground = diffs[np.abs(diffs - offset) < 0.8]
+    if len(near_ground) > 100:
+        offset = float(np.percentile(near_ground, 25))
+    return offset - surface
+
+
+def _add_bounds(bounds, x, z):
+    return [min(bounds[0], float(x.min())), min(bounds[1], float(z.min())),
+            max(bounds[2], float(x.max())), max(bounds[3], float(z.max()))]
 
 
 def tile_voxel_size(gx_idx, gz_idx):
@@ -307,9 +378,12 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
         else:
             raise ValueError(f"LAS {name} is in local SLAM frame ({mins}) with no Kabsch/poses provided!")
 
-        # Pass 1 (quick 500k sample): calibrate exact vertical ground offset against RTK-fused DEM
-        # so the scanned road/cobblestones sit at EXACTLY dem.surfaceAt(x, z) (zero floating/sinking Ferrari!)
+        # Preserve the original 1-in-5 calibration sample for in-town scans.
+        # A track may start outside the terrain, e.g. on the road to Čerenčany.
+        # Continue past those chunks instead of fitting to a clamped border.
         sample_x, sample_y, sample_z = [], [], []
+        samples = 0
+        raw_bounds = [math.inf, math.inf, -math.inf, -math.inf]
         rgb_shift = None
         for chunk in reader.chunk_iterator(500_000):
             cx = np.asarray(chunk.x, dtype=np.float64)
@@ -334,26 +408,23 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
                 pts = np.column_stack([cx, cy, cz]) @ R.T + t
                 gx, gy, gz = pts[:, 0], pts[:, 1], pts[:, 2]
 
-            sample_x.append(gx[::5])
-            sample_y.append(gy[::5])
-            sample_z.append(gz[::5])
-            if len(sample_x) >= 4:
+            raw_bounds = _add_bounds(raw_bounds, gx, gz)
+            valid = np.flatnonzero(in_scan_bounds(gx, gz) & np.isfinite(gy))[::5]
+            if not len(valid):
+                continue
+            sample_x.append(gx[valid])
+            sample_y.append(gy[valid])
+            sample_z.append(gz[valid])
+            samples += len(valid)
+            if samples >= 400_000:
                 break
 
+        if not samples:
+            raise ValueError(f"{name}: no points inside terrain {SCAN_BOUNDS}, raw bounds {raw_bounds}")
         sx = np.concatenate(sample_x)
         sy = np.concatenate(sample_y)
         sz = np.concatenate(sample_z)
-        # Estimate ground plane from lower 15th percentile within 4m XY cells vs DEM
-        dem_s = dem_height_vec(sx, sz)
-        # In street scans, p12 of (sy - dem_s) is the exact road surface datum offset!
-        diffs = sy - dem_s
-        datum_offset = float(np.percentile(diffs, 12))
-        # Refine using points within ±0.8m of p12, then shift by -0.18m so scanned road/plaza sits
-        # at dem.heightAt + 0.18m (flush above synthetic road surface yOff=0.17m & under Ferrari tires!)
-        near_g = diffs[np.abs(diffs - datum_offset) < 0.8]
-        if len(near_g) > 100:
-            datum_offset = float(np.percentile(near_g, 25))
-        datum_offset -= 0.18
+        datum_offset = calibrate_datum(sx, sy, sz)
         print(
             f"  Game BBox sample: X=[{sx.min():.1f},{sx.max():.1f}] Z=[{sz.min():.1f},{sz.max():.1f}] | "
             f"calibrated Y datum_offset={datum_offset:.3f}m",
@@ -364,6 +435,8 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
     tile_acc = {}  # (gx_i, gz_i) -> dict(keys, sr, sg, sb, cnt)
     processed = 0
     kept_total = 0
+    kept_bounds = [math.inf, math.inf, -math.inf, -math.inf]
+    west_points = 0
 
     def merge_into_tile(tkey, vk, rv, gv, bv):
         # Aggregate duplicates inside current chunk first
@@ -415,23 +488,21 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
                 gy = pts[:, 1] - datum_offset
                 gz = pts[:, 2]
 
-            # Keep points inside Rimavska Sobota playable domain and reasonable height above/below DEM
-            dem_y = dem_height_vec(gx, gz)
-            rel_y = gy - dem_y
-            # Filter out pure black uncolored LiDAR returns (r+g+b < 12) and wild sky/underground noise
-            keep = (
-                (np.abs(gx) < DEM_HALF - 20.0)
-                & (np.abs(gz) < DEM_HALF - 20.0)
-                & (rel_y > -2.5)
-                & (rel_y < 52.0)
-                & ((r + g + b) >= 15)
-            )
+            raw_bounds = _add_bounds(raw_bounds, gx, gz)
+            # Never test off-map heights against a clamped border sample.
+            keep = in_scan_bounds(gx, gz) & ((r + g + b) >= 15)
+            if not np.any(keep):
+                continue
+            rel_y = gy[keep] - dem_height_vec(gx[keep], gz[keep])
+            keep[keep] = (rel_y > -2.5) & (rel_y < 52.0)
             if not np.any(keep):
                 continue
 
             gx = gx[keep]; gy = gy[keep]; gz = gz[keep]
             r = r[keep]; g = g[keep]; b = b[keep]
             kept_total += len(gx)
+            kept_bounds = _add_bounds(kept_bounds, gx, gz)
+            west_points += int(np.count_nonzero(gx <= OLD_WEST_LIMIT))
 
             tx = np.floor(gx / TILE_SIZE).astype(np.int32)
             tz = np.floor(gz / TILE_SIZE).astype(np.int32)
@@ -465,6 +536,7 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
                 print(f"  ... {processed/1e6:.1f}M / {total_pts/1e6:.1f}M pts | {len(tile_acc)} tiles | {v_sum/1e6:.2f}M voxels ({time.time()-t0:.1f}s)", flush=True)
 
     # Flush merged tiles to disk accumulators (merging with any previously ingested scan!)
+    written = 0
     for (t_gx, t_gz), (vk, sr, sg, sb, cnt) in tile_acc.items():
         if len(vk) < 50:
             continue
@@ -483,9 +555,17 @@ def ingest_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, g
             sb = np.bincount(inv2, weights=asb).astype(np.uint64)
             cnt = np.bincount(inv2, weights=acnt).astype(np.uint32)
         np.savez(p, vk=vk, sr=sr, sg=sg, sb=sb, cnt=cnt)
+        written += 1
 
     v_total = sum(len(v[0]) for v in tile_acc.values())
-    print(f"  DONE {name}: {processed:,} pts -> {v_total:,} voxels across {len(tile_acc)} tiles in {time.time()-t0:.1f}s!", flush=True)
+    print(f"  DONE {name}: {processed:,} pts, {kept_total:,} retained "
+          f"({west_points:,} west of old clip) -> {v_total:,} voxels, "
+          f"{written} tiles saved in {time.time()-t0:.1f}s", flush=True)
+    # Counts and bounds refer to filtered LAS returns before voxelisation,
+    # including sparse samples that may not survive tile finalisation.
+    return {"rawBounds": raw_bounds, "keptBounds": kept_bounds if kept_total else None,
+            "points": processed, "kept": kept_total, "westPoints": west_points,
+            "datumOffset": datum_offset, "tiles": written}
 
 
 def compute_voxel_shading_and_filter(ix, iy, iz, cnt, wx, wy, wz):
@@ -741,6 +821,7 @@ def finalize_tiles(max_tile_points=260_000):
 
     manifest = {
         "version": 1,
+        "scanBounds": SCAN_BOUNDS,
         "tileSize": TILE_SIZE,
         "covCell": COV_CELL,
         "totalSurfels": total_surfels,

@@ -33,6 +33,10 @@ const sort = {
   name: (a,b) => Number(!!b.name)-Number(!!a.name) || (a.name || a.title).localeCompare(b.name || b.title, 'sk')
 };
 const sources = {
+  sobotka: ['Sobôtka a západné rozšírenie', b => !!b.westPlan],
+  sobotka_homes: ['Sobôtka a okolie · rodinné domy', b => b.westPlan && b.category === 'house'],
+  sobotka_scan: ['Sobôtka a okolie · s bodmi v pôdoryse', b => b.westPlan && b.count > 0],
+  sobotka_near: ['Sobôtka a okolie · kamera do 50 m', b => b.westPlan && b.nearestCameraM <= 50],
   airborne: ['S leteckým skenom', b => !!b.aerial],
   roof_error: ['Medián odchýlky strechy nad 1 m', roofError],
   roofs: ['Strechy upravené podľa leteckého skenu', b => b.heightSource==='airborne'],
@@ -179,7 +183,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -266,6 +270,8 @@ function openReport(b, zoomIn = true) {
     el('issues').replaceChildren(ul);
   } else el('issues').textContent = observations[b.id] ? 'Kontrola podľa skenu' :
     'Automatická kontrola nenašla problém. Vzhľad budovy treba porovnať s realitou osobitne.';
+  if ([6082,6092,6219,6346,6333].includes(b.id)) el('issues').append(make('p',
+    'Na spiatočnej trase pri Cukrovarskej sa časť meraní opakuje o 5 až 7 m vyššie. Pri porovnávaní zohľadni posun medzi prejazdmi.'));
   if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
   showRoof(b);
   showReturns(b);
@@ -302,6 +308,19 @@ function openReport(b, zoomIn = true) {
     ['Uličné steny', b.streetWalls ?? '—'], ['Steny so skenom', b.scanWalls],
     ['Z nich s fotografiou', b.photoWalls], ['Textúry zo snímok v 3D', b.renderPhotos ?? 0]
   ]);
+  el('westData').hidden = !b.westPlan;
+  if (b.westPlan) {
+    const plan = {bu:'ZBGIS', osm:'OpenStreetMap', ortho:'GKÚ / NLC 2024'}[b.westPlan];
+    facts('westFacts', [
+      ['Zdroj pôdorysu', b.buFootprint ? 'ZBGIS + ortofoto' : plan],
+      ['Najbližšia panoráma', unit(b.nearestCameraM,'m')],
+    ]);
+    const frames = audit.westCameras?.frames;
+    const source = frames ? ' Porovnali sme ' + n(frames) + ' polôh kamier.' : '';
+    el('westNote').textContent = 'Vzdialenosť meriame po pôdorys budovy.' + source +
+      ([6082,6219].includes(b.id) ? ' Pri modelovaní sme použili aj pohľady z pôvodných fotografií. Fotografia celej steny v editore chýba.' : b.photoWalls ? ' Blízka kamera nezaručuje viditeľnosť všetkých stien.' :
+        ' K fasáde tu zatiaľ chýba priradená fotografia. Vzhľad je odhadnutý.');
+  }
   el('coords').textContent = b.lat != null && b.lon != null ? b.lat.toFixed(6) + '° N  ·  ' + b.lon.toFixed(6) + '° E' : '';
   el('editor').href = base + '/?budovy=' + b.id;
   el('editor').textContent = b.kind === 'missing' ? 'Otvoriť náhľad pôdorysu' : 'Otvoriť v 3D editore';
@@ -432,7 +451,7 @@ function basemap(osm) {
   if (selected) el('coverage').hidden = selected.id >= coverageCount || (embedded && !base);
   for (const [key,color,width] of [
     ['parks','#d1e2cf',0], ['waterAreas','#abd1e3',0], ['waterways','#abd1e3',10],
-    ['railways','#c6ccc7',2], ['roads','#fff',6]
+    ['railways','#c6ccc7',2], ['walks','#f3eee1',2], ['roads','#fff',6]
   ]) {
     const path=new Path2D();
     for (const feature of osm[key] || []) {

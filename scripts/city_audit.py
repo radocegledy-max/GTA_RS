@@ -81,6 +81,12 @@ def report(models):
     addresses = json.loads((ROOT/'src/data/addresses.json').read_text())
     returns_path = ROOT/'src/data/return-counts.json'
     returns = json.loads(returns_path.read_text()) if returns_path.exists() else None
+    plans_west = {b['i']:b['ref'].split('/')[0] for b in
+                  json.loads((ROOT/'src/data/sobotka.json').read_text())}
+    coverage = json.loads((ROOT/'src/data/sobotka-coverage.json').read_text())
+    nearest = coverage['nearestM']
+    if set(plans_west) != set(map(int,nearest)):
+        raise ValueError('Refresh Sobôtka distances using scripts/sobotka_coverage.py')
     origin = osm['origin']
     lon_scale = 111320*math.cos(math.radians(origin['lat']))
     scans,photos = map(by_id,[atlas['facades'],atlas['photoKeys']])
@@ -130,6 +136,14 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if b.get('buFootprint'):
+            # Preserve the renderer's wall order for LiDAR projection.
+            # GEOS normalises the first vertex when snapping coordinates.
+            assert sorted(row['p']) == sorted(b['p']), i
+            row['p'] = b['p']
+            row['buFootprint'] = b['buFootprint']
+        if i in plans_west:
+            row.update(westPlan=plans_west[i],nearestCameraM=nearest[str(i)])
         if aerial.intersects(shape):
             row['aerial'] = 'full' if aerial.covers(shape) else 'partial'
         if 'storeys' in b:
@@ -173,7 +187,7 @@ def report(models):
                    higherPoints=sum('higher_points' in r['flags'] for r in rows),
                    missing=checks['missing'],review=checks['review'],ok=checks['ok'],
                    scan=len(scans),photo=len(photos),overlapPairs=overlap_count,duplicatePairs=duplicates)
-    return dict(version=1,summary=summary,flagLabels=FLAGS,heightLabels=HEIGHTS,buildings=rows)
+    return dict(version=1,summary=summary,westCameras={k:coverage[k] for k in ('frames','tracks')},flagLabels=FLAGS,heightLabels=HEIGHTS,buildings=rows)
 
 
 def write(payload,check=False):
@@ -182,7 +196,7 @@ def write(payload,check=False):
     print(collections.Counter(k for r in rows for k in r['flags']))
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
-              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial']
+              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')

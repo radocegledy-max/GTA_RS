@@ -1,3 +1,9 @@
+import {sobotkaFactoryBays} from './sobotkaFactories.js';
+import {depotWall} from './sobotkaDepot.js';
+import {renderSobotkaOffice} from './sobotkaOffices.js';
+import {renderSobotkaWorks,westYard} from './sobotkaWorks.js';
+import {renderSobotkaUtilities} from './sobotkaUtilities.js';
+import {renderSobotkaManor} from './sobotkaManor.js';
 import {renderDaxnera} from './daxnera.js';
 import {renderRoof4516} from './roof4516.js';
 import {renderAirborneRoof} from './airborneRoofs.js';
@@ -298,6 +304,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid) : null;
     if(!portal)colliderGrid.addPolygon(pts);
+    if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
+    if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
     if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
     const cat=b.c;
     const retailEntry=['retail','commercial','historic','supermarket','industrial'].includes(cat) && pts.some((_,i)=>retailDoor(b,i)!=null);
@@ -392,6 +400,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(idx===6082 && depotWall(b,i,bldBuilder,dem)) continue;
+      if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
 
       const plan=idx===2924 ? tompovaElevation(i) : elevations[idx+'_'+i] ?? historicElevation(b,i);
       if(plan){
@@ -448,11 +458,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const door=block ? (onFace[0]?.x??null) :
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
       const entrySpan=onFace[0]?.span??seg;
-      const access=!isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
+      const checkedBays=b.west?sobotkaFactoryBays(b,i,seg):null;
+      const access=checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
-        retail ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
-      if (b.west && b.c==='house') bays=sobotkaBays(b,i,bays);
+        checkedBays ?? retail ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+      if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
         q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
@@ -646,6 +657,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2178 && renderTatraRoof(b,bldBuilder,yTop,pitchTriangle))continue;
     if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(b.sobotkaWork)westYard(b,bldBuilder,dem);
+    if(renderSobotkaWorks(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb))continue;
     if(renderSobotkaHome(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderGarageSurvey(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}

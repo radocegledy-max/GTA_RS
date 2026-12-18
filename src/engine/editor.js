@@ -199,8 +199,26 @@ export async function openEditor(embedded) {
     }else if(id===4042 || id===4267){
       el('#origin').textContent='Mestská záhrada · strechy a solárne panely podľa ortofota. Fasády a výška zadného krídla sú odhadnuté.';
     }else if(b.west){
-      const plan=b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
-      el('#origin').textContent='Sobôtka · pôdorys '+plan+(b.calibrated?' · výška podľa ZBGIS. Fasáda a tvar strechy sú odhadnuté.':' · odhad výšky, fasády a strechy.');
+      const plan=b.west.startsWith('ortho/')?'ortofoto GKÚ/NLC 2024':b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
+      const source=b.estimate?.source==='scan'?'Výška odvodená z LiDARu.':b.calibrated?'Výška podľa ZBGIS.':'Odhad výšky.';
+      const assessment={
+        6139:'Kaštieľ · krídla a nádvoria podľa parcely C 2889/2 a ortofotomapy. Výška po hrebeň 13 m podľa ZBGIS. Okná a sklon strechy sú odhadnuté.',
+        6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
+        6092:'Odkvap a hrebeň podľa spodného profilu LiDAR. Druhý prejazd zobrazuje vyššie posunutú kópiu. Vstupy a okná sú odhady.',
+        6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
+        6258:'Okná, vstup a štít podľa bodov LiDAR. Bočná fasáda a pokračovanie strechy do dvora sú odhadnuté.',
+        6364:'Tri rady po 12 okien a výška štítu podľa uličného skenu. Pozícia rámov a farba sú približné.',
+        6375:'Plný štít a sklon strechy podľa uličného skenu. Nápis sa nepodarilo spoľahlivo prečítať.',
+        6209:'Sklon strechy vychádza z merania východného krídla. Výška odkvapu a fasáda sú odhadnuté.',
+        6089:'Pôdorys podľa ZBGIS. Odkvap a sklon strechy podľa LiDARu. Dve zostavy fotovoltických panelov podľa ortofotomapy. Uchytenie a fasáda sú odhadnuté.',
+        6534:'Obrys strechy podľa ortofotomapy GKÚ/NLC 2024. Pôdorys, výška a fasády sú odhady. Chýba samostatný záznam ZBGIS.',
+        6481:'Tri nádrže podľa ortofotomapy GKÚ/NLC. Rozmery sú odhadnuté.',
+        6511:'Otvorená kruhová konštrukcia podľa ortofotomapy GKÚ/NLC a OpenStreetMap. Výška steny je odhadnutá.'
+      };
+      const detail=[6327,6408,6422].includes(id)?'Ortofotomapa nepotvrdzuje strechu. Zobrazený je odhad podľa registra.':
+        b.sobotkaWork?'Tvar strechy podľa ortofotomapy a dostupných meraní. Neviditeľné časti fasády sú odhadnuté.':
+        'Členenie fasády a sklon strechy sú odhadnuté.';
+      el('#origin').textContent=assessment[id] ?? ('Sobôtka · pôdorys '+plan+'. '+source+' '+detail);
     }else if(b.shopParts){
       el('#origin').textContent='Potraviny na Rybárskej · bočné steny podľa fotografií 917_1 a 917_3. Prístrešok a vstup podľa LiDARu. Písmo a členenie skla sú odhadnuté.';
     }else if(b.restaurant){

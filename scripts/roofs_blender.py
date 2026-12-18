@@ -8,7 +8,8 @@ survey=json.loads((root/'data/rs-roof-survey.json').read_text())
 homes=json.loads((root.parent/'src/data/sobotka-homes.json').read_text())
 for idx,house in homes.items():
     if 'rgb' in house:
-        survey.setdefault(idx,['ortho-west',*(channel/1000 for channel in house['rgb'])])
+        survey.setdefault(idx,[house.get('colourSource','ortho-west'),
+                               *(channel/1000 for channel in house['rgb'])])
 materials={
     'roofTerra':('Roof_Terracotta','f4ece6'),
     'roofChurchTerra':('Roof_Terracotta','f8dcd0'),

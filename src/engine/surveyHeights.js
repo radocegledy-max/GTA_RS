@@ -1,3 +1,7 @@
+import {prepareSobotkaHomeProfiles} from './sobotkaHomes.js';
+import {prepareSobotkaWorks} from './sobotkaWorks.js';
+import {prepareSobotkaUtilities} from './sobotkaUtilities.js';
+import {prepareSobotkaManor} from './sobotkaManor.js';
 import {prepareDaxnera} from './daxnera.js';
 import {prepareRoof4516} from './roof4516.js';
 import {prepareAirborneRoofs} from './airborneRoofs.js';
@@ -279,6 +283,10 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareTatraRoof(models);
   prepareRoof4516(models);
   prepareDaxnera(models);
+  prepareSobotkaManor(models);
+  prepareSobotkaWorks(models,survey);
+  prepareSobotkaUtilities(models);
+  prepareSobotkaHomeProfiles(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate the Sobôtka extension with Python 3 and Shapely 2.
 
-Run python3 scripts/sobotka_roads.py [--source west.json]. A local snapshot
+Run python3 scripts/sobotka_roads.py [--source west.json] [--check]. A local snapshot
 must be the raw OSM /map.json response for the bbox below. Without --source
 fetch the current extract (the map can change between runs).
 
@@ -14,7 +14,8 @@ from collections import defaultdict
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from shapely.geometry import LineString, box
+from shapely.geometry import LineString, Polygon, box
+from shapely.strtree import STRtree
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = 'https://api.openstreetmap.org/api/0.6/map.json?bbox=19.974,48.362,20.003,48.404'
@@ -27,6 +28,72 @@ PLAY = box(-3276, -1920, 1920, 1920)
 ROADS = {'trunk', 'primary', 'secondary', 'tertiary', 'residential',
          'unclassified', 'living_street', 'service'}
 WATER = {'river', 'stream', 'canal'}
+# Interpret a mapped sidewalk once. The general urban renderer adds two
+# kerbs to every residential road, even where an actual OSM sidewalk lies
+# on only one side, crosses a verge or turns into a separate footpath.
+WALKS = box(-3276, -1200, -2050, -80)
+# OSM /map IDs. Widths are rendering fits in metres, not legal road
+# boundaries. Check the 2024 GKÚ/NLC ortho and RS_Sobotka_Ortho.jpg against
+# the BU outlines. Avoid painting shoulders across gardens or field margins.
+LOCAL_WIDTHS = {
+    22886248: 5.2, 22886249: 5.6, 22886250: 4.1, 22886251: 4.4,
+    93304955: 4.1, 109530448: 3.5, 109535701: 3.7, 109541009: 4.1,
+    554030317: 3.8, 554030323: 4.3, 1443593433: 4.6, 1458365795: 5.1,
+    # Service approaches, min centre-to-wall distances 1.61, 2.00, 1.97 m.
+    245328459: 3.10, 534564524: 3.80, 1273006863: 3.70,
+}
+# At three M. R. Štefánika cul-de-sacs, OSM traces a loop around an
+# unobstructed turning surface. Lesná (31795950) has a real central island.
+TURNING_AREAS = {31795982, 109551868, 31795957}
+
+
+def street_details(tags, way_id, meta):
+    sidewalk = tags.get('sidewalk:both', tags.get('sidewalk'))
+    separate = all(tags.get('sidewalk:'+side) in ('no', 'separate') for side in ('left','right'))
+    if (sidewalk in ('no','separate') or separate or way_id in LOCAL_WIDTHS or
+            way_id in TURNING_AREAS or way_id in (31795950, 1273006868, 31795959, 1458365794)):
+        meta.update(sidewalk=False, sourceWay=way_id)
+    if way_id in LOCAL_WIDTHS:
+        meta['width'] = LOCAL_WIDTHS[way_id]
+    if way_id in TURNING_AREAS:
+        meta['turningArea'] = True
+    # The bypass junction is split by direction and by lane. Treating every
+    # 1-lane way as a 9.2 m two-way highway obscures dividers and crossings.
+    if meta['oneway'] and meta['lanes']==1 and tags['highway'] in ('primary','secondary'):
+        meta.update(width=4.7 if meta['roundabout'] else 4.4, plain=True, sidewalk=False, sourceWay=way_id)
+
+
+def add_walk(result, points, tags, way_id):
+    """Keep the original centre lines and retain a source ID even after clipping."""
+    line = LineString(points)
+    if not WALKS.intersects(line) or tags.get('foot') in ('private','no'):
+        return
+    if tags.get('access') in ('no','private') or tags.get('area')=='yes':
+        return
+    kind = tags.get('footway', tags['highway'])
+    # A mapped field trail or grass path is not a paved sidewalk. Do not
+    # turn it into a car road or substitute the default 5.4 m plaza strip.
+    earth = tags['highway']=='path' or kind=='path' or tags.get('surface') in ('ground','dirt','grass')
+    width = 1.1 if earth else 1.5
+    if kind=='crossing':
+        width = 2.8
+    clipped = line if PLAY.covers(line) else PLAY.intersection(line)
+    for part in getattr(clipped,'geoms',[clipped]):
+        if part.geom_type!='LineString':
+            continue
+        p = [(round(x,2),round(z,2)) for x,z in part.coords]
+        walk = dict(p=p,sourceWay=way_id,kind=kind,width=width,
+                    surface=tags.get('surface','earth' if earth else 'pavers'))
+        if kind=='crossing':
+            walk['zebra'] = tags.get('crossing:markings')=='zebra'
+        # BU 6270 sits 20 cm from the OSM sidewalk centre. Fit the walk in
+        # the 1.25 m gap to the asphalt, keeping every intersection intact.
+        if way_id==1443593438 and (-2360.2,-699.9) in p:
+            i = p.index((-2360.2,-699.9))
+            if p[i+1]==(-2369.6,-692.2):
+                walk.update(sourceP=p.copy(),width=1.2)
+                p.insert(i+1,(-2365.88,-695.98))
+        result['walks'].append(walk)
 
 
 def connected_roads(old, new):
@@ -52,6 +119,24 @@ def connected_roads(old, new):
 
 def align_access(result, base):
     """Align the rendered centre lines without modifying the source OSM."""
+    # 2024 GKÚ/NLC ortho, local image extent (-2860,-1170) to (-1990,-300).
+    # The last OSM node stops at the west edge of the surfaced forecourt.
+    # Follow the bend to the NW gable. The access ends before the field.
+    for way in result['roads']:
+        if way['p'] == [(-2733.8,-1658.),(-2716.1,-1626.8)]:
+            # Service 1443203074 ends just 0.98 m from BU 6497.
+            # Leave bumper clearance at the gable, keeping the shared node.
+            way.update(sourceP=way['p'].copy(), sourceWay=1443203074)
+            way['p'][-1] = (-2717.87,-1629.92)
+        if way.get('sourceWay')==109530448 and way['p'][-1]==(-2733.,-1097.1):
+            way.update(sourceP=way['p'].copy(), source='OSM+GKÚ/NLC-2024')
+            way['p'][-3:] = [(-2733.3,-1071.6),(-2733.4,-1085.6),(-2732.4,-1090.9),
+                             (-2728.5,-1096.5),(-2721.4,-1103.1),(-2715.2,-1107.4),
+                             (-2707.3,-1107.9),(-2701.0,-1110.7)]
+            way['apron'] = [(-2734.,-1088.),(-2733.,-1096.4),(-2724.,-1105.4),
+                            (-2716.,-1112.),(-2709.,-1111.),(-2697.,-1114.),
+                            (-2698.,-1111.),(-2708.,-1101.3),(-2715.7,-1102.1),
+                            (-2725.9,-1093.2),(-2731.2,-1089.1)]
     # The gap between BU 6381 and 6440 measures 5.2 m. The original
     # centreline clips the 6440 corner. Fit the shared lane halfway through.
     # A second lane hugs the east facade of 6183 within 0.79 m of its wall.
@@ -124,7 +209,7 @@ def generate(osm, base):
     pts = {n['id']: (round((n['lon'] - origin['lon']) * east, 1),
                      round((origin['lat'] - n['lat']) * 111320, 1))
            for n in osm['elements'] if n['type'] == 'node'}
-    result = {'roads': [], 'waterways': [], 'trees': []}
+    result = {'roads': [], 'waterways': [], 'trees': [], 'walks': []}
     seen = {key: {frozenset((tuple(a), tuple(b))) for row in base[key]
                   for a, b in zip(row['p'], row['p'][1:])}
             for key in ('roads', 'waterways')}
@@ -137,6 +222,9 @@ def generate(osm, base):
         if w['type'] != 'way' or tags.get('area') == 'yes':
             continue
         meta = {'n': tags.get('name', '')}
+        if tags.get('highway') in ('footway','path'):
+            add_walk(result, [pts[i] for i in w['nodes']], tags, w['id'])
+            continue
         if tags.get('highway') in ROADS:
             if any(tags.get(k) in ('no', 'private') for k in ('motorcar', 'motor_vehicle', 'vehicle', 'access')):
                 continue
@@ -146,6 +234,7 @@ def generate(osm, base):
             meta.update(t=tags['highway'], lanes=int(lanes) if lanes.isdigit() else 0,
                         oneway=tags.get('oneway', 'yes' if circle else '') in ('yes', '1', 'true', '-1'),
                         bridge=tags.get('bridge', 'no') != 'no', roundabout=circle)
+            street_details(tags, w['id'], meta)
         elif tags.get('waterway') in WATER:
             key = 'waterways'
             meta.update(t=tags['waterway'])
@@ -189,10 +278,32 @@ def generate(osm, base):
     return result
 
 
+def check_clearance(result, base):
+    models = json.loads((DEST.parent/'sobotka.json').read_bytes())
+    models += [m for m in base['buildings'] if min(x for x,z in m['p']) < -1700]
+    footprints = STRtree([Polygon(m['p']).buffer(0) for m in models])
+    gaps = []
+    for path in result['walks']:
+        axis = LineString(path['p'])
+        i = footprints.nearest(axis)
+        gap = axis.distance(footprints.geometries[i]) - path['width']/2
+        if gap < 0:
+            raise ValueError(f"Walk {path['sourceWay']} intersects footprint {i}")
+        gaps.append(gap)
+    for road in result['roads']:
+        if not road.get('apron'):
+            continue
+        apron = Polygon(road['apron'])
+        if not apron.is_valid or len(footprints.query(apron,predicate='intersects')):
+            raise ValueError(f"Invalid forecourt at {road['sourceWay']}")
+    print(f'Minimum footway-to-footprint clearance: {min(gaps):.3f} m')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--source', type=Path, help='saved JSON response of the OSM map API')
     parser.add_argument('--output', type=Path, default=DEST)
+    parser.add_argument('--check', action='store_true', help='check output and western footprints without writing')
     args = parser.parse_args()
     if args.source:
         data = json.loads(args.source.read_bytes())
@@ -202,5 +313,11 @@ if __name__ == '__main__':
             data = json.load(response)
     main_map = json.loads((ROOT / 'public/data/rimavska-sobota-osm.json').read_bytes())
     extension = generate(data, main_map)
-    args.output.write_text(json.dumps(extension, separators=(',', ':'), ensure_ascii=False) + '\n', encoding='utf8')
+    encoded = json.dumps(extension, separators=(',', ':'), ensure_ascii=False) + '\n'
+    if args.check:
+        check_clearance(extension, main_map)
+        if args.output.read_text(encoding='utf8') != encoded:
+            raise SystemExit('Generated roads differ from saved snapshot')
+    else:
+        args.output.write_text(encoded, encoding='utf8')
     print({k: len(v) for k, v in extension.items()})

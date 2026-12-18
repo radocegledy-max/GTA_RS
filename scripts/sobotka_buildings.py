@@ -27,6 +27,19 @@ EXTENT = sh.box(-3200,-1950,-1880,1950)
 AGGREGATE = '16033FB9-C2EF-49FB-B20B-AA3E763709B0'
 FIRST_GARAGE = 'osm/789938329'
 
+# Ortofotomozaika SR 2024 © GKÚ Bratislava, NLC (Ortofoto_hres).
+# Roof outline used as a footprint proxy. On the 3900² sample spanning
+# [-2860,-1170] to [-1990,-300] in game metres, isolate the connected
+# white roof at (-2704,-1078), min(R,G,B)>225. Its minimum rotated
+# rectangle is 49.72 x 13.62 m. Both short ends are visible. A second
+# observation in RS_Sobotka_Ortho.jpg gives 48.8 x 12.9 m. The parcel
+# lines cross this roof; neither OSM nor INSPIRE BU has a footprint here.
+# The two shadow bands (3.3 and 3.6 m) do not determine construction
+# height without sun and image geometry. Keep a low industrial proxy.
+WAREHOUSE = 'ortho/GKU-NLC-2024/Sobotka-2885'
+WAREHOUSE_ROOF = [[-2725.72,-1092.76],[-2693.10,-1055.24],
+                  [-2682.82,-1064.18],[-2715.44,-1101.70]]
+
 
 def read(path):
     return json.loads(path.read_bytes())
@@ -223,8 +236,17 @@ def compile_west(osm_path, registry):
         if len(split)!=20:raise ValueError('Check the split garage footprints')
         old=sorted((set(found)-split)|{'bu/'+AGGREGATE})
     old=[FIRST_GARAGE if k=='bu/'+AGGREGATE else k for k in old]
+    # Append only after the stable BU and OSM IDs have been allocated.
+    # Stop on any future overlap rather than duplicating a new survey.
+    roof=Polygon(WAREHOUSE_ROOF)
+    if any(roof.intersection(g).area>.4 for g in existing+[item[0] for item in found.values()]):
+        raise ValueError('Reconcile the 2024 roof near parcel 2885/5 with the new footprints')
+    if any(roads[j].intersects(roof) for j in roadtree.query(roof)):
+        raise ValueError('Review access to the hall near parcel 2885/5')
+    found[WAREHOUSE]=(roof,{}, {})
     if not set(old)<=set(found):raise ValueError(f'Review removed footprints before changing IDs: {set(old)-set(found)}')
-    ids=old+sorted(set(found)-set(old))
+    ids=old+sorted(set(found)-set(old)-{WAREHOUSE})
+    if WAREHOUSE not in ids:ids.append(WAREHOUSE)
     polygons=[found[k][0] for k in ids]
     shapes=sh.STRtree(polygons)
     parceldata=read(DATA/'rs-parcels.json')
@@ -289,6 +311,8 @@ def compile_west(osm_path, registry):
             r,g,b=np.median(ortho[row-4:row+5,col-4:col+5],axis=(0,1))
             if r>g*1.14 and r>b*1.13:roof='roofTerra'
         record=dict(i=i,ref=key,p=outline,f=flags,c=c,r=roof)
+        if key==WAREHOUSE:
+            record.update(c='industrial',r='roofFlatWhite',proxyEave=5.4)
         if t.get('name'):record['n']=t['name']
         if t.get('building:levels','').isdigit():record['levels']=int(t['building:levels'])
         if p.interiors:record['ho']=[list(ring.coords)[:-1] for ring in p.interiors]

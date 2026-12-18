@@ -16,7 +16,8 @@ waterways.push(...west.waterways);
 applyRoadFits(osm);
 addOutbuildings(read('rs-buildings-3d'),osm.buildings,new DemField(read('rimavska-sobota-dem')));
 const buildings=osm.buildings.map(({p,n,zbgis})=>({p,n,zbgis}));
-const out=JSON.stringify({origin,buildings,parks,waterAreas,waterways,railways,roads:roads.map(({p,n})=>({p,n}))})+'\n';
+const walks=west.walks.map(({p})=>({p}));
+const out=JSON.stringify({origin,buildings,parks,waterAreas,waterways,railways,walks,roads:roads.map(({p,n})=>({p,n}))})+'\n';
 if(process.argv.includes('--check')){
   if(readFileSync(path('rs-city-map'),'utf8')!==out)throw Error('Rebuild with node scripts/city_map.mjs');
 }else writeFileSync(path('rs-city-map'),out);

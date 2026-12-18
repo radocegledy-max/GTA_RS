@@ -1,6 +1,7 @@
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {pavePovstania} from './povstaniaPaving.js';
+import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
@@ -786,13 +787,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const pts = rd.p || [];
     const [baseKey, w, sw, yOff, isCarRoad] = streetProfile(rd);
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
-    const key = isHlavneStreet ? 'hlavneRoadGranite' : baseKey;
+    const key = isHlavneStreet ? 'hlavneRoadGranite' : rd.plain ? 'roadPlain' : baseKey;
     const uvLen = isHlavneStreet ? 10.0 : 11.0;
     if (!pavePovstania(roadBuilder,dem,rd,cityRoot,colliderGrid,mats)) {
       // Daxnera crosses several streets. Its paving sits below asphalt,
       // so let it run under the junction instead of cutting 5 m at a time.
       const daxnera = rt === 'pedestrian' && rd.n === 'Námestie Š. M. Daxnera';
       addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
+      if(rd.apron||rd.turningArea)addTurningSurface(roadBuilder,dem,rd,triangulatePolyXZ);
     }
 
     // A long street's midpoint can be several blocks from the car.
@@ -833,6 +835,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     };
     // Iconic Teátrium pedestrian crossing on P. Hostinského (exact hostinskeho_teatrium_2!)
     addZebraCrosswalk(-85.8, 415.2, -0.56, 0.83, 8.0, dem.heightAt(-85.8, 415.2) + 0.192);
+    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk);
 
     for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
       const rd = allRoads[rIdx];
@@ -864,7 +867,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           }
           // Paint zebra crosswalk 6.5m back from major junction endpoints
           const zk = `${Math.round(ex / 26)},${Math.round(ez / 26)}`;
-          if (['primary', 'secondary', 'tertiary'].includes(rt) && !seenZebra.has(zk)) {
+          if (['primary', 'secondary', 'tertiary'].includes(rt) && !seenZebra.has(zk) && !(osm.walks && rd.sourceWay)) {
             const dx = adj[0] - ex, dz = adj[1] - ez;
             const dl = Math.hypot(dx, dz);
             if (dl >= 11.0) {

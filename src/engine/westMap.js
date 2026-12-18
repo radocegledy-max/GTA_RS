@@ -25,11 +25,13 @@ export function westMap(osm){
   for(const w of osm.waterways)if(path(w))ctx.stroke();
   ctx.fillStyle='#c1b6ad';
   for(const b of osm.buildings)if(path(b))ctx.fill();
+  ctx.strokeStyle='#faf5e8';ctx.lineWidth=2;
+  for(const w of osm.walks||[])if(path(w))ctx.stroke();
   for(const border of [true,false]){
     for(const r of osm.roads)if(path(r)){
       const arterial=['primary','secondary','trunk'].includes(r.t);
       ctx.strokeStyle=border?'#b8bbaa':arterial?'#f8d88c':'#fff';
-      ctx.lineWidth=(arterial?13:r.t==='service'?5:8)+(border?2:0);
+      ctx.lineWidth=(r.width??(arterial?13:r.t==='service'?5:8))+(border?2:0);
       ctx.stroke();
     }
   }

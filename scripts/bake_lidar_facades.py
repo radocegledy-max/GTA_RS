@@ -1,18 +1,5 @@
 #!/usr/bin/env python3
-"""
-Hollywood 2026 Real-Scan Facade Photo-Atlas Baker for GTA: Rimavska Sobota (v24).
-
-Orthographically projects raw 16-bit full-color 3D LiDAR point clouds (.las) directly onto
-every real OSM building facade plane in Rimavska Sobota at 5 cm/pixel (20 px/m):
-  - Auto-snaps to exact real LiDAR wall plane (d_median) to strip away foreground trees,
-    parked cars, lamp posts, and pedestrians!
-  - Filters out sky-blue colorization bleed along roof cornices!
-  - Restores occluded patches cleanly via OpenCV Telea inpainting + bilateral edge-preserving
-    denoising + filmic unsharp mask + sunny May daylight color grade!
-  - Measures exact real 2026 LiDAR wall height & packs all verified facades into crisp
-    2048x2048 JPEG atlases (public/textures/scan-atlases/atlas_XX.jpg) + manifest
-    (public/data/rs-scan-facades.json) for ZERO-dot solid 3D Hollywood rendering at 60 FPS!
-"""
+"""Project measured LiDAR returns onto the facade planes of the game models."""
 import argparse
 import glob
 import json
@@ -23,7 +10,8 @@ import cv2
 import laspy
 import numpy as np
 from PIL import Image
-from pyproj import Transformer
+from build_scan_surfels import (calibrate_datum, dem_height_vec, in_scan_bounds,
+                                krovak_to_game_fast)
 
 # Exclude the identified camera/coat frame from future selections, even if a
 # new export includes it in a different directory.
@@ -47,8 +35,6 @@ def scanner_in_foreground(rgb):
                for _,top,_,height,size in stats[1:])
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OSM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-osm.json")
-DEM_PATH = os.path.join(ROOT, "public/data/rimavska-sobota-dem.json")
 BLD_PATH = os.path.join(ROOT, "public/data/rs-buildings-3d.json")
 ATLAS_DIR = os.path.join(ROOT, "public/textures/scan-atlases")
 OUT_JSON = os.path.join(ROOT, "public/data/rs-scan-facades.json")
@@ -59,60 +45,33 @@ MAX_WALL_W = 512
 MAX_WALL_H = 256
 GRID_CELL = 24.0  # Spatial hash cell size for fast wall lookup
 
-with open(OSM_PATH) as f:
-    _osm = json.load(f)
-ORIGIN_LAT = float(_osm["origin"]["lat"])
-ORIGIN_LON = float(_osm["origin"]["lon"])
-M_LAT = 111320.0
-M_LON = 111320.0 * math.cos(math.radians(ORIGIN_LAT))
-
-with open(DEM_PATH) as f:
-    _dem = json.load(f)
-DEM_RES = int(_dem["res"])
-DEM_SPAN = float(_dem["span"])
-DEM_HALF = DEM_SPAN * 0.5
-DEM_H = np.array(_dem["h"], dtype=np.float64).reshape((DEM_RES, DEM_RES))
-
-# Ultra-accurate linearized EPSG:5514 -> Game (X, Z) 2nd-order polynomial (< 0.2mm error across 6km)
-_T_K2W = Transformer.from_crs("EPSG:5514", "EPSG:4326", always_xy=True)
-_T_W2K = Transformer.from_crs("EPSG:4326", "EPSG:5514", always_xy=True)
-_E0, _N0 = _T_W2K.transform(ORIGIN_LON, ORIGIN_LAT)
-
-def _k2g_exact(e, n):
-    lon, lat = _T_K2W.transform(e, n)
-    return (lon - ORIGIN_LON) * M_LON, -(lat - ORIGIN_LAT) * M_LAT
-
-_de_g, _dn_g = np.meshgrid(np.linspace(-3000.0, 3000.0, 25), np.linspace(-3000.0, 3000.0, 25))
-_de_f, _dn_f = _de_g.ravel(), _dn_g.ravel()
-_gx_f, _gz_f = _k2g_exact(_E0 + _de_f, _N0 + _dn_f)
-_A = np.column_stack([np.ones_like(_de_f), _de_f, _dn_f, _de_f**2, _de_f * _dn_f, _dn_f**2])
-_CX, *_ = np.linalg.lstsq(_A, _gx_f, rcond=None)
-_CZ, *_ = np.linalg.lstsq(_A, _gz_f, rcond=None)
-
-
-def krovak_to_game_fast(e, n):
-    de = e - _E0
-    dn = n - _N0
-    gx = _CX[0] + _CX[1] * de + _CX[2] * dn + _CX[3] * (de * de) + _CX[4] * (de * dn) + _CX[5] * (dn * dn)
-    gz = _CZ[0] + _CZ[1] * de + _CZ[2] * dn + _CZ[3] * (de * de) + _CZ[4] * (de * dn) + _CZ[5] * (dn * dn)
-    return gx, gz
-
-
-def dem_height_vec(xs, zs):
-    u = np.clip((xs + DEM_HALF) / DEM_SPAN, 0.0, 1.0) * (DEM_RES - 1)
-    v = np.clip((zs + DEM_HALF) / DEM_SPAN, 0.0, 1.0) * (DEM_RES - 1)
-    c0 = np.minimum(DEM_RES - 2, np.floor(u).astype(np.int32))
-    r0 = np.minimum(DEM_RES - 2, np.floor(v).astype(np.int32))
-    fu = u - c0
-    fv = v - r0
-    return (
-        (DEM_H[r0, c0] * (1.0 - fu) + DEM_H[r0, c0 + 1] * fu) * (1.0 - fv)
-        + (DEM_H[r0 + 1, c0] * (1.0 - fu) + DEM_H[r0 + 1, c0 + 1] * fu) * fv
-    )
+def building_plans():
+    """Use the game audit surface (+14 cm) for dynamically constructed western models."""
+    with open(BLD_PATH) as f:
+        models = json.load(f)
+    with open(os.path.join(ROOT, "src/data/sobotka.json")) as f:
+        west = json.load(f)
+    with open(os.path.join(ROOT, "public/data/rs-city-audit.json")) as f:
+        audit = {b["id"]: b for b in json.load(f)["buildings"]}
+    ids = {b["i"] for b in models}
+    for b in west:
+        row = audit[b["i"]]
+        source = row.get("buFootprint", row["p"])
+        if b["i"] in ids or row["baseY"] is None or sorted(source) != sorted(b["p"]):
+            raise ValueError(f"Stale Sobôtka footprint in city audit: {b['i']}")
+        if b["i"] == 6139:
+            # The city's 24 walls include the open yards. The original BU
+            # polygon is for parcel linkage and has unrelated edge flags.
+            if source != b["p"] or len(row["p"]) != 24:
+                raise ValueError("Rebuild the city audit for Sobôtka 24")
+            b = dict(b, p=row["p"], f=[], c=row["category"])
+        models.append(dict(b, yg=row["baseY"] - .14, h=row["h"]))
+        ids.add(b["i"])
+    return models
 
 
 def load_walls():
-    blds = json.load(open(BLD_PATH))
+    blds = building_plans()
     walls = []
     for b in blds:
         if b.get("c") == "canopy":
@@ -200,7 +159,7 @@ def solve_kabsch_from_csvs(local_poses_csv, global_traj_csv):
     return R, t
 
 
-def bake_from_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, scan_name=None):
+def bake_from_las(las_path, kabsch_json=None, local_poses=None, global_traj=None, scan_name=None, datum_offset=None):
     os.makedirs(WALL_CACHE, exist_ok=True)
     t0 = time.time()
     name = scan_name or os.path.basename(las_path)
@@ -243,17 +202,19 @@ def bake_from_las(las_path, kabsch_json=None, local_poses=None, global_traj=None
             else:
                 pts = np.column_stack([cx, cy, cz]) @ R.T + t
                 gx, gy, gz = pts[:, 0], pts[:, 1], pts[:, 2]
-            sx.append(gx[::5]); sy.append(gy[::5]); sz.append(gz[::5])
-            if len(sx) >= 4:
+            if datum_offset is not None:
                 break
-        sx, sy, sz = np.concatenate(sx), np.concatenate(sy), np.concatenate(sz)
-        dem_s = dem_height_vec(sx, sz)
-        diffs = sy - dem_s
-        datum_offset = float(np.percentile(diffs, 12))
-        near_g = diffs[np.abs(diffs - datum_offset) < 0.8]
-        if len(near_g) > 100:
-            datum_offset = float(np.percentile(near_g, 25))
-        datum_offset -= 0.14  # Exact match to y_street = dem.heightAt + 0.14!
+            idx = np.flatnonzero(in_scan_bounds(gx, gz) & np.isfinite(gy))[::5]
+            if not len(idx):
+                continue
+            sx.append(gx[idx]); sy.append(gy[idx]); sz.append(gz[idx])
+            if sum(map(len, sx)) >= 400_000:
+                break
+        if datum_offset is None:
+            if not sx:
+                return
+            datum_offset = calibrate_datum(np.concatenate(sx), np.concatenate(sy),
+                                           np.concatenate(sz), surface=.14)
 
         # Compute full scan game bounding box from header corners to pre-filter candidate walls!
         if mode == "krovak":
@@ -319,7 +280,7 @@ def bake_from_las(las_path, kabsch_json=None, local_poses=None, global_traj=None
 
             # Filter dark uncolored returns & ground points below 0.15m
             dem_y = dem_height_vec(gx, gz)
-            keep = ((gy - dem_y) > 0.10) & ((gy - dem_y) < 42.0) & ((r.astype(np.int32) + g + b) >= 18)
+            keep = in_scan_bounds(gx, gz) & ((gy - dem_y) > 0.10) & ((gy - dem_y) < 42.0) & ((r.astype(np.int32) + g + b) >= 18)
             if not np.any(keep):
                 continue
             gx, gy, gz = gx[keep], gy[keep], gz[keep]

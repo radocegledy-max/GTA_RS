@@ -1,3 +1,4 @@
+import {manorPlan} from './sobotkaManor.js';
 import west from '../data/sobotka.json' with {type:'json'};
 import {OROL_ID,orolRaw} from './ciernyOrol.js';
 import {prepareSobotkaHomes} from './sobotkaHomes.js';
@@ -9,7 +10,8 @@ export function addSobotka(models,raw,dem){
   if(!dem.west)return;
   if(raw.length===OROL_ID)raw.push(orolRaw);
   const known=new Set(models.map(b=>b.i));
-  for(const plan of west){
+  for(const source of west){
+    const plan=manorPlan(source);
     const {i,c,p,f,ho,levels,deck}=plan;
     const house=c==='house',garage=c==='garage';
     const grade=p.map(q=>dem.heightAt(...q));
@@ -23,17 +25,21 @@ export function addSobotka(models,raw,dem){
     // SRF1 measures absolute roof elevation. The flat garage cap is 8 cm
     // above the eave, and the street mesh is 14 cm above the DEM.
     const surveyed=garage && Number.isFinite(plan.roofY);
-    const h=surveyed?plan.roofY-yg-.14-.08:
+    // A traced roof can establish the footprint without providing a
+    // measured elevation. Keep such models uncalibrated in the audit.
+    const proxy=Number.isFinite(plan.proxyEave);
+    const h=surveyed?plan.roofY-yg-.14-.08:proxy?plan.proxyEave:
       garage?2.55:levels?levels*2.88+.48:house?3.68:c==='industrial'?5.4:4.1;
     raw[i]??={p,t:c,h,n:plan.n??''};
     if(known.has(i))continue;
     const rf=house ? deck ? {m:'mansard',e:p,d:1.16,k:deck.map(ring=>[ring,[]])}
       : {m:'hip',e:p} : {m:'flat'};
-    models.push({i,c,p,f,ho,y0,yg,h,l:levels||0,rf,w:house?'svHouse':'plasterClean',
+    models.push({i,c,p,f,ho,y0,yg,h,l:levels||0,rf,w:house?'svHouse':proxy?'industrialWall':'plasterClean',
+      ...(plan.buFootprint?{buFootprint:plan.buFootprint}:{}),
       ...(surveyed?{garageEntry:entry,estimate:{source:'scan',h}}:{}),
       ...(Number.isInteger(plan.inferredGate)?{garageEntry:plan.inferredGate,gateCounts:{[plan.inferredGate]:1}}:{}),
       ...(plan.gateCounts?{garageEntries:Object.keys(plan.gateCounts).map(Number),gateCounts:plan.gateCounts}:{}),
-      r:house?plan.r:'roofBitumen',x:house?'#eadfcf':'#cccac3',west:plan.ref});
+      r:house||proxy?plan.r:'roofBitumen',x:house?'#eadfcf':'#cccac3',west:plan.ref});
   }
   prepareSobotkaHomes(models,dem);
 }

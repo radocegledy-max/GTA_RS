@@ -15,6 +15,12 @@ const slabAccess = {
   6312: [3,8.5,25.2],
 };
 
+// Only these reviewed secondary buildings have a matching INSPIRE BU use
+// and no registered doorway. Some footprints, notably 6327, 6408 and 6422,
+// have no convincing visible roof in the ortho. Retain the survey outline
+// but never generate a residential entrance just from street proximity.
+const outbuildings = new Set([6087,6160,6196,6236,6252,6327,6408,6409,6422]);
+
 export function prepareSobotkaHomes(models) {
   for (const b of models) {
     const plan = homes[b.i];
@@ -51,6 +57,38 @@ export function prepareSobotkaHomes(models) {
       const peak=registration.top-Math.max(0,b.yg-b.y0);
       if(peak>4 && peak-hipRise(b.rf.e)<2.55)
         b.westRise=Number((peak-2.85).toFixed(2));
+    }
+    if(outbuildings.has(b.i) && registration?.ancillary && !registration.axes){
+      b.c='ancillary';
+      b.houseEntry=[];
+    }
+  }
+}
+
+// Run after the BU heights. Measurements refer to the current (yg + .14)
+// frame. Keep the high return leg of the Čerenčany survey out of the fit.
+export function prepareSobotkaHomeProfiles(models) {
+  for(const b of models) {
+    if(!b.west || b.c!=='house' || b.rf?.m!=='hip') continue;
+    if(b.i===6089) {
+      // Tesco SRF1, first 11 m of the east wall from the south. The lower
+      // plane fitted to 736 returns rises .464 m/m (90% within .15 m).
+      // At the wall axis d=-.85 its elevation is 3.34 m over the model
+      // datum. The 5.41 m half-span gives a 2.51 m rise. The lower ground
+      // strip near the house lies within 40 cm of the datum, in contrast
+      // to the road beyond the short bank, 1.4 m below it.
+      b.h=3.34;
+      b.rise=2.51;
+      delete b.westRise;
+      b.surveyRidge=5.85;
+      b.calibrated=false;
+      b.estimate={source:'scan',h:b.h};
+    } else if(b.i===6209) {
+      // Čerenčany: 91 returns over the short east wing, 0.422 m/m
+      // (90% within .13 m). The facet spans 3.39 m at 0.583 of the
+      // main hip height. The scan is shifted and lacks nearby ground:
+      // constrain only the pitch, leave the eave and its source alone.
+      b.rise=2.46;
     }
   }
 }
@@ -99,9 +137,34 @@ function rim(builder, ring, y, top, material) {
   }
 }
 
+// Sobôtka 117 (6089). Both dark banks and their breaks are visible on
+// the GKÚ/NLC ortho. Coordinates in plan metres from vertex 2 along edge
+// 2->1, then across the two slopes. Mount height and frame are estimates.
+function solar6089(builder,pts,eave,rise) {
+  const point=(x,d,h)=>{
+    const u=x/26.70, v=d/10.82;
+    const axis=k=>((1-u)*pts[2][k]+u*pts[1][k])*(1-v)+
+      ((1-u)*pts[3][k]+u*pts[0][k])*v;
+    return [axis(0),eave+rise*(1-Math.abs(2*v-1))+h,axis(1)];
+  };
+  const rect=(x,d,w,l,z,rgb)=>{
+    builder.addQuad('plasterClean',point(x,d,z),point(x+w,d,z),point(x+w,d+l,z),point(x,d+l,z),
+      [0,0],[w/8,0],[w/8,l/8],[0,l/8],[0,1,0],rgb,true);
+  };
+  for(const [x,d,columns,rows] of [[12.95,2.82,12,1],[18.02,6.63,7,2]]){
+    const dx=1.05, dz=1.68;
+    rect(x,d,columns*dx,rows*dz,.052,[.33,.36,.4]);
+    for(let i=0;i<columns;i++)for(let j=0;j<rows;j++){
+      const u=x+i*dx+.027, v=d+j*dz+.027;
+      rect(u,v,dx-.054,dz-.054,.068,[.024,.043,.082]);
+      rect(u,v+dz/2-.035,dx-.054,.016,.072,[.18,.21,.25]);
+    }
+  }
+}
+
 export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   const plan=homes[b.i];
-  if (!plan || b.c!=='house' || !b.west) return false;
+  if (!plan || (b.c!=='house' && b.c!=='ancillary') || !b.west) return false;
   const pts=b.p;
   if (b.rf?.m==='flat' && plan.sections) {
     // All four rows share the measured plan, with each membrane sampled
@@ -124,6 +187,7 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
     const left=tip(e[0],e[1]), right=tip(e[2],e[3]);
     slope(builder,key,[e[1],e[2],right,left],rgb);
     slope(builder,key,[e[3],e[0],left,right],rgb);
+    if(b.i===6089)solar6089(builder,pts,yTop,rise);
     for(const [j,peak] of [[0,left],[2,right]]) {
       const [x,z]=ring[j],[a,c]=ring[j+1], length=Math.hypot(a-x,c-z);
       builder.addTri('plasterClean',e[j],e[j+1],peak,[0,0],[length/10,0],[length/20,rise/10],

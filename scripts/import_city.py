@@ -54,50 +54,74 @@ def compile_scan(read, name, sidecars, target):
             kwargs['kabsch_json'] = transform
         acc = work / 'acc'
         tiles.ACC_DIR = walls.WALL_CACHE = str(acc)
-        tiles.ingest_las(las, **kwargs)
+        stats = tiles.ingest_las(las, **kwargs)
         if not any(acc.glob('t_*.npz')):
             raise ValueError(f'Mimo mapy alebo bez farieb: {name}')
-        walls.bake_from_las(las, **kwargs)
+        # Tile road plane is 18 cm above the DEM, model thresholds are 14 cm.
+        walls.bake_from_las(las, datum_offset=stats['datumOffset'] + .04, **kwargs)
+        stats['walls'] = sorted(p.stem[2:] for p in acc.glob('w_*.npz'))
         partial = target.with_suffix('.partial')
         with ZipFile(partial, 'w', ZIP_DEFLATED, compresslevel=2) as z:
             for file in acc.glob('*.npz'):
                 z.write(file, file.name)
         partial.replace(target)
+        return stats
 
 
 def merge(parts, acc):
     for part in parts:
-        with ZipFile(part) as z:
-            for name in z.namelist():
-                dest = acc / Path(name).name
-                with z.open(name) as src:
-                    if not dest.exists():
-                        with dest.open('wb') as out:
-                            shutil.copyfileobj(src, out)
-                        continue
-                    with np.load(src) as a, np.load(dest) as b:
-                        if name.startswith('t_'):
-                            keys, inv = np.unique(np.r_[a['vk'], b['vk']], return_inverse=True)
-                            data = dict(vk=keys)
-                            for k in ('sr','sg','sb','cnt'):
-                                data[k] = np.bincount(inv, weights=np.r_[a[k], b[k]]).astype(a[k].dtype)
-                        else:
-                            data = dict(pw=a['pw'], ph=a['ph'])
-                            for k in ('sr','sg','sb','cnt'):
-                                data[k] = a[k] + b[k]
-                    np.savez(dest, **data)
+        # Keep thousands of small random seeks off Drive's mounted ZIP.
+        with tempfile.TemporaryFile() as local:
+            with part.open('rb') as src:
+                shutil.copyfileobj(src, local, 4 << 20)
+            with ZipFile(local) as z:
+                merge_archive(z, acc)
+
+
+def merge_archive(z, acc):
+    for name in z.namelist():
+        dest = acc / Path(name).name
+        with z.open(name) as src:
+            if not dest.exists():
+                with dest.open('wb') as out:
+                    shutil.copyfileobj(src, out)
+                continue
+            with np.load(src) as a, np.load(dest) as b:
+                if name.startswith('t_'):
+                    keys, inv = np.unique(np.r_[a['vk'], b['vk']], return_inverse=True)
+                    data = dict(vk=keys)
+                    for k in ('sr','sg','sb','cnt'):
+                        data[k] = np.bincount(inv, weights=np.r_[a[k], b[k]]).astype(a[k].dtype)
+                else:
+                    data = dict(pw=a['pw'], ph=a['ph'])
+                    for k in ('sr','sg','sb','cnt'):
+                        data[k] = a[k] + b[k]
+            np.savez(dest, **data)
+
+
+def recipe():
+    """A clipped part can never satisfy a reimport with a different extent or terrain."""
+    root = Path(tiles.ROOT)
+    digest = hashlib.sha256()
+    for path in [Path(__file__), Path(tiles.__file__), Path(walls.__file__),
+                 Path(tiles.OSM_PATH), Path(tiles.DEM_PATH), Path(walls.BLD_PATH),
+                 root/'public/data/rs-city-audit.json',
+                 *(root/'src/data'/f'{n}.json' for n in ('sobotka','sobotka-dem','south-dem','garage-grade'))]:
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 def run(source, output):
     output.mkdir(parents=True, exist_ok=True)
     parts, errors = [], []
+    revision = recipe()
 
     def process(names, read, label, version):
         jobs = list(projects(names))
         if not jobs:
             errors.append(f'{label}: bez LAS/LAZ')
         for name, csv in jobs:
-            token = hashlib.sha256(f'{label}/{version}/{name}'.encode()).hexdigest()[:24]
+            token = hashlib.sha256(f'{revision}/{label}/{version}/{name}'.encode()).hexdigest()[:24]
             part = output / (token + '.zip')
             try:
                 if not part.exists():
@@ -142,7 +166,7 @@ def recover(source, output):
     export(parts, output, source)
 
 
-def export(parts, output, source=None):
+def export(parts, output, source=None, *, require_walls=True):
     with tempfile.TemporaryDirectory() as tmp:
         acc = Path(tmp) / 'acc'
         acc.mkdir()
@@ -162,7 +186,7 @@ def export(parts, output, source=None):
         walls.OUT_JSON = str(root/'data/rs-scan-facades.json')
         tiles.finalize_tiles()
         walls.pack_atlases()
-        if not json.loads(Path(walls.OUT_JSON).read_text())['facades'] or not json.loads(
+        if (require_walls and not json.loads(Path(walls.OUT_JSON).read_text())['facades']) or not json.loads(
                 (root/'scan-tiles/index.json').read_text())['tiles']:
             raise ValueError('Prázdny výstup')
         partial = Path(tmp) / 'GTA_RS.partial'
@@ -170,19 +194,20 @@ def export(parts, output, source=None):
             for p in root.rglob('*'):
                 if p.is_file():
                     z.write(p, p.relative_to(tmp))
-        # Keep each piece below the Drive connector's 256 MiB transfer limit.
+        # Fit the 32 MiB workspace transfer limit as well as the Drive connector.
         import uuid
         result = output / ('GTA_RS-' + uuid.uuid4().hex[:8])
         result.mkdir()
         hashes = {}
         with partial.open('rb') as src:
-            while chunk := src.read(192 << 20):
+            while chunk := src.read(24 << 20):
                 filename = f'GTA_RS.zip.{len(hashes)+1:04d}'
                 (result / filename).write_bytes(chunk)
                 hashes[filename] = hashlib.sha256(chunk).hexdigest()
         (result / 'sha256.json').write_text(json.dumps(hashes, indent=2))
         partial.unlink()
         print('Hotovo', result)
+        return result
 
 
 if __name__ == '__main__':

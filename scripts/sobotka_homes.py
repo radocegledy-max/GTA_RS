@@ -3,7 +3,9 @@
 Use Python 3, py_straight_skeleton 0.1.0, Shapely 2, NumPy and Pillow.
 Run python scripts/sobotka_homes.py after sobotka_buildings.py.
 Source imagery: Esri, Vantor, Earthstar Geographics and the GIS User
-Community. Geometry uses the local OSM and INSPIRE footprints. A pitched
+Community. Reviewed roof breaks and samples: Ortofotomozaika SR,
+GKÚ Bratislava and NLC (ZBGIS/Ortofoto_hres).
+Geometry uses the local OSM and INSPIRE footprints. A pitched
 roof skeleton is a reconstruction from the footprint. Its planes are not
 a survey of the actual roof heights.
 """
@@ -35,6 +37,48 @@ LOW_ROOFS = {6122,6291,6370,6429,6468,6384,6251,6403,
              6417,6418,6170,6079,6373}
 # OSM way 62071369 has roof:shape=gabled and one attic level.
 GABLE = 6385
+
+# Individual checks against the high-resolution orthophoto. A strong split
+# in the middle alone is ambiguous: on 6112 and 6126, for instance, the
+# diagonal hips are visible at both ends. The older 62 cm image lost them.
+# A value of 0 puts the gable on edges 0 and 2, 1 on edges 1 and 3. Use
+# the actual ridge direction even on short-axis ridges (6164, 6287, 6344).
+ORTHO_GABLES = {
+    6074:1, 6089:0, 6164:1, 6184:1, 6216:0, 6224:1, 6287:1,
+    6344:0, 6363:0, 6380:0, 6381:0, 6396:0, 6415:1, 6493:0,
+}
+ORTHO_HIPS = {6107,6112,6126,6136,6263,6400,6485}
+# Membranes, terraces and low shed attachments. These include the wings
+# around the existing flat slabs. Modelling low slopes as flat retains
+# their outline and the registered top where available.
+ORTHO_LOW = {
+    6078,6117,6125,6131,6152,6173,6182,6194,6253,6267,6275,6277,6279,
+    6295,6313,6317,6320,6338,6372,6377,6409,6424,6430,6431,6451,6476,
+}
+# Robust sRGB samples from visually checked roofs, recorded separately so
+# regeneration needs no network and the image need not be redistributed.
+# GKÚ/NLC, game grid x=[-2760,-1860], z=[-1250,-50], 1440 px per 300 m.
+# Inset the footprint 1.6 m (0.65 m on the narrow surround 6152). Use
+# the median after rejecting vegetation, deep shadow and outliers.
+ORTHO_RGB = {
+    6059:'c3d5d8', 6070:'706d74', 6073:'777f85', 6074:'ba9785', 6078:'878e91',
+    6087:'c16969', 6088:'d79c77', 6089:'c87d6a', 6091:'97b6ca', 6102:'696e75',
+    6107:'aa6660', 6112:'a2605f', 6113:'e7ad87', 6114:'2e2f41', 6116:'3e4253',
+    6117:'c2c6c0', 6125:'909696', 6126:'d29378', 6133:'6b7076', 6141:'636972',
+    6143:'333448', 6151:'d7a084', 6152:'aeb7ba', 6173:'b6c5ca', 6174:'727a7f', 6175:'444759',
+    6182:'838d8c', 6184:'ea6f62', 6193:'3d3e51', 6194:'e2f3fa', 6197:'584d55',
+    6202:'dba17b', 6213:'cd8f6e', 6216:'95b1c3', 6224:'d38562', 6227:'7d93a4',
+    6237:'708199', 6241:'5b5f67', 6245:'53545f', 6251:'d4eef9', 6253:'cadfe9',
+    6263:'e0a882', 6265:'606670', 6267:'c0c5bc', 6271:'c88d6f', 6275:'7d828b',
+    6277:'6f7984', 6279:'d7ddd9', 6281:'6e737a', 6287:'f29475', 6295:'b2d0e3',
+    6296:'a4c0ce', 6301:'787983', 6306:'c48768', 6313:'676b6f', 6317:'5d6b78',
+    6320:'989e9f', 6322:'8598ab', 6329:'30344c', 6337:'404454', 6344:'595258',
+    6349:'9fb6bf', 6356:'5a6875', 6363:'5f4544', 6372:'cbdadb', 6377:'8e9a9f',
+    6380:'484b55', 6381:'8a5251', 6396:'91605c', 6400:'3e455a', 6409:'6d5c65',
+    6411:'68686f', 6415:'b6d6e3', 6423:'313349', 6424:'bac3c8', 6427:'2c3048',
+    6430:'c5cecd', 6431:'8997a3', 6450:'667585', 6451:'737c85', 6462:'abc5d1',
+    6465:'282a3e', 6471:'d39a7c', 6485:'cc947a', 6491:'617b91', 6493:'e39d81',
+}
 
 
 def read(path):
@@ -240,14 +284,17 @@ def generate():
         shape = footprints[j]
         nearby = [footprints[k] for k in index.query(shape.buffer(36)) if k!=j]
         info = {}
-        flat = i in SLABS or i in LOW_ROOFS or i in ROWS
-        rgb = sample(raster,shape)
+        flat = i in SLABS or i in LOW_ROOFS or i in ROWS or i in ORTHO_LOW
+        rgb = (np.array(list(bytes.fromhex(ORTHO_RGB[i])), dtype=float)
+               if i in ORTHO_RGB else sample(raster,shape))
         if flat:
             info['flat'] = True
         if rgb is not None:
             r,g,blue = rgb
             key = 'roofFlatWhite' if flat else 'roofTerra' if r>g*1.17 and r>blue*1.16 else 'roofSlate'
             info.update(material=key, rgb=tint(rgb,bases[key]))
+            if i in ORTHO_RGB:
+                info["colourSource"] = "zbgis-west"
         if i in ROWS:
             front,_,count = ROWS[i]
             info['entry'] = [front+2*k for k in range(count)]
@@ -261,7 +308,12 @@ def generate():
             edge = entry(b,p,roads,nearby)
             if edge is not None:
                 info['entry'] = [edge]
-        gable=visible_gable(p,raster,shape) if not flat and rgb is not None and i!=GABLE else None
+        gable = None
+        if i in ORTHO_GABLES:
+            assert len(p) == 4 and not flat, i
+            gable = {'gable':True, 'gableEdge':ORTHO_GABLES[i]}
+        elif not flat and rgb is not None and i!=GABLE and i not in ORTHO_HIPS:
+            gable = visible_gable(p,raster,shape)
         if i==GABLE:
             info['gable'] = True
         elif gable:
