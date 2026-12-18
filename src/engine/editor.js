@@ -153,7 +153,7 @@ export async function openEditor(embedded) {
     const match=survey[id];
     el('#height').min=b.zbgis || b.estimate || b.calibrated ? '1' : '2.5';
     el('#source').textContent=b.estimate ?
-      'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS',outbuilding:'typu drobnej stavby',bu:'záznamu ZBGIS',partial:'čiastočnej zhody so ZBGIS'}[b.estimate.source]||'priestorového modelu')+' · '+b.estimate.h+' m' :
+      'Odhad výšky podľa '+({photo:'odkvapu na fotografii',scan:'bodov LiDAR',wall:'zvislého profilu LiDAR',peak:'vrcholu ZBGIS a tvaru strechy',bu_group:'skupiny stavieb ZBGIS',outbuilding:'typu drobnej stavby',bu:'záznamu ZBGIS',partial:'čiastočnej zhody so ZBGIS'}[b.estimate.source]||'priestorového modelu')+' · '+Number(b.estimate.h.toFixed(2)).toLocaleString('sk-SK')+' m' :
       b.zbgis ? 'Výška ZBGIS po vrchol '+match.h+' m' : match ? 'ZBGIS · výška po vrchol '+match.h+' m · zhoda pôdorysu '+Math.round(match.iou*100)+' %' : '';
     if(b.surveyRidge)el('#source').textContent+=' · hrebeň z LiDAR '+b.surveyRidge+' m nad ulicou';
     if(id===OROL_ID)el('#source').textContent='Po rímsu '+OROL_EAVE.toLocaleString('sk')+' m · odhad podľa uličného profilu';
@@ -182,7 +182,9 @@ export async function openEditor(embedded) {
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if (civicTops[id]){
+    if (id===5783) {
+      el('#origin').textContent='Tri časti pôdorysu ZBGIS na parcele 833/70. Farby a neviditeľné detaily sú odvodené zo skenov.';
+    }else if (civicTops[id]){
       el('#origin').textContent='Samostatný model podľa dostupných podkladov. Členenie fasád a doplnky sú odhadnuté.';
     }else if (id===OROL_ID){
       el('#origin').textContent='Čierny orol · uličné priečelia podľa LiDAR. Nádvorie a zadné krídlo sú rekonštrukciou.';
@@ -218,7 +220,7 @@ export async function openEditor(embedded) {
     } else if (items.has(id)) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
     }
-    el('#height').value = b.h;
+    el('#height').value = Number(b.h.toFixed(2));
     for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = !landmark && !items.has(id);
     el('[role=status]').textContent = 'Ťahaním otáčaj, kolieskom približuj.';
     if (root) {

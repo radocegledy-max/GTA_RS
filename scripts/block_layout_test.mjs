@@ -62,16 +62,22 @@ function checkFace(b, info, edge, blind) {
     assert.ok([l,r,bottom,t].every(Number.isFinite),id+' invalid cell');
     assert.ok(l>=0 && l<r && r<=len && bottom>0 && bottom<t && t<b.h,id+' outside wall');
     assert.ok(Number.isInteger(row) && row>=0 && row<info.floors,id+' invalid floor');
+    if(cell.cellar){
+      assert.ok(edge.ref.cellar.some(x=>close(x,(l+r)/2)) && row===0 && axis<0 && !cell.balcony);
+      assert.ok(t<info.sill+info.pitch-.85 && t>info.sill);
+      continue;
+    }
     assert.ok(close(t,info.sill+row*info.pitch+info.windowHeight),id+' inconsistent floor height');
     if (!columns.has(axis)) columns.set(axis,[]);
     columns.get(axis).push(cell);
   }
+  const first=edge.ref?.first??0;
   for (const stack of columns.values()) {
     stack.sort((a,b)=>a.row-b.row);
-    assert.equal(stack.length,info.floors,id+' incomplete window stack');
+    assert.equal(stack.length,info.floors-first,id+' incomplete window stack');
     const top = stack.at(-1);
     for (const [j,cell] of stack.entries()) {
-      assert.equal(cell.row,j,id+' non-contiguous stack');
+      assert.equal(cell.row,first+j,id+' non-contiguous stack');
       assert.ok(close(cell.l,top.l) && close(cell.r,top.r),id+' changing window axis or width');
       if (j>0) {
         assert.ok(stack[j-1].t < cell.b,id+' vertical overlap');
@@ -130,7 +136,7 @@ for (const b of blocks) {
   const portal=b.i===4529?{limits:i=>[15,32,33].includes(i)}:null;
   const terrain=(x,z)=>dem.surfaceAt(x,z)-(b.yg+.14);
   const door=blockEntrance(b,details.entrances[b.i],terrain,portal);
-  assert.ok(door && !blind.has(door.edge) && !portal?.limits(door.edge),b.i+' invalid entrance');
+  assert.ok(door && (!blind.has(door.edge) || door.confirmed && b.series) && !portal?.limits(door.edge),b.i+' invalid entrance');
   const before = stats.windows;
   for (const edge of info.edges) checkFace(b,info,edge,blind);
   assert.ok(stats.windows>before,b.i+' has no windows');

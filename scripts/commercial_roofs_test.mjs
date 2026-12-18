@@ -1,0 +1,73 @@
+// node scripts/commercial_roofs_test.mjs
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import sections from '../src/data/commercial-roofs.json' with {type:'json'};
+import {prepareCommercialRoofs} from '../src/engine/commercialRoofs.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
+
+const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
+const models=read('rs-buildings-3d');
+const bu=read('rs-bu'),original=structuredClone(bu);
+const inputs=[bu,read('rs-scan-facades').facades,read('rs-height-estimates')];
+const dem=new DemField(read('rimavska-sobota-dem'));
+const plans=new Map(models.map(b=>[b.i,structuredClone(b.p)]));
+const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const grid={addPolygon(){},addOrientedBox(){}};
+const close=(a,b,id)=>assert.ok(Math.abs(a-b)<.00001,id+' '+a+' vs '+b);
+function area(p) {
+  return Math.abs(p.reduce((a,[x,z],i)=>{
+    const [u,v]=p[(i+1)%p.length];
+    return a+x*v-z*u;
+  },0)/2);
+}
+
+useMeasuredHeights(models,...inputs);
+prepareCommercialRoofs(models);
+const reviewed=models.filter(b=>sections[b.i]);
+const once=structuredClone(reviewed);
+useMeasuredHeights(models,...inputs);
+prepareCommercialRoofs(models);
+assert.deepEqual(reviewed,once);
+assert.deepEqual(bu,original);
+assert.equal(reviewed.length,Object.keys(sections).length);
+let triangles=0,pitched=0;
+for(const b of reviewed) {
+  const id=b.i,section=sections[id];
+  assert.ok(['commercial','historic'].includes(b.c),id);
+  assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
+  assert.deepEqual(plans.get(id),b.p);
+  assert.equal(b.estimate?.source,'scan',id);
+  assert.equal(b.h,section.h,id);
+  assert.ok(!b.calibrated,id);
+  if (section.crest) {
+    close(b.h+b.rise,section.crest,id);
+    assert.deepEqual(b.rf.k.map(([deck])=>deck),section.rings,id);
+    pitched++;
+  } else assert.equal(b.rf.m,'flat',id);
+  let maxY=-Infinity,covered=0;
+  // Validate the actual generated game roof including all sloped skirts,
+  // with no missing or doubled triangle area on a multi-wing footprint.
+  buildLoD3Buildings([{...b,s:null}],dem,mats,{
+    addPanel(){},addQuad(){},
+    addTri(key,p,q,r,u,v,w){
+      if(!key.toLowerCase().includes('roof') || key==='roofSoffit')return;
+      assert.ok([p,q,r,u,v,w].flat().every(Number.isFinite),id);
+      covered+=area([p,q,r].map(([x,,z])=>[x,z]));
+      maxY=Math.max(maxY,p[1],q[1],r[1]);
+      triangles++;
+    }
+  },grid,null);
+  close(maxY-b.yg-.14,section.crest??b.h+.08,id);
+  close(covered,area(b.p),id);
+}
+for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);
+assert.equal(sections[2527].h,15.12);
+const protectedRows=[{c:'house'},{c:'commercial',zbgis:true},{c:'historic',square:true}]
+  .map(row=>({...row,i:2527,h:4,rf:{m:'flat'}}));
+const saved=structuredClone(protectedRows);
+prepareCommercialRoofs(protectedRows);
+assert.deepEqual(protectedRows,saved);
+console.log({reviewed:reviewed.length,pitched,triangles});

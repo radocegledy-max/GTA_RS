@@ -1,3 +1,5 @@
+import {rebaseGarageZone} from './garageGrade.js';
+import {prepareBodona} from './bodona.js';
 // Reviewed gaps in rs-buildings-3d. Plans come directly from OSM. The
 // orthophoto confirms separate roofs and supplies only a roof colour class.
 // [id, rendering preset, roof, street-edge mask, ZBGIS peak metres or 0,
@@ -115,6 +117,7 @@ function fitLowRoofs(models) {
 }
 
 export function addOutbuildings(models, osmBuildings, dem) {
+  rebaseGarageZone(models,dem);
   fitLowRoofs(models);
   const existing = new Set(models.map(b => b.i));
   for (const [i,c,colour,street,peak,iou] of reviewed) {
@@ -142,4 +145,5 @@ export function addOutbuildings(models, osmBuildings, dem) {
       x:c==='garage'?'#c8c5bc':'#e7dfce',estimate:{source,h},calibrated:iou>=.7 && !!peak,
       outbuilding:true});
   }
+  prepareBodona(models,osmBuildings,dem);
 }

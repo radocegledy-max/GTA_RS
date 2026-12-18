@@ -1,3 +1,11 @@
+import {renderSlabDetails} from './slabDetails.js';
+import {renderBlockRoof} from './blockRoofs.js';
+import {industrialRoof} from './industrialRoofs.js';
+import {renderBodona} from './bodona.js';
+import {renderRoznavska} from './roznavska.js';
+import {renderMalo} from './malo.js';
+import {renderRimava} from './rimava.js';
+import {renderHTower} from './hTowers.js';
 import {paintBlock,railing} from './blockPaint.js';
 import {addPassage} from './passage.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
@@ -403,9 +411,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const street=isStreet || i===primaryStreetEdge;
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
       const retail=isParty||block ? null : retailLayout(b,i,seg,groundAt);
-      const door=block ? (entrance?.edge===i ? entrance.x : null) :
+      const onFace=block && entrance ? (entrance.positions??[entrance]).filter(d=>d.edge===i) : [];
+      const door=block ? (onFace[0]?.x??null) :
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
-      const access=!isParty && !opening && !closed(i) && seg>=2.4 &&
+      const access=!isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && seg>=(block?1.5:2.4) &&
         (door===undefined ? (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         retail ?? layout(b,i,seg,groundAt,street,access);
@@ -505,9 +514,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         // Choose a clear part of the ground floor without covering measured windows.
         const start=door ?? (idx===5138 && i===0 ? 11.2 : shop||workshop ? seg/2 : Math.min(1.65,seg/2));
         const options=door!=null ? [start] : [start,...Array.from({length:Math.floor(seg/.35)},(_,j)=>.35*j+.75)];
-        const u=options.find(v=>v-doorW/2>.16 && v+doorW/2<seg-.16 &&
-          bays.every(q=>q.l>v+doorW/2+.18 || q.r<v-doorW/2-.18 || q.b>groundAt(v)+2.36));
-        if(u!==undefined){
+        const clear=v=>v-doorW/2>.16 && v+doorW/2<seg-.16 &&
+          bays.every(q=>q.l>v+doorW/2+.18 || q.r<v-doorW/2-.18 || q.b>groundAt(v)+2.36);
+        const doors=block?onFace.map(d=>d.x).filter(clear):options.filter(clear).slice(0,1);
+        for(const u of doors){
           const base=groundAt(u),free=b.h-base-.23;
           if(workshop){
             const h=Math.min(3.45,free,...bays.filter(s=>s.l<u+doorW/2&&s.r>u-doorW/2).map(s=>s.b-base-.15));
@@ -550,6 +560,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     }
 
+    if(block) {
+      renderHTower(b,bldBuilder,yStreet);
+      renderRimava(b,bldBuilder,yStreet);
+      renderMalo(b,bldBuilder,yStreet);
+      renderRoznavska(b,bldBuilder,yStreet);
+      renderBlockRoof(b,bldBuilder,yStreet);
+      renderSlabDetails(b,bldBuilder,yStreet);
+      renderBodona(b,bldBuilder,yStreet);
+    }
     // 4. Watertight Shapely + Mapbox Earcut 3D Roofs with Real Overhangs & True Slope Normals!
     const rf = b.rf || { m: 'flat' };
     const eavePts = rf.e || pts;
@@ -578,8 +597,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     };
 
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
-    if(rowRoof(bldBuilder,b,yTop,roofKey,roofRgb))continue;
-    if (rf.m === 'hip') {
+    if (industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
+      // The measured section replaces the roof only. Keep the apron below.
+    } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
+    else if (rf.m === 'hip') {
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < eavePts.length; i++) {
         const [x0, z0] = eavePts[i];
@@ -638,30 +659,33 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     } else if (rf.m === 'mansard' && rf.k && rf.k.length) {
       // Watertight Shapely-buffer + Mapbox-earcut ring-with-holes sloped mansard!
-      // Outer ring vertices sit at yTop; every inner Shapely deck ring vertex is lifted to yTop + mH!
+      // Distinct wings may have different ridge elevations.
       const mH = b.rise ?? Math.min(2.4, Math.max(1.05, (rf.d || 1.2) * 1.18));
       const deckExteriors = rf.k.map((dk) => dk[0]);
 
       // 1) Sloped skirt: earcut(eavePts, deckExteriors) guarantees 0 holes & 0 self-intersections!
       const skirt = triangulateEarcut(eavePts, deckExteriors);
       const outerCount = eavePts.length;
+      const lifts=b.ringHeights && deckExteriors.flatMap((ring,j)=>ring.map(()=>b.ringHeights[j]));
+      const level=i=>i<outerCount?yTop:yTop+(lifts?.[i-outerCount]??mH);
       for (let t = 0; t < skirt.indices.length; t += 3) {
         const i0 = skirt.indices[t], i1 = skirt.indices[t + 1], i2 = skirt.indices[t + 2];
         const a = skirt.allPts[i0], bb = skirt.allPts[i1], c = skirt.allPts[i2];
-        const ya = i0 < outerCount ? yTop : yTop + mH;
-        const yb = i1 < outerCount ? yTop : yTop + mH;
-        const yc = i2 < outerCount ? yTop : yTop + mH;
+        const ya = level(i0);
+        const yb = level(i1);
+        const yc = level(i2);
         pitchTriangle([a[0], ya, a[1]], [bb[0], yb, bb[1]], [c[0], yc, c[1]]);
       }
 
-      // 2) Upper roof deck(s) at yTop + mH
-      for (const [dExt, dHoles] of rf.k) {
+      // 2) Cap each ridge at the same height as its skirt.
+      for (const [j,[dExt, dHoles]] of rf.k.entries()) {
+        const capY=yTop+(b.ringHeights?.[j]??mH);
         const cap = triangulateEarcut(dExt, dHoles || []);
         for (let t = 0; t < cap.indices.length; t += 3) {
           const a = cap.allPts[cap.indices[t]], bb = cap.allPts[cap.indices[t + 1]], c = cap.allPts[cap.indices[t + 2]];
           bldBuilder.addTri(
             roofKey,
-            [a[0], yTop + mH, a[1]], [bb[0], yTop + mH, bb[1]], [c[0], yTop + mH, c[1]],
+            [a[0], capY, a[1]], [bb[0], capY, bb[1]], [c[0], capY, c[1]],
             [a[0] / 3.6, a[1] / 3.6], [bb[0] / 3.6, bb[1] / 3.6], [c[0] / 3.6, c[1] / 3.6],
             [0, 1, 0], roofRgb
           );

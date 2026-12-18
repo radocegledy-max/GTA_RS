@@ -1,3 +1,4 @@
+import {maloBands} from './malo.js';
 // Approximate linear colours from the registered elevations. A paint zone
 // ends in clear plaster between two rows or two window stacks. Keep the
 // underlying wall intact and share one UV origin across the entire face.
@@ -8,12 +9,21 @@ const clay=[.589,.168,.096], berry=[.405,.063,.078], sand=[.788,.553,.389];
 const gold=[.843,.503,.163], cream=[.812,.748,.611], lilac=[.685,.688,.778];
 const redPanels=new Set([3328,3331,3334,933,928,1276,1277]);
 export function railing(b) {
-  if(redPanels.has(b.i))return 'balconyPanelRed';
+  if(b.i===915 || redPanels.has(b.i))return 'balconyPanelRed';
   return 'balconyPanel';
 }
 
 function bands(b,e,info,tint) {
   const shaft=e.blind;
+  const malo=maloBands(b,e.i);
+  if(malo)return malo;
+  const paint=b.series?.tint?.[e.i];
+  if(paint){
+    if(!shaft && e.len>=6 && b.series.rows)return {base:paint,rows:b.series.rows};
+    if(!shaft && b.i===2350&&e.len>11)return {base:paint,accent:b.series.loggia,columns:'inner'};
+    if(!shaft && b.series.loggia)return {base:paint,accent:b.series.loggia,columns:'loggia'};
+    if(![2309,2310].includes(b.i))return {base:paint};
+  }
   switch(b.i) {
     case 2310: case 2309: case 2350:
       // Window bands seen on Rimava 1062, e.g. 2310_7, _11 and _15.
@@ -48,6 +58,12 @@ export function paintBlock(builder,b,info,i,origin,tangent,n,base,bottom,cells,t
     const local=left?holes.map(q=>({...q,l:q.l-left,r:q.r-left})):holes;
     perforatedWall(builder,start,tangent,n,right-left,base,low,high,local,color,
       'plasterClean',(x,y)=>[(x+left)/4.2,y/4.2],opening);
+  }
+  if(b.series?.skirt&&!opening && info.floors===b.series.floors) {
+    const cut=info.sill+1.23;
+    wall(0,L,bottom,cut,cells.filter(c=>c.cellar),b.series.skirt);
+    bottom=cut;
+    cells=cells.filter(c=>!c.cellar);
   }
   if(opening||!cells.length||(!paint.rows&&!paint.columns)){
     wall(0,L,bottom,top,cells,paint.base);

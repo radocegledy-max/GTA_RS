@@ -132,6 +132,14 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  5783: 'Tri časti na parcele 833/70 tvoria jeden dom dlhý približne 109 m. Podľa bodov LiDAR má šesť strešných strojovní. Tvary antén nad krajnou strojovňou sú odhadnuté.',
+  2321: 'Na P. Hostinského 1037 vidno v skene dve strešné roviny s hrebeňom vo výške približne 17,5 m. Výška zo ZBGIS je nižšia.',
+  2377: 'Prejazdy skenera sa výškovo rozchádzajú asi o štyri metre. Model zachováva výšku zo ZBGIS.',
+  2381: 'Strecha siaha približne do 13,7 m. Vrchol modelu zahŕňa aj stožiar, ktorý siaha do 21,17 m.',
+  2487: 'Vyššie krídlo má hrebeň vo výške 17,49 m. Do výšky modelu sa započítava aj anténa nad týmto krídlom.',
+  3333: 'Atika je vo výške 15,13 m. Výšku modelu 21,67 m určuje stožiar na streche. Údaj zo ZBGIS je bližšie k výške atiky.',
+  3860: 'Sken zachytáva nad časťou nižšej strechy samostatnú úzku nadstavbu. Údaj zo ZBGIS sa od výšky jej vrcholu líši.',
+  922: 'Na Rybárskej je nad vyvýšeným suterénom päť podlaží. Susedné sekcie opakujú rovnaký rozstup okien a balkónov.',
   2020: 'Vyššie body ležia na štíte reformovaného kostola, ktorý presahuje nad tento dom. Hrebeň domu zostáva vo výške 12,8 m.',
   2099: 'Štít pri veži je v skene viditeľný aj nad susedným domom na Hlavnom námestí 16A. Polohu veže a presah štítu určuje sken.',
   2182: 'Rímsa na Hatvaniho je vo výške 11,6 m. Vrchol nárožnej vežičky je približne 20,55 m nad základňou. Okná aj balkón majú vlastnú geometriu.',
@@ -140,7 +148,14 @@ const observations = {
   3124: 'Hrebeň strechy má 15,1 m. Nad ním sken zachytil úzku konštrukciu do výšky 21,3 m. Tvar stožiara a priečok je odhad.',
   6057: 'Sken a pôdorys zo ZBGIS zachytávajú aj zadné krídlo. Časť nádvoria a zadnej fasády je rekonštrukcia podľa okolitých častí budovy.'
 };
-const views = {1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
+for (const id of [2229,2230,2231,2232,2233]) {
+  observations[id]='Na Malohontskej sa úroveň vozovky aj strechy medzi prejazdmi skenera líši o 4 až 5 m. Model vychádza z prejazdu, ktorý lepšie zodpovedá terénu.';
+}
+for (const id of [2309,2310,2350]) {
+  observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
+}
+const views = {5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+  2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
   if (b.count == null) return;

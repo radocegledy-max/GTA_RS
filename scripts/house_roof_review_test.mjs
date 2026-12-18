@@ -1,0 +1,72 @@
+// Confirm that the actual game triangles reproduce the proposed section
+// heights and cover each eave footprint once, including after reloading.
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import sections from '../src/data/house-roof-review.json' with {type:'json'};
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {DemField} from '../src/engine/dem.js';
+
+const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
+const models=read('rs-buildings-3d'),byId=new Map(models.map(b=>[b.i,b]));
+const dem=new DemField(read('rimavska-sobota-dem'));
+const inputs=[read('rs-bu'),read('rs-scan-facades').facades,read('rs-height-estimates')];
+const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const grid={addPolygon(){},addOrientedBox(){}};
+const close=(a,b,id)=>assert.ok(Math.abs(a-b)<1e-5,id+' '+a+' vs '+b);
+function area(outline){
+  const [a,b]=outline[0];
+  return Math.abs(outline.reduce((sum,[x,z],i)=>{
+    const [u,v]=outline[(i+1)%outline.length];
+    return sum+(x-a)*(v-b)-(z-b)*(u-a);
+  },0)/2);
+}
+
+for(let pass=0;pass<2;pass++){
+  useMeasuredHeights(models,...inputs);
+  for(const [id,s] of Object.entries(sections)){
+    const b=byId.get(+id);
+    assert.equal(b.c,'house',id);
+    assert.ok(!b.zbgis&&!b.square,id);
+    if(s.previous[2]!=='model') assert.equal(s.h,s.previous[0],id);
+    assert.equal(b.h,s.h,id);
+    close(b.h+b.rise,s.crest,id);
+    assert.equal(b.surveyRidge,s.crest,id);
+    assert.deepEqual(b.rf.k,[[s.deck,[]]],id);
+    assert.ok(s.testCells>=32 && s.after+.29<s.before && s.after<.951,id);
+  }
+}
+
+// Okružná 4744/23B has a high inner section and a lower extension.
+// A perimeter-wide extrusion would erase the registered wall elevation.
+const central=sections[1173];
+assert.equal(central.h,2.89);
+assert.equal(central.previous[2],'wall');
+assert.ok(central.crest>7 && central.crest<9);
+assert.ok(area(central.deck)>60 && area(central.deck)<100);
+assert.ok(central.after<central.before/2);
+
+let before=0,after=0,cells=0,triangles=0;
+for(const [id,s] of Object.entries(sections)){
+  const b=byId.get(+id),base=b.yg+.14;
+  let highest=-Infinity,covered=0;
+  buildLoD3Buildings([{...b,s:null}],dem,mats,{
+    addPanel(){},addQuad(){},
+    addTri(key,a,b,c,u,v,w){
+      if(!key.toLowerCase().includes('roof') || key==='roofSoffit') return;
+      assert.ok([a,b,c,u,v,w].flat().every(Number.isFinite),id);
+      covered+=area([a,b,c].map(([x,,z])=>[x,z]));
+      highest=Math.max(highest,a[1],b[1],c[1]);
+      triangles++;
+    }
+  },grid,null);
+  close(highest-base,s.crest,id);
+  close(covered,area(b.rf.e),id);
+  before+=s.before*s.testCells;
+  after+=s.after*s.testCells;
+  cells+=s.testCells;
+}
+assert.ok(cells>0 && after<before*.75);
+console.log({roofs:Object.keys(sections).length,triangles,cells,
+  meanErrorBefore:before/cells,meanErrorAfter:after/cells});

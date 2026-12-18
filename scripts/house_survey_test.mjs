@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {houseEntry,houseLayout} from '../src/engine/houseSurvey.js';
 import {layout} from '../src/engine/facadePlan.js';
 import surveyed from '../src/data/house-openings.json' with {type:'json'};
+import roofs from '../src/data/house-roof-review.json' with {type:'json'};
 import {DemField} from '../src/engine/dem.js';
 
 const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -14,8 +15,8 @@ const ids=new Set();
 let windows=0,solid=0,doors=0;
 for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   const [i,edge]=key.split('_').map(Number);
-  const b={...buildings.get(i),c:audit.get(i).category,h:audit.get(i).h};
-  assert.equal(b.h,height,key);
+  const b={...buildings.get(i),c:audit.get(i).category,h:roofs[i]?.h??audit.get(i).h};
+  assert.equal(roofs[i]?.previous[0]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];
   const L=Math.hypot(x1-x0,z1-z0);
   const ground=u=>dem.surfaceAt(x0+(x1-x0)*u/L,z0+(z1-z0)*u/L)-b.yg-.14;
@@ -23,6 +24,15 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   assert.deepEqual(layout(b,edge,L,ground,true,door!==null),bays,key);
   assert.equal(houseEntry(b,edge),door,key);
   assert.equal(bays.length,openings.length,key);
+  if(roofs[i] && b.h!==height && openings.length) {
+    // Switching to a taller roof must not stretch a registered street window.
+    const revised=houseLayout(b,edge,L,()=>0);
+    const edited=houseLayout({...b,h:1.2*b.h},edge,L,()=>0);
+    for(const [j,rect] of openings.entries()){
+      assert.equal(revised[j].t,Math.min(rect[3],b.h-.26),key);
+      assert.ok(Math.abs(edited[j].t-Math.min(rect[3]*1.2,b.h*1.2-.26))<1e-6,key);
+    }
+  }
   if(door!==null){
     assert.ok(door>.68 && door<L-.68 && bays.every(q=>q.l>door+.7||q.r<door-.7||q.b>ground(door)+2.36),key);
     for(let j=0;j<b.p.length;j++) if(edge!==j) assert.equal(houseEntry(b,j),null,key);

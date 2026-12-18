@@ -28,6 +28,9 @@ def read(p):
 def inputs():
     rows=read(DATA/'rs-city-audit.json')['buildings']
     houses={r['id']:r['h'] for r in rows if r['category']=='house' and r['h'] and r['id'] not in CUSTOM}
+    # Roof refinements do not enlarge the vertical field of a street photo.
+    for key,roof in read(SRC/'house-roof-review.json').items():
+        if int(key) in houses:houses[int(key)]=roof['previous'][0]
     models=[b for b in read(DATA/'rs-buildings-3d.json') if b['i'] in houses]
     bx,bz=read(DATA/'rs-wall-alignment.json')['registration']['bias']
     walls={}

@@ -1,3 +1,14 @@
+import {prepareGarageRoofs} from './garageRoofs.js';
+import {prepareBlockRoofs} from './blockRoofs.js';
+import {prepareIndustrialRoofs} from './industrialRoofs.js';
+import {prepareCommercialRoofs} from './commercialRoofs.js';
+import {prepareBodonaRows} from './bodonaRows.js';
+import {prepareSlabDetails} from './slabDetails.js';
+import {prepareHTowers} from './hTowers.js';
+import {prepareMalo} from './malo.js';
+import {prepareRimava} from './rimava.js';
+import {prepareRoznavska} from './roznavska.js';
+import houseRoofs from '../data/house-roof-review.json' with {type:'json'};
 import {prepareCivic} from './civicSurvey.js';
 import {applyFrontSurvey} from './squareElevations.js';
 import roofSections from '../data/roof-sections.json' with {type:'json'};
@@ -219,6 +230,25 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   applyRoofSections(models);
   applyFrontSurvey(models);
   prepareCivic(models);
+  for(const b of models) {
+    const roof=houseRoofs[b.i];
+    if(!roof || b.c!=='house'||b.zbgis||b.square)continue;
+    b.h=roof.h;
+    b.rf={m:'mansard',e:b.rf?.e??b.p,k:[[roof.deck,[]]]};
+    b.rise=Math.round((roof.crest-roof.h)*100)/100;
+    b.surveyRidge=roof.crest;
+    if(!b.calibrated && (!b.estimate||b.estimate.source==='model'))b.estimate={source:'scan',h:b.h};
+  }
+  prepareHTowers(models);
+  prepareMalo(models);
+  prepareRimava(models);
+  prepareRoznavska(models);
+  prepareBodonaRows(models);
+  prepareGarageRoofs(models);
+  prepareBlockRoofs(models);
+  prepareSlabDetails(models);
+  prepareIndustrialRoofs(models);
+  prepareCommercialRoofs(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

@@ -38,7 +38,13 @@ def read(path):
 class Dem:
     def __init__(self, data):
         n = data['res']
-        self.grid = np.asarray(data['h'], dtype=np.float32).reshape(n,n)
+        self.grid = np.array(data['h'], dtype=np.float32).reshape(n,n)
+        # Match the runtime and Blender DEM without changing the source.
+        grade = read(ROOT / 'src/data/garage-grade.json')
+        if all(data.get(k) == grade[k] for k in ('res','span','center_m')):
+            y, x = grade['row'], grade['col']
+            delta = np.asarray(grade['delta'], dtype=float)
+            self.grid[y:y+len(delta), x:x+delta.shape[1]] += delta
         self.span = data['span']
 
     def height(self, x, z):

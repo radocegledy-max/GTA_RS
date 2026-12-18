@@ -50,7 +50,7 @@ function model(b) {
   const edges=b.p.map(([x,z],i)=>{
     const [ex,ez]=b.p[(i+1)%b.p.length],len=Math.hypot(ex-x,ez-z);
     const key=b.i+'_'+i;
-    return {i,len,tx:(ex-x)/len,tz:(ez-z)/len,ref:profiles[key],
+    return {i,len,tx:(ex-x)/len,tz:(ez-z)/len,ref:b.series?.edges?.[i]??profiles[key],
       axes:observations(key,len),blind:blind.has(i),party:!!(b.f?.[i]&1)};
   });
   const axis=edges.reduce((a,e)=>e.len>a.len?e:a);
@@ -66,16 +66,20 @@ function model(b) {
     e.end=slab&&Math.abs(e.direction)<.35;
   }
   const measured=edges.find(e=>e.ref?.floors)?.ref;
-  const requested=measured?.floors??surveyedFloors[b.i];
+  const series=b.series;
+  const requested=series?.floors??measured?.floors??surveyedFloors[b.i];
   const floors=requested&&b.h/requested>2.42&&b.h/requested<4.2 ? requested :
     Math.max(1,Math.round((b.h-.75)/2.91));
-  const typical=[2234,2236,2311].includes(b.i)&&b.h>=30?3.08:null;
-  const pitch=Math.min(3.12,(b.h-(typical?Math.max(0,typical-.82):.44))/floors);
+  const module=series?.floors===floors ? series : null;
+  const typical=module?.sill??([2234,2236,2311].includes(b.i)&&b.h>=30?3.08:null);
+  const pitch=module?.pitch && typical+(floors-1)*module.pitch+1.71<=b.h
+    ? module.pitch : Math.min(3.12,(b.h-(typical?Math.max(0,typical-.82):.44))/floors);
   const headroom=Math.min(2.2,Math.max(1.65,pitch*.68));
   const height=Math.min(1.53,pitch*.52);
-  const sill=Math.max(.56,Math.min(typical??Infinity,b.h-(floors-1)*pitch-headroom));
+  const reserved=module ? height+.18 : headroom;
+  const sill=Math.max(.56,Math.min(typical??Infinity,b.h-(floors-1)*pitch-reserved));
   const info={height:b.h,p:b.p,edges,slab,floors,pitch,sill,windowHeight:height,
-    family:familiesByID.get(b.i)??(b.h>30?'Vežový dom':slab?'Radový bytový dom':'Bytový dom')};
+    family:series?.family??familiesByID.get(b.i)??(b.h>30?'Vežový dom':slab?'Radový bytový dom':'Bytový dom')};
   cache.set(b,info);
   return info;
 }
@@ -153,13 +157,21 @@ export function apartmentLayout(b,edge,groundAt) {
   }
   columns.sort((a,b)=>a.x-b.x);
   const cells=[];
+  if(ref.cellar && info.floors===b.series?.floors){
+    for(const [i,x] of ref.cellar.entries()){
+      const head=info.sill+.78,low=head-1.10;
+      if(low<groundAt(x)+.10||head>=b.h-.16)continue;
+      cells.push({l:x-.231,r:x+.231,b:low,t:head,kind:'window',source:'block',
+        row:0,axis:-1-i,balcony:false,deck:0,cellar:true});
+    }
+  }
   for(const [k,{x,width,j}] of columns.entries()){
     const requested=ref.balconies?.includes(j);
     const room=Math.min(x,L-x,(x-(columns[k-1]?.x??-Infinity))*.5,((columns[k+1]?.x??Infinity)-x)*.5);
     const deck=Math.min(2*room-.17,Math.max(2.45,width+.68));
     const balcony=deck>=1.82&&width>.91&&(requested??false);
     const bottom=groundAt(x);
-    for(let row=0;row<info.floors;row++){
+    for(let row=ref.first??0;row<info.floors;row++){
       const sill=info.sill+info.pitch*row,head=sill+info.windowHeight;
       const threshold=sill-Math.min(.83,info.pitch-.24-info.windowHeight);
       const hasDeck=balcony && threshold>bottom+1.12 && threshold>.52;
@@ -176,6 +188,17 @@ export function apartmentLayout(b,edge,groundAt) {
 // punching a hole in a lift core. Door locations without photos are estimates.
 export function blockEntrance(b,preferred,terrain,portal) {
   const info=model(b);
+  const located=b.series?.entrances??(b.series?.entrance?[b.series.entrance]:[]);
+  const valid=located.filter(d=>{
+    const e=info.edges[d.edge];
+    if(!e||e.party||portal?.limits(e.i)||d.x<.71||d.x>e.len-.71)return false;
+    if((e.blind||e.ref?.windows?.length===0)&&!d.confirmed)return false;
+    const [x,z]=b.p[e.i];
+    const ground=u=>terrain(x+e.tx*u,z+e.tz*u);
+    const y=ground(d.x);
+    return b.h-y>2.35 && apartmentLayout(b,e.i,ground).every(c=>c.b>=y+2.38 || c.r<d.x-.71 || c.l>d.x+.71);
+  });
+  if(valid.length)return {...valid[0],positions:valid};
   let best=null;
   for(const e of info.edges) {
     if(e.party||e.blind||e.len<2.4||e.ref?.windows?.length===0||portal?.limits(e.i))continue;

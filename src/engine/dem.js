@@ -3,6 +3,7 @@
  * Shared by terrain mesh, buildings, roads, trees, vehicles, and pedestrian so
  * NOTHING can ever sink through or float above the ground.
  */
+import {applyGarageGrade} from './garageGrade.js';
 import * as THREE from 'three';
 
 export class DemField {
@@ -12,6 +13,7 @@ export class DemField {
     this.half = demJson.span * 0.5;
     this.centerMeters = demJson.center_m || 209.08;
     this.h = new Float32Array(demJson.h);
+    applyGarageGrade(this,demJson);
   }
 
   /** Local Y height in meters at world (x, z) — exact bilinear interpolation. */
