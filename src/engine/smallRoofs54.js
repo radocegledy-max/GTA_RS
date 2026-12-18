@@ -1,3 +1,4 @@
+import {clinic2627} from './clinic2627.js';
 import {clinicHousing62} from './clinic62.js';
 import sections from '../data/small-roofs54.json' with {type:'json'};
 import {renderHouseSection} from './houseSections.js';
@@ -173,6 +174,7 @@ function clinicWing(b,builder,base,grid){
 
 export function renderCentreFace54(b,edge,builder,base,dem,grid){
   if(!b.roof54 || (b.f?.[edge]&1))return false;
+  if(b.i===5045)return clinic2627(b,edge,builder,base);
   if(b.i===2405 && edge===2)return clinicWing(b,builder,base,grid);
   const clinic=b.i===2405 && edge===22;
   if(!clinic && !(b.i===2564 && [0,9,11].includes(edge)))return false;
@@ -200,7 +202,7 @@ export function renderCentreFace54(b,edge,builder,base,dem,grid){
 // I. Hatvaniho 4383/2A. One tall upper row, with uninterrupted plaster
 // above the shop. The individual sections from runs 36 and 50 resolve
 // the same three recesses. Run 52 has a vertical offset and corroborates
-// the spacing only. Leave the low storefront and roof triangles alone.
+// the spacing only. Run 54 shows three shallow curved head mouldings.
 function hatvanihoUpper(b,builder,l,r,y,y0,y1){
   const base=y-b.sectionEave,f=localFacade47(b,3,builder,base);
   if(Math.abs(l)>.001||Math.abs(r-f.L)>.001||Math.min(y0,y1)-base<8.65)return false;
@@ -218,6 +220,24 @@ function hatvanihoUpper(b,builder,l,r,y,y0,y1){
     f.face(l,r,s,t,d,frame);
     f.face(l+.07,r-.07,s+.08,t-.08,d+.012,undefined,'winGlassModern');
     f.box(l-.055,r+.055,s-.066,s,d,.08,trim);
+  }
+  // Only the relief curves. The display panes end on a horizontal
+  // lintel. Each band is closed around the ends, soffit and upper face.
+  for(const [x,radius] of [[2.14,1.06],[4.80,1.07],[7.62,1.28]]){
+    const quad=(rgb,normal,...q)=>builder.addQuad('plasterClean',...q,
+      [0,0],[1,0],[1,1],[0,1],normal,rgb);
+    const rise=u=>3.93+.49*(1-u*u);
+    const v=.092;
+    for(let i=0;i<16;i++){
+      const a=i/8-1,b=a+.125,l=x+a*radius,r=x+b*radius;
+      const s=rise(a),t=rise(b);
+      const h=Math.hypot(r-l,t-s);
+      const up=[f.a*(s-t)/h,(r-l)/h,f.c*(s-t)/h];
+      quad(trim,f.n,f.p(l,s,v),f.p(r,t,v),f.p(r,t+.14,v),f.p(l,s+.14,v));
+      quad(wall,up,f.p(l,s+.14,v),f.p(r,t+.14,v),f.p(r,t+.14,0),f.p(l,s+.14,0));
+      quad(shade,up.map(t=>-t),f.p(l,s,0),f.p(r,t,0),f.p(r,t,v),f.p(l,s,v));
+    }
+    for(const dir of [-1,1])f.side(x+dir*radius,3.93,4.07,0,v,dir,shade);
   }
   // The head course and progressively projecting eave have distinct
   // depth breaks on the transverse section. No band across the panes.

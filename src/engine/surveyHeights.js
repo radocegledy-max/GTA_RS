@@ -1,5 +1,6 @@
 import {prepareBalconyEnds66} from './balconyEnds66.js';
 import {prepareKupelna64} from './kupelna64.js';
+import {prepareWhiteGable66} from './whiteGable66.js';
 import {prepareHostinskeho65} from './hostinskeho65.js';
 import {prepareService64} from './service64.js';
 import {prepareYard63} from './yard63.js';
@@ -456,6 +457,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareYard63(models);
   prepareService64(models);
   prepareHostinskeho65(models);
+  prepareWhiteGable66(models);
   prepareKupelna64(models);
   finishHurbanova60(models);
   prepareCourtGates59(models);

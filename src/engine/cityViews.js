@@ -7,6 +7,17 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['kridlo-2627','Areál pri nemocnici · súp. č. 2627',5045,[201.2,8.35,-206],[190.3,8.15,-190.7]],
+  ['hurbanova-kominy','Hurbanova · tri komíny',2105,[356.9,19.5,-115.3],[331.9,14.2,-142.5]],
+  ['dobsinskeho-38a','P. Dobšinského 38A · podchod',3082,[-359.63,-3.22,679.62],[-354.1,-1.8,693.05]],
+  ['novomeskeho-247-schody','L. Novomeského 247 · nástupy',854,[-1471.48,1.32,90.12],[-1465.55,2.37,101.15]],
+  ['malohontska-1545','Malohontská 1545 · vstupy',2384,[-350.02,-0.01,34.81],[-356.2,0.89,46.0]],
+  ['janosikova-1531','Jánošíkova 1531 · balkóny',2202,[-531.91,0.37,1.45],[-542.35,1.37,-8.75]],
+  ['vitriny-1943','Reklamné plochy · súp. č. 1943',2357,[-389.46,-4.08,479.65],[-382.55,-4.21,471.05]],
+  ['cintorinska-2a','Cintorínska 2A · nástup',5473,[645.49,10.16,-361.82],[651.34,10.31,-368.88]],
+  ['dukel-38','Dukelských hrdinov 38 · štít',2879,[279.9,-0.88,812.08],[273.8,-1.78,819.25]],
+  ['pristavba-3211','Súp. č. 3211 · prístavba',4428,[343.05,19.88,-840.71],[346.72,16.95,-855.49]],
+  ['gymnazium-dve-pasma','Gymnázium · pásové okná',2827,[-89.25,8.2,501.1],[-69.9,4.07,515.2]],
   ['kastiel-tomasovska','Tomašovská · vežička a portikus',1664,[-1227,9,795],[-1247,8,826]],
   ['trzna-19-lodzia','Tržná 19 · lodžia',2749,[175.16,-0.62,568.42],[183.1,-1.64,571.3]],
   ['dukelskych-16-obluk','Dukelských hrdinov 16 · balkón',2841,[163.06,-0.37,672.32],[153.9,-2.07,676.7]],

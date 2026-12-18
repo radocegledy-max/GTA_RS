@@ -1,9 +1,10 @@
 import earcut from 'earcut';
+import {roofBox} from './rimava.js';
 
 // Gymnázium Ivana Kraska. On the north side SRF1 traces three steps,
 // V = 22.3, 26.9, 31.4 m. Their raw tops are 9.65, 14.45 and 16.37 m.
-// Exterior pavement in this pass is at +4.7 m. The existing upper rows
-// and 9.92 m principal level stay in place. The outer strip and the small
+// Exterior pavement in this pass is at +4.7 m. The measured 9.92 m
+// principal level stays in place. The outer strip and the small
 // return above the entry stop at the first step, about 4.9 m above grade.
 function matched(b){
   return b.i===2827&&b.p.length===35&&b.c==='commercial'&&b.rf?.m==='flat'&&
@@ -43,20 +44,27 @@ export function gymnasiumRoof58(b,builder,top,key,rgb){
     const runs=lowRibbons[25+i]; // lower[1] is original vertex 26.
     if(runs){
       wall(s,t,base+.52,low-1.36,warm);
-      renderLowRibbon(builder,s,t,low,runs,warm);
+      ribbon(builder,s,t,low-1.36,low-.65,runs,warm);
       wall(s,t,low-.65,low-.36,warm);
     }else wall(s,t,base+.52,low-.36,warm);
     wall(s,t,low-.36,low,trim);
   }
-  // The long wall behind the low roof carries continuous bands. The
-  // scan resolves the courses, but not individual openings in this bay.
+  // Pass 24 resolves another ribbon at Y=12.95..13.73. Measure from
+  // the top of the low wing in the same pass (9.65), avoiding GPS drift.
+  const sill=low+3.30,lintel=low+4.08,open=top>lintel;
   const bands=[[0,[.61,.62,.62]],[.84,trim],[1.33,[.57,.59,.63]],[2.65,trim],
     [3.02,[.57,.59,.63]],[4.3,trim],[4.65,[.58,.59,.60]]];
   for(let i=0;i<bands.length;i++){
     const [s,color]=bands[i];
-    const y=low+s;
-    if(y<top)wall(a,c,y,Math.min(top,low+(bands[i+1]?.[0]??b.h)),color);
+    const y=low+s,end=Math.min(top,low+(bands[i+1]?.[0]??b.h));
+    if(y>=end)continue;
+    if(!open||y>=lintel||end<=sill)wall(a,c,y,end,color);
+    else {
+      if(y<sill)wall(a,c,y,sill,color);
+      if(end>lintel)wall(a,c,lintel,end,color);
+    }
   }
+  if(open)ribbon(builder,a,c,sill,lintel,highRuns,trim,.61);
   upper.forEach((s,i)=>wall(s,upper[(i+1)%upper.length],top,top+.42,trim));
   return true;
 }
@@ -70,11 +78,40 @@ const lowRibbons={
   26:[[1.24,2.95,4.82,6.54,8.25,10.26,11.90,13.72,15.56,17.28,19,21.06,22.68]],
   31:[[5.97,7.75,9.47,11.33,13.05,14.98]]
 };
-function renderLowRibbon(builder,start,end,coping,runs,tint){
+// Post axes in metres along a→c. Solid pier around 24.6 m:
+// clustered returns move towards the facade by 30 cm here on both tiers.
+// The top row is partially occluded. Its visible posts line up with the
+// middle row, so carry those axes through the gaps. Frame widths estimated.
+const highRuns=[
+  [1.07,2.98,4.78,6.58,8.33,10.13,11.93,13.73,15.58,17.32,18.93,20.77,22.62,24.13],
+  [25.07,26.82,28.48,30.12,32.17,33.77,35.83,37.58,39.27,40.98,42.77,44.58,
+    46.58,48.48,50.02,51.73,53.68,55.43,57.23,58.98,60.93,62.48,64.23]
+];
+
+export function gymnasiumSpine65(builder,f,eave,tint){
+  // The front plane is 4.595 m behind a→c. The upper glass is another
+  // 0.165 m back. SRF1 places the opening at Y=14.9..15.6 in pass 24.
+  const w=64.16,d=6.51,lo=eave+.26,hi=eave+.96;
+  const point=(u,v)=>[f.x-f.dx*u+f.dz*v,f.z-f.dz*u-f.dx*v];
+  const a=point(-w/2,d/2),c=point(w/2,d/2),b=point(w/2,-d/2),t=point(-w/2,-d/2);
+  const runs=highRuns.map(q=>q.map(u=>u-.61044));
+  ribbon(builder,a,c,lo,hi,runs,tint);
+  function wall([x,z],[r,s],lo,hi){
+    const L=Math.hypot(r-x,s-z);
+    builder.addQuad('plasterClean',[x,lo,z],[r,lo,s],[r,hi,s],[x,hi,z],
+      [0,0],[L/4,0],[L/4,(hi-lo)/4],[0,(hi-lo)/4],[(z-s)/L,0,(r-x)/L],tint);
+  }
+  for(const [m,n] of [[c,b],[b,t],[t,a]])wall(m,n,eave+.035,eave+1.53);
+  wall(a,c,eave+.035,lo);
+  wall(a,c,hi,eave+1.53);
+  roofBox(builder,f,0,0,eave+1.53,eave+1.67,w+.18,d+.18,'anthraciteMetal');
+  roofBox(builder,f,0,0,eave+1.67,eave+1.71,w+.10,d+.10,'roofFlatWhite');
+}
+
+function ribbon(builder,start,end,low,high,runs,tint,depth=.18){
   const [x,z]=start,L=Math.hypot(end[0]-x,end[1]-z);
   const dx=(end[0]-x)/L,dz=(end[1]-z)/L;
   const point=(u,y,v)=>[x+dx*u-dz*v,y,z+dz*u+dx*v];
-  const low=coping-1.36,high=coping-.65;
   const normal=[-dz,0,dx];
   const quad=(key,a,b,c,d,n,rgb=null)=>builder.addQuad(key,a,b,c,d,
     [0,0],[1,0],[1,1],[0,1],n,rgb);
@@ -89,14 +126,14 @@ function renderLowRibbon(builder,start,end,coping,runs,tint){
     // The recess and frame depths are estimated from the offset of
     // individual uprights to the band below. The wall is open here.
     for(const [u,sign] of [[l,1],[r,-1]]){
-      quad('plasterClean',point(u,low,0),point(u,low,-.18),point(u,high,-.18),
+      quad('plasterClean',point(u,low,0),point(u,low,-depth),point(u,high,-depth),
         point(u,high,0),[dx*sign,0,dz*sign],tint);
     }
     for(const [y,sign] of [[low,1],[high,-1]]){
-      quad('winFrameDark',point(l,y,0),point(r,y,0),point(r,y,-.18),point(l,y,-.18),[0,sign,0]);
+      quad('winFrameDark',point(l,y,0),point(r,y,0),point(r,y,-depth),point(l,y,-depth),[0,sign,0]);
     }
-    pane('winFrameDark',l,r,low,high,-.18);
-    pane('winGlassModern',l+.05,r-.05,low+.05,high-.05,-.165);
+    pane('winFrameDark',l,r,low,high,-depth);
+    pane('winGlassModern',l+.05,r-.05,low+.05,high-.05,.015-depth);
   }
   pane('plasterClean',cursor,L,low,high,0,tint);
 }

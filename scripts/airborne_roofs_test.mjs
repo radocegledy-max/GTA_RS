@@ -67,7 +67,18 @@ for(const b of adjusted){
         }
       }
     },grid,null);
-    assert.deepEqual(colliders,[b.p]);
+    // On Malohontská the four short approaches have independent
+    // ground collisions outside the original airborne roof polygon.
+    if(id===2384){
+      assert.deepEqual(colliders[0],b.p);
+      assert.equal(colliders.length,5);
+      const depths=colliders.slice(1).map(steps=>{
+        assert.equal(steps.length,4);
+        const [p,q]=steps;
+        return Math.round(1000*Math.hypot(p[0]-q[0],p[1]-q[1]));
+      });
+      assert.deepEqual(depths.sort((x,y)=>x-y),[992,992,1312,1312]);
+    }else assert.deepEqual(colliders,[b.p]);
     close(projected,area(b.p),id);
     // Published crest elevations are rounded to centimetres.
     if(fit)close(Math.round((peak-b.yg-.14-delta)*100)/100,fit.top,id);

@@ -4,6 +4,7 @@
 // The orthophoto resolves the long ridges and membranes, but not the exact
 // construction of the joinery. Window frames and flashings are estimates.
 import {roofBox} from './rimava.js';
+import {gymnasiumSpine65} from './gymnasium58.js';
 import {renderSchool610} from './school610.js';
 
 const frames = {
@@ -70,9 +71,8 @@ export function renderCampusRoof(b,builder,base,roofKey,roofRgb) {
     // the lower section. Preserve the step over the continuous roof strip.
     // The highest band is behind the intermediate 14.45 m return.
     // Its front follows V=31.4 in the frame used by gymnasium58.
-    const spine=frame(62.46,40.78,.075);
-    tier(spine,64.16,6.51,1.71,cool);
-    row(spine,grid(21,2.94),3.255,.53,1.34,2.61);
+    const spine=frame(62.363,40.85685,.07229815);
+    gymnasiumSpine65(builder,spine,eave,cool);
     const hall=frame(46.3,25.9,.065);
     // HRES shows two equal white slopes over the hall. Preserve
     // the existing short fascia. The shallow rise is an estimate.

@@ -51,7 +51,7 @@ test('Service windows, stacked ten-storey bays and the two Mlynská wings keep p
     assert.equal(cells.filter(q=>q.balcony).length,10);
     assert.equal(cells.filter(q=>q.cellar).length,4);
   }
-  for(const [edge,n]of[[0,6],[2,5]]){
+  for(const [edge,n]of[[0,9],[2,14]]){
     const cells=paint(find(2202),edge,true);
     assert.equal(cells.filter(q=>q.cellar).length,n);
   }

@@ -21,6 +21,7 @@ import { useMeasuredHeights } from './surveyHeights.js';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DemField } from './dem.js';
+import { courtyardFlues } from './hurbanova2629.js';
 import { BucketBuilder } from './city.js';
 import { createMaterialLibrary } from './materials.js';
 import { buildLoD3Buildings } from './buildings3d.js';
@@ -360,6 +361,25 @@ export async function openEditor(embedded) {
     }
     const builder = new BucketBuilder();
     root = landmark ? landmark(dem,mats,b.h) : buildLoD3Buildings([{...b,s:null}],dem,mats,builder,{addPolygon(){},addOrientedBox(){}},facades);
+    if(id===2105){
+      const flues=courtyardFlues(b,BucketBuilder,mats,dem);
+      if(flues){
+        root.add(flues);
+        // Keep the registered plan independent from the three shafts.
+        // Include each shaft in the street and airborne comparisons.
+        b.scanParts=flues.children.map(o=>o.userData);
+        const info=el('#origin');
+        info.textContent='Súp. č. 2629 pri Hurbanovej · svetlík a komíny podľa samostatných jázd LiDAR a ortofotomapy. Výšky komínov sú merané od úrovne budovy. Členenie presklenia a skryté úseky fasády sú odhady.';
+        for(const shaft of flues.children){
+          const label=document.createElement('label'),toggle=document.createElement('input');
+          toggle.type='checkbox';
+          toggle.checked=true;
+          toggle.onchange=()=>{shaft.visible=toggle.checked;draw();};
+          label.append(toggle,shaft.name+' · '+shaft.userData.h.toFixed(2).replace('.',',')+' m');
+          info.append(document.createElement('br'),label);
+        }
+      }
+    }
     builder.buckets.delete('parkingLot');
     builder.buckets.delete('sidewalk');
     renderer.clippingPlanes = [new THREE.Plane(new THREE.Vector3(0,1,0),-(landmark?root.position.y:(b.yg ?? b.y0)))];
@@ -396,6 +416,7 @@ export async function openEditor(embedded) {
         id===2165 ? new THREE.Vector3(-.25,.25,1).normalize() :
         id===2099 ? new THREE.Vector3(1,.26,.12).normalize() :
         id===2351 ? new THREE.Vector3(1,.27,.12).normalize() :
+        id===2105 ? new THREE.Vector3(.29,.49,1).normalize() :
         id===2972 ? new THREE.Vector3(.37,.23,1).normalize() :
         id===2802 ? new THREE.Vector3(.87,.15,.49).normalize() :
         front?.score && id!==2795 ? front.normal.normalize().applyAxisAngle(camera.up,.23).setY(.21).normalize() :
@@ -405,7 +426,7 @@ export async function openEditor(embedded) {
       const slope = Math.tan(camera.fov*Math.PI/360);
       const bounds = new THREE.Box3().setFromObject(root);
       let distance = 1;
-      const plan=b.shopParts ? raw.p : b.p;
+      const plan=b.shopParts ? raw.p : b.scanParts ? [...b.p,...b.scanParts.flatMap(q=>q.p)] : b.p;
       for (const [x,z] of plan) for (const y of [bounds.min.y,bounds.max.y]) {
         const d = new THREE.Vector3(x,y,z).sub(sphere.center);
         const extent = Math.max(Math.abs(d.dot(right))/camera.aspect,Math.abs(d.dot(up)));

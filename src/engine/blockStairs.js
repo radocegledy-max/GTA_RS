@@ -1,3 +1,4 @@
+import {westProfile75} from './estateApproaches75.js';
 import {courtyardDoors74,courtyardProfile74} from './estateApproaches74.js';
 import {stairProfile73} from './estateApproaches73.js';
 
@@ -119,7 +120,7 @@ export function stairOpening(entries,i,len){
 
 // All heights returned here are relative to the same yStreet as the bays.
 export function planStairs(b,e,u,cells,terrain,length=e.len){
-  const profile=courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
+  const profile=westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
   if(recess && cells.length)return;

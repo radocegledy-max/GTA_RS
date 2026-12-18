@@ -22,6 +22,7 @@ import {inWorld,westWidth,world} from './worldBounds.js';
  *  - Spatial 2D collision grid + live OSM street & district lookup
  */
 import * as THREE from 'three';
+import { courtyardFlues } from './hurbanova2629.js';
 import { buildLoD3Buildings } from './buildings3d.js';
 import { addSidewalk, frontageWidths } from './sidewalks.js';
 
@@ -640,6 +641,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   if (buildings3d && buildings3d.length) {
     const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades);
     cityRoot.add(lod3Group);
+    const flues=courtyardFlues(buildings3d.find(b=>b.i===2105),BucketBuilder,mats,dem,colliderGrid);
+    if(flues)cityRoot.add(flues);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 

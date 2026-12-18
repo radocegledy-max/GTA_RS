@@ -84,7 +84,7 @@ test('Novomeského 247 has 12 window axes, recessed loggias and unglazed lift co
     }
   }
   const access=blockEntrance(b,null,terrain(b));
-  assert.deepEqual(access.positions.map(p=>p.edge),[18,25,31,37,43]);
+  assert.deepEqual(access.positions.map(p=>p.edge),[16,22,29,35,41]);
   for(const edge of [15,16,17,18,21,28,34,40])assert.equal(apartmentLayout(b,edge,()=>0).length,0);
 });
 

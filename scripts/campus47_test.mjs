@@ -51,7 +51,8 @@ for(const [id,peaks] of heights){
   assert.equal(holes,glass+doors);
   assert.deepEqual(collisions[0],b.campus47.collision);
   const roof=[...levels.values()].reduce((s,n)=>s+n,0);
-  assert.ok(Math.abs(roof-area(id===1280?b.p:b.campus47.collision))<.0001);
+  const extra=id===3082?(12.16-.20)*1.84+(18.30-7.64)*1.98:0;
+  assert.ok(Math.abs(roof-area(id===1280?b.p:b.campus47.collision)-extra)<.0001);
   const recess=area(b.p)-area(b.campus47.collision);
   if(id===1280){
     assert.ok(recess>36&&recess<45);
@@ -72,8 +73,11 @@ for(const [id,peaks] of heights){
   }
   if(id===1283)assert.ok(recess>17&&recess<19);
   if(id===3082){
-    assert.equal(recess,0);
-    assert.ok(levels.get(8.32)>475);
+    assert.ok(Math.abs(recess+(18.23-12.16)*1.84+(7.64-1.48)*1.98)<.0001);
+    assert.equal(collisions.length,3);
+    assert.equal(soffits.length,2);
+    assert.ok(soffits.every(h=>Math.abs(h-3.19)<.001));
+    assert.ok(levels.get(8.32)>535);
     assert.ok(levels.get(4.32)>209);
   }
   if(id===2596){
@@ -83,6 +87,6 @@ for(const [id,peaks] of heights){
     assert.ok(recess>180&&recess<240);
     assert.equal(b.campus47.collision.length,16);
   }
-  assert.equal(glass,({1280:214,1281:110,1282:50,1283:1,1284:0,3082:51,2596:52})[id]);
+  assert.equal(glass,({1280:214,1281:63,1282:50,1283:1,1284:0,3082:49,2596:52})[id]);
   console.log({id,levels,doors,glass,recess});
 }

@@ -4,7 +4,31 @@
 // (V), translated so min(U)=min(V)=0. All edge numbers remain those of b.p.
 const mix=([x,z],[a,c],t)=>[x+(a-x)*t,z+(c-z)*t];
 
+// Run 39 resolves two different wall planes on each classroom wing.
+// Above raw Y=4.0, the parapets are at V=1.84 and 1.98. Below, the
+// masonry returns to V=0 until U=12.16 on 1, after U=7.64 on 17.
+// The short solid ends project on both storeys. Retain the original
+// cadastral vertices and add only those ends to the collision outline.
+function classroom3082(p,j){
+  const [x,z]=p[j],[a,c]=p[j+1],len=Math.hypot(a-x,c-z);
+  const dx=(a-x)/len,dz=(c-z)/len,west=j===1;
+  const [lo,split,hi,depth]=west?[.20,12.16,18.23,1.84]:[1.48,7.64,18.30,1.98];
+  const pt=(u,v=0)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+  const strip=(l,r)=>[pt(l),pt(l,depth),pt(r,depth),pt(r)];
+  return {
+    lo,split,hi,pt,west,
+    roof:strip(lo,hi),
+    lower:west?strip(split,hi):strip(lo,split),
+    cover:west?strip(lo,split):strip(split,hi)
+  };
+}
+
 export function schoolRing48(b){
+  if(b.i===3082){
+    const p=b.p;
+    return [...p.slice(0,2),...classroom3082(p,1).lower,
+      ...p.slice(2,18),...classroom3082(p,17).lower,...p.slice(18)];
+  }
   if(b.i!==2596)return b.p;
   const p=b.p;
   // Three cadastral extensions into the courtyard. The street cloud
@@ -29,11 +53,39 @@ export function schoolWings48(b,parts){
     for(const i of [2,5,6,7,8,9])wall(i,west);
     for(const i of [0,13,18,19])wall(i,link,[],warm);
 
-    // Repeated window piers on the long classroom faces. The hidden
-    // sections behind the trees follow the measured visible cadence.
+    // Outer classrooms have a covered walk behind the piers. The
+    // ground floor and the upper story use separate window axes. The
+    // outer bays behind trees follow the visible paired upper lights.
+    const bottom=3.19+delta,upper=[4.77,6.85],ground=[1.11,3.10];
+    const lights=(xs,start,w,row)=>bays(xs.map(u=>u-start),w,[row]).map(q=>({...q,
+      mullions:[q.x],rail:.31,depth:.17}));
+    const classroom=j=>{
+      const {lo,split,hi,pt,west,roof,cover,lower}=classroom3082(p,j);
+      const [L,A,B,R]=roof,[l,a,c,r]=lower;
+      solid(p[j],L,-3,h,light);
+      solid(R,p[j+1],-3,h,light);
+      solid(L,A,bottom,h,light);
+      solid(B,R,bottom,h,light);
+      const axes=west?[2.06,5.08,8.17,11.16,14.18,16.84]:[3.42,5.84,8.83,11.49,14.14,17.14];
+      face(A,B,h,lights(axes,lo,2.14,upper),warm,[],bottom);
+      solid(l,a,-3,bottom,light);
+      solid(c,r,-3,bottom,light);
+      face(a,c,bottom,lights(west?[14.18,16.84]:[3.42,5.84],west?split:lo,2.14,ground),warm);
+      const [start,end]=west?[lo,split]:[split,hi];
+      face(pt(start),pt(end),bottom,lights(west?[4.04,7.95,11.03]:[9.52,12.43,16.32],start,1.93,ground),light);
+      deck(cover,bottom,false,true);
+      parts.ceiling(cover,bottom);
+      // The unbroken support on edge 1 spans U=6.06..6.76. The foot
+      // opposite is visible at U=13.37..13.94. Its top is obscured.
+      const centre=west?6.41:13.66,radius=west?.35:.29;
+      const column=[pt(centre-radius,1.1),pt(centre-radius,1.59),
+        pt(centre+radius,1.59),pt(centre+radius,1.1)];
+      column.forEach((v,k)=>solid(v,column[(k+1)%4],-2,bottom,light));
+      parts.column(column);
+      return roof;
+    };
+    const westRoof=classroom(1),eastRoof=classroom(17);
     const rows=[[1.16,3.17],[4.96,6.79]];
-    wall(1,h,bays(regular(1.69,3.01,6),2.13,rows));
-    wall(17,h,bays(regular(1.65,3.04,6),2.13,rows));
     wall(11,h,bays(regular(1.54,3.01,6),2.13,rows));
     wall(15,h,bays(regular(1.85,3.09,6),2.13,rows));
     for(const i of [10,12,14,16])wall(i,h);
@@ -43,8 +95,8 @@ export function schoolWings48(b,parts){
 
     deck(p.slice(2,11),west+.42);
     deck([p[0],p[1],p[13],p[14],p[18],p[19]],link+.42);
-    deck([p[1],p[2],p[10],p[11],p[12],p[13]],h+.42);
-    deck(p.slice(14,19),h+.42);
+    deck([p[1],...westRoof,p[2],p[10],p[11],p[12],p[13]],h+.42);
+    deck([...p.slice(14,18),...eastRoof,p[18]],h+.42);
     return;
   }
 

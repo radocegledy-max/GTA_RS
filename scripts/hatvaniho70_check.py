@@ -34,8 +34,8 @@ def check(path):
     b=next(r for r in records if r['i']==4540)
     # Independently measured offsets for plotting the same wall in each
     # run. These are local to the section, never applied to the city.
-    # Run 52 corroborates spacing only due to drift along the street.
-    for n,du,dv,dy in [(36,0,-.08,0),(50,.62,.18,.08),(52,.52,.21,-1.47)]:
+    # Runs 52 and 54 corroborate spacing despite a local vertical offset.
+    for n,du,dv,dy in [(36,0,-.08,0),(50,.62,.18,.08),(52,.52,.21,-1.47),(54,-.10,.04,-1.35)]:
         u,v,h=wall(path/str(n),b)
         u-=du
         v-=dv
@@ -59,7 +59,19 @@ def check(path):
         eave=(h>8.46)&(h<8.72)&(u>.4)&(u<9.3)
         depth=np.median(v[eave])
         assert .28<depth<.61
-        print(n,dict(piers=int(plane.sum()),openings=int(void.sum()),solidLower=int(solid.sum()),
+        # Two solid piers separate three recessed shop bays. The glass
+        # can have few or no returns. Never interpret empty glass as a
+        # positive depth measurement. Pass 36 resolves all three depths.
+        store=(h>1.02)&(h<2.66)
+        piers=store&flat&((abs(u-3.47)<.31)|(abs(u-6.17)<.23))
+        counts=[]
+        for x,w,expected in [(2.14,.65,.43),(4.80,.65,.43),(7.62,.84,.46)]:
+            k=store&(abs(u-x)<w)
+            counts.append(int((k&flat).sum()))
+            if n==36:
+                assert k.sum()>=12 and abs(np.median(v[k])+expected)<.04
+        assert piers.sum()>=35 and sum(counts)<.05*piers.sum()
+        print(n,dict(shopPiers=int(piers.sum()),shopOpenings=sum(counts),piers=int(plane.sum()),openings=int(void.sum()),solidLower=int(solid.sum()),
                      eaveDepth=round(float(depth),3)))
 
 

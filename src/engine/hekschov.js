@@ -23,7 +23,7 @@ function palette(mats){
   if(paletteCache.has(mats))return paletteCache.get(mats);
   const p={};
   for(const [key,[color,roughness,metalness]] of Object.entries(finishes)){
-    const plaster=['yellow','chalk','cream','ashlar','shadow','base','baseAlt'].includes(key);
+    const plaster=['yellow','chalk','cream','ashlar','shopWall','shadow','base','baseAlt'].includes(key);
     const mat=new THREE.MeshStandardMaterial({color:parseInt(color,16),roughness,metalness,map:plaster?mats.plasterClean?.map??null:null,
       name:'HK_'+key,normalMap:plaster?mats.plasterClean?.normalMap??null:null});
     if(plaster)mat.normalScale.set(.26,.26);
@@ -117,24 +117,24 @@ function houseGeometry(p,ground){
   }
   // Real recessed sash planes, transoms, exterior sill and layered surround.
   function sash(x,b,t,w,id,shop=false){
-    const h=t-b,cy=(b+t)/2;
-    const frame=shop?p.bronze:p.frame;
+    const h=t-b,cy=(b+t)/2,offset=shop?.08:0;
+    const frame=shop?p.iron:p.frame;
     const mat=[p.mirror,p.slate,p.glass,p.night,p.glass,p.slate][id%6];
-    block(p.reveal,x,cy,-.245,w+.06,h+.06,.084);
-    block(mat,x,cy,-.178,w-.055,h-.055,.035);
+    block(p.reveal,x,cy,-.245-offset,w+.06,h+.06,.084);
+    block(mat,x,cy,-.178-offset,w-.055,h-.055,.035);
     for(const k of [-1,1]){
-      block(p.shadow,x+k*(w/2+.033),cy,-.095,.075,h,.26);
-      block(frame,x+k*(w/2-.066),cy,-.118,.117,h,.105);
-      block(frame,x,cy+k*(h/2-.063),-.119,w,.12,.102);
+      block(p.shadow,x+k*(w/2+.033),cy,-.095-offset/2,.075,h,.26+offset);
+      block(frame,x+k*(w/2-.066),cy,-.118-offset,.117,h,.105);
+      block(frame,x,cy+k*(h/2-.063),-.119-offset,w,.12,.102);
       if(!shop){
         block(p.chalk,x+k*(w/2+.09),cy,.034,.165,h,.11);
         block(p.cream,x+k*(w/2+.16),cy,.08,.04,h,.115);
       }
     }
     const bar=t-h*(shop?.2:.302);
-    block(frame,x,bar,-.11,w,.11,.13);
-    block(frame,x,(bar+b)/2,-.106,.084,bar-b,.118);
-    if(shop)block(frame,x,(bar+t)/2,-.11,.064,t-bar,.07);
+    block(frame,x,bar,-.11-offset,w,.11,.13);
+    block(frame,x,(bar+b)/2,-.106-offset,.084,bar-b,.118);
+    if(shop)block(frame,x,(bar+t)/2,-.11-offset,.064,t-bar,.07);
     if(id%4!==2 && !shop){
       const qty=2+(id*3%12);
       for(let j=0;j<qty;j++)block(p.cream,x,t-.16-j*.051,-.152,w-.21,.042,.022);
@@ -148,11 +148,16 @@ function houseGeometry(p,ground){
     }
   }
 
-  function upperDecor(x,w,b,t,rich){
-    if(!rich)return;
+  function upperDecor(x,w,b,t,rich,arched=true){
     // The shallow segmental pediments sit above, not on the glazing.
-    bow(p.shadow,x,t+.304,.104,w+.50,.34,.075);
-    bow(p.chalk,x,t+.356,.149,w+.57,.367,.081);
+    if(arched){
+      bow(p.shadow,x,t+.304,.104,w+.50,.34,.075);
+      bow(p.chalk,x,t+.356,.149,w+.57,.367,.081);
+    }else{
+      block(p.shadow,x,t+.406,.077,w+.61,.144,.226);
+      block(p.cream,x,t+.49,.122,w+.66,.108,.269);
+    }
+    if(!rich)return;
     for(const k of [-1,1]){
       const u=x+k*(w/2+.147);
       block(p.cream,u,t-.04,.126,.20,.38,.20);
@@ -184,7 +189,7 @@ function houseGeometry(p,ground){
     }
   }
   function portal(x,b,w){
-    const r=w*.5, spring=2.86;
+    const r=w*.5, spring=2.98;
     const h=spring-b,cy=(b+spring)*.5;
     block(p.reveal,x,cy,-.249,w,h,.14);
     for(const k of [-1,1]){
@@ -207,19 +212,56 @@ function houseGeometry(p,ground){
     block(p.chalk,x,spring,.035,w+.64,.18,.40);
     block(p.chalk,x,spring+r+.173,.138,.26,.43,.268);
   }
+  // The two street entrances differ in both the glazing and the transom.
+  // Distances from the turret are measured along the wall, not along X.
+  function streetDoor(u,b,w,t,wide){
+    const l=u-w/2;
+    const frame=wide?p.bronze:p.oak;
+    block(p.reveal,u,(b+t)/2,-.25,w,t-b,.115);
+    block(p.slate,u,(b+t)/2,-.177,w-.09,t-b-.05,.035);
+    for(const k of [-1,1]){
+      const x=u+k*(w/2-.046);
+      block(frame,x,(b+t)/2,-.102,.092,t-b,.15);
+      block(p.cream,x+k*.143,(b+t)/2,.048,.17,t-b+.08,.19);
+    }
+    if(wide){
+      // Tall dark timber door under the pale pair of upper lights.
+      for(const h of [b+.11,1.56,2.52,3.98,t-.06])
+        block(frame,u,h,-.104,w-.10,.12,.143);
+      block(frame,u,(b+2.52)/2,-.102,.086,2.52-b,.154);
+      for(const k of [-1,1]){
+        block(p.glass,u+k*w*.25,.5*(b+1.57),-.14,w*.5-.18,1.27-b,.041);
+        block(frame,u+k*w*.25,2.04,-.11,w*.5-.095,.87,.11);
+      }
+      block(p.mirror,u,3.25,-.138,w-.22,1.32,.052);
+      block(p.gold,u-.125,1.14,-.014,.042,.38,.058);
+    }else{
+      // The short entrance has a glazed top panel over a solid spandrel.
+      block(p.oak,u,(b+2.51)/2,-.121,w-.16,2.51-b,.08);
+      block(p.slate,u-.06,(b+2.48)/2,-.069,w-.37,2.29-b,.051);
+      block(p.bronze,u+w*.29,1.18,-.034,.039,.35,.052);
+      block(p.base,u,2.96,-.092,w-.14,.91,.089);
+      block(p.mirror,u,3.96,-.117,w-.14,.86,.066);
+      for(const h of [2.49,3.46,t-.06])block(frame,u,h,-.041,w-.12,.091,.143);
+      for(let j=1;j<4;j++)block(p.frame,l+j*w*.25,3.95,-.061,.049,.89,.071);
+    }
+    block(p.cream,u,t+.083,.059,w+.29,.16,.196);
+  }
   // Stone courses stop at the reveal of every opening. A dark inner skin
   // closes the interior at 32 cm depth, behind the glass and transoms.
   function frontage(a,b,axes,eave,tint,kind){
-    const x=(a+b)/2,w=b-a,high=eave>12,classic=kind==='palace',shop=kind==='shop';
+    const x=(a+b)/2,w=b-a,classic=kind==='palace',shop=kind==='shop';
     const rich=classic||shop;
-    const floor=high?5.19:4.83, sill=floor+1.00, lintel=eave-2.32;
+    const floor=shop?5.03:5.19, sill=shop?6.14:6.33, lintel=shop?8.53:8.84;
+    const upperWidth=shop?1.35:classic?1.46:1.32;
+    const plain=kind==='plain';
     const y0=-1.24;
     block(tint,x,(eave+y0)/2,-.55,w,eave-y0,.46);
     const openings=axes.map(([u,style,id])=>{
-      const door=style==='gate'||style==='door';
-      const bottom=style==='gate'||door||shop?ground(u,shop)+.02:high?1.39:1.55;
-      const width=style==='gate'?2.54:shop?2.16:door?1.44:1.46;
-      return {u,style,id,width,bottom,top:style==='gate'?4.28:shop?3.6:floor-.84};
+      const door=style==='gate'||style==='door'||style==='timber';
+      const bottom=shop?1.08:door?ground(u,shop)+.02:2.16;
+      const width=style==='gate'?2.8:shop?(id===7?1.65:1.96):door?1.38:classic?1.46:1.32;
+      return {u,style,id,width,bottom,top:style==='gate'?4.38:shop?3.2:4.43};
     });
     function course(left,right,bottom,top,face,d=.0){
       if(right-left<.005 || top-bottom<.005)return;
@@ -233,8 +275,8 @@ function houseGeometry(p,ground){
       const lo=rows[j],hi=rows[j+1];
       const stroke=(l,r,bm,tp)=>{
         const basal=hi<=.68;
-        const mat=basal?p.base:hi<=floor&&shop?p.cream:tint;
-        const cut=hi<=floor-.84+.01&&!shop&&!basal;
+        const mat=basal?p.base:hi<=floor&&shop?p.shopWall:tint;
+        const cut=hi<=floor-.84+.01&&!shop&&!plain&&!basal;
         course(l,r,bm,tp,cut?p.shadow:mat,basal?.045:cut?-.024:0);
         const len=r-l;
         if(len<=.065)return;
@@ -248,10 +290,10 @@ function houseGeometry(p,ground){
         }
       };
       let start=a;
-      for(const {u,bottom,width,top} of openings){
+      for(const {u,bottom,width,top,style} of openings){
         const upstairs=lo>=sill && hi<=lintel;
-        if(!upstairs && (lo>=top-.001 || hi<=bottom))continue;
-        const r=upstairs?.768:width/2;
+        if(!upstairs && (style==='blank'||lo>=top-.001||hi<=bottom))continue;
+        const r=upstairs?upperWidth/2:width/2;
         stroke(start,u-r,lo,hi);
         if(!upstairs && lo<bottom)stroke(u-r,u+r,lo,bottom);
         if(!upstairs && hi>top+.001)stroke(u-r,u+r,top,hi);
@@ -264,16 +306,15 @@ function houseGeometry(p,ground){
     block(p.chalk,x,floor+.12,.083,w,.055,.246);
     for(const {u,style,id,width,bottom,top} of openings){
       if(style==='gate')portal(u,bottom,width);
-      else if(style==='door'){
-        block(p.oak,u,(bottom+top)/2,-.058,width,top-bottom,.18);
-        for(const y of [1.50,3.10]){
-          block(p.shadow,u,y,.035,width-.156,1.42,.05);
-          block(p.slate,u,y,.063,width-.208,1.36,.03);
-        }
-        block(p.bronze,u-.49,1.25,.126,.055,.59,.099);
-      }else{
+      else if(style==='door'||style==='timber')streetDoor(u,bottom,width,top,style==='timber');
+      else if(style!=='blank'){
         sash(u,bottom,top,width,id,shop);
-        if(!shop){
+        if(shop){
+          block(p.base,u,.88,.036,width+.09,.398,.083);
+          block(p.bronze,u,1.049,.058,width+.115,.062,.197);
+          block(p.rose,u,2.994,-.135,width-.175,.286,.043);
+          block(p.cream,u,3.349,.118,width+.21,.16,.31);
+        }else{
           block(p.cream,u,top+.21,.10,.41,.38,.204);
           block(p.chalk,u,top+.02,.13,.31,.16,.244);
           block(p.shadow,u,.936,.015,.94,.376,.19);
@@ -281,32 +322,48 @@ function houseGeometry(p,ground){
           for(let i=-4;i<=4;i++)block(p.bronze,u+i*.087,.93,.149,.022,.31,.054);
         }
       }
-      sash(u,sill,lintel,1.536,id+3);
-      upperDecor(u,1.536,sill,lintel,rich);
+      sash(u,sill,lintel,upperWidth,id+3);
+      const arched=shop||(classic?id>0&&id<4:plain||Math.abs(u+D(12.95))<.01);
+      upperDecor(u,upperWidth,sill,lintel,rich,arched);
     }
     const pilasters=[a+.39,...axes.slice(1).map(([v],i)=>(axes[i][0]+v)/2),b-.39];
     for(const [i,u] of pilasters.entries()){
-      if(rich)column(u,floor+.17,eave-.78,classic && (i===2||i===3));
-      else {
-        for(let j=0;j<12;j++)block(p.cream,u,floor+.372+j*.466,.034,.48,.444,.12);
-      }
-      if(!shop){
+      if(rich)column(u,floor+.17,shop?eave-.78:10.73,classic && (i===2||i===3));
+      if(!shop&&!plain){
         const half=i===0||i===pilasters.length-1;
         for(let j=0;j<8;j++){
           const y=.68+(j+.5)*rowHeight;
-          const len=half?.60:classic?.91:.675;
+          const len=half?.56:classic?.91:.49;
           block(tint,u,y,.124,len,rowHeight-.026,.103);
           block(tint,u,y,.191,len-.086,rowHeight-.119,.049);
         }
       }
     }
-    cornice(x,w,eave,rich?p.chalk:p.cream);
+    if(shop){
+      trim(p.cream,x,w,10.06,[[-.17,.094,.115],[0,.21,.157],[.2,.15,.19],[.48,.46,.115]]);
+      cornice(x,w,eave,p.chalk);
+    }
+    else{
+      // The forward cornice stays below the set-back roof lip. Only the
+      // five palace bays have a tall frieze above the upper columns.
+      if(classic){
+        trim(p.cream,x,w,10.05,[[-.17,.105,.17],[0,.24,.235],[.21,.135,.27],[.48,.46,.148]]);
+        trim(p.shadow,x,w,10.72,[[0,.079,.208]]);
+      }
+      cornice(x,w,11.35,p.cream);
+      trim(p.cream,x,w,11.26,[[-.11,.12,.43],[.016,.134,.56]]);
+      block(p.bronze,x,11.367,.243,w,.048,.645);
+    }
   }
   elevation(-.4,0,sideAngle);
   const bays=(...values)=>values.map(([d,style],id)=>[-D(d),style,id]);
-  frontage(-D(39.15),-D(19.05),bays([37.06],[33.05],[29.0,'gate'],[24.98],[21.03]),12.50,p.ashlar,'palace');
-  frontage(-D(19.05),-D(11.62),bays([16.42],[13.31]),11.60,p.ashlar,'palace');
-  frontage(-D(11.62),-D(1.59),bays([9.91],[6.55,'door'],[3.71]),11.60,p.yellow,'wing');
+  // Source runs 52 and 54 resolve eleven upper bays. Their separate
+  // pavement and corner ties agree on a solid lower bay by the turret,
+  // both street doors and five windows above the ashlar wing.
+  frontage(-D(39.15),-D(19.05),bays([37.05],[33.05],[29.14,'gate'],[25.19],[21.39]),12.50,p.ashlar,'palace');
+  frontage(-D(19.05),-D(11.62),bays([18.04],[16.04,'timber'],[12.95]),11.60,p.ashlar,'wing');
+  frontage(-D(11.62),-D(6.05),bays([9.64,'door'],[7.64]),11.60,p.yellow,'wing');
+  frontage(-D(6.05),-D(1.59),bays([3.74,'blank']),11.60,p.yellow,'plain');
   // Single flush nameplate beside the portal, independent of ad campaigns.
   block(p.bronze,-D(26.99),2.04,.23,1.08,.385,.055);
   place(p.plaque,new THREE.PlaneGeometry(1.038,.344),-D(26.99),2.04,.26);
@@ -317,11 +374,14 @@ function houseGeometry(p,ground){
   }
 
   elevation(0,.37,.006);
-  frontage(1.56,11.50,[[4.06,null,7],[6.85,null,8],[9.54,null,9]],11.6,p.yellow,'shop');
-  block(p.rose,6.53,4.059,.124,9.936,.712,.186);
-  block(p.frame,6.35,4.227,.232,.40,.083,.05);
-  block(p.frame,6.35,4.003,.232,.111,.469,.05);
-  for(const k of [-2,-1,1,2])block(p.frame,6.35+k*.224,4.071,.232,.081,.081,.05);
+  // Square front, pass 54. The display panes stop on a common raised
+  // sill. The only entrance on this corner is in the separate turret.
+  frontage(1.56,11.50,[[4.12,null,7],[7.01,null,8],[9.79,null,9]],11.6,p.shopWall,'shop');
+  block(p.bronze,6.60,4.122,.053,9.46,.75,.111);
+  block(p.rose,6.60,4.122,.124,9.36,.664,.186);
+  block(p.frame,6.60,4.271,.232,.40,.083,.05);
+  block(p.frame,6.60,4.047,.232,.111,.469,.05);
+  for(const k of [-2,-1,1,2])block(p.frame,6.60+k*.224,4.115,.232,.081,.081,.05);
   // Courtyard masonry stops behind the reveals, including at the diagonal
   // cut through the turret. The northeast perimeter abuts 3124 and 2183.
   wall=house;

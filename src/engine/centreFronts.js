@@ -108,8 +108,11 @@ add('4572_3',3.8,'classic','e2bfa5','e2bfa5','e9d8c1',
 add('5348_3',10.05,'plain','a5adbf','a5adbf','cdd2db',
   row(.9,2.92,run([1.26,3.54,5.71],.94,'shop'),door(8.35,2.24,3.4)),
   row(5.51,7.15,run([2.955],2.05),run([7.69],1.58,'window',5.55,7.08)));
+// The narrow pane next to the door shares its surround. In each of
+// the four runs the three recesses are separated by solid piers.
 add('4540_3',3.9,'modern','77818e','77818e','c9c7c1',
-  row(.57,3.59,door(1.27,1.02,3.6),shop(2.1,.54),shop(4.29,1.67),shop(7.15,2.19)));
+  row(.57,3.59,{...door(1.82,1.05,3.6),recess:.43},{...shop(2.67,.54),recess:.43},
+      {...shop(4.80,1.66),recess:.43},{...shop(7.62,2.16),recess:.46}));
 
 // Malohontská and adjacent service elevations. The two rows on 2396
 // have pairs on the first two axes, followed by three pairs after a gap.

@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import {readFileSync as file} from 'node:fs';
+import * as THREE from 'three';
+import {DemField} from '../src/engine/dem.js';
+import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {courtyardFlues,renderHurbanova2629} from '../src/engine/hurbanova2629.js';
+import {aerialPoints} from '../src/engine/inspectScan.js';
+
+const read=name=>JSON.parse(file(new URL('../public/data/'+name+'.json',import.meta.url)));
+const models=read('rs-buildings-3d'),scan=read('rs-scan-facades');
+const dem=new DemField(read('rimavska-sobota-dem'));
+useMeasuredHeights(models,read('rs-bu'),scan.facades,read('rs-height-estimates'));
+const b=models.find(q=>q.i===2105),base=b.yg+.14,before=structuredClone(b);
+assert.equal(b.h,9.27);
+assert.ok(scan.facades['2105_2']);
+assert.equal(renderHurbanova2629({...b,p:b.p.slice(1)}),false);
+assert.equal(courtyardFlues({...b,i:2106}),null);
+const mats=new Proxy({},{get:(m,k)=>m[k]??=new THREE.MeshStandardMaterial({name:k,side:THREE.DoubleSide})});
+const builder=new BucketBuilder(),grid=new SpatialCollisionGrid();
+buildLoD3Buildings([b],dem,mats,builder,grid,scan);
+const hall=builder.buildMeshes(mats);
+const roof=new THREE.Box3().setFromObject(hall);
+assert.ok(Math.abs(roof.max.y-base-12.32)<.001);
+const glass=builder.buckets.get('shopGlass');
+assert.equal(glass.idx.length,(4*2*2+10*2)*6);
+for(const batch of builder.buckets.values()){
+  assert.ok(batch.pos.every(Number.isFinite)&&batch.nrm.every(Number.isFinite));
+}
+const flues=courtyardFlues(b,BucketBuilder,mats,dem,grid);
+assert.equal(flues.children.length,3);
+const [ox,oz]=b.p[3],dx=b.p[0][0]-ox,dz=b.p[0][1]-oz,len=Math.hypot(dx,dz);
+const pos=(u,d)=>[ox+(u*dx-d*dz)/len,oz+(u*dz+d*dx)/len];
+assert.ok(grid.contains(...pos(10,-10)));
+const data={positions:[],classes:[]};
+for(const [i,[u,d,r,tip]] of [[13.81,3.39,.815,21.71],[16.74,3.36,.779,21.71],[19.65,3.28,.823,21.87]].entries()){
+  const shaft=flues.children[i],info=shaft.userData,box=new THREE.Box3().setFromObject(shaft);
+  const [x,z]=pos(u,d);
+  assert.equal(info.buildingId,2105);
+  assert.equal(info.shaft,i+1);
+  assert.equal(info.radius,r);
+  assert.ok(Math.abs(box.max.y-base-tip)<.001);
+  assert.ok(box.min.y<dem.surfaceAt(x,z));
+  assert.ok(grid.contains(x,z));
+  assert.ok(!grid.contains(...pos(u,d+r+.05)));
+  const [X,Z]=pos(u,d/2);
+  assert.equal(grid.contains(X,Z),false);
+  assert.equal(grid.resolve({x:X,z:Z},.71).hit,false);
+  const ray=new THREE.Raycaster(new THREE.Vector3(X,base+1.6,Z),new THREE.Vector3(0,1,0));
+  const underside=ray.intersectObject(shaft,true)[0];
+  assert.ok(underside&&underside.point.y-base>6.25&&underside.point.y-base<6.65);
+  data.positions.push(x,tip+base,z);
+  data.classes.push(6);
+}
+for(const u of [15.27,18.19])assert.equal(grid.contains(...pos(u,3.34)),false);
+data.positions.push(400,10,-210);data.classes.push(6);
+assert.equal(aerialPoints(b,data).positions.length,0);
+assert.equal(aerialPoints({...b,scanParts:flues.children.map(o=>o.userData)},data).positions.length,9);
+assert.deepEqual(b,before);
+console.log('2629 · 16 vertical lights, 20 roof lights, three separate colliders with open passages');

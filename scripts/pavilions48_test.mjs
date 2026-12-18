@@ -24,8 +24,17 @@ for(const [id,peak,windows,entries] of [[1616,4.73,3,0],[3039,4.96,5,1]]){
     addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');caps+=+(k==='roofFlatWhite');},
     addTri(k,a,c,d){[a,c,d].forEach(point);}
   },{addPolygon(p){rings.push(p);}},survey);
-  assert.deepEqual(rings[0],b.p);
-  assert.equal(rings.length,1+entries);
+  assert.deepEqual(b,before);
+  if(id===3039)assert.deepEqual(rings[0],b.p);
+  else{
+    assert.equal(rings[0].length,4);
+    assert.deepEqual(rings[0].slice(2),b.p.slice(2));
+    for(const [j,d] of [[0,1.16],[1,1.11]]){
+      const [x,z]=rings[0][j],[a,c]=b.p[j];
+      assert.ok(Math.abs(Math.hypot(x-a,z-c)-d)<1e-5);
+    }
+  }
+  assert.equal(rings.length,id===3039?3:1);
   assert.ok(Math.abs(high-peak)<.001);
   assert.deepEqual([caps,glass,doors],[1,windows,entries]);
   console.log({id,high,glass,doors});

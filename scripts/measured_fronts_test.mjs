@@ -62,6 +62,14 @@ for(const key of measuredFrontKeys){
       },b.yg+.14,dem));
       assert.ok(checked);
       assert.equal(lights,24);
+    }else if(key==='2105_2'){
+      // The surveyed hall uses one solid quad for this end now. It
+      // still spans the complete measured edge, up to the new fascia.
+      assert.equal(p.length,4);
+      const [x,z]=b.p[2],[u,v]=b.p[3],base=b.yg+.14;
+      assert.ok(Math.abs(Math.hypot(u-x,v-z)-Math.hypot(p[1][0]-p[0][0],p[1][2]-p[0][2]))<.01);
+      const points=[[x,base-3,z],[u,base-3,v],[u,base+8.48,v],[x,base+8.48,z]];
+      expectedPanels.add(JSON.stringify(points.flat().map(n=>n.toFixed(5))));
     }else if(key!=='3036_4')expectedPanels.add(JSON.stringify(p));
     else {
       // The new loading shelter adds a door below the two original windows.
@@ -98,7 +106,10 @@ const collisions=new Set();
 for(const b of models.filter(q=>ids.has(q.i))){
   buildLoD3Buildings([b],dem,mats,{
     addPanel(k,p){expectedPanels.delete(JSON.stringify(p));},
-    addQuad(){},addTri(){},
+    addQuad(k,a,c,d,e){
+      if(b.i===2105&&k==='plasterClean')
+        expectedPanels.delete(JSON.stringify([a,c,d,e].flat().map(n=>n.toFixed(5))));
+    },addTri(){},
   },{addPolygon(p){if(p===b.p)collisions.add(b.i);}},survey);
 }
 assert.equal(expectedPanels.size,0);

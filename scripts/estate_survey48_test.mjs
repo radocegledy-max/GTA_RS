@@ -34,7 +34,7 @@ test('31 surveyed approaches line up with the actual door geometry across slopin
     },{addPolygon(){}},atlas);
     const doors=mesh.children.find(o=>o.material?.name==='shopDoorArch');
     assert.equal(doors.count,positions.length,b.i);
-    for(const {edge,x,setback73=0} of positions){
+    for(const {edge,x,setback75=0,setback73=setback75} of positions){
       const {tx,tz,party}=info.edges[edge],[a,c]=b.p[edge];
       assert.ok(!party);
       const wx=a+tx*x+tz*setback73,wz=c+tz*x-tx*setback73;

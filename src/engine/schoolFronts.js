@@ -257,7 +257,35 @@ for(const [key,start,end,count] of [
       early?dobsinskeho1280:laterRows).map(q=>({...q,depth:.21}))));
 }
 for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
-wall('1281_3','e1d8c8',[bank([1.44,4.11,6.71,9.43],2.15,[5.04,6.95],[8.02,9.96])]);
+// The fourth pavilion is not a copy of the E-shaped school.
+// In run 48 the five mullions repeat at 0.9 m on the long classroom
+// front, with partition returns at 7.73, 14.88 and 22.18. Keep the
+// last partial light by the covered link, its far jamb is estimated.
+const plaster1281='e1d8c8';
+const room1281=u=>ribbon(u-3.23,u+3.23,seq(u-1.80,.90,5),dobsinskeho1281);
+wall('1281_0',plaster1281,[...seq(4.2,7.2,5).map(room1281),
+  ribbon(37.08,39.46,[38.46],dobsinskeho1281)]);
+// The shallow upper lights wrap around the end of the building.
+// Wall 3 has two deep joints at 4.68 and 6.33, wall 4 at 1.98 and
+// 5.58. Obscured divisions at the lower ends are interpolated.
+const end1281=[[5.16,6.67],[8.43,10.01]];
+wall('1281_3',plaster1281,[ribbon(.24,4.51,[.66,1.94,3.10,4.20],end1281),
+  ribbon(4.86,6.17,[],end1281),ribbon(6.51,10.62,[7.45,8.65,9.85],end1281)]);
+const side1281=[dobsinskeho1281[0],...end1281];
+wall('1281_4',plaster1281,[ribbon(.22,1.82,[.66],side1281),
+  ribbon(2.16,5.40,[3.12,4.32],side1281),ribbon(5.76,7.15,[6.87],side1281),
+  // Tall stair lights start above the continuous plinth at Y 2.45
+  // in the scan, and continue through the usual spandrel.
+  ribbon(8.13,11.07,[8.36,9.24,10.14],[[2.15,6.68]]),
+  ribbon(11.98,14.31,[12.86,13.50],[dobsinskeho1281[1]]),
+  ribbon(7.88,14.31,[9.33,10.17,11.04,11.91,12.84],[dobsinskeho1281[2]]),
+  room1281(18.27),ribbon(22.26,24.14,[23.68],dobsinskeho1281)]);
+// Edge 6 in the cadastral ring describes paving. The wall continues
+// on the chord from 5 to 8. The 3.6 m bays are offset by 1.27 m.
+wall('1281_6',plaster1281,[ribbon(.05,1.06,[.44],dobsinskeho1281),
+  ribbon(1.47,4.65,[2.12,2.93,3.93],dobsinskeho1281),
+  ribbon(5.04,8.24,[5.29,6.83,7.58],dobsinskeho1281),
+  ribbon(8.66,10.09,[9.37],dobsinskeho1281)]);
 // Above the links at 1282 the deep partitions run at 2.08/5.62
 // on one return and 4.80/6.48 on the other. The last two openings
 // on edge 0 have limited coverage, so retain their previous estimate.
@@ -277,7 +305,8 @@ for(const [i,count,end] of [[0,4,27.08],[16,2,14.96]]){
   spans.push(ribbon(tail+.076,end,[tail+1,tail+2],lights));
   wall('1286_'+i,'d8cfb9',spans,band('afa895',[0,end,-.26,1.04]));
 }
-wall('1281_8','e1d8c8',[bank(seq(1.38,2.74,6),2.08,[2,3.78],[5.04,6.95],[8.02,9.96])]);
+wall('1281_8',plaster1281,[ribbon(.05,1.88,[1.09],dobsinskeho1281),
+  room1281(5.54),room1281(12.74)]);
 // Rožňavská 29, frame 2596_21 and pass 46. The return at U 0.45–2.1
 // is recessed by .31 from the wall plane right down to grade. The
 // window sill continues beyond the second entrance, at Y .88–.97.
@@ -328,7 +357,18 @@ wall('6_3',mint,[gate(3.56,3.16,3.13),gate(9.54,3.33,3.13)],
   band('7d3131',[.02,12.41,4.27,5.32]));
 wall('6_5',mint,[bank([1.5,4.37],2.49,[.85,3.39],[5.41,7.24])]);
 wall('6_16',mint);
-wall('1725_2','c6d0b9',[bank([1.31,3.44,5.77,7.62,10.64,12.48,14.43,16.64,18.84],1.24,[1.2,3.1],[4.95,6.8])]);
+// Pass 9. On side 2 just four high openings have through returns.
+// The five lower openings reach the ground. Their joinery is estimated.
+wall('1725_2','c6d0b9',[
+  bank([5.64,7.56,11.67,13.43],1.08,[5.51,6.69]).map(q=>({...q,depth:.39})),
+  [door(2.72,1.57,2.62),door(4.79,1.04,2.62),door(8.43,1.22,2.68),
+    door(14.20,1.67,2.59),door(16.76,1.36,2.59)].map(q=>({...q,depth:.50}))
+],band('929594',[.32,17.92,3.27,3.45]));
+wall('1725_3','c6d0b9',[
+  bank([3.76,5.76,7.89,10.91,13.79],.99,[5.53,6.77]).map(q=>({...q,depth:.40})),
+  bank([3.70,5.73],.94,[1.98,3.18]).map(q=>({...q,depth:.32})),
+  pane(7.85,.99,'door',.62,2.43),pane(13.75,1.10,'door',.62,2.37)
+],band('90958f',[0,15,.61,.86]));
 
 // School wings on Západ. Turquoise spandrels between the upper and lower
 // strips in photo 1795_5. The six full-height gym apertures have horizontal
@@ -408,6 +448,32 @@ const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
 export function renderSchoolFront(b,i,builder,base,dem,collision){
   if(!schools.has(b.i) || (b.f?.[i]&1))return false;
+  if(b.i===1725&&i>=2&&i<=4&&b.p.length===10){
+    // U = 18.96 on side 2 is the corner of the recessed front.
+    // The survey ring follows the projecting step and roof eave.
+    if(i===4)return true;
+    const [a,c,r,t]=b.p.slice(2,6);
+    const corner=c.map((x,j)=>x+(a[j]-x)*1.08/Math.hypot(a[0]-c[0],a[1]-c[1]));
+    if(i===2)return schoolFace(b,'1725_2',builder,base,dem,collision,a,corner,plans.get('1725_2'));
+    const at=([x,z],h)=>[x,base+h,z];
+    const strip=(key,lo,hi,up,rgb)=>{
+      for(const [s,e] of [[corner,c],[c,r],[r,t]]){
+        const dx=e[0]-s[0],dz=e[1]-s[1],L=Math.hypot(dx,dz);
+        builder.addQuad(key,at(s,lo),at(e,lo),at(e,hi),at(s,hi),
+          [0,0],[L/3,0],[L/3,(hi-lo)/3],[0,(hi-lo)/3],[-dz/L,0,dx/L],rgb);
+      }
+      const y=up?hi:lo;
+      builder.addQuad(key,at(corner,y),at(c,y),at(r,y),at(t,y),
+        [0,0],[0,1],[5,1],[5,0],[0,up?1:-1,0],rgb);
+    };
+    strip('plasterClean',-3,.62,true,tone('a3a39c'));
+    strip('anthraciteMetal',b.h-.14,b.h,false);
+    return schoolFace(b,'1725_3',builder,base,dem,collision,corner,t,plans.get('1725_3'));
+  }
+  if(b.i===1281&&i===6){
+    if(!b.campus47)return false;
+    return schoolFace(b,'1281_6',builder,base,dem,collision,b.p[5],b.p[8],plans.get('1281_6'));
+  }
   if(b.i===2577){
     if(!b.publicEquipment46)return false;
     if(i===21||i===23)return true; // these returns belong to the steps
@@ -453,7 +519,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   }));
   if(openings.some(q=>q.l<.02||q.r>len-.02||q.t<q.b+.23))return false;
   const shade=plan.color.map(v=>v*.59);
-  perforatedWall(builder,[x,z],[dx,dz],n,len,base,-3,b.h,openings,plan.color);
+  perforatedWall(builder,[x,z],[dx,dz],n,len,base,plan.bottom??-3,b.h,openings,plan.color);
   // The gym's taller wing continues above the low central link.
   const finishTop=key==='4501_4'&&b.publicRoof45?b.surveyRidge:b.h;
   if(finishTop>b.h)face('plasterClean',0,len,b.h,finishTop,.008,plan.color);
@@ -645,6 +711,13 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     }
     bar('plasterClean',19.29,21.53,2.59,2.86,.52,1.12,warm);
     bar('anthraciteMetal',19.27,21.55,2.86,2.91,.54,1.11);
+  }
+  if(key==='1725_3'){
+    // Two small individual hoods, with different measured depths.
+    for(const [l,r,d] of [[7.35,8.35,.72],[12.98,14.42,1.06]]){
+      bar('plasterClean',l,r,2.69,2.78,d/2,d,tone('c6c6ba'));
+      bar('anthraciteMetal',l-.03,r+.03,2.78,2.84,d/2,d+.05);
+    }
   }
   if(plan.canopy){
     const [l,r,t,d]=plan.canopy;

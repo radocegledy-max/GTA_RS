@@ -179,9 +179,9 @@ for(const i of ids){
     const edges=i===1280?[5,14,22]:i===1281?[0,4]:[0,5];
     for(const j of edges){
       const {hit,depth,points}=wall(j);
-      const sill=i===1280?7.94:i===1281?8.02:8.51;
+      const sill=i===1280?7.94:i===1281?(j===4?8.43:8.02):8.51;
       const local=sill+(i===1280?0:i===1281?.32:.23);
-      const [l,r]=i===1282?[.5,8.35]:[1,16];
+      const [l,r]=i===1282?[.5,8.35]:i===1281&&j===4?[.4,7]:[1,16];
       const front=depth(l,r,local-.57,local-.19);
       const inside=depth(l,r,local+.2,local+.7);
       assert.ok(front-inside>.09,[i,j,front,inside]);
@@ -190,17 +190,17 @@ for(const i of ids){
       hit(u,sill+.23,'winGlassModern',.15);
       // The deep returns between classrooms must coincide with the
       // solid piers. Check each of the visible rows at the same U.
-      if(i===1281)continue;
-      const levels=i===1280?[2.36,5.86,9.05]:[6.1,9.48];
+      const levels=i===1280||i===1281?[2.36,5.86,9.05]:[6.1,9.48];
       const piers=i===1280?({5:[6.93,14.20,21.35],14:[15,22.15,29.4,36.62],22:[7.98,15.18]})[j]:
-        j===0?[2.08,5.62]:[4.8,6.48];
+        i===1281?(j===0?[7.73,14.88,22.18]:[1.98,5.58,14.53]):j===0?[2.08,5.62]:[4.8,6.48];
       for(const mid of piers){
         const samples=points.filter(([u,v,y])=>Math.abs(u-mid)<.16&&v<-.68&&levels.some(t=>Math.abs(y-t)<.53));
         assert.ok(samples.length>=3,[i,j,mid,samples.length]);
         for(const y of levels)hit(mid,y,'plasterClean',0);
       }
       const posts=i===1280?({5:[1.70,2.60,3.50,4.40,5.30],14:[9.75,10.65,11.55,12.45,13.35],
-        22:[2.78,3.68,4.58,5.48,6.38]})[j]:j===0?[3.20,4.33]:[1.93,3.12,7.7,8.83];
+        22:[2.78,3.68,4.58,5.48,6.38]})[j]:i===1281?(j===0?[2.4,3.3,4.2,5.1,6]:[3.12,4.32]):
+        j===0?[3.20,4.33]:[1.93,3.12,7.7,8.83];
       for(const mid of posts){
         const samples=points.filter(([u,v,y])=>Math.abs(u-mid)<.16&&v>-.67&&v<.12&&levels.some(t=>Math.abs(y-t)<.53));
         assert.ok(samples.length>=4,[i,j,mid,samples.length]);
@@ -208,6 +208,27 @@ for(const i of ids){
           hit(mid,y,'trimWhite',.118);
           for(const d of [-.32,.32])hit(mid+d,y,'winGlassModern',.15);
         }
+      }
+    }
+  }
+  if(i===1281){
+    const stair=wall(4);
+    assert.ok(stair.depth(8.1,10.6,1.2,1.64)-stair.depth(8.1,10.6,4.24,4.68)>.09);
+    stair.hit(9.73,1.73,'plasterClean',0);
+    for(const y of [2.78,4.22,5.61])stair.hit(9.73,y,'winGlassModern',.15);
+    for(const [j,end,piers,post,levels] of [
+      [3,4,[4.68,6.33],3.1,[6.06,9.5]],
+      [5,8,[1.27,4.84,8.43],2.93,[2.51,5.73,9.05]],
+      [8,9,[9.28],5.54,[2.51,5.73,9.05]]]){
+      const {hit,points}=wall(j,end);
+      for(const mid of piers){
+        const samples=points.filter(([u,v,y])=>Math.abs(u-mid)<.18&&v<-.53&&levels.some(t=>Math.abs(y-t)<.53));
+        assert.ok(samples.length>=3,[i,j,mid,samples.length]);
+        for(const y of levels)hit(mid,y,'plasterClean',0);
+      }
+      for(const y of levels){
+        hit(post,y,'trimWhite',.118);
+        for(const d of [-.32,.32])hit(post+d,y,'winGlassModern',.15);
       }
     }
   }

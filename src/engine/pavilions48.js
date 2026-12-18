@@ -23,7 +23,17 @@ export function preparePavilions48(models){
 const white=[.81,.8,.78],gray=[.34,.34,.33],trim=[.59,.61,.63];
 const win=(x,w,b,t,type='light')=>({x,w,b,t,type});
 export function renderPavilion48(b,builder,dem,grid){
-  const p=b.p,base=b.yg+.14,h=b.h,small=b.i===3039;
+  const p=b.p.slice(),base=b.yg+.14,h=b.h,small=b.i===3039;
+  if(!small){
+    // Run 40: on the 36.5 m long elevation only the thin canopy
+    // touches the cadastral line. The returns at both Y 2.1–3.3 and
+    // Y 3.9–4.5 are 1.16/1.11 m behind it, including the short
+    // return of wall 3 at U 12.20. Preserve the actual atlas origins.
+    for(const [j,end,setback] of [[0,3,1.16],[1,2,1.11]]){
+      const [x,z]=p[j],[a,c]=p[end],t=setback/Math.hypot(a-x,c-z);
+      p[j]=[x+(a-x)*t,z+(c-z)*t];
+    }
+  }
   const frame=i=>{
     const [x,z]=p[i],[u,v]=p[(i+1)%4],len=Math.hypot(u-x,v-z);
     return {x,z,dx:(u-x)/len,dz:(v-z)/len,len};
@@ -38,7 +48,7 @@ export function renderPavilion48(b,builder,dem,grid){
     const bands=small?[{l:0,r:f.len,b:-.6,t:.39,color:gray}]:[];
     schoolFace(b,'pavilion',builder,base,dem,null,p[i],p[(i+1)%4],{color:white,cells,bands});
   };
-  grid.addPolygon(b.p);
+  grid.addPolygon(p);
   if(!small){
     // 1616. Horizontal cap at 4.47–4.63 in SRF1, no ridge in HRES.
     // No reliable street datum along the field. Keep the 4.73 m BU top.
@@ -46,38 +56,63 @@ export function renderPavilion48(b,builder,dem,grid){
     for(let i=0;i<3;i++)side(i,[]);
     side(3,[5.12,6.61,10.09].map(x=>win(x,1.08,2.14,3.54)));
     const f=frame(0);
-    box(f,f.len/2,.49,h-.81,h-.62,f.len,1.08,gray);
+    box(f,f.len/2,.59,h-.81,h-.62,f.len,1.26,gray);
+    grid.addCeiling?.([p[0],pos(f,0,1.22),pos(f,f.len,1.22),p[1]],base+h-.81);
   }else{
     // Atlas 3039_0..3. The grille at the entrance and the three-light
     // window opposite the small square window are separate components.
     side(0,[win(2.94,3.07,1.97,2.99)]);
     side(1,[win(1.46,1.37,1.94,2.94),win(6.23,.99,2.01,2.94)]);
     side(2,[win(2.94,1.06,2.39,3.18)]);
-    side(3,[win(6.18,1.16,.94,3.1,'door'),win(11.25,1.22,1.93,2.95)]);
+    // Front pavement in run 40 is at .48, unlike the .16 at the
+    // rear. The landing is at .96 and ends at 7.50. Only two
+    // intermediate treads (.80, .64) precede it, along the wall.
+    side(3,[win(6.39,1.35,.48,2.67,'door'),win(11.25,1.22,1.53,2.46)]);
     const f=frame(3);
     const steel=(u,d,y0,y1,w,l)=>box(f,u,d,y0,y1,w,l,gray,'anthraciteMetal');
-    box(f,6.25,.84,3.36,3.53,3.6,1.77,trim);
-    box(f,6.18,.74,-.45,.94,1.92,1.48);
-    // Width and orientation from 3039_3, treads interpolated to terrain.
-    for(let j=0;j<6;j++){
-      const u=7.14+(j+.5)*.29,level=.94-(j+1)*.15;
-      box(f,u,.74,-.48,level,.29,1.48);
-      steel(u,1.46,level-.015,level+1.075,.04,.04);
+    box(f,6.39,.79,-.45,.48,2.22,1.58);
+    for(const [u,level] of [[7.63,.32],[7.89,.16]])
+      box(f,u,.79,-.36,level,.26,1.58);
+    const rail=(u,d,y)=>at(pos(f,u,d),y);
+    for(const u of [5.33,6.32,7.44])steel(u,1.50,.46,1.47,.043,.043);
+    steel(6.385,1.50,1.43,1.48,2.15,.048);
+    steel(7.96,1.50,.14,1.15,.043,.043);
+    for(const sign of [-1,1]){
+      const d=1.50+sign*.024;
+      quad('anthraciteMetal',[rail(7.44,d,1.43),rail(7.96,d,1.11),
+        rail(7.96,d,1.16),rail(7.44,d,1.48)],.62,.05,[-sign*f.dz,0,sign*f.dx],gray);
     }
-    const slopingRail=(d,sign)=>{
-      const upper=pos(f,7.14,d),lower=pos(f,8.88,d);
-      quad('anthraciteMetal',[at(upper,1.92),at(lower,1.02),at(lower,1.08),at(upper,1.98)],
-        1,.04,[-sign*f.dz,0,sign*f.dx],gray);
-    };
-    slopingRail(1.435,-1);
-    slopingRail(1.485,1);
-    const topRail=(u,d,y)=>at(pos(f,u,d),y);
-    quad('anthraciteMetal',[topRail(7.14,1.435,1.98),topRail(7.14,1.485,1.98),
-      topRail(8.88,1.485,1.08),topRail(8.88,1.435,1.08)],.05,1,[0,1,0],gray);
-    for(const u of [5.24,6.18,7.12])steel(u,1.46,.92,1.97,.044,.044);
-    steel(6.18,1.46,1.92,1.98,1.94,.054);
-    for(let j=0;j<=4;j++)steel(5.61+j*.285,.03,.94,3.11,.037,.04);
-    grid.addPolygon([[5.22,0],[5.22,1.49],[8.88,1.49],[8.88,0]].map(([u,d])=>pos(f,u,d)));
+    quad('anthraciteMetal',[rail(7.44,1.476,1.48),rail(7.44,1.524,1.48),
+      rail(7.96,1.524,1.16),rail(7.96,1.476,1.16)],.05,.62,[0,1,0],gray);
+    for(let j=0;j<=4;j++)steel(5.77+j*.31,.03,.48,2.67,.037,.04);
+    grid.addPolygon([[5.28,0],[5.28,1.58],[8.02,1.58],[8.02,0]].map(([u,d])=>pos(f,u,d)));
+
+    // The thin porch roof is offset to the right of the door. Its
+    // outer edge drops 32 cm at a depth of 1.74 m.
+    const porch=[[4.94,0],[4.94,1.74],[8.56,1.74],[8.56,0]].map(([u,d])=>pos(f,u,d));
+    const top=[3.36,3.04,3.04,3.36],end=[-f.dz,0,f.dx];
+    const slope=[end[0]*.32,1.74,end[2]*.32].map(x=>x/Math.hypot(.32,1.74));
+    quad('plasterClean',porch.map((pt,j)=>at(pt,top[j])),1.74,3.62,slope,trim);
+    quad('roofSoffit',porch.map((pt,j)=>at(pt,top[j]-.09)),1.74,3.62,slope.map(x=>-x),white);
+    for(const [j,n] of [[0,[-f.dx,0,-f.dz]],[1,end],[2,[f.dx,0,f.dz]]]){
+      const a=porch[j],c=porch[j+1];
+      quad('anthraciteMetal',[at(a,top[j]-.09),at(c,top[j+1]-.09),at(c,top[j+1]),at(a,top[j])],
+        j===1?3.62:1.74,.09,n,gray);
+    }
+    grid.addCeiling?.(porch,base+2.95);
+
+    // Rear access ladder from 3039_1. Two metal rails resolve at
+    // U 11.70 and 12.20, V .54-.73 and the brackets at raw 1.6 and
+    // 3.84. Subdivide between the observed rails, rung pitch estimated.
+    const back=frame(1);
+    const rung=(u,d,s,t,w,l)=>box(back,u,d,s,t,w,l,gray,'anthraciteMetal');
+    for(const u of [11.70,12.20]){
+      rung(u,.65,.45,4.76,.048,.048);
+      for(const y of [1.44,3.68])rung(u,.32,y-.024,y+.024,.046,.68);
+      rung(u,.41,4.70,4.76,.048,.52);
+    }
+    for(let n=0;n<13;n++)rung(11.95,.65,.54+n*.30,.571+n*.30,.50,.032);
+    grid.addPolygon([[11.67,.59],[11.67,.69],[12.23,.69],[12.23,.59]].map(([u,d])=>pos(back,u,d)));
   }
 
   // The return profiles of 3039 have a shallow fall towards wall 1.

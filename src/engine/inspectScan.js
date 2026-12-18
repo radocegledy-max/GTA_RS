@@ -119,7 +119,7 @@ const ramp = ['#184c94','#00867b','#eb8527'].map(color=>new THREE.Color(color));
 // the landmark's world transform and the dimensions of its actual plinth.
 // Keep the two outlines separate, leaving the neighbouring courtyard out.
 function aerialPlans(building,root) {
-  const plans=[building];
+  const plans=[building,...(building.scanParts || [])];
   if (root?.name==='Landmark_ReformedChurch' || root?.name==='Landmark_CatholicChurch') {
     const [center,half]=root.name==='Landmark_ReformedChurch'?[-18,3.9]:[15,3.8];
     const p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
@@ -132,12 +132,12 @@ function aerialPlans(building,root) {
 }
 
 export function aerialPoints(building, survey, root) {
-  const [shape,tower] = aerialPlans(building,root).map(plan=>footprint(plan,true));
+  const [shape,...others] = aerialPlans(building,root).map(plan=>footprint(plan,true));
   const positions=[], colors=[], kinds=[];
   let min=Infinity, max=-Infinity;
   for (let i=0; i<survey.classes.length; i++) {
     const x=survey.positions[3*i], y=survey.positions[3*i+1], z=survey.positions[3*i+2];
-    if (!shape.accepts(x,y,z) && !tower?.accepts(x,y,z)) continue;
+    if (!shape.accepts(x,y,z) && !others.some(p=>p.accepts(x,y,z))) continue;
     positions.push(x,y,z);
     kinds.push(survey.classes[i]);
     min=Math.min(min,y);
@@ -275,7 +275,12 @@ export function installScanInspector({scene, draw, host, camera, controls, rende
       if (!Array.isArray(index.tiles) || !(index.tileSize>0)) throw Error('Invalid scan index');
       manifest=index;
     }
-    const clip=footprint(b);
+    const plans=[b,...(b.scanParts || [])].map(part=>footprint(part));
+    const clip=plans.length===1 ? plans[0] : {
+      perimeter:plans.reduce((sum,p)=>sum+p.perimeter,0),
+      overlaps:(tile,half)=>plans.some(p=>p.overlaps(tile,half)),
+      accepts:(x,y,z)=>plans.some(p=>p.accepts(x,y,z))
+    };
     const tiles=manifest.tiles.filter(t=>clip.overlaps(t,manifest.tileSize/2));
     let count=0;
     for (const [i,tile] of tiles.entries()) {

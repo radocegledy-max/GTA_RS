@@ -1,3 +1,5 @@
+import {roofBox} from './rimava.js';
+
 // Tomášikova 396/1. Registered SRF1 returns in wall coordinates relative
 // to yg + .14. The pavement is present on two routes ~1.3 m apart. Use
 // the one at the DEM (sill ~.9, belt ~5 and continuous cornice 10.1–10.5).
@@ -44,6 +46,8 @@ export function renderTomasikovaTrim(b,i,builder,base) {
   if(!b.tomasikova || !crowns[i])return;
   const [x,z]=b.p[i], [a,c]=b.p[i+1], len=Math.hypot(a-x,c-z);
   const tx=(a-x)/len,tz=(c-z)/len, n=[-tz,0,tx];
+  if(i===0 && b.i===4542 && b.h===eave && b.p.length===6 && b.rf?.m==='hip' && !b.airborneRoof)
+    cornerStack(builder,base,x,z,tx,tz);
   const point=(u,y,d)=>[x+tx*u-tz*d,base+y,z+tz*u+tx*d];
   const quad=(rgb,normal,...vs)=>builder.addQuad('plasterClean',...vs,
     [0,0],[1,0],[1,1],[0,1],normal,rgb);
@@ -66,4 +70,17 @@ export function renderTomasikovaTrim(b,i,builder,base) {
     course(u-w,u,4.083,4.525,.101,.121);
     course(u,u+w,4.525,4.083,.101,.121);
   }
+}
+
+// Four route sections show a short diagonal chimney on the corner hip.
+// The broad white face ends under a darker head. Only the right outlet
+// continues above 14.27 m. The occluded back and flue depth are estimates.
+function cornerStack(builder,base,x,z,tx,tz) {
+  const angle=43*Math.PI/180, c=Math.cos(angle),s=Math.sin(angle);
+  const frame={x:x+7.84*tx+3.15*tz,z:z+7.84*tz-3.15*tx,
+    dx:tx*c+tz*s,dz:tz*c-tx*s};
+  const metal='anthraciteMetal';
+  roofBox(builder,frame,-.08,-.21,base+11.92,base+13.69,1.21,.50,'plasterClean',[.70,.73,.75]);
+  roofBox(builder,frame,-.04,-.21,base+13.69,base+14.17,1.46,.63,metal,[.31,.35,.38]);
+  roofBox(builder,frame,.49,-.08,base+14.17,base+14.72,.34,.30,metal,[.58,.65,.69]);
 }

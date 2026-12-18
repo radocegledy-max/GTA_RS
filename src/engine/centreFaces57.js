@@ -1,3 +1,4 @@
+import {preparePremises67,renderPremisesDeck67,renderPremisesWall67} from './premises67.js';
 import {renderCoop65} from './coop65.js';
 import {Color} from 'three';
 import earcut from 'earcut';
@@ -20,6 +21,7 @@ function matches(b){
 }
 export function prepareCentreFaces57(models){
   for(const b of models){
+    if(b.i===2357)preparePremises67(b);
     if(!matches(b) || b.h!==14.05 || b.rf?.m!=='flat'|| b.sectionEave || b.ringHeights)continue;
     b.h=eave;
     b.estimate={source:'scan',h:b.h};
@@ -77,6 +79,7 @@ for(const surface of surfaces){
   }
 }
 export function renderCentreRoof57(b,builder,base,pitch){
+  if(b.i===2357)return renderPremisesDeck67(b,builder,base,pitch);
   if(!active(b))return false;
   const point=([k,h])=>[points[k][0],base+h,points[k][1]];
   for(const tri of triangles)pitch(...tri.map(point));
@@ -114,7 +117,7 @@ function band(f,bays,h,w){
 }
 export function renderCentreFace57(b,i,builder,base,dem,mats){
   if(b.i===2352)return renderCoop65(b,i,builder,base,dem,mats);
-  if(b.i===2357)return shopFront(b,i,builder,base,dem);
+  if(b.i===2357)return renderPremisesWall67(b,i,builder,base);
   if(!active(b))return false;
   const f=localFacade47(b,i,builder,base),{box,face,L}=f;
   const bays=(openings[i]??[]).map(([l,r,y,t])=>({l,r,b:y??(dem.surfaceAt(...f.at((l+r)/2,0))-base-.04),t,
@@ -144,35 +147,5 @@ export function renderCentreFace57(b,i,builder,base,dem,mats){
     box(5.33,L,7.86,8.04,0,.19,pale);
   }
   if(i===16 || i===18)box(0,L,8.49,8.71,0,.21,pale);
-  return true;
-}
-
-// At 2357 the near pavement starts at 2.1 m and the high ribbon is
-// interrupted at both corners. Frame 2357_9 confirms the 2.5–5.0 m bay.
-const shops={
-  '2357_1':[-405.8,449.9,-397.6,454.7],
-  '2357_5':[-394.7,456.4,-387.5,460.6],
-  '2357_8':[-386.4,464.6,-388.2,467.8],
-  '2357_9':[-388.2,467.8,-376.9,474.3],
-};
-function shopFront(b,i,builder,base,dem){
-  const coords=shops[b.i+'_'+i];
-  if(!coords || b.h!==5.38 || b.rf?.m!=='flat'|| b.c!=='commercial' ||
-     b.f?.[i]&1 || b.zbgis || b.square || b.west || b.airborneRoof || !b.p[i] ||
-     ![...b.p[i],...b.p[(i+1)%b.p.length]].every((v,k)=>v===coords[k]))return false;
-  const f=localFacade47(b,i,builder,base),{box,face,L}=f;
-  const bays=[];
-  if(i===9)bays.push({l:2.52,r:5.04,b:dem.surfaceAt(...f.at(3.78,0))-base-.04,t:2.24,kind:'door'});
-  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,-3,b.h,bays,paint('d6c6b8'));
-  if(i!==8){
-    const l=i===9 ? .81 : i===1 ? .59 : .04,r=i===9 ? L-.84 : L-.05;
-    box(l,r,2.24,3.19,0,.043,paint('564643'));
-    box(l,r,3.19,3.28,0,.117,gray);
-    for(const q of bays){
-      inset(f,q,b.i);
-      for(const [a,c] of [[q.l+.09,3.73],[3.83,q.r-.09]])
-        face(a,c,q.b+.15,q.t-.08,-.095,undefined,'winGlassModern');
-    }
-  }
   return true;
 }

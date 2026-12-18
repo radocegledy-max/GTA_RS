@@ -4,6 +4,7 @@ import {DemField} from '../src/engine/dem.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createTourBoards} from '../src/engine/adstudio.js';
+import {premisesBoards67} from '../src/engine/premisesBoards67.js';
 import {hostinskehoBoards65} from '../src/engine/hostinskehoBoards65.js';
 import {estateBoards67} from '../src/engine/estateBoards67.js';
 import {roadsideSlots} from '../src/engine/roadsideBoards.js';
@@ -69,7 +70,7 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
   assert.deepEqual(Object.keys(tour).sort(),['dispose','ready','setNight']);
   assert.deepEqual(transactions,[]);
   assert.equal(paints(),1);
-  for(const s of [...estateBoards67,...hostinskehoBoards65,...roadsideSlots]){
+  for(const s of [...estateBoards67,...hostinskehoBoards65,...premisesBoards67,...roadsideSlots]){
     const panel=face(s.id);
     assert.ok(panel?.userData.vacant,s.id);
     assert.deepEqual(panel.parent.position.toArray(),[s.x,3+s.yOff,s.z]);

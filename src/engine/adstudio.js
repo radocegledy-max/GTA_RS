@@ -9,6 +9,7 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import { premisesBoards67 } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -280,6 +281,7 @@ const DEFAULT_SLOTS = [
     glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
   },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
+  ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...roadsideSlots.map(slot => ({...slot, ...defaultScheduleFields('B')})),

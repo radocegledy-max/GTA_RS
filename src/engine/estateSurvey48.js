@@ -1,3 +1,4 @@
+import {westDoors75} from './estateApproaches75.js';
 import {renderEstateRoofs52} from './estateFacades52.js';
 import {prepareEstateFacades50} from './estateFacades50.js';
 import {roofBox} from './rimava.js';
@@ -51,9 +52,10 @@ export function prepareEstateSurvey48(models){
           entryAxes:[2,7,12],balconies:[]};
         break;
       case 854:
-        // West slab 13–21. Recesses beside each blind lift shaft,
-        // under the flat lintel visible on 854_18.
-        centres([18,25,31,37,43]);
+        // Stairs turn toward the photographer, left of 854_18.
+        // Fall back to the mapped centre only on a different ring.
+        series.entrances=westDoors75(b)??[];
+        if(!series.entrances.length)centres([18,25,31,37,43]);
         // The large, completely blank end 854_13 is the same wine
         // finish as the returns on 854_15 and 854_18.
         tint([13,15,16,17,18,21,22,23,24,25,28,29,30,31,34,35,36,37,40,41,42,43],[.37,.059,.091]);

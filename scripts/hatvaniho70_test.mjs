@@ -56,13 +56,29 @@ for(const shift of [0,.83]){
       assert.equal(k,'winGlassModern');
       assert.ok(Math.abs(v+.218)<.001);
     }
-    for(const h of [4.5,4.8,5.6,7.85]){
+    for(const h of [4.8,5.6,7.85]){
       const [k,v]=hit(x,h);
       assert.equal(k,'plasterClean');
       assert.ok(Math.abs(v)<.001);
     }
+    assert.ok(Math.abs(hit(x,4.5)[1]-.092)<.001);
     for(const [h,depth] of [[5.2,.10],[8.25,.21],[8.4,.33],[8.57,.45],[8.66,.5]])
       assert.ok(Math.abs(hit(x,h)[1]-depth)<.001);
+  }
+  if(!shift){
+    for(const [x,radius] of [[2.14,1.06],[4.80,1.07],[7.62,1.28]]){
+      for(const u of [-.9,-.6,-.3,0,.3,.6,.9]){
+        const middle=4+.49*(1-u*u);
+        assert.ok(Math.abs(hit(x+u*radius,middle)[1]-.092)<.001);
+        assert.ok(Math.abs(hit(x+u*radius,middle+.2)[1])<.001);
+      }
+    }
+    for(const [x,d] of [[1.63,.43],[2.67,.43],[4.62,.43],[7.85,.46]]){
+      const [mat,depth]=hit(x,2.15);
+      assert.equal(mat,'sashPane');
+      assert.ok(Math.abs(depth+d)<.001);
+    }
+    for(const x of [3.47,6.17])assert.ok(Math.abs(hit(x,2.15)[1])<.001);
   }
   console.log('I. Hatvaniho 4383/2A',{shift,panes:panes.length,triangles:roof.length/3});
 }

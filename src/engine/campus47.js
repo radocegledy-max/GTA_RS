@@ -2,7 +2,7 @@ import {schoolRing48,schoolWings48} from './schoolWings48.js';
 import earcut from 'earcut';
 import {roofBox} from './rimava.js';
 import {Color} from 'three';
-import {renderSchoolFront,schoolFace,dobsinskeho1280,dobsinskeho1281} from './schoolFronts.js';
+import {renderSchoolFront,schoolFace,dobsinskeho1280} from './schoolFronts.js';
 
 // P. Dobšinského. Street SRF1 heights are relative to yg+.14. The
 // height of the classroom slabs is taken from the long, level returns,
@@ -76,9 +76,6 @@ const early=dobsinskeho1280;
 const strips={
   '1280_6':bays([1.37,4.14,6.91,9.66],2.17,early),
   '1280_11':bays([1.56,4.14,6.73,9.37,12.05],2.11,early.slice(1)),
-  '1281_0':bays(regular(1.65,2.59,15),2.19,dobsinskeho1281),
-  '1281_4':bays([1.44,4.11,6.75,9.43,12.11,14.74,17.41,20.07,22.72],2.19,dobsinskeho1281),
-  '1281_6':bays([1.25,3.82,6.36,8.94],2.15,dobsinskeho1281)
 };
 
 export function renderCampus47(b,builder,dem,grid){
@@ -94,9 +91,9 @@ export function renderCampus47(b,builder,dem,grid){
     const N=[(a[1]-c[1])/d,0,(c[0]-a[0])/d];
     builder.addQuad(key,at(a,lo),at(c,lo),at(c,hi),at(a,hi),[0,0],[d/4,0],[d/4,(hi-lo)/4],[0,(hi-lo)/4],N,rgb);
   };
-  const face=(a,c,top,cells=[],color=pale,bands=[])=>{
-    if(!schoolFace({...b,h:top},'campus',builder,base,dem,null,a,c,{color,cells,bands}))
-      solid(a,c,-3,top,color);
+  const face=(a,c,top,cells=[],color=pale,bands=[],bottom=-3)=>{
+    if(!schoolFace({...b,h:top},'campus',builder,base,dem,null,a,c,{color,cells,bands,bottom}))
+      solid(a,c,bottom,top,color);
   };
   const standard=(i,j=(i+1)%p.length)=>{
     if(!renderSchoolFront(b,i,builder,base,dem,grid))face(p[i],p[j],h,strips[b.i+'_'+i],b.i===1280?cream:pale);
@@ -105,6 +102,10 @@ export function renderCampus47(b,builder,dem,grid){
     const indices=earcut(points.flat()),color=dark?[.64,.63,.61]:[.86,.86,.84];
     for(let i=0;i<indices.length;i+=3){
       const ps=indices.slice(i,i+3).map(k=>points[k]);
+      // At the two projected wings a cap can include several
+      // collinear original points. Skip only zero-area ears.
+      const [[x,z],[a,c],[u,v]]=ps;
+      if(Math.abs((a-x)*(v-z)-(c-z)*(u-x))<1e-8)continue;
       builder.addTri(soffit?'roofSoffit':'roofFlatWhite',...ps.map(q=>at(q,level)),
         ...ps.map(([x,z])=>[x/5,z/5]),[0,soffit?-1:1,0],color);
     }
@@ -112,7 +113,8 @@ export function renderCampus47(b,builder,dem,grid){
   }
 
   if(b.i===3082||b.i===2596){
-    schoolWings48(b,{face,solid,standard,deck,bays,regular,paint});
+    schoolWings48(b,{face,solid,standard,deck,bays,regular,paint,
+      ceiling:(ring,y)=>grid.addCeiling?.(ring,base+y),column:ring=>grid.addPolygon(ring)});
     return true;
   }
   if(b.i===1283||b.i===1284){
@@ -132,7 +134,7 @@ export function renderCampus47(b,builder,dem,grid){
   if(b.i===1281||b.i===1282){
     if(b.i===1281){
       for(const i of [0,1,2,3,4,8,9])standard(i);
-      face(p[5],p[8],h,strips['1281_6']);
+      if(!renderSchoolFront(b,6,builder,base,dem,grid))solid(p[5],p[8],-3,h,pale);
     }else p.forEach((_,i)=>standard(i));
     deck(body,h+.42,b.i===1282);
     return true;
