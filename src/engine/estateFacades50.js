@@ -1,3 +1,4 @@
+import {prepareEstateFacades56,shapeEstateFacades56,paintEstateFacades56} from './estateFacades56.js';
 import {prepareEstateFacades54,paintEstateFacades54} from './estateFacades54.js';
 import {prepareEstateFacades53,paintEstateFacades53} from './estateFacades53.js';
 import {prepareEstateFacades52,paintEstateFacades52} from './estateFacades52.js';
@@ -22,6 +23,7 @@ export function prepareEstateFacades50(models){
   prepareEstateFacades52(models);
   prepareEstateFacades53(models);
   prepareEstateFacades54(models);
+  prepareEstateFacades56(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -148,6 +150,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     return bays;
   };
   if(opening||info.edges[i].party)return normal();
+  bays=shapeEstateFacades56(b,i,info,bays);
   const L=info.edges[i].len,H=b.h;
   const patches=[],stripe=(l,r,low,top,color)=>patches.push([l,r,low,top,color]);
   const end=(l,r,low,top,color)=>stripe(l*L,r*L,low*H,top*H,color);
@@ -161,7 +164,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     builder.addTri('plasterClean',point(l,lo,d),point(r,lo,d),point((l+r)/2,hi,d),
       [0,0],[1,0],[.5,1],n,rgb);
   }
-  const update=paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     wallCourses(L,bottom,H,update.bays,patches,update.paint,quad);
     return update.bays;
@@ -241,7 +244,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
         for(const q of stacks)stripe(q.l-.54,q.r+.54,2.71,H,[.624,.68,.481]);
         // Sheet between existing rail posts, just proud of the metal
         // profile, as on 4045_1, _5, _13, _18, _22 and _36.
-        if(i!==32)for(const q of bays)if(q.balcony){
+        if(i!==32)for(const q of bays)if(q.balcony&&!q.deck56){
           const x=(q.l+q.r)*.5,half=q.deck*.5-.10;
           quad(x-half,x-.03,q.b+.076,q.b+.896,1.107,grass);
           quad(x+.03,x+half,q.b+.076,q.b+.896,1.107,grass);

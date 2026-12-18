@@ -51,7 +51,9 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   }
   // Horizontal courses are split before each opening for stepped streets.
   function run(color,y1,y2,d){
-    const cuts=bays.filter(q=>q.t>y1&&q.b<y2).sort((a,b)=>a.l-b.l);
+    const cuts=bays.filter(q=>q.t>y1&&q.b<y2);
+    if(plan.passage&&plan.passage[2]>y1)cuts.push({l:plan.passage[0],r:plan.passage[1]});
+    cuts.sort((a,b)=>a.l-b.l);
     let start=0;
     for(const q of cuts){
       band(color,start,q.l,y1,y2,d);
@@ -69,7 +71,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     perforatedWall(builder,origin,tangent,n,len,base,belt,h,upper,front);
     for(const y of plan.cladding.joints)run(tone(lower,.52),y-.014,y+.014,.008);
   }else if(plan.style==='house'){
-    perforatedWall(builder,origin,tangent,n,len,base,foundation,h,bays,front);
+    perforatedWall(builder,origin,tangent,n,len,base,foundation,h,bays,front,'plasterClean',undefined,plan.passage);
     if(plan.corners){
       band(trim,0,.32,plinth,h,.036);
       band(trim,len-.32,len,plinth,h,.036);

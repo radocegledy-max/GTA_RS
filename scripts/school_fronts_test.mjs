@@ -54,10 +54,16 @@ console.log({buildings:ids.size,walls:schoolFrontKeys.length,holes,classic,moder
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
 const collisions=new Set();
 for(const b of models.filter(q=>ids.has(q.i))){
+  const rings=[];
   buildLoD3Buildings([b],dem,mats,{
     addPanel(k,p){expected.delete(JSON.stringify(p));},
     addQuad(){},addTri(){},
-  },{addPolygon(p){if(p===(b.campus47?.collision??b.p))collisions.add(b.i);}},survey);
+  },{addPolygon(p){rings.push(p);if(p===(b.campus47?.collision??b.p))collisions.add(b.i);}},survey);
+  if(b.i===2774){
+    assert.equal(rings.length,2);
+    assert.ok(rings.every(p=>p.length>3&&p!==b.p));
+    collisions.add(b.i);
+  }
 }
 assert.deepEqual([...expected.values()],[],"Unrendered school facade keys: "+[...expected.values()].join(", "));
 assert.deepEqual(collisions,ids);

@@ -1,0 +1,81 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {DemField} from '../src/engine/dem.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {prepareWorks56b,renderWorksFace56b,renderWorksRoof56b} from '../src/engine/works56b.js';
+
+const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
+const scan=get('rs-scan-facades'),all=get('rs-buildings-3d'),dem=new DemField(get('rimavska-sobota-dem'));
+const original=new Map(all.map(b=>[b.i,structuredClone(b.p)]));
+useMeasuredHeights(all,get('rs-bu'),scan.facades,get('rs-height-estimates'));
+const blocks=new Map(all.map(b=>[b.i,b]));
+const mats=new Proxy({},{get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
+  const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
+},0))*.5;
+
+const peaks=new Map();
+for(const [id,h,ridge,peak,faces] of [
+  [3286,7.49,14.31,14.31,[[4,0,0]]],
+  [3233,11.97,14.17,14.17,[[2,0,0]]],
+  [3297,8.64,8.64,10.07,[[6,17,34],[7,12,22]]],
+  [4638,7.37,11.41,12.51,[]],
+  [1612,4.68,6.52,6.52,[]]
+]){
+  const b=blocks.get(id),base=b.yg+.14,copy=structuredClone(b);
+  prepareWorks56b([b]);
+  assert.deepEqual(b,copy);
+  assert.deepEqual(b.p,original.get(id));
+  assert.equal(b.h,h);
+  assert.equal(b.surveyRidge,ridge);
+  let high=-Infinity,covered=0,glass=0,holes=0,direct=true;
+  const collect=(k,p)=>{
+    assert.ok(p.flat().every(Number.isFinite));
+    high=Math.max(high,...p.map(q=>q[1]-base));
+    if(k==='winGlassModern')glass++;
+    if(k.toLowerCase().includes(b.r.toLowerCase())){
+      covered+=area(p.map(([x,,z])=>[x,z]));
+    }
+    if(direct&&p.length<=4){
+      const [x,y,z]=p.map(q=>new THREE.Vector3(...q));
+      assert.ok(y.sub(x).cross(z.sub(x)).length()>1e-8,'degenerate '+id);
+    }
+  };
+  const builder={addTri(k,a,c,d){collect(k,[a,c,d]);},addQuad(k,a,c,d,e){collect(k,[a,c,d,e]);},
+    addPanel(k,p,uv,idx){
+      holes+=(p.length-4)/4;
+      if(direct){
+        const q=p.map(([x,y,z])=>[Math.hypot(x-p[0][0],z-p[0][2]),y]);
+        let net=area(q.slice(0,4)),actual=0;
+        for(let i=4;i<q.length;i+=4)net-=area(q.slice(i,i+4));
+        for(let i=0;i<idx.length;i+=3)actual+=area(idx.slice(i,i+3).map(j=>q[j]));
+        assert.ok(Math.abs(net-actual)<.0001);
+      }
+      collect(k,p);
+    }};
+  assert.ok(renderWorksRoof56b(b,builder,base+b.h,b.r));
+
+  function check(){
+    assert.ok(Math.abs(high-peak)<.02,id+' roof height '+high);
+    assert.ok(Math.abs(covered-area(b.p))<.003,id+' roof area '+covered+'/'+area(b.p));
+  }
+  for(const [edge,n,p] of faces){
+    holes=glass=0;
+    assert.ok(renderWorksFace56b(b,edge,builder,base));
+    assert.equal(holes,n);
+    assert.equal(glass,p);
+  }
+  for(let i=0;i<b.p.length;i++)if(b.f[i]&1)assert.equal(renderWorksFace56b(b,i,builder,base),false);
+  check();
+  let collisions=0;
+  high=-Infinity;covered=0;direct=false;glass=0;holes=0;
+  buildLoD3Buildings([b],dem,mats,builder,{addPolygon(){collisions++;}},scan);
+  check();
+  assert.ok(glass>=faces.reduce((s,f)=>s+f[2],0));
+  assert.equal(collisions,1,id+' collider');
+  peaks.set(id,base+high);
+}
+assert.ok(Math.abs(peaks.get(3286)-peaks.get(3233))<1e-6);
+console.log('Factory roofs, two-part tower, stair glazing and five collision rings checked.');

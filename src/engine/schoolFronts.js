@@ -136,7 +136,10 @@ const pistachio='abc184',lemon='cdca7d';
 const stair=[1.65,3.37],middle=[5.33,7.04],upper=[9.04,10.78];
 for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.01],1.79]]){
   wall('2529_'+i,pistachio,[bank(xs,.74,[2.19,3.25],[5.87,6.94],[9.56,10.64]),
-    pane(u,2.72,'screen',2.92,11.38),door(u,2.12,2.49)]);
+    // The top of each projecting hood is at Y=2.37 m in SRF1,
+    // with an extension of .83 m on edge 9 and .94 on edge 5.
+    pane(u,2.72,'screen',2.51,11.38),door(u,2.12,2.17)],
+    band('905752',[u-1.63,u+1.63,2.06,2.49]),[u-1.78,u+1.78,2.37,i===5?.94:.83]);
 }
 wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper)]);
 wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper)]);
@@ -145,7 +148,8 @@ for(const i of [6,8,10])wall('2529_'+i,pistachio);
 // just above the entrance. The upper openings and bays in the courtyard
 // follow the recesses in the cloud. The far end of 2528_15 is obscured.
 wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65],[5.16,6.38]),
-  pane(1.92,2.42,'screen',2.93,7.53),door(1.92,2.1,2.48)]);
+  pane(1.92,2.42,'screen',2.67,7.53),door(1.92,2.1,2.43)],
+  band('bf9652',[.62,3.25,2.4,2.66]));
 const lower2528=[1.17,3.01],upper2528=[4.91,6.85];
 wall('2528_7',lemon,[bank([2.57,5.63,8.65,11.67,14.7],2.22,lower2528,upper2528)]);
 wall('2528_12',lemon,[bank([1.66,7.68],2.19,lower2528,upper2528),
@@ -389,6 +393,6 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     bar('plasterClean',l,Math.min(len,r),t-.12,t,d/2,d,tone('ece6d4'));
     bar('anthraciteMetal',l,Math.min(len,r),t,t+.059,d/2,d+.02);
   }
-  face('anthraciteMetal',0,len,finishTop-.087,finishTop,.02);
+  if(!plan.omitFascia)face('anthraciteMetal',0,len,finishTop-.087,finishTop,.02);
   return true;
 }

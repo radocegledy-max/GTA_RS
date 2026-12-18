@@ -6,6 +6,9 @@
 // rise, width, landing depth, recess under the projecting core, trim
 // thickness. Values in metres. Stair counts and metalwork are estimates.
 const profiles={
+  // I. Hatvaniho 1602. 2201_21: upper step at y≈1.6 m,
+  // foot about y=.4 m. Repeat the visible rise on obscured flights.
+  2201:[1.21,3.15,.84,0,.045],
   // Repeated tread returns at 2203_40 and _42. The seven orange
   // approaches to Hostinského 1037 have a much shorter flight.
   2203:[1.58,3.01,.86,0,.045],

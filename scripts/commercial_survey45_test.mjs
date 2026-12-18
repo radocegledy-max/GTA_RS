@@ -66,7 +66,7 @@ for(const id of ids){
     addPanel(){},addTri(){},addQuad(key){if(key==='sashPane')actual++;},
   },{addPolygon(){collisions++;}},scan);
   assert.equal(actual,expected,id+' dispatch');
-  assert.equal(collisions,1,id+' collider');
+  assert.equal(collisions,id===2774?2:1,id+' collider');
   glazing+=actual;
 }
 console.log({models:ids.size,walls:commercialFronts45.length,glazing,heights:Object.keys(commercialHeights45).length,sections});

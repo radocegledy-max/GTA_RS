@@ -13,7 +13,7 @@ const cache=new WeakMap();
 const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
 const close=(a,b,tol)=>Math.abs(a-b)<tol;
 const surveyedFloors={
-  602:8,603:6,604:6,607:6,2201:6,2203:5,2381:4,2384:4,2542:6,
+  602:8,603:6,604:6,607:6,2201:5,2203:5,2381:4,2384:4,2542:6,
   3328:5,3331:5,3334:5,
   4529:6
 };

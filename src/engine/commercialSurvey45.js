@@ -1,3 +1,5 @@
+import {civicOpening56} from './civicPassage56.js';
+import {roofBox} from './rimava.js';
 import {drawSection} from './industrialRoofs.js';
 import {buildElevation} from './squareMasonry.js';
 import {measuredPaint} from './facadePlan.js';
@@ -123,17 +125,21 @@ const faces={
     ...windows([2.59,5.73,8.87,12.01,15.15,18.29],2.94,5.25,7.59),door(18.22,2.77,3.49)],
   '2485_3':[...windows([7.89,10.42,12.94,15.46,17.98],2.28,1.94,3.21),
     ...windows([8.63,11.79,14.95,18.11,21.27,24.43],2.98,5.3,7.47),door(22.32,1.88,3.1)],
-  '2774_12':[...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
+  '2774_6':[],
+  '2774_12':[door(19.55,1.66,2.52),...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
     ...windows([5.92,9.42,12.92,16.42,28.23,31.29],1.87,2.27,3.86),
-    ...windows([19.58],1.53,3.74,7.21)],
+    ...windows([19.58],1.29,3.14,7.21)],
   // The door in the lower return is in the single-storey annex.
   '2802_2':[], '2802_3':[door(5.74,1.09,2.19)], '2802_4':[], '2802_5':[],
   '2802_9':[...bank([3.24,7.24,11.55,14.81,18.14],2.33,[4.14,6.34],[8.49,10.53]),
     ...windows([3.13,11.43,14.91,18.23],2.26,.78,2.25),door(7.21,1.35,2.49)],
   '2802_11':[...bank([1.41,6.87,10.04,13.07,16.19],2.03,[4.11,6.12],[8.55,10.53]),
     ...windows([1.38,6.91,10.04,13.07],2.08,.24,1.76),door(4.09,1.34,1.78)],
-  '2876_0':[...bank([2.69,6.24,9.84,13.43,25.48],1.59,[3.17,4.92],[6.38,8.12]),
-    ...windows([17.03],1.57,6.38,8.12),...windows([2.69,6.24,9.84,13.43],.81,.94,1.37)],
+  // Photo 2876_0. Four broad windows below, five above and a
+  // narrower pair on the stair axis. Vents are small squared groups.
+  '2876_0':[...bank([2.69,6.24,9.84,13.43],2.14,[3.43,4.98],[6.46,8.02]),
+    ...bank([25.48],1.29,[3.43,4.98],[6.46,8.02]),...windows([17.03],2.14,6.46,8.02),
+    ...windows([2.69,...[6.24,9.84,13.43].flatMap(x=>[x-.54,x,x+.54])],.249,1.22,1.49)],
   '2876_9':[],
   '3322_0':[...windows([2.56,5.47,7.61],.92,3.97,4.63),door(10.47,1.07,3.27)],
   '3322_4':windows([1.18,3.11,5.04,6.97,8.9,10.83,12.76,14.69,16.62],1.83,5.81,7.7),
@@ -175,6 +181,18 @@ export function renderCommercial45(b,i,builder,base,dem){
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
   const h=b.i===2802&&i>=2&&i<=5?3.82:fullWall[key]??b.h;
   const plan={style:'house',color:measuredPaint(b.i,i)||b.x,eave:h,floors:[{openings}]};
+  if(b.i===2774){
+    plan.passage=civicOpening56(b,i);
+    plan.color='#ebebef';
+    plan.transoms=false;
+  }
+  if(b.i===2876){
+    plan.color='#beb7aa';
+    plan.ground='#7789a1';
+    plan.cladding={height:3.26,joints:[]};
+    plan.transoms=false;
+    plan.floors=[{openings:openings.filter(o=>o.t<2.79)},{openings:openings.filter(o=>o.t>=2.79)}];
+  }
   if(b.i===2802 && (i===9 || i===11)){
     // Projected frames 2802_9 and 2802_11. The grey plinth is continuous,
     // interrupted only at the ground-floor openings. No invented lettering.
@@ -189,5 +207,30 @@ export function renderCommercial45(b,i,builder,base,dem){
   }
   buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],L,base,h,
     u=>dem.surfaceAt(x+dx*u,z+dz*u)-base);
+  if(key==='2774_12'){
+    // The thin hood and stair lights are beside the passage, not in it.
+    const bar=(l,r,s,t,d,material)=>roofBox(builder,{x,z,dx,dz},(l+r)/2,d/2,
+      base+s,base+t,r-l,d,material);
+    bar(18.17,20.72,2.77,2.92,.84,'anthraciteMetal');
+    for(const y of [4.57,5.92])
+      bar(18.91,20.19,y-.037,y+.037,.04,'trimWhite');
+    for(const u of [12.92,16.42]){
+      for(let j=-5;j<=5;j++){
+        const a=u+j*.164;
+        bar(a-.014,a+.014,2.27,3.86,.043,'anthraciteMetal');
+      }
+    }
+  }
+  if(b.i===1628){
+    // Both photos have a red louvred panel on the right of the attic.
+    const u=i===0?8.06:8.29;
+    const q=(l,r,s,t,d,shade)=>{
+      const p=(U,Y)=>[x+dx*U-dz*d,base+Y,z+dz*U+dx*d];
+      builder.addQuad('plasterClean',p(l,s),p(r,s),p(r,t),p(l,t),
+        [0,0],[1,0],[1,1],[0,1],[-dz,0,dx],shade);
+    };
+    q(u-.36,u+.36,4.12,4.87,.041,[.079,.023,.019]);
+    for(let n=0;n<6;n++)q(u-.31,u+.31,4.19+n*.104,4.24+n*.104,.074,[.2,.056,.037]);
+  }
   return true;
 }

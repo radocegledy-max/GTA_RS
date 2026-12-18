@@ -233,7 +233,7 @@ export async function openEditor(embedded) {
       const button = document.createElement('button');
       button.dataset.edge=i;
       button.dataset.source='atlas';
-      button.textContent = (photos.has(key)?'Foto ':'Stena ')+i;
+      button.textContent = (!offline && reviews[key]?'Atlas ':photos.has(key)?'Foto ':'Stena ')+i;
       button.title = 'Zobraziť podklad '+key;
       button.onclick = ()=>showWall(key,typeof uv[0]==='string'?[uv[0],0,0,1,1]:uv);
       el('#walls').append(button);

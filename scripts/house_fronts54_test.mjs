@@ -101,4 +101,4 @@ for(const [id,s] of Object.entries(sections)){
 }
 console.log({houses:ids.size,walls:Object.keys(fronts).length,windows,doors,gates,pairs,quads,roofs:Object.keys(sections).length});
 assert.deepEqual([ids.size,Object.keys(fronts).length,windows,doors,gates,pairs,Object.keys(sections).length],
-  [17,21,42,1,4,10,5]);
+  [17,21,41,1,4,10,5]);

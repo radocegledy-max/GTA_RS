@@ -23,7 +23,10 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
 for(const model of adjusted){
   assert.deepEqual(plans.get(model.i),model.p);
   if(model.i===2192)assert.equal(blockInfo(model).floors,5);
-  if(model.i===2201)assert.equal(blockInfo(model).floors,6);
+  if(model.i===2201){
+    assert.equal(blockInfo(model).floors,5);
+    assert.ok(blockInfo(model).basement);
+  }
   if(model.i===3124)for(const edge of [0,1])assert.equal(renderCentreWall49(model,edge),false);
   for(const delta of [0,.9]){
     const b={...model,h:model.h+delta},base=b.yg+.14;
