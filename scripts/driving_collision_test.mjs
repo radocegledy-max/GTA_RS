@@ -5,8 +5,10 @@ import {SpatialCollisionGrid,BucketBuilder} from '../src/engine/city.js';
 import * as THREE from 'three';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {DemField} from '../src/engine/dem.js';
-import {vehicleHull,driveStep,armLength,constrainChase,safePlacement,exitSpot} from '../src/engine/drivingCollision.js';
+import {vehicleHull,driveStep,armLength,constrainChase,safePlacement,exitSpot,canOccupy} from '../src/engine/drivingCollision.js';
 import {addPassage} from '../src/engine/passage.js';
+import {VEHICLE_SPECS} from '../src/engine/vehicles.js';
+import {advanceVehicle,parkVehicle} from '../src/engine/traction.js';
 
 const specs=[[1.72,4.36],[1.94,4.52],[2,4.86],[1.85,4.68]].map(([width,length])=>({width,length}));
 const car=(x,z,heading=0,spec=specs[1])=>({pos:{x,y:0,z},heading,hull:vehicleHull(spec)});
@@ -51,6 +53,60 @@ test('Rotating corners stay outside a wall and tangential translation still work
   const v=car(0,1.2,Math.PI/2);
   driveStep(walls,v,-11,0);
   close(v.pos.x,-11);
+});
+
+test('All cars can steer away from a parallel wall in either gear without clipping the trailing bumper',()=>{
+  for(const angle of [0,.71,Math.PI/2]){
+    const sx=Math.sin(angle),sz=Math.cos(angle);
+    const point=(u,v)=>[u*sz+v*sx,-u*sx+v*sz];
+    for(const side of [-1,1]){
+      const g=new SpatialCollisionGrid();
+      g.addPolygon([point(0,-30),point(0,30),point(-side*4,30),point(-side*4,-30)]);
+      for(const spec of VEHICLE_SPECS)for(const dir of [-1,1])for(const gap of [0,.02]){
+        const hull=vehicleHull(spec), [x,z]=point(side*(hull.w+gap),0);
+        const v={spec,hull,pos:{x,z},heading:angle};
+        parkVehicle(v);
+        v.speed=dir*5/3.6;
+        const distance=()=>side*(v.pos.x*sz-v.pos.z*sx);
+        for(let i=0;i<60;i++){
+          advanceVehicle(g,v,dir,side,false,1/60);
+          const a=v.heading-angle;
+          const reach=hull.w*Math.abs(Math.cos(a))+hull.l*Math.abs(Math.sin(a));
+          assert.ok(distance()>=reach-1e-8,'corner through wall');
+          assert.ok(canOccupy(g,v.pos.x,v.pos.z,v.heading,hull));
+        }
+        assert.ok(side*dir*(v.heading-angle)>.28,spec.id+' did not turn, gear '+dir);
+        assert.ok(distance()>hull.w+.7,'continued straight along the wall');
+      }
+    }
+  }
+});
+
+test('The escape turn never pushes through a second wall or sidesteps a blocked bumper',()=>{
+  for(const spec of VEHICLE_SPECS)for(const dir of [-1,1]){
+    const g=new SpatialCollisionGrid(),hull=vehicleHull(spec);
+    g.addOrientedBox(-1,0,1,25,0);
+    g.addOrientedBox(2*hull.w+1.02,0,1,25,0);
+    g.addOrientedBox(hull.w,dir*5,6,1,0);
+    const v={spec,hull,pos:{x:hull.w,z:0},heading:0};
+    parkVehicle(v);
+    for(let i=0;i<120;i++){
+      advanceVehicle(g,v,dir,1,false,1/60);
+      assert.ok(canOccupy(g,v.pos.x,v.pos.z,v.heading,hull));
+    }
+    assert.equal(v.speed,0);
+    // Correcting the steering can free a corner in the narrow gap.
+    // At actual bumper contact, neither direction may move the car.
+    for(let i=0;i<120;i++){
+      advanceVehicle(g,v,dir,-1,false,1/60);
+      assert.ok(canOccupy(g,v.pos.x,v.pos.z,v.heading,hull));
+    }
+    const x=hull.w,z=dir*(4-hull.l);
+    parkVehicle(v);v.pos={x,z};v.heading=0;
+    for(const steer of [-1,1])for(let i=0;i<120;i++)advanceVehicle(g,v,dir,steer,false,1/60);
+    assert.equal(v.speed,0);
+    close(v.pos.x,x);close(v.pos.z,z);
+  }
 });
 
 test('Corner trapping, concave footprints and round landmarks',()=>{

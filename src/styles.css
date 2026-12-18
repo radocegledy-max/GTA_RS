@@ -1222,7 +1222,7 @@ body.ad-studio-open .speedo-wrap {
   position: fixed;
   inset: 0;
   pointer-events: none;
-  z-index: 22;
+  z-index: 26;
 }
 body.mode-car .only-foot { display: none !important; }
 body.mode-foot .only-car { display: none !important; }
@@ -1242,9 +1242,10 @@ body.mode-foot .only-car { display: none !important; }
   flex-direction: column;
   align-items: flex-end;
   gap: 10px;
-  pointer-events: auto;
+  pointer-events: none;
   touch-action: none;
 }
+.touch-right button { pointer-events: auto; }
 
 .touch-joy-zone {
   width: 134px;
@@ -2894,6 +2895,23 @@ body.autopilot-on .quest-hud-card {
     opacity: 0;
     pointer-events: none;
   }
+}
+
+/* In a short landscape viewport the expanded quest used to intercept
+   the steering arrows. Fit it beside the radar, above both thumbs. */
+@media (max-height: 460px) and (orientation: landscape) {
+  body.touch-ui .minimap-caption { display: none; }
+  body.touch-ui .quest-hud-card {
+    top: calc(max(8px, env(safe-area-inset-top)) + 48px);
+    left: calc(max(10px, env(safe-area-inset-left)) + 84px);
+    width: min(328px, calc(100vw - 250px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+    padding: 6px 8px;
+  }
+  body.touch-ui .quest-mini-btn { padding-inline: 6px; }
+}
+@media (max-width: 334px) {
+  body.touch-ui .touch-steer-btn { width: 53px; }
+  body.touch-ui .touch-primary-row { gap: 4px; }
 }
 
 .survey-nav {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 21px;margin:12px auto;font-size:14px}

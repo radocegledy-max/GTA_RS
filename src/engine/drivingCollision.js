@@ -72,23 +72,35 @@ export function driveStep(grid,car,distance,turn) {
   const rear=(car.spec?.wheelbase??0)*.5;
   // Bound corner travel between poses even at full lock. The hull's
   // clearance is larger than a single step, including on narrow poles.
-  const steps=Math.ceil((Math.abs(distance)+(hull.radius+rear)*Math.abs(turn))/clearance);
+  const steps=Math.ceil((Math.abs(distance)+(hull.radius+Math.max(rear,hull.l))*Math.abs(turn))/clearance);
   const ds=distance/steps,dYaw=turn/steps;
-  let x,z,heading;
-  function clear(fraction,yaw){
+  let x,z,heading,hit;
+  function clear(fraction,yaw,pivot=rear){
     const half=yaw*fraction*.5;
     heading=car.heading+half*2;
     const chord=ds*fraction*(half ? Math.sin(half)/half : 1);
-    const swing=2*rear*Math.sin(half);
+    const swing=2*pivot*Math.sin(half);
     const sx=Math.sin(car.heading+half),sz=Math.cos(car.heading+half);
     x=pos.x+sx*chord+sz*swing;
     z=pos.z+sz*chord-sx*swing;
-    return inWorld(x,z) && !contact(grid,x,z,heading,hull);
+    if(!inWorld(x,z)){hit=null;return false;}
+    hit=contact(grid,x,z,heading,hull);
+    return !hit;
+  }
+  function turnAway(){
+    if(!hit || !dYaw)return false;
+    const sx=Math.sin(car.heading),sz=Math.cos(car.heading);
+    const lateral=hit.nx*sz-hit.nz*sx,forward=hit.nx*sx+hit.nz*sz;
+    if(lateral*Math.sign(ds*dYaw)<.98 || forward*Math.sign(ds)<-1e-9)return false;
+    // At a parallel wall the trailing overhang would swing into it.
+    // Rolling straight forever never gains the clearance to turn. Trace
+    // the same arc at the trailing bumper instead, checking the entire
+    // hull again. In reverse it is the front bumper that must stay clear.
+    return clear(1,dYaw,Math.sign(ds)*hull.l);
   }
   for(let i=0;i<steps;i++){
-    if(!clear(1,dYaw)){
-      // A swinging corner can limit steering when pulling away from a
-      // wall. Roll straight if clear. Never push the vehicle sideways.
+    if(!clear(1,dYaw) && !turnAway()){
+      // Roll straight only if clear. Otherwise stop at first contact.
       if(!dYaw || !clear(1,0)){
         let lo=0,hi=1;
         for(let j=0;j<12;j++){

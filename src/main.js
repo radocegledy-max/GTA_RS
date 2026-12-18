@@ -1,3 +1,4 @@
+import {bindTouchControls,movementCode} from './engine/drivingInput.js';
 import {clampToWorld} from './engine/worldBounds.js';
 import {westMap,mapX,mapZ,mapPoint} from './engine/westMap.js';
 import westRoads from './data/sobotka-roads.json' with {type:'json'};
@@ -253,32 +254,17 @@ async function boot() {
     toastTimer = sec;
   }
 
-  function clearTouchInputs() {
-    touchInput.joyX = 0;
-    touchInput.joyY = 0;
-    touchInput.steer = 0;
-    touchInput.gas = 0;
-    touchInput.brake = 0;
-    touchInput.handbrake = false;
-    touchInput.jump = false;
-    touchInput.sprint = false;
-    document.querySelectorAll('#touch-controls .active').forEach((el) => el.classList.remove('active'));
-    const knobEl = document.getElementById('touch-joy-knob');
-    if (knobEl) knobEl.style.transform = '';
-  }
+  const clearTouchInputs = bindTouchControls(touchControlsEl,touchInput,()=>{
+    sound.unlock();
+    if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
+  });
 
   function syncModeClasses() {
     const inCar = !!activeVehicle;
     document.body.classList.toggle('mode-car', inCar);
     document.body.classList.toggle('mode-foot', !inCar);
     if (tcEnterBtn) tcEnterBtn.textContent = inCar ? 'Vystúpiť' : 'Nastúpiť';
-    touchInput.gas = 0;
-    touchInput.brake = 0;
-    touchInput.steer = 0;
-    touchInput.handbrake = false;
-    touchInput.jump = false;
-    touchInput.sprint = false;
-    document.querySelectorAll('#touch-controls .active').forEach((el) => el.classList.remove('active'));
+    clearTouchInputs();
   }
 
   function setTouchUI(enabled) {
@@ -750,155 +736,6 @@ async function boot() {
   tbTouchBtn?.addEventListener('click', () => setTouchUI(!touchUI));
 
   // ==================== iPHONE & MOBILE MULTI-TOUCH CONTROLS ====================
-  const joyZone = document.getElementById('touch-joy-zone');
-  const joyKnob = document.getElementById('touch-joy-knob');
-  let joyPointerId = null;
-  const updateJoystick = (clientX, clientY) => {
-    if (!joyZone || !joyKnob) return;
-    const rect = joyZone.getBoundingClientRect();
-    const cx = rect.left + rect.width * 0.5;
-    const cy = rect.top + rect.height * 0.5;
-    const maxR = Math.max(24, rect.width * 0.36);
-    let dx = clientX - cx;
-    let dy = clientY - cy;
-    const dist = Math.hypot(dx, dy);
-    if (dist > maxR) {
-      dx = (dx / dist) * maxR;
-      dy = (dy / dist) * maxR;
-    }
-    const nx = dx / maxR;
-    const ny = dy / maxR;
-    const mag = Math.hypot(nx, ny);
-    if (mag < 0.10) {
-      touchInput.joyX = 0;
-      touchInput.joyY = 0;
-    } else {
-      touchInput.joyX = nx;
-      touchInput.joyY = -ny;
-    }
-    joyKnob.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-  };
-  const resetJoystick = () => {
-    joyPointerId = null;
-    touchInput.joyX = 0;
-    touchInput.joyY = 0;
-    if (joyKnob) joyKnob.style.transform = '';
-  };
-  if (joyZone) {
-    joyZone.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sound.unlock();
-      if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-      if (joyPointerId !== null) return;
-      joyPointerId = e.pointerId;
-      try { joyZone.setPointerCapture(e.pointerId); } catch {}
-      updateJoystick(e.clientX, e.clientY);
-    });
-    joyZone.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== joyPointerId) return;
-      e.preventDefault();
-      updateJoystick(e.clientX, e.clientY);
-    });
-    const onJoyEnd = (e) => {
-      if (e.pointerId !== joyPointerId) return;
-      resetJoystick();
-    };
-    joyZone.addEventListener('pointerup', onJoyEnd);
-    joyZone.addEventListener('pointercancel', onJoyEnd);
-  }
-
-  const steerPad = document.getElementById('touch-steer-pad');
-  const tcLeft = document.getElementById('tc-left');
-  const tcRight = document.getElementById('tc-right');
-  let steerPointerId = null;
-  const updateSteerPad = (clientX) => {
-    if (!steerPad) return;
-    const rect = steerPad.getBoundingClientRect();
-    const rel = ((clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1;
-    if (rel < -0.08) {
-      touchInput.steer = Math.min(1, -rel * 1.35);
-      tcLeft?.classList.add('active');
-      tcRight?.classList.remove('active');
-    } else if (rel > 0.08) {
-      touchInput.steer = -Math.min(1, rel * 1.35);
-      tcRight?.classList.add('active');
-      tcLeft?.classList.remove('active');
-    } else {
-      touchInput.steer = 0;
-      tcLeft?.classList.remove('active');
-      tcRight?.classList.remove('active');
-    }
-  };
-  const resetSteerPad = () => {
-    steerPointerId = null;
-    touchInput.steer = 0;
-    tcLeft?.classList.remove('active');
-    tcRight?.classList.remove('active');
-  };
-  if (steerPad) {
-    steerPad.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sound.unlock();
-      if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-      if (steerPointerId !== null) return;
-      steerPointerId = e.pointerId;
-      try { steerPad.setPointerCapture(e.pointerId); } catch {}
-      updateSteerPad(e.clientX);
-    });
-    steerPad.addEventListener('pointermove', (e) => {
-      if (e.pointerId !== steerPointerId) return;
-      e.preventDefault();
-      updateSteerPad(e.clientX);
-    });
-    const onSteerEnd = (e) => {
-      if (e.pointerId !== steerPointerId) return;
-      resetSteerPad();
-    };
-    steerPad.addEventListener('pointerup', onSteerEnd);
-    steerPad.addEventListener('pointercancel', onSteerEnd);
-    steerPad.addEventListener('lostpointercapture', onSteerEnd);
-  }
-
-  function bindHoldButton(el, onChange) {
-    if (!el) return;
-    let activePtrId = null;
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      sound.unlock();
-      if (activePtrId !== null) return;
-      activePtrId = e.pointerId;
-      try { el.setPointerCapture(e.pointerId); } catch {}
-      el.classList.add('active');
-      onChange(true);
-    });
-    const release = (e) => {
-      if (e.pointerId !== activePtrId) return;
-      activePtrId = null;
-      el.classList.remove('active');
-      onChange(false);
-    };
-    el.addEventListener('pointerup', release);
-    el.addEventListener('pointercancel', release);
-    el.addEventListener('lostpointercapture', release);
-  }
-  bindHoldButton(document.getElementById('tc-gas'), (down) => {
-    if (down && itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-    touchInput.gas = down ? 1 : 0;
-  });
-  bindHoldButton(document.getElementById('tc-brake'), (down) => {
-    if (down && itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-    touchInput.brake = down ? 1 : 0;
-  });
-  bindHoldButton(document.getElementById('tc-handbrake'), (down) => {
-    if (down && itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
-    touchInput.handbrake = down;
-  });
-  bindHoldButton(document.getElementById('tc-jump'), (down) => { touchInput.jump = down; });
-  bindHoldButton(document.getElementById('tc-sprint'), (down) => { touchInput.sprint = down; });
-
   const handleEnterAction = () => {
     sound.unlock();
     if (activeVehicle) exitVehicle();
@@ -933,24 +770,34 @@ async function boot() {
     }
     return false;
   };
-  const DRIVE_KEY_CODES = new Set([
-    'KeyW', 'KeyS', 'KeyA', 'KeyD',
-    'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight',
-  ]);
+  function clearMovementKeys() {
+    for (const code of Object.keys(keys)) keys[code] = false;
+  }
+  document.addEventListener('focusin', () => {
+    if (isTypingInForm()) clearMovementKeys();
+  });
   window.addEventListener('keydown', (e) => {
     if (isTypingInForm()) {
       if (e.code === 'Escape') document.activeElement.blur();
       return;
     }
-    keys[e.code] = true;
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    const move = movementCode(e);
     if (!started) {
-      if (e.code === 'Enter' || e.code === 'Space') startGame();
+      if (e.code === 'Enter' || move === 'Space') startGame();
       return;
     }
-    if (e.code === 'Space' && !itinerary?.isModalOpen() && !mapOpen && !adStudio.billing.isModalOpen()) {
-      if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
-      e.preventDefault();
+    if (move) {
+      if (itinerary?.isModalOpen() || mapOpen || adStudio.billing.isModalOpen()) return;
+      if (move === 'Space' && document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
+      if (!move.startsWith('Shift')) {
+        e.preventDefault();
+        if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
+      }
+      keys[move] = true;
+      return;
     }
+    if (e.repeat) return;
     if (e.code === 'Escape' && adStudio.billing.isModalOpen()) {
       adStudio.billing.setModalOpen(false);
     } else if (adStudio.billing.isModalOpen()) {
@@ -975,8 +822,6 @@ async function boot() {
       itinerary.hideStopPopup();
     } else if (e.code === 'Escape' && !document.getElementById('ad-offer-card')?.classList.contains('hidden')) {
       document.getElementById('ad-offer-card')?.classList.add('hidden');
-    } else if ((DRIVE_KEY_CODES.has(e.code) || e.code === 'Space') && itinerary?.isAutopilotActive()) {
-      itinerary.stopAutopilot(false);
     } else if (e.code === 'KeyE') {
       if (activeVehicle) exitVehicle();
       else {
@@ -1005,7 +850,11 @@ async function boot() {
       showToast(`Rádio: ${sound.getMusicLabel()}`);
     }
   });
-  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+  window.addEventListener('keyup', (e) => {
+    const move = movementCode(e);
+    if (move) keys[move] = false;
+    if (e.key === 'Meta') clearMovementKeys();
+  }, true);
 
   let pointerDownX = 0;
   let pointerDownY = 0;
@@ -1039,10 +888,8 @@ async function boot() {
   window.addEventListener('pointercancel', (e) => onCamPointerEnd(e, true));
 
   const clearAllInputs = () => {
-    for (const k of Object.keys(keys)) keys[k] = false;
+    clearMovementKeys();
     camPointerId = null;
-    resetJoystick();
-    resetSteerPad();
     clearTouchInputs();
   };
   window.addEventListener('blur', clearAllInputs);
@@ -1252,7 +1099,9 @@ async function boot() {
       return;
     }
     try {
-    const dt = Math.min(0.05, clock.getDelta());
+    // The car takes 120 Hz substeps. Keep input responsive down to 10 fps
+    // while capping long stalls, e.g. after restoring a background tab.
+    const dt = Math.min(activeVehicle ? .1 : .05, clock.getDelta());
     const elapsed = clock.elapsedTime;
     effects.update(dt);
 

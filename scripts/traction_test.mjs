@@ -333,3 +333,57 @@ test('All cars can drive, brake and reverse past the old south boundary on Dúž
   }
   close(clampToWorld(a[0],4000)[1],2109);
 });
+
+test('City turns tighten under throttle without losing fine steering or reversing yaw',()=>{
+  for(const spec of VEHICLE_SPECS)for(const dir of [-1,1]){
+    for(const kmh of [30,50]){
+      const v=car(spec);
+      v.speed=kmh/3.6;
+      for(let i=0;i<200 && Math.abs(v.heading)<Math.PI/2;i++){
+        const a=v.heading,s=v.speed;
+        advanceVehicle(open,v,1,dir,false,1/120);
+        const lat=Math.abs(v.heading-a)*(s+v.speed)*60;
+        assert.ok(lat<=10.401);
+        assert.ok(v.speed>5);
+      }
+      assert.ok(v.heading*dir>=Math.PI/2);
+      assert.ok(v.pos.x*dir>4 && v.pos.z<(kmh===30?5:11),spec.id+' '+kmh);
+      const exitSpeed=v.speed;
+      drive(v,.1,1);
+      assert.ok(v.speed>exitSpeed);
+      close(v.steering,0);
+    }
+    const v=car(spec);
+    v.speed=50/3.6;
+    drive(v,.25,1,dir*.4);
+    assert.ok(v.speed>=50/3.6 && dir*v.heading>0);
+    drive(v,.1,1);
+    close(v.steering,0);
+    const reverse=car(spec);
+    reverse.speed=-3;
+    drive(reverse,.25,-1,dir);
+    assert.ok(reverse.speed < -3 && reverse.heading*dir<-.14);
+  }
+});
+
+test('City steering, straightening and counter-steering stay consistent at 10–120 fps',()=>{
+  for(const spec of VEHICLE_SPECS){
+    const sample=hz=>{
+      const v=car(spec);v.speed=50/3.6;
+      drive(v,.3,1,1,false,hz);
+      assert.ok(v.heading>.17);
+      drive(v,.3,1,-1,false,hz);
+      assert.equal(v.steering,-1);
+      drive(v,.1,0,0,false,hz);
+      assert.equal(v.steering,0);
+      return v;
+    };
+    const expected=sample(120);
+    for(const hz of [10,20,30,60]){
+      const actual=sample(hz);
+      close(actual.pos.x,expected.pos.x,.01);
+      close(actual.pos.z,expected.pos.z,.01);
+      close(actual.heading,expected.heading,.001);
+    }
+  }
+});
