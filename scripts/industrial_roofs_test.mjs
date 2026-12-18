@@ -10,7 +10,10 @@ useMeasuredHeights(city,bu,read('rs-scan-facades').facades,read('rs-height-estim
 assert.deepEqual(bu,original);
 const projected=city.filter(b=>b.industrialRoof);
 console.log('Roof profiles',projected.map(b=>b.i));
-assert.equal(projected.length,32);
+assert.equal(projected.length,34);
+for(const [id,peak] of [[1217,20.15],[5070,8.81]]){
+  assert.equal(projected.find(b=>b.i===id)?.surveyRidge,peak);
+}
 const originals=read('rs-buildings-3d').filter(b=>projected.some(p=>p.i===b.i));
 for(const [i,b] of projected.entries()){
   assert.deepEqual(b.p,originals[i].p);

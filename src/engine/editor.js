@@ -24,7 +24,7 @@ import './editor.css';
 
 export async function openEditor(embedded) {
   const offline = !!embedded;
-  const data = async name => offline ? embedded[name] : (await fetch('/data/'+name+'.json?v=32')).json();
+  const data = async name => offline ? embedded[name] : (await fetch('/data/'+name+'.json?v=37')).json();
   const [osm, elevation, models, scan, survey, links, estimates] = await Promise.all(
     ['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates']
       .map(data));
@@ -164,7 +164,7 @@ export async function openEditor(embedded) {
     el('#number').textContent = 'RS_'+String(id).padStart(4,'0');
     el('h2').textContent = raw.n || (id===2182?'Hekschov roh':'Budova '+id);
     el('#model-address').textContent=addresses[id]||'';
-    el('#model-address').title='Register adries MV SR · priestorová zhoda s pôdorysom je odhad';
+    el('#model-address').title=id===38||id===41?'OpenStreetMap · Dúžavská cesta':'Register adries MV SR · priestorová zhoda s pôdorysom je odhad';
     el('#model-address').hidden=!addresses[id];
     const refs = [];
     el('#walls').replaceChildren();
@@ -182,7 +182,16 @@ export async function openEditor(embedded) {
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if (civicTops[id]){
+    if([4003,4031,4014,4028,4001,4034].includes(id)){
+      el('#origin').textContent='Amfiteáter · obrysy a hľadisko podľa ortofota, rozmery podľa dostupných skenov. Výška stupňov a vybavenie sú odhadnuté.';
+    }else if(id===4042 || id===4267){
+      el('#origin').textContent='Mestská záhrada · strechy a solárne panely podľa ortofota. Fasády a výška zadného krídla sú odhadnuté.';
+    }else if(b.west){
+      const plan=b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
+      el('#origin').textContent='Sobôtka · pôdorys '+plan+(b.calibrated?' · výška podľa ZBGIS. Fasáda a tvar strechy sú odhadnuté.':' · odhad výšky, fasády a strechy.');
+    }else if(b.restaurant){
+      el('#origin').textContent='Reštaurácia pri L. Svobodu · členenie priečelia podľa farebného skenu. Nápis a vybavenie sú odhadnuté.';
+    }else if (civicTops[id]){
       el('#origin').textContent='Samostatný model podľa dostupných podkladov. Členenie fasád a doplnky sú odhadnuté.';
     }else if (id===OROL_ID){
       el('#origin').textContent='Čierny orol · uličné priečelia podľa LiDAR. Nádvorie a zadné krídlo sú rekonštrukciou.';
@@ -212,7 +221,7 @@ export async function openEditor(embedded) {
         el('#origin').textContent='Tri časti pôdorysu ZBGIS na parcele 833/70. Farby a neviditeľné detaily sú odhadnuté.';
       }
       const n=info.edges.filter(e=>e.ref?.windows?.length && !e.party && !e.blind).length;
-      const label=info.floors===1?'podlažie':info.floors<5?'podlažia':'podlaží';
+      const label=info.basement?'poschodí + zvýšený suterén':info.floors===1?'podlažie':info.floors<5?'podlažia':'podlaží';
       el('#origin').textContent+=' · '+info.family+' · '+info.floors+' '+label+
         (n?' · Raster podľa skenov a zhodných fasád.':' · Raster je čiastočne odhadnutý.')+
         (info.edges.some(e=>e.blind)?' Plné steny šácht sú určené podľa pôdorysu.':'');

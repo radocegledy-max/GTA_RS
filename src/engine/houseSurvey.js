@@ -10,20 +10,20 @@ const knownEntrances = new Set(Object.keys(measured)
 // wall clear and prevents a second inferred door on the same house.
 export function houseEntry(b,edge) {
   if(b.c!=='house') return undefined;
-  const wall=measured[b.i+'_'+edge];
+  const wall=b.sectionWindows?.[edge] ?? measured[b.i+'_'+edge];
   if(wall) return wall[2];
-  return knownEntrances.has(b.i) ? null : undefined;
+  return knownEntrances.has(b.i) || b.sectionWindows && Object.values(b.sectionWindows).some(q=>q[2]!=null) ? null : undefined;
 }
 
 export function houseLayout(b,edge,length,groundAt) {
   if(b.c!=='house') return null;
-  const wall=measured[b.i+'_'+edge];
+  const wall=b.sectionWindows?.[edge] ?? measured[b.i+'_'+edge];
   if(!wall) return null;
   const [height,openings]=wall;
   // The roof review may raise the eave above the frame visible in a
   // street photo. Its window sills stay in metres. Only subsequent height
   // changes in the building editor rescale the measured architecture.
-  const scale=b.h/(roofs[b.i]?.h ?? height);
+  const scale=b.h/(b.sectionEave ?? roofs[b.i]?.h ?? height);
   const bays=[];
   for(const [left,bottom,right,top] of openings) {
     const l=Math.max(.14,left), r=Math.min(length-.14,right);

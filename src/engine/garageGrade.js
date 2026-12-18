@@ -5,11 +5,12 @@ import grade from '../data/garage-grade.json' with {type:'json'};
 // copy of the DEM. Keep its native 31.5 m bilinear cells so the terrain,
 // streets, colliders and vehicles all interpolate the same elevations.
 const corrected = new WeakSet();
+const patches=[grade,grade.sobotka,grade.court].filter(Boolean);
 export function applyGarageGrade(field, source) {
   if (source.res!==grade.res || source.span!==grade.span ||
       source.center_m!==grade.center_m || corrected.has(field)) return;
-  for (const [j,line] of grade.delta.entries()) {
-    const start=(grade.row+j)*field.res+grade.col;
+  for (const patch of patches) for (const [j,line] of patch.delta.entries()) {
+    const start=(patch.row+j)*field.res+patch.col;
     for (const [i,dy] of line.entries()) field.h[start+i]+=dy;
   }
   corrected.add(field);
@@ -17,10 +18,11 @@ export function applyGarageGrade(field, source) {
 
 function affected([x,z]) {
   const scale=(grade.res-1)/grade.span;
-  const col=Math.floor((x+grade.span/2)*scale)-grade.col;
-  const row=Math.floor((z+grade.span/2)*scale)-grade.row;
-  return grade.delta[row]?.[col] || grade.delta[row]?.[col+1] ||
-         grade.delta[row+1]?.[col] || grade.delta[row+1]?.[col+1];
+  const i=Math.floor((x+grade.span/2)*scale);
+  const j=Math.floor((z+grade.span/2)*scale);
+  return patches.some(({col,row,delta})=>
+    delta[j-row]?.[i-col] || delta[j-row]?.[i-col+1] ||
+    delta[j-row+1]?.[i-col] || delta[j-row+1]?.[i-col+1]);
 }
 
 // Recompute only baked anchors that sample a modified DEM cell. Use the

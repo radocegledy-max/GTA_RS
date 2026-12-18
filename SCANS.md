@@ -2,7 +2,7 @@
 
 ## Ako otvoriť model
 
-V samostatnom súbore RS-v36-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa snímka steny. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu či adresy. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-v34-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
+V samostatnom súbore RS-v37-budovy.html sa ako prvá otvorí budova 2802. Klikni na **Stena 11** alebo **Stena 9** a zobrazí sa snímka steny. Ťahaním objekt otáčaš a kolieskom ho priblížiš. Zadaj číslo budovy alebo časť názvu či adresy. Budovy s výškou po odkvap môžeš meniť. Tlačidlom **Obnoviť pôvodnú výšku** zmenu zrušíš. Výška sa ukladá v prehliadači pre daný súbor alebo web. Samostatná mapa RS-v34-parcely.html má vyhľadávanie a exporty priamo v súbore. Ortofoto ZBGIS a detaily ESKN potrebujú internet.
 
 Na spustenie celej aplikácie použi `npm ci` a `npm run build`. V priečinku `dist` s vytvoreným index.html spusti v Termináli tento príkaz pre Python 3.
 
@@ -31,7 +31,24 @@ Prepínač je pri prvom spustení vypnutý. Je na úvodnej obrazovke, na lište 
 - Počas výpadku sa použijú posledné údaje do veku 45 minút a označia sa. Ak chýbajú, zostáva denný cyklus, animované zrážky sa vypnú a aplikácia skúsi pripojenie o tri minúty. Po vypnutí prepínača sa načítavanie zastaví.
 - Zrážky sa vykresľujú pri hre, v prehliadke a na modeli v online editore. Pri porovnávaní samotných bodov v editore sú efekty pozastavené. V 3D mape obce sa mení pozadie a zobrazuje stav počasia. Hranice parciel ostávajú čitateľné. Dvojrozmerné mapy a samostatný offline editor sú bez živej vrstvy.
 
-## Kontrola budov a jazdy vo verzii 36
+## Zmeny vo verzii 37
+
+- [Sobôtka](https://gta.cegledy.sk/?pohlad=sobotka&cas=den) ležala za západným okrajom pôvodného terénu. Terén sa rozšíril o 1 260 m na západ a 189 m na juh. Poloha pôvodných objektov ostala v tej istej sústave. V západnej časti pribudlo 476 objektov vrátane 266 rodinných domov. Pre 102 nových objektov je dostupná referenčná výška. Ostatné rozmery sú čiastočne odvodené z typu stavby, skenov a pôdorysu.
+- Miestny údaj o počte obytných poschodí je oddelený od zvýšeného suterénu. Na [Rybárskej](https://gta.cegledy.sk/?pohlad=rybarska&cas=den) je to 5 pri troch domoch, na [S. Kollára](https://gta.cegledy.sk/?pohlad=kollara&cas=den) 6 a na 21 ďalších blokoch Západu 8. Zo 297 vstupov na 199 bytových domoch má 89 vstupov merané alebo odvodené schody. Výška prahov pri iných domoch ostáva neistá. Na 1 005 stenách výstupkov sa vynechali okná a balkóny.
+- [Amfiteáter](https://gta.cegledy.sk/?pohlad=amfiteater&cas=den) má 28 radov, päť sektorov a samostatné javisko. Zdroje zahŕňajú [fotografiu zo Sobotníka](https://sobotnik.sk/wp-content/uploads/2025/10/Amfiteater-Rimavska-Sobota.jpg), miestne skeny a ortofoto. Výšky stupňov sú odhady. Pôvodný obsah dvoch reklamných plôch sa zo skenov nedal prečítať. Obe čakajú na grafiku v Superadmine.
+- [Reštaurácia na Západe](https://gta.cegledy.sk/?pohlad=restauracia&cas=den), [budovy pri kurtoch](https://gta.cegledy.sk/?pohlad=zahrada&cas=den), [Športová](https://gta.cegledy.sk/?pohlad=sportova&cas=den) a štyri školy majú samostatné úpravy. Nápisy a nezdokumentované časti fasád sú odhady. Priradenie poslednej hlásenej fotografie k domu 2059 ostáva neisté.
+- Úpravy zahŕňajú 38 ďalších rodinných domov, novú geometriu piatich prístreškov, 77 jednotlivo evidovaných garáží so spoločnou strechou a 14 ďalších profilov. Na 131 bunkách príjazdov do garážového dvora klesol medián výškovej odchýlky zo 42 na 3 cm. Odtiene striech používajú prepočet odrazivosti pri výmene materiálu. Zo stromov v pôvodnom meste má 2 670 polohu podľa koruny na ortofote, pri 2 294 z nich sú aj vyvýšené návraty LiDARu. Polohy kmeňov sú približné.
+- Pri 39 cestách sa upravil priebeh alebo šírka podľa voľného priestoru. Testuje sa podopretie všetkých 840 lámp, napojenie chodníkov a voľné vjazdy. Pri kontrole 183 625 vzoriek na 135,64 km ciest v rozstupoch do 75 cm nebol medzi susednými vzorkami skok povrchu nad 14 cm. Na obslužných cestách zostalo 97 vzoriek s kolíziou SUV vrátane zatvorených brán. Z jazdných skúšok sa nedá usudzovať na úplnosť vizuálnych detailov.
+- [Revízia](https://gta.cegledy.sk/revizia.html) eviduje 5 925 objektov bez automatického nálezu a 609 na preverenie. Môže ísť o chybu modelu, nezarovnaný sken, časť stromu či susednú budovu. Priestorová kontrola nezistila zdvojené alebo výrazne sa prekrývajúce hlavné pôdorysy.
+
+## Grafika reklamných plôch
+
+1. Spusť [Superadmin](https://gta.cegledy.sk/?superadmin=1) a vstúp do hry. V hre otvoríš rovnaký panel cez **B → Superadmin**.
+2. Vyber svoj súbor `RS-superadmin.json`. Kľúč zostáva v prehliadači počas odomknutej relácie. Nikomu ho neposielaj. Stačí jeho verejná časť v `src/data/billboard-owner.json`.
+3. Presuň JPG, PNG alebo WebP do 16 MB na názov plochy, jej náhľad alebo na billboard v scéne. Skontroluj orez a klikni na **Použiť**. Po práci klikni na **Zamknúť**.
+4. Úprava sa uloží do IndexedDB tohto prehliadača pre danú doménu. **Vrátiť pôvodné** odstráni miestnu zmenu. **Export grafík** vytvorí súbor bez súkromného kľúča. Zverejnenie pre ostatných hráčov vyžaduje samostatné nasadenie. Podpis overuje miestnu grafiku, žiadny serverový účet nevzniká.
+
+## Staršie merania vo verzii 36
 
 - [Sídlisko Rimava](https://gta.cegledy.sk/?pohlad=rimava&cas=den) má dve dlhé bytovky s rovnakým rastrom a ôsmimi podlažiami. ID 2309 a 2310 spolu tvoria jeden z domov. Druhý má ID 2350. Dĺžka, rozdelenie vchodov a farby vychádzajú zo zamerania jednotlivých domov. [Štvorica vežiakov pri rieke](https://gta.cegledy.sk/?pohlad=rieka&cas=den) zdieľa jedenásťpodlažnú zostavu.
 - [Dom 5783](https://gta.cegledy.sk/?pohlad=kridla&cas=den) na parcele Tomášová 833/70 má po doplnení oboch chýbajúcich krídel dĺžku približne 109 m. Tri stavebné časti sú spojené pod jedným ID. [Rybárska](https://gta.cegledy.sk/?pohlad=rybarska&cas=den) a J. Bodona majú opakované obytné podlažia nad užšími oknami suterénu. Polohy niektorých vstupov, farby, neviditeľné steny a tvar antén sú odhadnuté.
@@ -48,9 +65,9 @@ Prepínač je pri prvom spustení vypnutý. Je na úvodnej obrazovke, na lište 
 
 ## Čo je skutočne zmerané
 
-- Herná oblasť má približne 4 × 4 km a 6 058 záznamov. K 5 664 pôvodným objektom pribudlo 393 stavieb so samostatným pôdorysom zo ZBGIS a Čierny orol pod novým ID 6057. V meste je 5 955 budov z generátora a 14 samostatných modelov. Z pôvodne vynechaných stavieb pribudlo 34 po preverení pôdorysu a okolia. Pri 89 pôdorysoch ostáva len zjednodušený náhľad v editore a Blenderi. Ide o 79 malých objektov, sedem pri okraji terénu, dve vynechané stavby a most.
-- Kontrola všetkých objektov používa predvolené výšky bez miestnych úprav. Porovnáva geometriu, obrysy, výšky, súradnice bodov a dostupnosť referencií. Automatický výsledok bez nálezu nezaručuje vizuálnu správnosť. Testovanie prienikov používa pôdorysy hlavných objemov, nezahŕňa presahy striech ani ozdoby. Výsledky si môžeš prezrieť v samostatnej mape RS-v36-revizia.html.
-- Pri 4 034 objektoch sú v pôdoryse registrované body zo skenov. Kontrola počíta vzorky nad terénom + 0,48 m po vrchol modelu + 5 m. Podrobné porovnanie v editore počíta aj úzky pás pri stene, počty sa preto líšia. Pri 663 modeloch je aspoň päť štvorcov 1 × 1 m s dvojicou bodov bez prevládajúcej zelenej farby aspoň 1,5 m nad modelom a viac ako 60 cm od okraja smerom dovnútra. Môžu to byť komíny, koruny stromov, iná časť budovy alebo chyba výšky. Pri ďalších 16 modeloch sa vrchol líši od výšky v ZBGIS. Na Rožňavskej pri dome 3333 dosahuje atika 15,13 m a najvyšší bod stožiara 21,67 m. Kontrola porovnáva najvyšší bod s referenčnou výškou 14,57 m, preto je v mape naďalej upozornenie. Rozpor so ZBGIS ostáva označený. Zvyšných 5 010 záznamov s modelom prešlo bez nálezu.
+- Herná oblasť má rozmery 5 292 × 4 221 m. V meste sú modely pre 6 534 evidovaných ID, z toho 6 520 modelov z generátora a 14 samostatných dominánt. Malé a zle nasnímané objekty majú zjednodušenú geometriu.
+- Kontrola všetkých objektov používa predvolené výšky bez miestnych úprav. Porovnáva geometriu, obrysy, výšky, súradnice bodov a dostupnosť referencií. Automatický výsledok bez nálezu nezaručuje vizuálnu správnosť. Testovanie prienikov používa pôdorysy hlavných objemov, nezahŕňa presahy striech ani ozdoby. Výsledky si môžeš prezrieť v samostatnej mape RS-v37-revizia.html.
+- Pri 4 116 objektoch sú v pôdoryse registrované body zo skenov. Kontrola počíta vzorky nad terénom + 0,48 m po vrchol modelu + 5 m. Podrobné porovnanie v editore počíta aj úzky pás pri stene, počty sa preto líšia. Pri 587 modeloch je aspoň päť štvorcov 1 × 1 m s dvojicou bodov bez prevládajúcej zelenej farby aspoň 1,5 m nad modelom a viac ako 60 cm od okraja smerom dovnútra. Môžu to byť komíny, koruny stromov, iná časť budovy alebo chyba výšky. Pri ďalších 22 modeloch sa vrchol líši od výšky v ZBGIS. Na Rožňavskej pri dome 3333 dosahuje atika 15,13 m a najvyšší bod stožiara 21,67 m. Kontrola porovnáva najvyšší bod s referenčnou výškou 14,57 m, preto je v mape naďalej upozornenie. Rozpor so ZBGIS ostáva označený. Zvyšných 5 925 záznamov s modelom prešlo bez nálezu.
 - Pre 30 stavieb v okolí námestia sú samostatné plány 52 priečelí s 361 otvormi. Pri 21 z nich sú strechy prispôsobené priečnym rezom uličných krídel. Odhady zadných striech, balkónov a ozdôb sú súčasťou rekonštrukcie. Hekschov roh 2182 a Čierny orol 6057 majú vlastné modely aj samostatný návrh priečelí. Automatické reklamné panely sú predvolene vypnuté. Ak bola v staršej verzii ručne zapnutá nezmenená šablóna, v ponuke B sa dá znova zapnúť.
 - Mimo námestia sa podľa priečnych rezov a údajov o stavbách upravila geometria 395 modelov vrátane 151 profilov manzardových striech. Päť pôvodných garáží má podľa skenu a ZBGIS obytný profil. Dvadsať garáží 1913 až 1932 má spoločný hrebeň. V skenoch tohto radu vidno opakované prejazdy s výškovým posunom, použitý je profil najbližší terénu. Pri viacerých krídlach pod jedným ID sa môže použiť spoločná výška podľa dominantnej časti budovy. Vybrané zmeny sú odhadom z kombinácie skenov a úradných údajov.
 - Vysoké body v pôdoryse domu 2020 tvorí z veľkej časti štít reformovaného kostola. Upravený je presah nad susedným domom. Na dome 3124 je nad hrebeňom vo výške 15,1 m vymodelovaný stožiar do výšky 21,31 m. Jeho tvar je odhadnutý z profilov skenu.
@@ -60,7 +77,7 @@ Prepínač je pri prvom spustení vypnutý. Je na úvodnej obrazovke, na lište 
 - Dom 2972 má odkvap vo výške 5 m a hlavný hrebeň približne 8,55 m nad ulicou podľa skenu. V ZBGIS je uvedených 7 m. Podrobnosti vrátane vstupu a schodov sú rekonštrukciou.
 - K 4 534 stenám na 2 203 budovách sú v editore podklady. Na 2 081 stenách sú fotografie a na 2 453 farebné skeny. V meste sú fotografie priamo na vybraných častiach 24 budov. Inde slúžia spolu so skenmi na určenie farieb a rozmiestnenia prvkov. Z ortofota sa odvodil odtieň 5 252 striech. Údaje z mapy pokrytia opisujú dostupnosť podkladov.
 - Zakryté steny, viaceré strechy, okná, dvere, balkóny a farby zostávajú čiastočne odhadnuté. Osvetlenie bytov sa simuluje. Výber záberov vylučuje známu snímku s operátorom. Na ďalších záberoch môžu ostať stopy po osobách, autách, stromoch a švoch panorám. Pôvodné snímky na Disku zostali zachované.
-- Rimavska-Sobota-v36.blend obsahuje 6 058 objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Webový editor ponecháva 89 zjednodušených objektov v režime náhľadu. Blender umožňuje upravovať aj tieto objekty.
+- Rimavska-Sobota-v37.blend obsahuje 6 534 objektov s vlastnosťou RS_ID a pribalenými textúrami. V Blenderi zapni Material Preview. Objekty majú vlastné údaje o zdroji a podľa dostupnosti aj o výške, počte obytných poschodí, adrese a parcele.
 - Rimavska-Sobota-obec.blend zachytáva širšie územie obce. Obsahuje 5 717 objemov s výškou zo ZBGIS, 1 717 rovinných obrysov a 73 bodových značiek. Výšky začínajú od spoločnej referenčnej roviny. Vrstvy sa geograficky prekrývajú s herným modelom. Ich počty nesčítavaj. Súbory Blenderu a web si zmeny automaticky neprenášajú.
 
 ## Parcely a stavby
@@ -75,7 +92,9 @@ Vrstva pokrýva sedem katastrálnych území obce 514462, menovite Rimavská Sob
 
 ## Zdroje
 
-- [Register adries MV SR](https://data.slovensko.sk/datasety/b27f57f1-7e76-45e0-8968-631f9176b2e9) · CC0 1.0. K 4 446 modelom sa priradilo 4 708 adresných bodov, z toho 142 v tesnom susedstve. Párovanie je priestorový odhad. Vo vyhľadávaní môže byť viac vchodov pri jednom dome.
+- [Register adries MV SR](https://data.slovensko.sk/datasety/b27f57f1-7e76-45e0-8968-631f9176b2e9) · CC0 1.0. Vyhľadávanie obsahuje 4 751 modelov s adresou. Doplnenia na Dúžavskej ceste čerpajú aj z OSM. Párovanie je priestorový odhad.
+- Západný a južný terén · Mapzen. Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers. Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+- Letecký podklad rozšíreného územia · [World Imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer). Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community.
 
 - [ÚGKK SR · INSPIRE Cadastral Parcels](https://opendata.skgeodesy.sk/static/INSPIRE/Cadastral_parcels/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · výber obce, prevod z GML, lokálne súradnice a väzby na objekty
 - [Geodetický a kartografický ústav Bratislava · ZBGIS INSPIRE Buildings](https://data.gov.sk/set/data/gmd/4d6b8451-7fb1-4783-98d7-da2eecf97244) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · priestorový výber, prepojenie, odvodené objemy
@@ -100,11 +119,15 @@ python3 scripts/city_audit.py
 python3 scripts/audit_returns.py
 python3 scripts/city_audit.py
 python3 scripts/city_audit.py --check
-python3 scripts/standalone_revizia.py RS-v36-revizia.html
-node scripts/standalone_editor.mjs RS-v36-budovy.html
+node scripts/city_map.mjs
+node --test --test-concurrency=2 scripts/*_test.mjs
+node scripts/driving_audit.mjs --details
+python3 scripts/terrain_coverage_test.py
+python3 scripts/standalone_revizia.py RS-v37-revizia.html
+node scripts/standalone_editor.mjs RS-v37-budovy.html
 python3 scripts/standalone_parcely.py && mv RS-parcely.html RS-v34-parcely.html
 node scripts/building_objects.mjs > buildings.ndjson
-blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-v36.blend
+blender -b -t 4 --factory-startup --python-exit-code 1 -P scripts/building_objects.py -- buildings.ndjson Rimavska-Sobota-v37.blend
 blender -b -t 2 --factory-startup --python-exit-code 1 -P scripts/municipality_blender.py -- Rimavska-Sobota-obec.blend
 ```
 

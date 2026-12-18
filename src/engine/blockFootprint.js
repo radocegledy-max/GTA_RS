@@ -16,6 +16,16 @@ const glazedLandings = {
   936: [32],
 };
 
+// Česká. Each lift shares a wide front wall with the adjacent stair.
+// In the SRF1 returns the orange lift strip stays solid through the
+// full height. Only the narrow stack to its left is glazed. Distances
+// follow the original p[i] -> p[i+1] direction, including map offsets.
+const ceskaStairs={4:1.50,12:1.94,16:1.70,24:1.64,28:1.51,36:1.61,40:1.61,48:1.65};
+export function landingGrid(id,edge){
+  const axis=id===936 && ceskaStairs[edge];
+  if(axis)return {windows:[[axis,.96]],balconies:[],landing:true};
+}
+
 function projections(p) {
   const count = p.length;
   const edges = p.map(([x, z], i) => {
@@ -115,5 +125,10 @@ function classify(p, h, c, id) {
     for (let k=0; k<size; k++) blind.add((start+k)%p.length);
   }
   for (const face of glazedLandings[id] ?? []) blind.delete(face);
+  if(id===936)for(const edge of Object.keys(ceskaStairs).map(Number)){
+    blind.delete(edge);
+    blind.add(edge-1);
+    blind.add(edge+1);
+  }
   return blind;
 }

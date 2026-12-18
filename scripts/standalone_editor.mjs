@@ -4,6 +4,7 @@ import {build} from 'esbuild';
 import {readFileSync as read, writeFileSync} from 'node:fs';
 import {extname} from 'node:path';
 import {OROL_ID,orolRaw} from '../src/engine/ciernyOrol.js';
+import west from '../src/data/sobotka.json' with {type:'json'};
 
 const out=process.argv[2] || 'RS-budovy.html';
 const names=['rimavska-sobota-osm','rimavska-sobota-dem','rs-buildings-3d','rs-scan-facades','rs-bu','rs-building-parcels','rs-height-estimates'];
@@ -33,4 +34,4 @@ writeFileSync(out,`<!doctype html><html lang="sk"><meta charset="UTF-8"><meta na
 <body><p>Načítavam budovy…</p>
 <script id="payload" type="application/json">${JSON.stringify({data,images}).replaceAll('<','\\u003c')}</script>
 <script>${js.replace(/<\/script/gi,'<\\/script')}</script></body></html>`);
-console.log('Bundled', data['rimavska-sobota-osm'].buildings.length, 'buildings and',Object.keys(images).length,'textures');
+console.log('Bundled', buildings.length + west.length, 'buildings and',Object.keys(images).length,'textures');

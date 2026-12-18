@@ -36,7 +36,7 @@ function bands(b,e,info,tint) {
     case 928:
       return shaft?{base:gold}:{base:lilac,accent:berry,columns:'loggia'};
     case 927:
-      return shaft?{base:clay}:{base:ivory,rows:[[2,cream],[4,gold],[5,ivory],[6,sand],[7,ivory]]};
+      return shaft?{base:clay}:{base:ivory,rows:[[1,cream],[3,gold],[4,ivory],[5,sand],[6,ivory]]};
     case 3328: case 3334: case 3331:
       if(e.side && e.len>63)return {base:pearl,accent:clay,columns:'centre'};
       return {base:e.len<=3.35?clay:pearl};
@@ -59,9 +59,9 @@ export function paintBlock(builder,b,info,i,origin,tangent,n,base,bottom,cells,t
     perforatedWall(builder,start,tangent,n,right-left,base,low,high,local,color,
       'plasterClean',(x,y)=>[(x+left)/4.2,y/4.2],opening);
   }
-  if(b.series?.skirt&&!opening && info.floors===b.series.floors) {
-    const cut=info.sill+1.23;
-    wall(0,L,bottom,cut,cells.filter(c=>c.cellar),b.series.skirt);
+  if(info.basement&&!opening) {
+    const {cut,color}=info.basement;
+    wall(0,L,bottom,cut,cells.filter(c=>c.cellar),color);
     bottom=cut;
     cells=cells.filter(c=>!c.cellar);
   }

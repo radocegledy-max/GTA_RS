@@ -8,9 +8,89 @@
  *  5. Rigged Skeletal Human Player  -> /models/human_player.glb (Idle / Walk / Run AnimationMixer!)
  */
 import * as THREE from 'three';
+import {world} from './worldBounds.js';
+import {canOccupy,vehicleHull} from './drivingCollision.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+// The street meshes already contain every raised curb, road camber and
+// bridge deck. Index their top faces once without duplicating positions.
+// BucketBuilder writes consecutive triangle vertices in world coordinates.
+export function createVehicleGround(cityRoot,mats,dem){
+  const layers=new Set([mats.roadMarked,mats.roadPlain,mats.cobble,mats.hlavnePlazaGranite,
+    mats.hlavneRoadGranite,mats.sidewalk,mats.cycleway,mats.railBallast].filter(Boolean));
+  const surfaces=[];
+  // Restrict to street batches. Buildings and steps may reuse sidewalk
+  // material above ground level, including roofs of covered passages.
+  for(const group of cityRoot.children){
+    if(!group.children.some(o=>o.isMesh&&(o.material===mats.roadPlain||o.material===mats.roadMarked)))continue;
+    for(const o of group.children)if(o.isMesh&&layers.has(o.material))surfaces.push(o.geometry.attributes.position.array);
+  }
+  const cell=12;
+  const cols=Math.ceil((world.east-world.west)/cell),rows=Math.ceil((world.south-world.north)/cell);
+  const col=x=>Math.floor((x-world.west)/cell),row=z=>Math.floor((z-world.north)/cell);
+  const starts=new Uint32Array(cols*rows+1);
+  let faces;
+  function index(){
+    for(let id=0;id<surfaces.length;id++){
+      const p=surfaces[id];
+      for(let j=0;j<p.length;j+=9){
+        const x=p[j],z=p[j+2],x1=p[j+3],z1=p[j+5],x2=p[j+6],z2=p[j+8];
+        if(Math.abs((x1-x)*(z2-z)-(x2-x)*(z1-z))<1e-7)continue;
+        const x0=Math.max(0,col(Math.min(x,x1,x2))),xn=Math.min(cols-1,col(Math.max(x,x1,x2)));
+        const z0=Math.max(0,row(Math.min(z,z1,z2))),zn=Math.min(rows-1,row(Math.max(z,z1,z2)));
+        for(let r=z0;r<=zn;r++)for(let c=x0;c<=xn;c++){
+          const k=r*cols+c;
+          if(!faces)starts[k]++;
+          else faces[--starts[k]]=(id<<24)|j;
+        }
+      }
+    }
+  }
+  index();
+  for(let i=1;i<starts.length;i++)starts[i]+=starts[i-1];
+  faces=new Uint32Array(starts[starts.length-1]);
+  index();
+
+  // Match the exact diagonal and half-cell spacing of the terrain mesh
+  // where tyres run off the asphalt. No universal road-height offset.
+  const step=dem.span/(dem.res-1)*.5;
+  function ground(x,z){
+    const a=step*Math.floor(x/step),b=step*Math.floor(z/step);
+    const u=(x-a)/step,v=(z-b)/step;
+    const h0=dem.heightAt(a,b),h1=dem.heightAt(a+step,b+step);
+    const middle=u>v?dem.heightAt(a+step,b):dem.heightAt(a,b+step);
+    return h0*(1-Math.max(u,v))+h1*Math.min(u,v)+middle*Math.abs(u-v);
+  }
+  function heightAt(x,z){
+    const k=row(z)*cols+col(x);
+    let y=ground(x,z);
+    for(let i=starts[k];i<starts[k+1];i++){
+      const ref=faces[i],p=surfaces[ref>>>24],j=ref&0xffffff;
+      const dx=x-p[j],dz=z-p[j+2];
+      const ax=p[j+3]-p[j],az=p[j+5]-p[j+2],bx=p[j+6]-p[j],bz=p[j+8]-p[j+2];
+      const det=ax*bz-az*bx;
+      const u=(dx*bz-dz*bx)/det;
+      if(u<-.00001||u>1.00001)continue;
+      const v=(dz*ax-dx*az)/det;
+      if(v<-.00001||u+v>1.00001)continue;
+      y=Math.max(y,(1-u-v)*p[j+1]+u*p[j+4]+v*p[j+7]);
+    }
+    return y;
+  }
+  function pose({pos,heading,spec}){
+    const s=Math.sin(heading),c=Math.cos(heading);
+    const span=spec.width*.82,base=spec.wheelbase;
+    const dx=s*base*.5,dz=c*base*.5,hx=c*span*.5,hz=-s*span*.5;
+    const fl=heightAt(pos.x+dx+hx,pos.z+dz+hz),fr=heightAt(pos.x+dx-hx,pos.z+dz-hz);
+    const rl=heightAt(pos.x-dx+hx,pos.z-dz+hz),rr=heightAt(pos.x-dx-hx,pos.z-dz-hz);
+    // YXZ rotation: positive X rotation lowers the front (+Z).
+    return {y:(fl+fr+rl+rr)*.25,slopePitch:Math.atan2(rl+rr-fl-fr,2*base),
+      slopeRoll:Math.atan2(fl+rl-fr-rr,2*span)};
+  }
+  return {heightAt,pose,indexBytes:starts.byteLength+faces.byteLength};
+}
 
 function makeContactShadowTexture() {
   const cv = document.createElement('canvas');
@@ -26,7 +106,7 @@ function makeContactShadowTexture() {
   return new THREE.CanvasTexture(cv);
 }
 
-const CONTACT_SHADOW_TEX = makeContactShadowTexture();
+let contactShadowTexture;
 
 function createLoader() {
   const draco = new DRACOLoader();
@@ -195,10 +275,19 @@ export function createVehicleInstance(spec, gltfAsset, { isTraffic = false } = {
   const { wrapper, wheelNodes } = normalizeCarRoot(gltfAsset.scene, spec, isTraffic);
   root.add(wrapper);
 
+  // Preserve the GLB wheel bind pose. Only individually rigged axles
+  // have a steering pivot; leave single combined wheel meshes alone.
+  const wheels = wheelNodes.map(node => {
+    const center = node.getWorldPosition(new THREE.Vector3());
+    node.rotation.reorder('YXZ');
+    return {node, x:center.x, radius:THREE.MathUtils.clamp(center.y,.27,.43),
+      front:/wheel[._]f[lr]/i.test(node.name), yaw:node.rotation.y};
+  });
+
   // Soft dark ground contact shadow right under tires
   const shadowPlane = new THREE.Mesh(
     new THREE.PlaneGeometry(spec.width * 1.45, spec.length * 1.15),
-    new THREE.MeshBasicMaterial({ map: CONTACT_SHADOW_TEX, transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: contactShadowTexture ??= makeContactShadowTexture(), transparent: true, depthWrite: false })
   );
   shadowPlane.rotation.x = -Math.PI * 0.5;
   shadowPlane.position.y = 0.03;
@@ -223,8 +312,13 @@ export function createVehicleInstance(spec, gltfAsset, { isTraffic = false } = {
     updateWheels(dt) {
       if (!this.wheelNodes.length) return;
       const spinDir = this.spec.rotOffsetY === Math.PI ? -1 : 1;
-      for (const w of this.wheelNodes) {
-        w.rotation.x += spinDir * (this.speed / 0.34) * dt;
+      const curvature = Math.tan(this.steerAngle) / this.spec.wheelbase;
+      for (const w of wheels) {
+        // Inside tyres follow a shorter path than the outside pair.
+        const along = 1 - curvature * w.x;
+        const across = w.front ? curvature * this.spec.wheelbase : 0;
+        w.node.rotation.y = w.yaw + Math.atan2(across,along);
+        w.node.rotation.x += spinDir * this.speed * Math.hypot(along,across) * dt / w.radius;
       }
     },
   };
@@ -263,7 +357,7 @@ export function createRiggedPedestrian(gltfAssets) {
 
   const sh = new THREE.Mesh(
     new THREE.PlaneGeometry(0.95, 0.95),
-    new THREE.MeshBasicMaterial({ map: CONTACT_SHADOW_TEX, transparent: true, depthWrite: false })
+    new THREE.MeshBasicMaterial({ map: contactShadowTexture ??= makeContactShadowTexture(), transparent: true, depthWrite: false })
   );
   sh.rotation.x = -Math.PI * 0.5;
   sh.position.y = 0.03;
@@ -314,7 +408,7 @@ export function createRiggedPedestrian(gltfAssets) {
 /**
  * Ambient AI traffic using our REAL high-poly GLB cars cruising through Rimavská Sobota's main avenues!
  */
-export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets) {
+export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets, ground, grid) {
   const group = new THREE.Group();
   const agents = [];
   const usable = trafficPaths.filter((p) => p.length >= 6);
@@ -325,10 +419,17 @@ export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets) {
     const path = usable[(i * 6) % usable.length];
     const spec = lightSpecs[i % lightSpecs.length];
     const car = createVehicleInstance(spec, gltfAssets[spec.id], { isTraffic: true });
+    car.hull=vehicleHull(spec);
+    // Offset shared vertices once. A new perpendicular on every segment
+    // would move the car laterally at each bend in the mapped centreline.
+    const lanes=[1,-1].map(dir=>path.map(([x,z],k)=>{
+      const a=path[Math.max(0,k-1)],b=path[Math.min(path.length-1,k+1)];
+      const dx=b[0]-a[0],dz=b[1]-a[1],t=dir*1.78/(Math.hypot(dx,dz)||1);
+      return [x-dz*t,z+dx*t];
+    }));
     group.add(car.root);
     agents.push({
-      car,
-      path,
+      car,lanes,
       segIdx: Math.floor((i / Math.max(1, count)) * (path.length - 2)),
       t: 0,
       dir: i % 2 === 0 ? 1 : -1,
@@ -339,37 +440,36 @@ export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets) {
 
   function update(dt, playerPos) {
     for (const a of agents) {
-      const p0 = a.path[a.segIdx];
-      const nextIdx = a.segIdx + a.dir;
-      if (nextIdx < 0 || nextIdx >= a.path.length) {
-        a.dir = -a.dir;
+      const car=a.car,path=a.lanes[a.dir===1?0:1];
+      const nextIdx=a.segIdx+a.dir;
+      if(nextIdx<0 || nextIdx>=path.length){
+        // Avoid an abrupt 180-degree change and lane swap next to the player.
+        car.speed=0;
+        if(Math.hypot(car.pos.x-playerPos.x,car.pos.z-playerPos.z)>90)a.dir=-a.dir;
         continue;
       }
-      const p1 = a.path[nextIdx];
-      const segLen = Math.max(0.5, Math.hypot(p1[0] - p0[0], p1[1] - p0[1]));
-      const px = p0[0] + (p1[0] - p0[0]) * a.t;
-      const pz = p0[1] + (p1[1] - p0[1]) * a.t;
-
-      const distPlayer = Math.hypot(px - playerPos.x, pz - playerPos.z);
-      const effSpeed = distPlayer < 9.5 ? 0.0 : a.speed;
-      a.t += (effSpeed * dt) / segLen;
-      if (a.t >= 1.0) {
-        a.t -= 1.0;
-        a.segIdx = nextIdx;
+      const [x,z]=path[a.segIdx],[x1,z1]=path[nextIdx];
+      const dx=x1-x,dz=z1-z,len=Math.hypot(dx,dz);
+      if(len<.01){a.segIdx=nextIdx;continue;}
+      const px=x+dx*a.t,pz=z+dz*a.t;
+      const heading=Math.atan2(dx,dz);
+      if(grid&&!canOccupy(grid,px,pz,heading,car.hull)){
+        car.speed=0;
+        if(Math.hypot(px-playerPos.x,pz-playerPos.z)>90){a.dir=-a.dir;a.t=0;}
+        continue;
       }
-
-      const dx = (p1[0] - p0[0]) / segLen;
-      const dz = (p1[1] - p0[1]) / segLen;
-      const rx = -dz;
-      const rz = dx;
-      const wx = px + rx * 1.9;
-      const wz = pz + rz * 1.9;
-      const wy = dem.surfaceAt(wx, wz);
-
-      a.car.root.position.set(wx, wy, wz);
-      a.car.root.rotation.y = Math.atan2(dx, dz);
-      a.car.speed = effSpeed;
-      a.car.updateWheels(dt);
+      car.pos.x=px;car.pos.z=pz;car.heading=heading;
+      const pose=ground?.pose(car);
+      car.pos.y=pose?.y??dem.surfaceAt(px,pz);
+      car.root.position.copy(car.pos);
+      car.root.rotation.set(pose?.slopePitch??0,heading,pose?.slopeRoll??0,'YXZ');
+      const distance=Math.hypot(px-playerPos.x,pz-playerPos.z);
+      const target=Math.min(a.speed,Math.max(0,distance-9));
+      car.speed=THREE.MathUtils.clamp(target,car.speed-10*dt,car.speed+3*dt);
+      if(distance<7)car.speed=0;
+      car.updateWheels(dt);
+      a.t+=car.speed*dt/len;
+      if(a.t>=1){a.t=0;a.segIdx=nextIdx;}
     }
   }
 

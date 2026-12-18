@@ -3,6 +3,8 @@
  * Shared by terrain mesh, buildings, roads, trees, vehicles, and pedestrian so
  * NOTHING can ever sink through or float above the ground.
  */
+import south from '../data/south-dem.json' with {type:'json'};
+import west from '../data/sobotka-dem.json' with {type:'json'};
 import {applyGarageGrade} from './garageGrade.js';
 import * as THREE from 'three';
 
@@ -14,23 +16,52 @@ export class DemField {
     this.centerMeters = demJson.center_m || 209.08;
     this.h = new Float32Array(demJson.h);
     applyGarageGrade(this,demJson);
+    // Keep the original samples and coordinate frame intact. Match the
+    // RTK-corrected boundary over the last four cells of the new survey.
+    if(this.res===west.rows && this.half===-west.z0 && this.centerMeters===west.center_m){
+      this.west=new Float32Array(west.h);
+      for(let r=0;r<this.res;r++){
+        const end=(r+1)*west.cols-1;
+        const dy=this.h[r*this.res]-this.west[end];
+        for(let i=0;i<4;i++){
+          const t=1-i/4;
+          this.west[end-i]+=dy*t*t*(3-2*t);
+        }
+      }
+      this.south=new Float32Array(south.h);
+      // The seam reuses the already corrected central and west samples.
+      for(let c=0;c<south.cols;c++){
+        this.south[c]=this.heightAt(south.x0+south.step*c,south.z0);
+      }
+    }
   }
 
   /** Local Y height in meters at world (x, z) — exact bilinear interpolation. */
   heightAt(x, z) {
     const res = this.res;
-    const u = THREE.MathUtils.clamp((x + this.half) / this.span, 0, 1) * (res - 1);
+    if (z>this.half && this.south) {
+      const u=THREE.MathUtils.clamp((x-south.x0)/south.step,0,south.cols-1);
+      const v=THREE.MathUtils.clamp((z-south.z0)/south.step,0,south.rows-1);
+      const j=Math.min(south.rows-2,Math.floor(v)),i=Math.min(south.cols-2,Math.floor(u));
+      const k=j*south.cols+i,t=u-i;
+      const at=n=>this.south[n]*(1-t)+this.south[n+1]*t;
+      return at(k)*(1-v+j)+at(k+south.cols)*(v-j);
+    }
+    const extension=x < -this.half && this.west;
+    const cols=extension?west.cols:res;
+    const u = extension ? THREE.MathUtils.clamp((x-west.x0)/west.step,0,cols-1)
+      : THREE.MathUtils.clamp((x + this.half) / this.span, 0, 1) * (res - 1);
     const v = THREE.MathUtils.clamp((z + this.half) / this.span, 0, 1) * (res - 1);
-    const c0 = Math.min(res - 2, Math.floor(u));
+    const c0 = Math.min(cols - 2, Math.floor(u));
     const r0 = Math.min(res - 2, Math.floor(v));
     const fu = u - c0;
     const fv = v - r0;
-    const h = this.h;
-    const i00 = r0 * res + c0;
+    const h = extension || this.h;
+    const i00 = r0 * cols + c0;
     const h00 = h[i00];
     const h10 = h[i00 + 1];
-    const h01 = h[i00 + res];
-    const h11 = h[i00 + res + 1];
+    const h01 = h[i00 + cols];
+    const h11 = h[i00 + cols + 1];
     return (h00 * (1 - fu) + h10 * fu) * (1 - fv) + (h01 * (1 - fu) + h11 * fu) * fv;
   }
 

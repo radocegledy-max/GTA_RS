@@ -1,0 +1,203 @@
+// Longitudinal sections through the entrance in SRF1. Measure the rise
+// from the *foot of the flight* to the landing, since the local DEM can
+// differ from the scanned pavement. Repeat within the same section where
+// the scanner saw one side only. Never infer stairs from height alone.
+//
+// rise, width, landing depth, recess under the projecting core, trim
+// thickness. Values in metres. Stair counts and metalwork are estimates.
+const profiles={
+  // L. Svobodu. Edge 1 of 5783 has a 1.55 m rise, confirmed again on
+  // edges 3 and 5. The green block has a wider, steeper flight than 5724.
+  5783:[1.58,3.32,1.52,0,.065],
+  5872:[1.76,3.26,1.44,0,.065],
+  5724:[1.29,2.24,1.36,0,.065],
+  // Rybárska 1630 has projecting flights at 9.1, 23.5 and 41.5 m.
+  920:[1.67,3.32,1.38,0,0],
+  // On the other rows the steps ascend *inside* the overhang. See
+  // 915_29, 916_26, 918_30, 921_49, 922_18 and 4055_8.
+  915:[1.84,3.18,1.26,3.63,0],
+  916:[1.68,3.04,1.24,3.52,0],
+  918:[1.76,3.12,1.26,3.47,0],
+  921:[1.58,2.48,1.18,3.18,0],
+  922:[1.75,3.08,1.24,3.43,0],
+  4055:[1.73,3.08,1.25,3.46,0],
+  // Malohontská. The double rail lines on 601_15 are above the treads.
+  601:[1.62,3.25,1.35,0,.04],
+  603:[1.55,3.25,1.35,0,.04],
+  604:[1.52,3.25,1.35,0,.04],
+  // 932_3 shows the side of the covered flight. The wall in front
+  // is split at two of its three cores by redundant map vertices.
+  932:[1.56,2.68,1.22,3.29,0],
+  // The repeated tower sections descend beneath the overhang, e.g.
+  // 1205_14, 2200_14 and 2320_23. Two passes at 2318/19 are displaced
+  // vertically. Use the same rise as 2317, not the absolute return Y.
+  1205:[1.49,3.12,1.36,3.52,0],
+  1206:[1.49,3.12,1.36,3.52,0],
+  2199:[1.49,3.12,1.36,3.52,0],
+  2200:[1.34,3.12,1.36,3.18,0],
+  4044:[1.34,3.12,1.36,3.18,0],
+  2317:[1.49,3.12,1.36,2.87,0],
+  2318:[1.49,3.12,1.36,2.87,0],
+  2319:[1.49,3.12,1.36,2.87,0],
+  2320:[1.49,3.12,1.36,2.87,0],
+  // Two landings per 37–38 m section. The cropped second stair at
+  // 2380 repeats the one measured at 10.28 m. 4045 turns at edge 10.
+  2358:[1.54,3.37,1.27,0,0],
+  2361:[1.31,3.37,1.27,0,0],
+  2380:[1.61,3.37,1.27,0,0],
+  4045:[1.55,3.32,1.29,0,0],
+  // Sídlisko Rimava runs slightly oblique to this row. Keep the three
+  // identical short flights clear of the lane even at its narrow end.
+  1277:[.54,3.26,1,0,0]
+};
+
+// A landing window above an entrance shares the same horizontal axis.
+// Use the measured window positions at 2358, 2361 and 1277. The other
+// two blocks have no stored grid. Register their 3.60 m spacing against
+// the repeated stair centres and roof rooms in blockRoofs.
+const landingAxes={
+  1277:{15:[9.95,24.40,42.46]},2358:{3:[10.15,28.23]},2361:{3:[10.14,28.16]},
+  2380:{0:[10.28,28.28]},4045:{7:[9.97,27.97],8:[1.84],9:[16.70],11:[9.14,27.14,45.14]}
+};
+export function stairGrid(id,i,len){
+  const axes=landingAxes[id]?.[i];
+  if(!axes || (id!==2380 && id!==4045))return;
+  const windows=[];
+  for(let x=axes[0]-3.6*Math.floor((axes[0]-1.25)/3.6);x<=len-1.25;x+=3.6)
+    windows.push([x,axes.some(c=>Math.abs(c-x)<.05)?1.53:2.1]);
+  return {windows,balconies:[]};
+}
+export function landingSlot(id,edge,x){
+  return landingAxes[id]?.[edge]?.some(c=>Math.abs(c-x)<.05);
+}
+
+export function surveyedEntries(b,edges){
+  // Several original contours introduce a harmless extra vertex right
+  // at the door centre. Keep the two edge IDs for paint and collision.
+  if(b.i===932 && b.series && edges.length===24 || b.i===4055 && b.series?.entrances){
+    const first=b.i===932?[4,11,17]:b.series.entrances.map(d=>d.edge);
+    const split=b.i===932?[4,17]:[3,20,25];
+    return first.map(edge=>{
+      const len=edges[edge].len;
+      if(!split.includes(edge))return {edge,x:len/2,confirmed:true};
+      const span=len+edges[edge+1].len;
+      return {edge,x:span/2,span,confirmed:true};
+    });
+  }
+  const axes=landingAxes[b.i];
+  if(!axes)return;
+  return Object.entries(axes).flatMap(([i,centres])=>
+    centres.map(x=>({edge:Number(i),x,confirmed:true})));
+}
+
+// The same rectangular stairwell appears on both pieces of a split
+// blank wall. Cut each contour in its own local coordinates.
+export function stairOpening(entries,i,len){
+  for(const d of entries){
+    const opening=d.stairs?.opening;
+    if(!opening)continue;
+    const [l,r,h]=opening;
+    if(d.edge===i)return [l,Math.min(r,len),h];
+    if(d.span && d.edge+1===i)return [0,r-(d.span-len),h];
+  }
+}
+
+// All heights returned here are relative to the same yStreet as the bays.
+export function planStairs(b,e,u,cells,terrain,length=e.len){
+  const profile=profiles[b.i];
+  if(!profile || e.party)return;
+  const [rise,span,landing,recess,skin]=profile;
+  if(recess && cells.length)return;
+  const [x,z]=b.p[e.i],{tx,tz}=e;
+  const at=(du,v)=>terrain(x+tx*(u+du)-tz*v,z+tz*(u+du)+tx*v);
+  const run=.29,back=skin-recess,lip=back+landing;
+  // A sloping pavement can move the sill relative to its upper landing
+  // window. Leave room for the canopy beneath the lowest clear sill.
+  let ceiling=Infinity;
+  for(const c of cells){
+    if(c.l<u+.8 && c.r>u-.8)ceiling=Math.min(ceiling,c.b-2.65);
+  }
+  let count=Math.round(rise/.164),foot,ground,base,step;
+  while(count>=2){
+    foot=lip+(count-1)*run;
+    ground=at(0,foot);
+    base=Math.min(ground+rise,ceiling);
+    step=(base-ground)/count;
+    if(step>.14)break;
+    count--;
+  }
+  if(count<2 || step>.185)return;
+  if(base+2.67>b.h || base<at(0,0)+.4)return;
+  // Include the complete canopy and clearance to each side. Clamp
+  // narrow returns where an entrance is split across map segments.
+  let half=Math.min(span/2,u-.16,length-u-.16);
+  for(const c of cells){
+    const deck=c.balcony?c.deck/2:0;
+    const axis=(c.l+c.r)/2;
+    if(c.b<base+2.64)half=Math.min(half,Math.abs(axis-u)-Math.max(deck,(c.r-c.l)/2)-.14);
+  }
+  if(half<.72)return;
+  const bottom=Math.min(ground,at(0,0),at(-half,foot),at(half,foot),at(-half,lip),at(half,lip))-.18;
+  return {base,ground,count,step,run,half,back,lip,foot,bottom,split:length>e.len,
+    opening:recess?[u-half-.06,u+half+.06,base+2.58]:null};
+}
+
+// Keep all axis-aligned parts in the renderer's existing instance pools.
+// Sloping rails need their own faces so both the web and Blender exports
+// follow the pitch of the flight.
+export function renderStairs(s,u,box,trim,frame,iron,builder,grid,origin,tangent,yStreet){
+  const {base,ground,count,step,run,half,back,lip,foot,bottom,opening}=s;
+  const [x,z]=origin,[tx,tz]=tangent;
+  const point=(a,d,y)=>[x+tx*(u+a)-tz*d,yStreet+y,z+tz*(u+a)+tx*d];
+  const width=half*2;
+  if(opening){
+    const h=opening[2]-bottom,front=s.split ? .17 : 0;
+    box(frame,u,bottom+h/2,back-.045,width+.18,h,.09);
+    for(const side of [-1,1])
+      box(trim,u+side*(half+.098),bottom+h/2,(back+front)/2,.076,h,front-back);
+    box(trim,u,opening[2]+.045,(back+front)/2,width+.12,.09,front-back);
+  } else {
+    box(trim,u,base+2.445,(lip+back)/2,width,.125,lip-back+.14);
+    box(frame,u,base+2.521,(lip+back)/2,width+.07,.04,lip-back+.20);
+  }
+  box(iron,u+.61,base+1.23,back+.067,.135,.28,.085);
+  // One common top plane for the landing and the door threshold.
+  for(let j=0;j<count;j++){
+    const start=j?lip+(j-1)*run:back-.075;
+    const end=lip+j*run,top=base-j*step;
+    box(trim,u,(bottom+top)/2,(start+end)/2,width,top-bottom,end-start);
+    box(frame,u,top-.026,end+.009,width+.02,.034,.022);
+  }
+  const slope=step/run;
+  const length=Math.hypot(1,slope);
+  const topNormal=[-tz*slope/length,1/length,tx*slope/length];
+  function rail(a,low,thick){
+    const left=a-thick/2,right=a+thick/2;
+    const near=base+low,far=ground+low+step;
+    const flat=(x0,x1,y0,y1)=>[point(x0,lip,y0),point(x1,lip,y0),point(x1,foot,y1),point(x0,foot,y1)];
+    const panels=[flat(left,right,near,far),flat(left,right,near+thick,far+thick)];
+    const normals=[[tz,0,-tx],[tx,0,tz],[-tz,0,tx],[-tx,0,-tz]];
+    const quad=(p,n)=>builder.addQuad('anthraciteMetal',...p,[0,0],[1,0],[1,1],[0,1],n);
+    quad(panels[0],topNormal.map(q=>-q));
+    quad(panels[1],topNormal);
+    for(let i=0;i<4;i++){
+      const j=(i+1)%4;
+      quad([panels[0][i],panels[0][j],panels[1][j],panels[1][i]],normals[i]);
+    }
+    box(iron,u+a,near+thick/2,(back+lip)/2,thick,thick,lip-back);
+  }
+  for(const sign of [-1,1]){
+    const a=sign*(half-.085);
+    rail(a,.96,.055);
+    rail(a,.45,.032);
+    for(let i=1;i<=3;i++)
+      box(iron,u+a,base+.49,back+(lip-back)*i/4,.043,.99,.043);
+    for(let j=0;j<count;j++)
+      box(iron,u+a,base-j*step+.49,lip+j*run-.025,.043,.99,.043);
+  }
+  // Include the projecting nosing, not just the structural concrete.
+  const side=half+.01,end=foot+.02;
+  if(foot>.03)grid.addPolygon([[-side,-.02],[-side,end],[side,end],[side,-.02]].map(([a,d])=>{
+    const [x,,z]=point(a,d,0);return [x,z];
+  }));
+}

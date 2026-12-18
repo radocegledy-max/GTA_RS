@@ -20,3 +20,6 @@ ue5/GTA_RimavskaSobota/*.sln
 # Downloaded Google Street View images stay local (Google Maps Platform ToS)
 ue5/StreetView_Cache/*.jpg
 ue5/StreetView_Cache/*.png
+
+# Local owner signing keys
+RS-superadmin*.json

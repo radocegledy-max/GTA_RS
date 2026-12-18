@@ -1,3 +1,4 @@
+import {roofTint} from '../src/engine/roofTint.js';
 import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {OROL_ID,orolRaw,createOrolModel} from '../src/engine/ciernyOrol.js';
 import {createHekschov} from '../src/engine/hekschov.js';
@@ -5,6 +6,7 @@ import { createCivicBuilding, civicTops, createTeatrium, createCatholicChurch, c
 import * as THREE from 'three';
 // Run with node scripts/building_objects.mjs > buildings.ndjson
 import fs from 'node:fs';
+import { residentialStoreys } from '../src/engine/blockLayout.js';
 import { buildLoD3Buildings } from '../src/engine/buildings3d.js';
 import { DemField } from '../src/engine/dem.js';
 const read = name => JSON.parse(fs.readFileSync('public/data/'+name+'.json'));
@@ -72,5 +74,5 @@ for (const [i,raw] of osm.entries()) {
   }
   const group=buildLoD3Buildings([{...b,s:null}],dem,mats,builder,grid,scans);
   const boxes=group.children.filter(m=>m.isInstancedMesh).map(m=>[m.material.name,Array.from(m.instanceMatrix.array)]);
-  console.log(JSON.stringify({i,estimatedRidge:b.surveyRidge,estimate:b.estimate,calibrated:b.calibrated||i===2351,name:raw.n,base:b.yg??b.y0,category:b.c||"building",source:b.zbgis?'ZBGIS':models.has(i)?'model':'OSM',faces,boxes}));
+  console.log(JSON.stringify({i,roofTint:roofTint(b),storeys:residentialStoreys(b),estimatedRidge:b.surveyRidge,estimate:b.estimate,calibrated:b.calibrated||i===2351,name:raw.n,base:b.yg??b.y0,category:b.c||"building",source:b.zbgis?'ZBGIS':models.has(i)?'model':'OSM',faces,boxes}));
 }

@@ -1,4 +1,13 @@
+import {prepareHouseSections} from './houseSections.js';
+import {applyGarageSurvey} from './garageSurvey.js';
+import {prepareStations} from './stationRoofs.js';
+import {prepareDriveBays} from './passage.js';
+import {prepareReviewedRoofs} from './reviewedRoofs.js';
+import {prepareAmphitheatre} from './amphitheatre.js';
+import {preparePurpleHouse} from './purpleHouse.js';
+import {prepareWestRestaurant} from './westRestaurant.js';
 import {prepareGarageRoofs} from './garageRoofs.js';
+import {prepareWestFloors} from './westFloors.js';
 import {prepareBlockRoofs} from './blockRoofs.js';
 import {prepareIndustrialRoofs} from './industrialRoofs.js';
 import {prepareCommercialRoofs} from './commercialRoofs.js';
@@ -165,6 +174,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   const observed=new Set(Object.keys(facades||{}).map(k=>Number(k.split('_')[0])));
   for(const b of models) {
     b.referenceHeight??=b.h;
+    b.originalRoof??=b.r;
     b.use=survey[b.i]?.use;
     const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
@@ -239,6 +249,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.surveyRidge=roof.crest;
     if(!b.calibrated && (!b.estimate||b.estimate.source==='model'))b.estimate={source:'scan',h:b.h};
   }
+  prepareHouseSections(models);
   prepareHTowers(models);
   prepareMalo(models);
   prepareRimava(models);
@@ -246,9 +257,17 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareBodonaRows(models);
   prepareGarageRoofs(models);
   prepareBlockRoofs(models);
+  prepareWestFloors(models);
   prepareSlabDetails(models);
   prepareIndustrialRoofs(models);
+  prepareStations(models);
   prepareCommercialRoofs(models);
+  applyGarageSurvey(models);
+  prepareWestRestaurant(models);
+  prepareAmphitheatre(models);
+  preparePurpleHouse(models);
+  prepareReviewedRoofs(models);
+  prepareDriveBays(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

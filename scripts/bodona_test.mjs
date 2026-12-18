@@ -36,14 +36,14 @@ test('Both recovered wings use the same plan in the renderer and driving world',
   const diam=Math.max(...b.p.flatMap(([x,z])=>b.p.map(([u,v])=>Math.hypot(u-x,v-z))));
   assert.ok(diam>108&&diam<111);
   assert.equal(b.series.rooms.length,6);
-  assert.equal(blockInfo(b).floors,9);
+  assert.equal(blockInfo(b).floors,8);
   const {top,doors}=check(b);
   assert.equal(doors,6);
   assert.ok(Math.abs(top+b.yg+.14-34.97)<.01);
 });
 
 test('Rybárska and J. Bodona repeat the inhabited storeys above narrower service windows',()=>{
-  for(const [id,n,levels] of [[915,5,9],[916,5,6],[918,5,9],[921,7,9],[922,5,6],[4055,6,9]]){
+  for(const [id,n,levels] of [[915,5,8],[916,5,5],[918,5,8],[921,7,8],[922,5,5],[4055,6,8]]){
     const b=get(id),info=blockInfo(b);
     assert.equal(info.pitch,2.8);
     assert.equal(info.floors,levels);
@@ -54,7 +54,7 @@ test('Rybárska and J. Bodona repeat the inhabited storeys above narrower servic
     const grid=info.edges.flatMap(e=>apartmentLayout(b,e.i,()=>0));
     assert.ok(grid.some(c=>c.cellar));
     assert.ok(grid.some(c=>c.balcony));
-    assert.ok(grid.filter(c=>c.row===0).every(c=>c.cellar && c.r-c.l<.5 && !c.balcony));
+    assert.ok(grid.filter(c=>c.row===-1).every(c=>c.cellar && c.r-c.l<.5 && !c.balcony));
     for(const d of doors.positions)assert.equal(apartmentLayout(b,d.edge,()=>0).length,0);
   }
 });
@@ -67,4 +67,38 @@ test('Both ridges of the Družstevná blocks and the separate mast follow local 
     assert.ok(Math.abs(check(b).top-peak)<.01);
     assert.ok(Math.abs(check({...b,h:b.h+1}).top-peak-1)<.01);
   }
+});
+
+test('Západ has five, six or eight complete residential rows separate from the service level',()=>{
+  const counts=new Map();
+  for(const [floors,ids] of [
+    [5,[916,920,922]],
+    [6,[857]],
+    [8,[850,853,854,855,856,915,918,921,927,928,929,930,931,932,933,935,936,4055,5724,5783,5872]]
+  ]) for(const id of ids)counts.set(id,floors);
+  const reviewed=models.filter(b=>['cinziak','tower'].includes(b.c)&&blockInfo(b).basement);
+  assert.deepEqual(new Set(reviewed.map(b=>b.i)),new Set(counts.keys()));
+  for(const b of reviewed){
+    const info=blockInfo(b),n=counts.get(b.i);
+    assert.equal(info.floors,n,b.i);
+    const terrain=(x,z)=>dem.surfaceAt(x,z)-b.yg-.14;
+    const windows=info.edges.flatMap(e=>{
+      const [x,z]=b.p[e.i];
+      const cells=apartmentLayout(b,e.i,u=>terrain(x+e.tx*u,z+e.tz*u));
+      const rows=new Set(cells.filter(c=>!c.cellar).map(c=>c.row));
+      if(cells.length)assert.equal(rows.size,n,b.i+' edge '+e.i);
+      if(e.blind||e.party)assert.equal(cells.length,0);
+      return cells;
+    });
+    assert.ok(windows.some(c=>c.cellar && c.row===-1),b.i);
+    assert.ok(windows.every(c=>c.cellar? !c.balcony && c.t<info.basement.cut : c.b>info.basement.cut),b.i);
+    const d=blockEntrance(b,null,terrain);
+    if(b.series.entrances){
+      assert.equal(d.positions.length,b.series.entrances.length,b.i);
+      assert.equal(check(b).doors,d.positions.length,b.i);
+    }
+  }
+  assert.equal(get(920).series.rooms.length,3);
+  assert.ok(Math.abs(check(get(920)).top-21.19)<.01);
+  assert.equal(check(get(857)).doors,2);
 });

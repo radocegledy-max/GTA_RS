@@ -1,0 +1,239 @@
+"""Generate Sobôtka house roof plans in game metres.
+
+Use Python 3, py_straight_skeleton 0.1.0, Shapely 2, NumPy and Pillow.
+Run python scripts/sobotka_homes.py after sobotka_buildings.py.
+Source imagery: Esri, Vantor, Earthstar Geographics and the GIS User
+Community. Geometry uses the local OSM and INSPIRE footprints. A pitched
+roof skeleton is a reconstruction from the footprint. Its planes are not
+a survey of the actual roof heights.
+"""
+import json
+from pathlib import Path
+from collections import Counter
+
+import numpy as np
+from PIL import Image
+from py_straight_skeleton import compute_skeleton
+import shapely as sh
+from shapely.ops import nearest_points
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / 'src/data'
+TEX = ROOT / 'public/textures'
+# Reviewed stepped pairs of opposing edges, one pair per OSM dwelling.
+# The Sobôtka rows have 6, 8, 9 and 5 sections respectively. Repeated
+# low-contrast roofs have their own distinct membrane colours.
+ROWS = {6185:(13,11,6), 6278:(0,30,8), 6442:(18,16,9), 6452:(9,7,5)}
+# Four matching residential blocks at Sobôtka 92–99 have pale or grey
+# slab roofs with rooftop fittings visible from overhead.
+SLABS = {6059,6232,6244,6312}
+# Sobôtka 57–64: the same nearly square 9–11 m plan on eight consecutive
+# lots. The continuous membranes lack a visible diagonal hip or a ridge.
+# The same low-relief profile occurs on the 7 m high houses 42,44,46,50,52.
+# This is a visual classification, not a measured pitch.
+LOW_ROOFS = {6122,6291,6370,6429,6468,6384,6251,6403,
+             6417,6418,6170,6079,6373}
+# OSM way 62071369 has roof:shape=gabled and one attic level.
+GABLE = 6385
+
+
+def read(path):
+    return json.loads(path.read_bytes())
+
+
+def linear(rgb):
+    x = rgb / 255.
+    return np.where(x < .04045, x/12.92, ((x+.055)/1.055)**2.4)
+
+
+def materials():
+    result = {}
+    for key, name, tint in [('roofTerra','Roof_Terracotta','f4ece6'),
+                            ('roofSlate','Roof_Slate','d6dce4'),
+                            ('roofFlatWhite','Plaster_Stucco','dcdedf')]:
+        with Image.open(TEX / ('T_HF_'+name+'.jpg')) as im:
+            rgb = np.asarray(im.convert('RGB')).mean((0,1))
+        result[key] = linear(rgb) * linear(np.array(list(bytes.fromhex(tint))))
+    return result
+
+
+def sample(image, shape):
+    # The peak of paired edge contrasts on detached roofs was one metre
+    # north of the footprint. Shift the sample only. Leave walls in place.
+    interior = shape.buffer(-1.25)
+    if interior.is_empty:
+        return
+    h,w = image.shape[:2]
+    dx,dz = 1260/w,4032/h
+    x0,z0,x1,z1 = interior.bounds
+    u = np.arange(max(0,int((x0+3276)/dx)),min(w,int((x1+3276)/dx)+1))
+    v = np.arange(max(0,int((z0+2015)/dz)),min(h,int((z1+2015)/dz)+1))
+    i,j = np.meshgrid(u,v)
+    keep = sh.contains_xy(interior,(i+.5)*dx-3276,(j+.5)*dz-2015)
+    pixels = image[j[keep],i[keep]].astype(float)
+    r,g,b = pixels.T
+    valid = (g>35) & (g<254) & (g<(r+b)/2+11) & (g<np.maximum(r,b)+5)
+    if valid.sum()<max(12,.63*len(pixels),.5*interior.area/dx/dz):
+        return
+    mid = np.median(pixels[valid],axis=0)
+    error = np.abs(pixels[valid]-mid).mean(axis=1)
+    if np.median(error)>34:
+        return
+    return np.median(pixels[valid][error<=48],axis=0)
+
+
+def tint(rgb, base):
+    # Use the same linear-RGB, per-thousand convention as roofs_survey.py.
+    x = 255*(1.055*base**(1/2.4)-.055)
+    target = np.clip(rgb+(rgb-rgb.mean())*.12, 41, 222)
+    return np.rint(1000*np.clip(linear(.24*x+.76*target)/base,.22,10)).astype(int).tolist()
+
+
+def sections(p, i):
+    first,back,n = ROWS[i]
+    assert len(p)==n*4
+    indices = []
+    # Choose the inside corners of each step. A line between those
+    # corners partitions the joined footprint without covering any yard.
+    for j in range(n-1):
+        a,b = first+2*j+1, (back-2*j-1)%len(p)
+        cut = []
+        for k in (a,b):
+            v = p[(k+1)%len(p)]-p[k]
+            d = p[k]-p[k-1]
+            cut.append(k if d[0]*v[1]-d[1]*v[0]>0 else (k+1)%len(p))
+        indices.append(cut)
+    starts = [(first,(back+1)%len(p))] + indices
+    ends = indices + [((first+2*n-1)%len(p),(back-2*n+2)%len(p))]
+    def run(a,b):
+        return [(a+j)%len(p) for j in range((b-a)%len(p)+1)]
+    parts = [run(a,c)+run(d,b) for (a,b),(c,d) in zip(starts,ends)]
+    shapes = [sh.Polygon(p[part]) for part in parts]
+    assert all(g.is_valid for g in shapes)
+    assert sh.union_all(shapes).symmetric_difference(sh.Polygon(p)).area < .001
+    return parts
+
+
+def skeleton(eaves):
+    # Positive X, positive Z in Shapely; reverse the game's clockwise ring.
+    sk = compute_skeleton(eaves[::-1].tolist(),[])
+    nodes = np.array([[v.position.x,v.position.y,v.time] for v in sk.nodes])
+    nodes[:,2] /= nodes[:,2].max()
+    nodes = nodes.round(5)
+    faces = [f[:-1] for f in sk.get_faces()]
+    polys = [sh.Polygon(nodes[f,:2]) for f in faces]
+    total = sum(g.area for g in polys)
+    if not all(g.is_valid and g.area>.00001 for g in polys):
+        return
+    if abs(total-sh.Polygon(eaves).area)>.002 or sh.union_all(polys).area<total-.002:
+        return
+    # Eave vertices already live on the plan. Store internal nodes only.
+    return dict(ridges=nodes[len(eaves):].tolist(),faces=faces)
+
+
+def overhang(shape, p, nearby):
+    # Preserve vertex correspondence for the soffit. Avoid touching
+    # neighbouring eaves, especially along a garage or a party wall.
+    if any(shape.distance(g)<1 for g in nearby):
+        return p
+    outer = shape.buffer(.32,join_style=2)
+    if not outer.is_valid or outer.geom_type!='Polygon':
+        return p
+    ring = np.array(outer.exterior.coords[:-1]).round(3)
+    if len(ring)!=len(p):
+        return p
+    ring = np.roll(ring,-np.argmin(np.linalg.norm(ring-p[0],axis=1)),axis=0)
+    if np.linalg.norm(ring-p,axis=1).max()>.58:
+        return p
+    return ring
+
+
+def entry(plan, p, roads, nearby):
+    # Prefer the nearest exposed segment visible from an actual street
+    # instead of the longest wall, which often runs back into the yard.
+    options = []
+    for j,(a,b) in enumerate(zip(p,np.roll(p,-1,axis=0))):
+        length = np.linalg.norm(b-a)
+        if length<3.6 or plan['f'][j]&1:
+            continue
+        mid = sh.Point((a+b)*.5)
+        road = roads.geometries[roads.nearest(mid)]
+        pt = nearest_points(mid,road)[1]
+        dist = mid.distance(pt)
+        if not 1<dist<36:
+            continue
+        direction = (np.array(pt.coords[0])-(a+b)*.5)/dist
+        dx,dz = (b-a)/length
+        alignment = direction @ [-dz,dx]
+        if alignment<.75:
+            continue
+        path = sh.LineString([mid,pt])
+        if any(path.intersects(other) for other in nearby):
+            continue
+        options.append((dist/alignment - min(8,length)*.25,j))
+    if options:
+        return min(options)[1]
+
+
+def generate():
+    plans = read(DATA/'sobotka.json')
+    city = read(ROOT/'public/data/rimavska-sobota-osm.json')
+    streets = city['roads'] + read(DATA/'sobotka-roads.json')['roads']
+    roads = sh.STRtree([sh.LineString(s['p']) for s in streets if len(s['p'])>1])
+    footprints = [sh.Polygon(r['p']) for r in plans+city['buildings'] if len(r['p'])>=3]
+    index = sh.STRtree(footprints)
+    with Image.open(TEX/'RS_Sobotka_Ortho.jpg') as image:
+        raster = np.asarray(image.convert('RGB'))
+    bases = materials()
+    result = {}
+    for j,b in enumerate(plans):
+        i = b['i']
+        if b['c']!='house' and i not in ROWS:
+            continue
+        p = np.array(b['p'])
+        shape = footprints[j]
+        nearby = [footprints[k] for k in index.query(shape.buffer(36)) if k!=j]
+        info = {}
+        flat = i in SLABS or i in LOW_ROOFS or i in ROWS
+        rgb = sample(raster,shape)
+        if flat:
+            info['flat'] = True
+        if rgb is not None:
+            r,g,blue = rgb
+            key = 'roofFlatWhite' if flat else 'roofTerra' if r>g*1.17 and r>blue*1.16 else 'roofSlate'
+            info.update(material=key, rgb=tint(rgb,bases[key]))
+        if i in ROWS:
+            front,_,count = ROWS[i]
+            info['entry'] = [front+2*k for k in range(count)]
+            info['sections'] = []
+            for part in sections(p,i):
+                tone = sample(raster,sh.Polygon(p[part]))
+                if tone is None:
+                    raise ValueError(f'Check individual section {i}, {part}')
+                info['sections'].append([part,tint(tone,bases['roofFlatWhite'])])
+        else:
+            edge = entry(b,p,roads,nearby)
+            if edge is not None:
+                info['entry'] = [edge]
+        if i==GABLE:
+            info['gable'] = True
+        elif not flat:
+            eaves = overhang(shape,p,nearby)
+            try:
+                mesh = skeleton(eaves)
+            except (RuntimeError, ValueError, ArithmeticError) as err:
+                print(i,'skipping unstable skeleton',type(err).__name__)
+                mesh = None
+            if mesh:
+                if not np.array_equal(eaves,p):
+                    info['eaves'] = eaves.tolist()
+                info.update(mesh)
+        if info:
+            result[i] = info
+    return result
+
+
+if __name__=='__main__':
+    houses = generate()
+    print(len(houses),Counter(k for row in houses.values() for k in row))
+    (DATA/'sobotka-homes.json').write_text(json.dumps(houses,separators=(',',':'),allow_nan=False)+'\n')

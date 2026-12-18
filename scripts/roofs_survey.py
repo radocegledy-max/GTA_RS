@@ -129,6 +129,8 @@ def bake(returns):
     for k,(texture,tint) in materials.items():
         rgb=cv.imread(str(public/'textures'/('T_HF_'+texture+'.jpg')))[:,:,::-1].mean((0,1))
         albedo[k]=linear(rgb)*linear(np.array(list(bytes.fromhex(tint))))
+    mean={k:np.round(rgb,7).tolist() for k,rgb in albedo.items()}
+    (root/'src/data/roof-albedo.json').write_text(json.dumps(mean,indent=2)+'\n')
     records={}
     span=json.loads((public/'data/rimavska-sobota-dem.json').read_text())['span']
     for b in models:

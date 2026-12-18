@@ -497,7 +497,8 @@ body::after {
 }
 #fullmap-canvas {
   width: 100%;
-  aspect-ratio: 1 / 1;
+  aspect-ratio: 84 / 67;
+  align-self: start;
   max-height: 68vh;
   border-radius: 14px;
   cursor: crosshair;
@@ -2898,3 +2899,33 @@ body.autopilot-on .quest-hud-card {
 .survey-nav {display:flex;flex-wrap:wrap;justify-content:center;gap:6px 21px;margin:12px auto;font-size:14px}
 .survey-nav a {font-weight:600;color:#99e5ff;text-decoration:underline;text-underline-offset:4px}
 .survey-nav a:hover,.survey-nav a:focus-visible {color:white}
+
+/* Billboard artwork. Keep both the slot list and the controls usable on short screens. */
+.ad-seg-bar { grid-template-columns: 1fr 1fr 1.33fr; }
+.ad-mode-admin { overflow-y: auto; }
+.ad-mode-admin > * { flex-shrink: 0; }
+.ad-mode-admin .ad-slot-list { max-height: clamp(90px,18vh,164px); }
+.ad-mode-admin .ad-slot-item { flex-shrink: 0; text-align:left; }
+.ad-mode-admin .ad-editor-body, .ad-mode-admin .ad-pro-only,
+.ad-studio-panel:not(.ad-mode-admin) #billboard-studio, #billboard-studio [hidden] { display:none !important; }
+.ad-mode-admin .ad-panel-actions-top { grid-template-columns: 1fr 1fr; }
+#billboard-studio { padding:14px; color:#cbd5e1; font-size:12px; line-height:1.45; }
+.bb-line { display:flex; gap:8px; align-items:center; justify-content:space-between; }
+.bb-line + .bb-line { margin-top:10px; }
+#bb-name { color:white; font-size:13px; overflow-wrap:anywhere; }
+#billboard-studio button { cursor:pointer; font:inherit; }
+#billboard-studio button:disabled, .ad-mode-admin #ad-btn-place:disabled { opacity:.48; cursor:default; }
+#bb-lock, #bb-export { color:#99dfff; background:transparent; border:none; white-space:nowrap; padding:6px 0; }
+#bb-drop { display:flex; flex-direction:column; align-items:center; gap:6px; width:100%; min-height:86px;
+  justify-content:center; padding:12px 8px; background:#24374880; color:white; border:1px dashed #85b4cd;
+  border-radius:12px; margin:10px 0; }
+#bb-hint { color:#c5d5e0; font-size:11.5px; }
+#bb-preview { width:100%; max-height:106px; object-fit:contain; }
+#bb-fit button { padding:7px; color:#ccd4de; border:1px solid #53667c; background:#162334; border-radius:8px; }
+#bb-fit button[aria-pressed=true] { border-color:#81cdfb; color:white; background:#204e73; }
+#bb-edit button { flex:1; }
+#bb-status { margin:10px 0; color:#9fe8cf; }
+#bb-status[data-error=true] { color:#ffb598; }
+.ad-mode-admin .ad-slot-item.bb-target, #bb-drop.bb-target, #bb-drop:hover { background:#13483f; border-color:#74f6c1; }
+#bb-target-label { position:fixed; z-index:90; padding:7px 12px; border-radius:8px; background:#104739;
+  color:#e4fffa; pointer-events:none; font-size:13px; }

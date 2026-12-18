@@ -1,6 +1,7 @@
 // Headless geometry pass used by city_audit.py. Ignore browser-local overrides.
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
+import { residentialStoreys } from '../src/engine/blockLayout.js';
 import { buildLoD3Buildings } from '../src/engine/buildings3d.js';
 import { buildRimavskaSobotaLandmarks } from '../src/engine/landmarks.js';
 import { hekschovCollider, HEKSCHOV_EAVE } from '../src/engine/hekschov.js';
@@ -91,7 +92,7 @@ for (const b of models) {
   const f = edges.get(i);
   const source=b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
   const baseY = c==='canopy'?y0:yg+.14;
-  report.push({i,p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,kind:'model',renderPhotos:photos.size,added:b.outbuilding,
+  report.push({i,n:raw[i]?.n,p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,storeys:residentialStoreys(b),kind:'model',renderPhotos:photos.size,added:b.outbuilding,
     top:high-baseY,ridge:!!b.surveyRidge});
 }
 process.stdout.write(JSON.stringify(report));

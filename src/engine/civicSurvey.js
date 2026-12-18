@@ -43,6 +43,8 @@ export function prepareCivic(models) {
     delete b.surveyRidge;
     delete b.rise;
     if (flat) b.rf={m:'flat'};
+    if (b.i===909 || b.i===1795) b.r='roofBitumen';
+    if (b.i===2827 || b.i===610) b.r='roofFlatWhite';
   }
 }
 
@@ -58,6 +60,10 @@ const sections={
   '5_1': [[2.42,[9.78]]],
   '6_0': [],
   '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
+  // Three measured bands below the raised classroom storey, not
+  // the single high ribbon of the adjoining workshop.
+  '610_18': [[2.6,sequence(1.84,3.03,18),[[1.27,3.22],[4.67,6.62],[8.07,10.02]],'model']],
+  '610_36': [[2.6,sequence(1.84,3.03,18),[[1.27,3.22],[4.67,6.62],[8.07,10.02]],'model']],
   '610_3': [[2.52,split([2.94,8.74,14.74,20.74],1.38)]],
   '909_17': [[2.42,sequence(1.63,2.96,10),[[5.87,7.8],[9.1,11]],'model']],
   '909_30': [[1.87,[10.6,12.78,14.96,17.92,20,22.07],[[2.6,4.3]]]],

@@ -1,3 +1,14 @@
+import {renderHouseSection} from './houseSections.js';
+import {renderGarageSurvey} from './garageSurvey.js';
+import {renderStation} from './stationRoofs.js';
+import {renderCampusRoof} from './campusRoofs.js';
+import {renderReviewedRoofs} from './reviewedRoofs.js';
+import {renderMinorStructure} from './minorStructures.js';
+import {renderSobotkaHome} from './sobotkaHomes.js';
+import {renderAmphitheatre} from './amphitheatre.js';
+import {renderPurpleHouse} from './purpleHouse.js';
+import {buildWestRestaurant} from './westRestaurant.js';
+import {renderStairs,stairOpening} from './blockStairs.js';
 import {renderSlabDetails} from './slabDetails.js';
 import {renderBlockRoof} from './blockRoofs.js';
 import {industrialRoof} from './industrialRoofs.js';
@@ -7,7 +18,7 @@ import {renderMalo} from './malo.js';
 import {renderRimava} from './rimava.js';
 import {renderHTower} from './hTowers.js';
 import {paintBlock,railing} from './blockPaint.js';
-import {addPassage} from './passage.js';
+import {addPassage,driveBaySupports} from './passage.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
 import {houseEntry} from './houseSurvey.js';
 import {retailLayout,retailDoor,retailPaint,retailTrim} from './retailSurvey.js';
@@ -21,7 +32,7 @@ import earcut from 'earcut';
 import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
-import { roofSurvey } from './roofSurvey.js';
+import {roofTint} from './roofTint.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -236,8 +247,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
 
+    if(renderMinorStructure(b,bldBuilder,b.yg+.14,colliderGrid))continue;
+    if(b.amphitheatre && renderAmphitheatre(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     // 1. Open architectural canopies (Autobusová stanica, gas stations)
     if (b.c === 'canopy') {
+      if (renderStation(b,bldBuilder,dem,colliderGrid)) continue;
       const yDeck = b.y0 + (b.h || 4.3);
       const deckThick = 0.42;
       let cx = 0, cz = 0;
@@ -258,6 +272,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         bldBuilder.addTri('roofFlatWhite', [a[0], yDeck, a[1]], [bb[0], yDeck, bb[1]], [c[0], yDeck, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0]);
         bldBuilder.addTri('roofSoffit', [a[0], yDeck - deckThick, a[1]], [c[0], yDeck - deckThick, c[1]], [bb[0], yDeck - deckThick, bb[1]], [0, 0], [1, 0], [1, 1], [0, -1, 0]);
       }
+      colliderGrid.addCeiling?.(pts,yDeck-deckThick);
+      if(driveBaySupports(b,bldBuilder,colliderGrid,yDeck-deckThick))continue;
       const colStep = Math.max(1, Math.floor(pts.length / 6));
       for (let i = 0; i < pts.length; i += colStep) {
         const px = pts[i][0] * 0.86 + cx * 0.14;
@@ -281,10 +297,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const block=cat==='cinziak'||cat==='tower';
     const info=block?blockInfo(b):null;
     const closed=i=>block && (info.edges[i]?.blind || info.edges[i]?.ref?.windows?.length===0);
-    const entry = idx===5138 ? 0 : wallDetails.entrances[idx];
+    const entry = idx===5138 ? 0 : b.garageEntry ?? b.houseEntry ?? wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
-    const measured = roofSurvey[idx];
-    const roofRgb = measured ? measured.map(c => c / 1000) : null;
+    const roofRgb = roofTint(b);
     // Keep landmarks and unsurveyed roofs on their original material.
     // The Blender exporter uses plain material keys and reads the same
     // measurements directly from rs-roof-survey.json by object ID.
@@ -305,10 +320,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
+    if(b.restaurant){buildWestRestaurant(b,bldBuilder,dem);continue;}
     if (idx===2972) {
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);
       continue;
     }
+    const sectionWalls=b.sectionEave ? [] : null;
     const measuredTones=pts.map((_,edge)=>measuredPaint(idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
@@ -341,6 +359,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const entrance=block ? blockEntrance(b,entry??primaryStreetEdge,
       (x,z)=>dem.surfaceAt(x,z)-yStreet,portal) : null;
+
+    const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
     let uAcc = 0;
@@ -395,8 +415,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
+      const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
-      const plinth=opening?[[0,opening[0]],[opening[1],seg]]:[[0,seg]];
+      const aperture=opening??stairOpening(entries,i,seg);
+      const plinth=aperture?[[0,aperture[0]],[aperture[1],seg]]:[[0,seg]];
       for(const [a,d] of plinth)if(d-a>.001){
         bldBuilder.addQuad('plinthArch',
           [x0+tx*a,yBase,z0+tz*a],[x0+tx*d,yBase,z0+tz*d],
@@ -406,20 +428,24 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       // A narrow return between profiled bays is a pilaster or reveal of
       // the same building. A neighbouring photo sample can darken it badly.
-      const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(idx,i)||wallDetails.colors[idx+'_'+i];
+      const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(idx,i)||b.sectionPaint?.[i]||wallDetails.colors[idx+'_'+i];
       const tint=retailPaint(b,i) ?? (tone ? tmpColor.set(tone).toArray() : wallRgb);
       const street=isStreet || i===primaryStreetEdge;
+      if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
       const retail=isParty||block ? null : retailLayout(b,i,seg,groundAt);
-      const onFace=block && entrance ? (entrance.positions??[entrance]).filter(d=>d.edge===i) : [];
       const door=block ? (onFace[0]?.x??null) :
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
-      const access=!isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && seg>=(block?1.5:2.4) &&
-        (door===undefined ? (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i : door!==null);
+      const entrySpan=onFace[0]?.span??seg;
+      const access=!isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
+        (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
-        retail ?? layout(b,i,seg,groundAt,street,access);
+        retail ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+      if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
+        q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
+      if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
-      if(block)paintBlock(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,opening);
+      if(block)paintBlock(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,tint,
         'plasterClean',undefined,opening);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
@@ -428,8 +454,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (cat === 'garage') {
         // Only the likely access edge gets a gate. Party walls stay clear.
 
-        if (i===entry && seg>=2.35 && b.h>=1.8) {
-          const n=Math.max(1,Math.min(16,Math.round(seg/3.45)));
+        if ((i===entry || b.garageEntries?.includes(i)) && seg>=2.35 && b.h>=1.8) {
+          const n=b.gateCounts?.[i] ?? Math.max(1,Math.min(16,Math.round(seg/3.45)));
           const width=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
           for(let j=0;j<n;j++){
@@ -464,7 +490,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const shop=isShop(b,street,i);
       const box = (pool, u, y, d, w, h, depth) =>
         pool.pushBox(x0+tx*u+nx*d,yStreet+y,z0+tz*u+nz*d,w,h,depth,rotY);
-      if(seg>.7) {
+      if(seg>.7 && !sectionWalls) {
         // Roof edge, downpipe and drip ledge. Limit trim to exposed edges.
         box(old?trimPool:ironPool,seg/2,b.h-.055,.056,seg,.11,.13);
         if(old) box(trimPool,seg/2,b.h-.18,.088,seg,.15,.19);
@@ -514,11 +540,18 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         // Choose a clear part of the ground floor without covering measured windows.
         const start=door ?? (idx===5138 && i===0 ? 11.2 : shop||workshop ? seg/2 : Math.min(1.65,seg/2));
         const options=door!=null ? [start] : [start,...Array.from({length:Math.floor(seg/.35)},(_,j)=>.35*j+.75)];
-        const clear=v=>v-doorW/2>.16 && v+doorW/2<seg-.16 &&
+        const clear=v=>v-doorW/2>.16 && v+doorW/2<entrySpan-.16 &&
           bays.every(q=>q.l>v+doorW/2+.18 || q.r<v-doorW/2-.18 || q.b>groundAt(v)+2.36);
-        const doors=block?onFace.map(d=>d.x).filter(clear):options.filter(clear).slice(0,1);
+        const doors=block ? onFace.map(d=>d.x).filter(clear) :
+          b.homeDoors?.[i]?.filter(clear) ?? options.filter(clear).slice(0,1);
         for(const u of doors){
-          const base=groundAt(u),free=b.h-base-.23;
+          const stairs=onFace.find(d=>d.x===u)?.stairs;
+          const base=stairs?.base??groundAt(u),free=b.h-base-.23;
+          if(stairs){
+            renderStairs(stairs,u,box,trimPool,framePool,ironPool,bldBuilder,colliderGrid,[x0,z0],[tx,tz],yStreet);
+            addDoor(x0+tx*u+nx*stairs.back,yStreet+base,z0+tz*u+nz*stairs.back,nx,nz,tx,tz,rotY,1.04,2.16);
+            continue;
+          }
           if(workshop){
             const h=Math.min(3.45,free,...bays.filter(s=>s.l<u+doorW/2&&s.r>u-doorW/2).map(s=>s.b-base-.15));
             if(h>=1.8)box(gatePool,u,base+h/2,.045,doorW,h,.10);
@@ -560,6 +593,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     }
 
+    renderReviewedRoofs(b,bldBuilder,yStreet);
+    renderCampusRoof(b,bldBuilder,yStreet);
     if(block) {
       renderHTower(b,bldBuilder,yStreet);
       renderRimava(b,bldBuilder,yStreet);
@@ -596,6 +631,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderSobotkaHome(b,yTop,bldBuilder,roofKey,roofRgb))continue;
+    if(renderGarageSurvey(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
       // The measured section replaces the roof only. Keep the apron below.

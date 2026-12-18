@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {houseEntry,houseLayout} from '../src/engine/houseSurvey.js';
 import {layout} from '../src/engine/facadePlan.js';
 import surveyed from '../src/data/house-openings.json' with {type:'json'};
-import roofs from '../src/data/house-roof-review.json' with {type:'json'};
+import reviewed from '../src/data/house-roof-review.json' with {type:'json'};
+import sections from '../src/data/house-sections.json' with {type:'json'};
+const roofs={...reviewed,...sections};
 import {DemField} from '../src/engine/dem.js';
 
 const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -15,7 +17,7 @@ const ids=new Set();
 let windows=0,solid=0,doors=0;
 for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   const [i,edge]=key.split('_').map(Number);
-  const b={...buildings.get(i),c:audit.get(i).category,h:roofs[i]?.h??audit.get(i).h};
+  const b={...buildings.get(i),c:audit.get(i).category,sectionEave:sections[i]?.h,h:roofs[i]?.h??audit.get(i).h};
   assert.equal(roofs[i]?.previous[0]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];
   const L=Math.hypot(x1-x0,z1-z0);

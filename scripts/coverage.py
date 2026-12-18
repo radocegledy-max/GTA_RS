@@ -12,7 +12,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('report', nargs='?', help='Legacy argument, ignored. The manifest contains photoKeys.')
 parser.add_argument('--output', type=Path, help='Write a single standalone HTML file here.')
 args = parser.parse_args()
-names = ['rimavska-sobota-osm', 'rs-buildings-3d', 'rs-scan-facades', 'rs-building-parcels','rs-city-audit']
+names = ['rs-city-map', 'rs-buildings-3d', 'rs-scan-facades', 'rs-building-parcels','rs-city-audit']
 data = [json.loads((public/'data'/f'{name}.json').read_text()) for name in names]
 model_ids = {b['i'] for b in data[1]}
 print('Objects', data[4]['summary']['total'])

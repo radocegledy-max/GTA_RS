@@ -2,7 +2,7 @@ import {roofBox} from './rimava.js';
 import shell from '../data/bodona.json' with {type:'json'};
 
 // SRF1 elevations in the game datum, not relative to the local pavement.
-// The uppermost returns are small plant rooms, not a tenth inhabited floor.
+// The uppermost returns are small plant rooms, above the eight inhabited floors.
 // The three-section block is on Tomášová C 833/70. The other two retain
 // their separate footprints, IDs and heights on L. Svobodu.
 const plans = {
@@ -78,7 +78,8 @@ export function prepareBodona(models,raw,dem) {
     const base=b.yg+.14;
     b.h=profile.rim-base-.42;
     b.estimate={source:'scan',h:b.h};
-    b.series={family:'L. Svobodu',floors:9,pitch:2.8,sill:profile.sill-base,
+    b.series={family:'L. Svobodu',floors:8,pitch:2.8,sill:profile.sill-base+2.8,
+      basement:profile.accent.map(c=>c*.64),
       edges:{},tint:{},loggia:profile.loggia,entrances:[],rooms:[]};
     for(let i=0;i<b.p.length;i++)section(b,i,profile);
   }

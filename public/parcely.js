@@ -304,7 +304,7 @@ canvas.onpointerup=e=>{
   ctx.restore();
   if(found)choose(found,false);else el('status').textContent='Na tomto mieste nemám hranice parcely.';
 };
-let base, current, timer, requestNumber=0;
+let base, west, south, current, timer, requestNumber=0;
 // The map uses metres in the app's local plate carrée projection.
 // Interpolate projected Y in short strips to avoid north/south drift at city scale.
 function lon(x) { return origin.lon+x/(111320*Math.cos(origin.lat*Math.PI/180)); }
@@ -314,7 +314,15 @@ function my(z) { return 6378137*Math.asinh(Math.tan(lat(z)*Math.PI/180)); }
 function paintPhoto(){
   if(!el('orthoLayer').checked)return;
   ctx.globalAlpha=.78;
-  if(base)ctx.drawImage(base,-1998,-1998,3996,3996);
+  if(base){
+    // Same calibrated extent and one-row image offset as the terrain.
+    const top=-1998+3996/base.height;
+    ctx.drawImage(base,-1998,top,3996,3996);
+    if(west)ctx.drawImage(base,0,0,1,base.height,-2016,top,18,3996);
+    if(south)ctx.drawImage(base,0,base.height-1,base.width,1,-1998,top+3996,3996,2016-top-3996);
+  }
+  if(west)ctx.drawImage(west,-3276,-2016,1260,4032);
+  if(south)ctx.drawImage(south,-3276,2016,5292,189);
   if(current){
     const {img,left,top,size}=current;
     const stride=size/32;
@@ -364,7 +372,13 @@ async function backdrop(){
   img.src='/textures/RS_Orthophoto_2048.jpg';
   try{await img.decode();}catch{return;}
   base=img;
-  if(!current)el('credit').replaceChildren('Podklad aplikácie · Esri',document.createElement('br'));
+  const strip=async name=>{
+    const texture=new Image();
+    texture.src='/textures/RS_'+name+'_Ortho.jpg';
+    try{await texture.decode();return texture;}catch{return null;}
+  };
+  [west,south]=await Promise.all([strip('Sobotka'),strip('South')]);
+  if(!current)el('credit').replaceChildren('Esri, Vantor, Earthstar Geographics, GIS User Community',document.createElement('br'));
   schedule();
 }
 async function load(file){
@@ -374,7 +388,7 @@ async function load(file){
 }
 backdrop();
 try{
-  const [data,osm]=await Promise.all([load('rs-parcels'),load('rimavska-sobota-osm')]);
+  const [data,osm]=await Promise.all([load('rs-parcels'),load('rs-city-map')]);
   origin=osm.origin;
   buildings=osm.buildings.map(b=>geometry({n:b.n},[b.p]));
   for(const {id,rings,...info} of data) {

@@ -1,3 +1,5 @@
+import {inWorld} from './worldBounds.js';
+
 // Planar, vehicle-local collision. The scene keeps its terrain pitch and
 // roll. The extra clearance covers those tilts and the path between poses.
 const clearance=.16;
@@ -61,31 +63,49 @@ function contact(grid,x,z,heading,body) {
   return best>0 ? {depth:best,nx,nz} : null;
 }
 
-// Integrate translation and steering together. Bound the travel of every
-// point, including the swinging rear corners, by the clearance per sample.
-// Never accept an unresolved pose between two walls.
+// Integrate the *rear axle* along a circular arc, then move the body
+// centre back in front of it. Both axles roll in their wheel directions
+// even in a tight reverse turn. Distance is signed rear-wheel travel.
 export function driveStep(grid,car,distance,turn) {
+  if(!distance)return 0;
   const {pos,hull}=car;
-  const steps=Math.max(1,Math.ceil((Math.abs(distance)+hull.radius*Math.abs(turn))/clearance));
-  let impact=0;
-  for(let i=0;i<steps;i++){
-    const heading=car.heading+turn/steps;
-    const sx=Math.sin(heading),sz=Math.cos(heading);
-    let x=clamp(pos.x+sx*distance/steps,-1920,1920);
-    let z=clamp(pos.z+sz*distance/steps,-1920,1920);
-    let hit=contact(grid,x,z,heading,hull);
-    for(let n=0;hit && n<5;n++){
-      impact=Math.max(impact,Math.abs(sx*hit.nx+sz*hit.nz));
-      x+=hit.nx*(hit.depth+.0001);
-      z+=hit.nz*(hit.depth+.0001);
-      hit=contact(grid,x,z,heading,hull);
-    }
-    if(hit || Math.hypot(x-pos.x,z-pos.z)+hull.radius*Math.abs(turn/steps)>2*clearance+.001) {
-      return 1;
-    }
-    pos.x=x; pos.z=z; car.heading=heading;
+  const rear=(car.spec?.wheelbase??0)*.5;
+  // Bound corner travel between poses even at full lock. The hull's
+  // clearance is larger than a single step, including on narrow poles.
+  const steps=Math.ceil((Math.abs(distance)+(hull.radius+rear)*Math.abs(turn))/clearance);
+  const ds=distance/steps,dYaw=turn/steps;
+  let x,z,heading;
+  function clear(fraction,yaw){
+    const half=yaw*fraction*.5;
+    heading=car.heading+half*2;
+    const chord=ds*fraction*(half ? Math.sin(half)/half : 1);
+    const swing=2*rear*Math.sin(half);
+    const sx=Math.sin(car.heading+half),sz=Math.cos(car.heading+half);
+    x=pos.x+sx*chord+sz*swing;
+    z=pos.z+sz*chord-sx*swing;
+    return inWorld(x,z) && !contact(grid,x,z,heading,hull);
   }
-  return impact;
+  for(let i=0;i<steps;i++){
+    if(!clear(1,dYaw)){
+      // A swinging corner can limit steering when pulling away from a
+      // wall. Roll straight if clear. Never push the vehicle sideways.
+      if(!dYaw || !clear(1,0)){
+        let lo=0,hi=1;
+        for(let j=0;j<12;j++){
+          const mid=(lo+hi)*.5;
+          if(clear(mid,dYaw))lo=mid;
+          else hi=mid;
+        }
+        if(lo>0){
+          clear(lo,dYaw);
+          pos.x=x;pos.z=z;car.heading=heading;
+        }
+        return 1;
+      }
+    }
+    pos.x=x;pos.z=z;car.heading=heading;
+  }
+  return 0;
 }
 
 // Distance along a finite ray before a disc touches a wall face or its
@@ -170,21 +190,21 @@ export function constrainChase(grid,anchor,eye,target,distance,inCar,near,aspect
   }
 }
 
-function free(grid,x,z,heading,hull){
-  if(grid.contains(x,z))return false;
+export function canOccupy(grid,x,z,heading,hull){
+  if(!inWorld(x,z)||grid.contains(x,z))return false;
   return hull ? !contact(grid,x,z,heading,hull) : !grid.resolve({x,z},.55).hit;
 }
 
 // Map picks, destinations and stopping a tour can otherwise start a car
 // behind all the perimeter segments. Search only at placement time.
 export function safePlacement(grid,x,z,heading,hull) {
-  if(free(grid,x,z,heading,hull))return {x,z};
+  if(canOccupy(grid,x,z,heading,hull))return {x,z};
   for(let r=.5;r<=100;r+=r<10?.5:1.5){
     const count=Math.ceil(Math.PI*2*r);
     for(let i=0;i<count;i++){
       const angle=Math.PI*2*i/count;
       const px=x+r*Math.sin(angle),pz=z+r*Math.cos(angle);
-      if(free(grid,px,pz,heading,hull))return {x:px,z:pz};
+      if(canOccupy(grid,px,pz,heading,hull))return {x:px,z:pz};
     }
   }
   return null;
@@ -195,7 +215,7 @@ export function exitSpot(grid,car){
   const sx=Math.sin(heading),sz=Math.cos(heading);
   for(const [u,v] of [[-2.1,0],[2.1,0],[-hull.w-.62,0],[hull.w+.62,0],[0,-hull.l-.72],[0,hull.l+.72]]){
     const x=pos.x+u*sz+v*sx,z=pos.z-u*sx+v*sz;
-    if(free(grid,x,z) && armLength(grid,pos,{x,z},.55)>=Math.hypot(x-pos.x,z-pos.z)-1e-6)return {x,z};
+    if(canOccupy(grid,x,z) && armLength(grid,pos,{x,z},.55)>=Math.hypot(x-pos.x,z-pos.z)-1e-6)return {x,z};
   }
   return null;
 }

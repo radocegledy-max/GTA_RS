@@ -1,3 +1,7 @@
+import places from '../data/place-labels.json' with {type:'json'};
+import {addSouthernBuildings} from './southBuildings.js';
+import {addMinorStructures} from './minorStructures.js';
+import {addSobotka} from './sobotka.js';
 import {rebaseGarageZone} from './garageGrade.js';
 import {prepareBodona} from './bodona.js';
 // Reviewed gaps in rs-buildings-3d. Plans come directly from OSM. The
@@ -146,4 +150,12 @@ export function addOutbuildings(models, osmBuildings, dem) {
       outbuilding:true});
   }
   prepareBodona(models,osmBuildings,dem);
+  addSobotka(models,osmBuildings,dem);
+  addMinorStructures(models,osmBuildings,dem);
+  addSouthernBuildings(models,osmBuildings,dem);
+  // Search labels for photographed locations, without changing source files.
+  for(const [id,n] of Object.entries(places)){
+    const raw=osmBuildings[id];
+    if(raw && !raw.n)osmBuildings[id]={...raw,n};
+  }
 }

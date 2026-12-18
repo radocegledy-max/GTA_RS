@@ -327,6 +327,10 @@ export function createMaterialLibrary(renderer) {
   branchTex.wrapS = THREE.ClampToEdgeWrapping;
   branchTex.wrapT = THREE.ClampToEdgeWrapping;
 
+  const southOrtho = loadTex('RS_South_Ortho.jpg', true, 1, 1);
+  southOrtho.wrapS = southOrtho.wrapT = THREE.ClampToEdgeWrapping;
+  const westOrtho = loadTex('RS_Sobotka_Ortho.jpg', true, 1, 1);
+  westOrtho.wrapS = westOrtho.wrapT = THREE.ClampToEdgeWrapping;
   const orthoTex = loadTex('RS_Orthophoto_2048.jpg', true, 1, 1);
   orthoTex.wrapS = THREE.ClampToEdgeWrapping;
   orthoTex.wrapT = THREE.ClampToEdgeWrapping;
@@ -414,11 +418,22 @@ export function createMaterialLibrary(renderer) {
       // Use chromaticity rather than absolute brightness to identify grass.
       // Shadowed roads and grey forecourts previously defaulted to green.
       m.onBeforeCompile = (shader) => {
+        shader.uniforms.uSouthOrtho = { value: southOrtho };
+        shader.uniforms.uWestOrtho = { value: westOrtho };
         shader.uniforms.uDetailMap = { value: detailColorTex };
-        shader.fragmentShader = 'uniform sampler2D uDetailMap;\n' +
+        shader.fragmentShader = 'uniform sampler2D uDetailMap, uWestOrtho, uSouthOrtho;\n' +
           shader.fragmentShader.replace('#include <map_fragment>', `
-          #include <map_fragment>
-          vec4 ground = texture2D(uSurvey, vSurvey);
+          // The extension shares the original world UVs, keeping the detail
+          // maps continuous while sampling the separate western orthophoto.
+          vec2 uvWest=vec2(1.0+vMapUv.x*(4032.0/1260.0),vMapUv.y);
+          vec4 westSample=texture2D(uWestOrtho,uvWest);
+          // scripts/roofs_survey.py aligns the 2048 px image to 3996 m.
+          // Terrain spans 4032 m. The fitted vertical offset is -1 image px.
+          vec2 uvCentre=(vMapUv-.5)*(4032.0/3996.0)+vec2(.5,.5+1.0/2048.0);
+          vec4 mainSample=mix(westSample,texture2D(map,uvCentre),smoothstep(-.0005,.0005,vMapUv.x));
+          vec2 uvSouth=vec2((vMapUv.x*4032.0+1260.0)/5292.0,1.0+vMapUv.y*4032.0/189.0);
+          diffuseColor*=mix(texture2D(uSouthOrtho,uvSouth),mainSample,smoothstep(-.0005,.0005,vMapUv.y));
+          vec4 ground = texture2D(uSurvey, vSurvey)*step(0.,vSurvey.x)*step(0.,vMapUv.y);
           vec3 surveyBase = mix(diffuseColor.rgb,ground.rgb,0.84 * ground.a);
           float groundLum = dot(surveyBase, vec3(0.299,0.587,0.114));
           float leaf = (surveyBase.g - dot(surveyBase.rb,vec2(.55,.45))) / (groundLum+.03);
@@ -429,7 +444,7 @@ export function createMaterialLibrary(renderer) {
           diffuseColor.rgb = mix(stone, turf, vegetation);
           `);
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV5';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV6';
       return m;
     })(),
     parkingLot: (() => {
@@ -1044,7 +1059,7 @@ export function createMaterialLibrary(renderer) {
       const surface = key === 'terrainOrtho' ? `
         vec3 asphalt = texture2D(uAsphalt, worldXZ * vec2(.37,-.37)).rgb;
         diffuseColor.rgb *= mix(.42 + 3.45 * asphalt,vec3(1.),vegetation);`
-        : `vec4 measured = texture2D(uSurvey, vSurvey);
+        : `vec4 measured = texture2D(uSurvey, vSurvey)*step(0.,vSurvey.x)*step(0.,vMapUv.y);
            float weight = measured.a * .44;
            // Preserve road markings and the local stone/asphalt detail.
            diffuseColor.rgb = mix(diffuseColor.rgb, measured.rgb, weight)

@@ -223,7 +223,7 @@ async function load(name){
 }
 async function start(){
   const [osm,models,scan,links,audit]=offline?JSON.parse(el('embedded').textContent):
-    await Promise.all(['rimavska-sobota-osm','rs-buildings-3d','rs-scan-facades','rs-building-parcels','rs-city-audit'].map(load));
+    await Promise.all(['rs-city-map','rs-buildings-3d','rs-scan-facades','rs-building-parcels','rs-city-audit'].map(load));
   for(const [key,color,width] of [['parks','#d3e2d4',0],['waterAreas','#b8d7e5',0],['roads','#fff',6],['waterways','#acd3e4',9]]){
     const path=new Path2D();
     for(const obj of osm[key]||[])path.addPath(outline(obj.p,!width));

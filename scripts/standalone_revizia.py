@@ -27,7 +27,7 @@ def build(base):
         page = page.replace('class="brand" href="/"', 'class="brand"')
         page = page.replace('<a href="/">Do mesta</a>', '')
         page = page.replace('<a href="/pokrytie.html">Podklady</a>', '')
-    osm = json.loads(read('data/rimavska-sobota-osm.json'))
+    osm = json.loads(read('data/rs-city-map.json'))
     snapshot = {
         'audit': json.loads(read('data/rs-city-audit.json')),
         'map': {k: osm[k] for k in ('roads','parks','waterways','waterAreas','railways')},

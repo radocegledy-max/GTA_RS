@@ -127,6 +127,8 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if 'storeys' in b:
+            row['storeys'] = b['storeys']
         rows.append(row)
         plans.append(shape)
     tree = sh.STRtree(plans)

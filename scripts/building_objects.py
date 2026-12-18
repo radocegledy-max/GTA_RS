@@ -141,7 +141,9 @@ def build(r):
     obj=bpy.data.objects.new(name,mesh)
     obj.location=(cx,cy,r['base'])
     obj['RS_ID']=r['i']
-    roofs_blender.tint(obj,r['i'])
+    if 'storeys' in r:
+        obj['residential_floors']=r['storeys']
+    roofs_blender.tint(obj,r['i'],r.get('roofTint'))
     ref=str(r['i'])
     if ref in addresses:obj['address_spatial_match']=addresses[ref]
     if ref in links:obj['parcels_overlap']=', '.join(links[ref])

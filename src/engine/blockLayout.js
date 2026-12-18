@@ -1,4 +1,7 @@
-import {blindEdges} from './blockFootprint.js';
+import {planStairs,stairGrid,landingSlot,surveyedEntries} from './blockStairs.js';
+import {westBays} from './westBays.js';
+import {serviceWindows} from './westFloors.js';
+import {blindEdges,landingGrid} from './blockFootprint.js';
 import profiles from '../data/block-survey.json' with {type:'json'};
 import survey from '../data/opening-survey.json' with {type:'json'};
 import fitted from '../data/fitted-openings.json' with {type:'json'};
@@ -11,7 +14,6 @@ const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
 const close=(a,b,tol)=>Math.abs(a-b)<tol;
 const surveyedFloors={
   602:8,603:6,604:6,607:6,2201:6,2203:5,2381:4,2384:4,2542:6,
-  932:8,
   3328:5,3331:5,3334:5,
   4529:6
 };
@@ -50,7 +52,7 @@ function model(b) {
   const edges=b.p.map(([x,z],i)=>{
     const [ex,ez]=b.p[(i+1)%b.p.length],len=Math.hypot(ex-x,ez-z);
     const key=b.i+'_'+i;
-    return {i,len,tx:(ex-x)/len,tz:(ez-z)/len,ref:b.series?.edges?.[i]??profiles[key],
+    return {i,len,tx:(ex-x)/len,tz:(ez-z)/len,ref:b.series?.edges?.[i]??landingGrid(b.i,i)??stairGrid(b.i,i,len)??westBays(b.i,i,len)??profiles[key],
       axes:observations(key,len),blind:blind.has(i),party:!!(b.f?.[i]&1)};
   });
   const axis=edges.reduce((a,e)=>e.len>a.len?e:a);
@@ -68,7 +70,8 @@ function model(b) {
   const measured=edges.find(e=>e.ref?.floors)?.ref;
   const series=b.series;
   const requested=series?.floors??measured?.floors??surveyedFloors[b.i];
-  const floors=requested&&b.h/requested>2.42&&b.h/requested<4.2 ? requested :
+  const available=b.h-(series?.basement?series.sill-1:0);
+  const floors=requested&&available/requested>2.42&&available/requested<4.2 ? requested :
     Math.max(1,Math.round((b.h-.75)/2.91));
   const module=series?.floors===floors ? series : null;
   const typical=module?.sill??([2234,2236,2311].includes(b.i)&&b.h>=30?3.08:null);
@@ -78,12 +81,21 @@ function model(b) {
   const height=Math.min(1.53,pitch*.52);
   const reserved=module ? height+.18 : headroom;
   const sill=Math.max(.56,Math.min(typical??Infinity,b.h-(floors-1)*pitch-reserved));
-  const info={height:b.h,p:b.p,edges,slab,floors,pitch,sill,windowHeight:height,
+  const basement=module?.basement && sill>3.3 ? {cut:sill-1.57,head:sill-2.02,color:module.basement} : null;
+  const info={height:b.h,p:b.p,edges,slab,floors,pitch,sill,basement,windowHeight:height,
     family:series?.family??familiesByID.get(b.i)??(b.h>30?'Vežový dom':slab?'Radový bytový dom':'Bytový dom')};
   cache.set(b,info);
   return info;
 }
 export function blockInfo(b){return model(b);}
+
+// Report the same count in the audit and the editable Blender object.
+// Profiles elsewhere in town have no separate service level annotation.
+export function residentialStoreys(b){
+  if(!b.series?.basement)return;
+  const info=model(b);
+  if(info.basement)return info.floors;
+}
 
 function canonical(b,e,info) {
   // Opposite faces of the same block can be radically different.
@@ -94,7 +106,7 @@ function canonical(b,e,info) {
   const similar=edges.filter(q=>q!==e&&!q.blind&&!q.party&&q.side===e.side&&
     e.tx*q.tx+e.tz*q.tz>.969&&Math.abs(q.len-e.len)<Math.min(.85,e.len*.065));
   const matches=[e,...similar].sort((a,b)=>b.axes.length-a.axes.length);
-  const paired=similar.find(v=>v.ref?.windows?.length);
+  const paired=similar.find(v=>v.ref?.windows?.length&&!v.ref.landing);
   if(paired && e.axes.length<2)return {...paired.ref,windows:paired.ref.windows.map(([x,w])=>[x*e.len/paired.len,w])};
   // Window centres seen on two or more storeys outrank isolated returns.
   const source=matches.find(q=>q.axes.filter(a=>a.levels.length>1).length>=Math.max(1,q.len/6))||e;
@@ -157,12 +169,12 @@ export function apartmentLayout(b,edge,groundAt) {
   }
   columns.sort((a,b)=>a.x-b.x);
   const cells=[];
-  if(ref.cellar && info.floors===b.series?.floors){
-    for(const [i,x] of ref.cellar.entries()){
-      const head=info.sill+.78,low=head-1.10;
-      if(low<groundAt(x)+.10||head>=b.h-.16)continue;
-      cells.push({l:x-.231,r:x+.231,b:low,t:head,kind:'window',source:'block',
-        row:0,axis:-1-i,balcony:false,deck:0,cellar:true});
+  if(info.basement){
+    const {head}=info.basement,low=head-1.10;
+    for(const [i,[x,w]] of serviceWindows(b,edge,ref,columns).entries()){
+      if(low<Math.max(.41,groundAt(x)+.10))continue;
+      cells.push({l:x-w/2,r:x+w/2,b:low,t:head,kind:'window',source:'block',
+        row:-1,axis:-1-i,balcony:false,deck:0,cellar:true});
     }
   }
   for(const [k,{x,width,j}] of columns.entries()){
@@ -171,13 +183,14 @@ export function apartmentLayout(b,edge,groundAt) {
     const deck=Math.min(2*room-.17,Math.max(2.45,width+.68));
     const balcony=deck>=1.82&&width>.91&&(requested??false);
     const bottom=groundAt(x);
-    for(let row=ref.first??0;row<info.floors;row++){
+    for(let row=0;row<info.floors;row++){
       const sill=info.sill+info.pitch*row,head=sill+info.windowHeight;
       const threshold=sill-Math.min(.83,info.pitch-.24-info.windowHeight);
       const hasDeck=balcony && threshold>bottom+1.12 && threshold>.52;
       if(sill<Math.max(.41,bottom+.10)||head>b.h-.16)continue;
       cells.push({l:x-width*.5,r:x+width*.5,b:hasDeck?threshold:sill,t:head,
-        source:ref.measured||e.ref?'survey':'block',kind:'window',row,axis:k,balcony:hasDeck,deck});
+        source:ref.measured||e.ref?'survey':'block',
+        kind:row===0 && landingSlot(b.i,edge,x)?'entrance':'window',row,axis:k,balcony:hasDeck,deck});
     }
   }
   return cells;
@@ -188,24 +201,31 @@ export function apartmentLayout(b,edge,groundAt) {
 // punching a hole in a lift core. Door locations without photos are estimates.
 export function blockEntrance(b,preferred,terrain,portal) {
   const info=model(b);
-  const located=b.series?.entrances??(b.series?.entrance?[b.series.entrance]:[]);
+  const located=surveyedEntries(b,info.edges)??b.series?.entrances??(b.series?.entrance?[b.series.entrance]:[]);
   const valid=located.filter(d=>{
     const e=info.edges[d.edge];
-    if(!e||e.party||portal?.limits(e.i)||d.x<.71||d.x>e.len-.71)return false;
+    if(!e||e.party||portal?.limits(e.i)||d.x<.71||d.x>(d.span??e.len)-.71)return false;
     if((e.blind||e.ref?.windows?.length===0)&&!d.confirmed)return false;
     const [x,z]=b.p[e.i];
     const ground=u=>terrain(x+e.tx*u,z+e.tz*u);
     const y=ground(d.x);
-    return b.h-y>2.35 && apartmentLayout(b,e.i,ground).every(c=>c.b>=y+2.38 || c.r<d.x-.71 || c.l>d.x+.71);
+    return b.h-y>2.35 && apartmentLayout(b,e.i,ground).every(c=>c.kind==='entrance' || c.b>=y+2.38 || c.r<d.x-.71 || c.l>d.x+.71);
   });
-  if(valid.length)return {...valid[0],positions:valid};
+  if(valid.length){
+    const stairs=valid.map(d=>{
+      const e=info.edges[d.edge],[x,z]=b.p[e.i];
+      const cells=apartmentLayout(b,e.i,u=>terrain(x+e.tx*u,z+e.tz*u));
+      return planStairs(b,e,d.x,cells.filter(c=>c.kind!=='entrance'),terrain,d.span);
+    });
+    return {...valid[0],positions:valid,stairs};
+  }
   let best=null;
   for(const e of info.edges) {
-    if(e.party||e.blind||e.len<2.4||e.ref?.windows?.length===0||portal?.limits(e.i))continue;
+    if(e.party||e.blind||e.len<2.4||e.ref?.landing||e.ref?.windows?.length===0||portal?.limits(e.i))continue;
     const [x,z]=b.p[e.i];
     const ground=u=>terrain(x+e.tx*u,z+e.tz*u);
     const cells=apartmentLayout(b,e.i,ground);
-    const low=cells.filter(c=>c.row===0).sort((a,b)=>a.l-b.l);
+    const low=cells.filter(c=>c.cellar||c.row===0).sort((a,b)=>a.l-b.l);
     const gaps=new Set([e.len/2]);
     for(const [j,c] of low.entries()){
       gaps.add(((low[j-1]?.r??0)+c.l)*.5);

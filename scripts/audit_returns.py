@@ -42,20 +42,37 @@ class Dem:
         # Match the runtime and Blender DEM without changing the source.
         grade = read(ROOT / 'src/data/garage-grade.json')
         if all(data.get(k) == grade[k] for k in ('res','span','center_m')):
-            y, x = grade['row'], grade['col']
-            delta = np.asarray(grade['delta'], dtype=float)
-            self.grid[y:y+len(delta), x:x+delta.shape[1]] += delta
+            for patch in (grade,grade.get('sobotka'),grade.get('court')):
+                if not patch:continue
+                y, x = patch['row'], patch['col']
+                delta = np.asarray(patch['delta'], dtype=float)
+                self.grid[y:y+len(delta), x:x+delta.shape[1]] += delta
         self.span = data['span']
+        self.step = self.span / (n - 1)
+        self.x0 = self.z0 = -self.span / 2
+        self.full = self.grid
+        west = read(ROOT / 'src/data/sobotka-dem.json')
+        if (n, self.z0, data.get('center_m')) == (west['rows'], west['z0'], west['center_m']):
+            strip = np.asarray(west['h'],dtype=np.float32).reshape(n,west['cols'])
+            dy = self.grid[:,0].astype(float) - strip[:,-1]
+            for i in range(4):
+                t = 1 - i/4
+                strip[:,-1-i] += dy*t*t*(3-2*t)
+            main = np.hstack([strip[:,:-1], self.grid])
+            south = read(ROOT / 'src/data/south-dem.json')
+            extended = np.asarray(south['h'],dtype=np.float32).reshape(south['rows'],south['cols'])
+            self.full = np.vstack([main, extended[1:,:]])
+            self.x0 = west['x0']
 
     def height(self, x, z):
         # Match DemField.heightAt at each point, even on steep sites.
-        last = len(self.grid)-1
-        u = np.clip(x/self.span+.5, 0, 1)*last
-        v = np.clip(z/self.span+.5, 0, 1)*last
-        i = np.minimum(u.astype(np.int32), last-1)
-        j = np.minimum(v.astype(np.int32), last-1)
+        rows,cols = self.full.shape
+        u = np.clip((x-self.x0)/self.step, 0, cols-1)
+        v = np.clip((z-self.z0)/self.step, 0, rows-1)
+        i = np.minimum(u.astype(np.int32), cols-2)
+        j = np.minimum(v.astype(np.int32), rows-2)
         a,b = u-i,v-j
-        h = self.grid
+        h = self.full
         return ((1-a)*h[j,i]+a*h[j,i+1])*(1-b) + ((1-a)*h[j+1,i]+a*h[j+1,i+1])*b
 
 

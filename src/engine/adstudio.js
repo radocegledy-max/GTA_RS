@@ -9,6 +9,7 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import { createBillboardStudio } from './billboardStudio.js';
 import {
   createBillingManager,
   todayIso,
@@ -46,7 +47,16 @@ function defaultScheduleFields(tier = 'A') {
   };
 }
 
-// 14 Prime Real Rimavská Sobota Building Slots (verified exact world XZ +0.25m outside facade, elevation Y, outward rotY)
+// Two optional, empty placements on the street side of the open-air cinema.
+// Keep the projection wall and screen unobstructed.
+function cinemaPanel(u, number) {
+  const theta = Math.atan2(11.9,13.9), tx = Math.cos(theta), tz = Math.sin(theta);
+  const x = -1504.5 + tx*u + tz*13.75, z = -329.6 + tz*u - tx*13.75;
+  return {id:'amfi_'+number, label:'Amfiteáter · Cukrovarská / '+number,
+    builtin:true, enabled:false, x,z, yOff:4.65, rotY:Math.atan2(tz,-tx), w:7.65, h:3.2,
+    viewX:x+tz*16, viewZ:z-tx*16, mode:'text', title:'Amfiteáter', subtitle:'',
+    bg:'#17202c', fg:'#ffffff', glow:false, imageData:'', url:'', ...defaultScheduleFields('B')};
+}
 const DEFAULT_SLOTS = [
   {
     id: 'hekschov',
@@ -244,6 +254,7 @@ const DEFAULT_SLOTS = [
     imageData: '', url: '',
     ...defaultScheduleFields('B'),
   },
+  cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
 ];
 
 // Version 2 stored every slot when any single ad changed. Only these four
@@ -335,7 +346,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const meshMap = new Map(); // id -> { group, faceMesh, frameMesh, slot }
   let selectedId = slots[0].id;
   let panelOpen = false;
-  let panelMode = 'simple'; // 'simple' | 'pro'
+  let panelMode = 'simple';
   let placingMode = false;
   let isNightMode = false;
 
@@ -416,6 +427,30 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     onToast,
   });
 
+  const artwork = createBillboardStudio({
+    panel:panelEl, canvas, list:slotListEl, selected:getSelected, all:() => slots,
+    select(id) {
+      selectedId = id;
+      syncFormFromSelected();
+      renderSlotList();
+    },
+    hit(x,y) {
+      const r = canvas.getBoundingClientRect();
+      pointerNdc.set(2*(x-r.left)/r.width-1, 1-2*(y-r.top)/r.height);
+      raycaster.setFromCamera(pointerNdc,camera);
+      const [hit] = raycaster.intersectObjects(Array.from(meshMap.values(), m => m.faceMesh),false);
+      if (hit && hit.distance<120) return hit.object.userData.adSlotId;
+    },
+    apply(slot,enabled) {
+      slot.enabled = enabled;
+      rebuildSlotMesh(slot);
+      syncFormFromSelected();
+      renderSlotList();
+      saveLocal();
+      return billing.evaluateSlot(slot).visible;
+    },
+  });
+
   function mergeLoadedSlots(loadedSlots, base = DEFAULT_SLOTS) {
     if (!Array.isArray(loadedSlots)) return;
     const byId = new Map(base.map((s) => [s.id, { ...s }]));
@@ -485,18 +520,21 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       faceMat.needsUpdate = true;
     };
 
-    if (slot.mode === 'image' && slot.imageData) {
+    const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
+    if (graphic) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = () => {
+        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
         const tex = new THREE.Texture(img);
         tex.needsUpdate = true;
         applyTex(tex);
       };
       img.onerror = () => {
+        if (meshMap.get(slot.id)?.faceMat !== faceMat) return;
         applyTex(makeTextBannerTexture(slot.title || slot.label, 'Nepodarilo sa načítať obrázok', slot.bg, slot.fg));
       };
-      img.src = slot.imageData;
+      img.src = graphic;
     } else {
       applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
     }
@@ -518,6 +556,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
 
   function renderSlotList() {
     if (!slotListEl) return;
+    const offset = slotListEl.scrollTop;
     slotListEl.innerHTML = '';
     for (const s of slots) {
       const st = billing.evaluateSlot(s);
@@ -535,7 +574,9 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
           ? 'exp'
           : '';
       const tagHtml = st.shortLabel ? `<span class="ad-slot-tag ${dotCls}">${st.shortLabel}</span>` : '';
-      btn.innerHTML = `<span class="ad-dot ${dotCls}"></span><span class="ad-slot-name">${s.label}</span>${tagHtml}`;
+      btn.innerHTML = `<span class="ad-dot ${dotCls}"></span><span class="ad-slot-name"></span>${tagHtml}`;
+      btn.dataset.slot = s.id;
+      btn.querySelector('.ad-slot-name').textContent = s.label;
       btn.addEventListener('click', () => {
         selectedId = s.id;
         syncFormFromSelected();
@@ -543,6 +584,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       });
       slotListEl.appendChild(btn);
     }
+    slotListEl.scrollTop = offset;
   }
 
   function updateScheduleAndPriceUI(s) {
@@ -569,6 +611,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   }
 
   function syncFormFromSelected() {
+    artwork.sync();
     const s = getSelected();
     if (!s || !inpLabel) return;
     inpEnabled.checked = !!s.enabled;
@@ -670,7 +713,10 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   }
 
   function setPanelMode(mode = 'simple') {
-    panelMode = mode === 'pro' ? 'pro' : 'simple';
+    panelMode = ['admin','pro'].includes(mode) ? mode : 'simple';
+    setPlacingMode(false);
+    panelEl.classList.toggle('ad-mode-admin', panelMode === 'admin');
+    artwork.sync();
     panelEl?.classList.toggle('ad-mode-simple', panelMode === 'simple');
     panelEl?.classList.toggle('ad-mode-pro', panelMode === 'pro');
     document.querySelectorAll('.ad-seg-btn').forEach((b) => {
@@ -688,7 +734,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     panelEl?.classList.toggle('hidden', !panelOpen);
     document.body.classList.toggle('ad-studio-open', panelOpen);
     document.getElementById('tb-ads')?.classList.toggle('active-pill', panelOpen);
-    if (!panelOpen) setPlacingMode(false);
+    if (!panelOpen) { setPlacingMode(false); artwork.sync(); }
     if (panelOpen) {
       offerCardEl?.classList.add('hidden');
       syncFormFromSelected();
@@ -875,7 +921,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     const payload = {
       version: 2,
       city: 'Rimavská Sobota',
-      slots,
+      slots: slots.map(s => artwork.get(s.id) ? {...s, mode:'image',imageData:artwork.get(s.id)} : s),
       billing: billing.exportPayload(),
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -1087,6 +1133,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     } catch {
       // Ignore corrupt storage
     }
+    await artwork.ready;
     rebuildAll();
     syncFormFromSelected();
   })();

@@ -132,6 +132,12 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  4003: 'Hľadisko má päť sektorov a 28 radov podľa ortofotomapy. Výšky stupňov sú odhad. Reklamné plochy pri Cukrovarskej čakajú na čitateľnú grafiku.',
+  5942: 'Reštaurácia bola identifikovaná podľa miestnej informácie. Výška pochádza zo ZBGIS, presklenie z farebného skenu. Nápis a vybavenie sú ilustračné.',
+  4042: 'Strechy pri kurtoch a polohy solárnych panelov vychádzajú z ortofotomapy. Údaje o strednej časti fasády sú neúplné.',
+  2059: 'Presklenie, terasa a drevený pás vychádzajú z farebného skenu. Priradenie k hlásenej snímke pri garážach je pravdepodobné. Zadné otvory a nápis sú odhadnuté.',
+  5433: 'Sken zachytil podpery a oblúk, ale chýba priľahlá vozovka. Výšku nad terénom odhadujeme podľa tvarovo podobnej strechy 4234.',
+  4230: 'V skene sú štyri otvorené umývacie boxy a stredná uzavretá časť. Príjazd je posunutý do voľnej osi prvého boxu.',
   5783: 'Tri časti na parcele 833/70 tvoria jeden dom dlhý približne 109 m. Podľa bodov LiDAR má šesť strešných strojovní. Tvary antén nad krajnou strojovňou sú odhadnuté.',
   2321: 'Na P. Hostinského 1037 vidno v skene dve strešné roviny s hrebeňom vo výške približne 17,5 m. Výška zo ZBGIS je nižšia.',
   2377: 'Prejazdy skenera sa výškovo rozchádzajú asi o štyri metre. Model zachováva výšku zo ZBGIS.',
@@ -154,7 +160,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -195,7 +201,7 @@ function openReport(b, zoomIn = true) {
   const entrances = b.address?.split(' · ') || [];
   el('address').replaceChildren();
   if (entrances.length) {
-    el('address').append(entrances[0], ' · MV SR');
+    el('address').append(entrances[0], b.id===38 || b.id===41 ? ' · OSM' : ' · MV SR');
     if (entrances.length > 1) {
       const details = make('details');
       details.append(make('summary','Ďalšie vchody (' + (entrances.length-1) + ')'));
@@ -239,6 +245,7 @@ function openReport(b, zoomIn = true) {
   }
   facts('shape', [
     ['Plocha pôdorysu',unit(b.area,'m²')], ['Výška steny',unit(b.h,'m')],
+    ...(b.storeys ? [['Obytné poschodia',String(b.storeys)],['Zvýšený suterén','samostatne']] : []),
     ['Vrchol nad terénom',unit(b.top,'m')], ['Zdroj výšky',audit.heightLabels[b.heightSource] || '—'],
     ...(b.referenceTop != null ? [['Výška podľa ZBGIS',unit(b.referenceTop,'m')]] : [])
   ]);
@@ -537,7 +544,7 @@ async function start() {
     el('download').href=URL.createObjectURL(new Blob([snapshot.csv], {type:'text/csv;charset=utf-8'}));
     if (!base) el('editor').hidden=true;
   } else {
-    load('rimavska-sobota-osm').then(basemap).catch(()=>{});
+    load('rs-city-map').then(basemap).catch(()=>{});
     audit=await load('rs-city-audit');
   }
   for (const b of audit.buildings) {

@@ -29,9 +29,8 @@ test('Only reviewed flat blocks are affected and special profiles retain priorit
     assert.equal(b.estimate.h,b.h);
     assert.equal(b.blockHeight,b.h);
     assert.equal(b.calibrated,false);
-    if([850,853,854,855,856,927,928,929,930,931,933,935,936].includes(b.i))
-      assert.equal(blockInfo(b).floors,9);
-    if([932,1276,1277].includes(b.i))assert.equal(blockInfo(b).floors,8);
+    if([850,853,854,855,856,927,928,929,930,931,932,933,935,936,1276,1277].includes(b.i))
+      assert.equal(blockInfo(b).floors,8);
   }
   for(const patch of [{series:{}},{surveyRidge:30},{rf:{m:'hip'}},{zbgis:true}]){
     const b={...selected[0],...patch,blockRoof:null};

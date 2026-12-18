@@ -315,14 +315,15 @@
     <div class="ad-panel-head">
       <div>
         <h3>Reklamný priestor RS</h3>
-        <p>Vyber budovu a napíš svoj nápis na 3D fasádu</p>
+        <p>Vyber plochu v zozname alebo priamo v meste.</p>
       </div>
       <button id="ad-btn-close" class="ad-icon-close" title="Zavrieť (B)">✕</button>
     </div>
 
     <div class="ad-seg-bar" role="tablist" aria-label="Režim úprav reklamy">
-      <button type="button" class="ad-seg-btn active" data-admode="simple">✨ Jednoduchý návrh</button>
-      <button type="button" class="ad-seg-btn" data-admode="pro">💼 Kampaň &amp; Faktúra (Pro)</button>
+      <button type="button" class="ad-seg-btn active" data-admode="simple">Návrh</button>
+      <button type="button" class="ad-seg-btn" data-admode="pro">Kampaň</button>
+      <button type="button" class="ad-seg-btn" data-admode="admin">Superadmin</button>
     </div>
 
     <div class="ad-panel-actions-top">
@@ -335,6 +336,29 @@
 
     <div class="ad-section-label">Reklamné plochy a budovy</div>
     <div id="ad-slot-list" class="ad-slot-list"></div>
+
+    <section id="billboard-studio" aria-label="Grafika billboardov">
+      <div class="bb-line"><strong id="bb-name"></strong><button id="bb-lock" type="button">Zamknúť</button></div>
+      <button type="button" id="bb-drop">
+        <img id="bb-preview" alt="Náhľad billboardu" hidden>
+        <strong id="bb-prompt">Vyber súkromný kľúč</strong><span id="bb-hint"></span>
+      </button>
+      <input id="bb-file" type="file" hidden>
+      <div id="bb-edit" hidden>
+        <div class="bb-line" id="bb-fit">
+          <button type="button" aria-pressed="true" data-fit="contain">Celá grafika</button>
+          <button type="button" aria-pressed="false" data-fit="cover">Vyplniť plochu</button>
+        </div>
+        <div class="bb-line">
+          <button type="button" id="bb-save" class="ad-btn-primary">Použiť</button>
+          <button type="button" id="bb-reset" class="ad-btn-ghost">Vrátiť pôvodné</button>
+        </div>
+      </div>
+      <p id="bb-status" role="status"></p>
+      <div class="bb-line"><span>Uložené iba v tomto prehliadači.</span>
+        <button type="button" id="bb-export">Export grafík</button>
+      </div>
+    </section>
 
     <div class="ad-editor-body">
       <label class="ad-switch-row">
@@ -681,7 +705,8 @@
         <button id="btn-close-map" class="hud-btn">Zavrieť <kbd>M</kbd></button>
       </div>
       <div class="map-modal-body">
-        <canvas id="fullmap-canvas" width="760" height="760"></canvas>
+        <div><canvas id="fullmap-canvas" width="1008" height="804"></canvas>
+        <small>© OpenStreetMap contributors · ZBGIS, GKÚ Bratislava · Mapzen · Esri, Vantor, Earthstar Geographics, GIS User Community</small></div>
         <div class="map-poi-list" id="map-poi-list"></div>
       </div>
     </div>

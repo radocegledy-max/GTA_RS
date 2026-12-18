@@ -61,23 +61,23 @@ function checkFace(b, info, edge, blind) {
     const {l,r,b:bottom,t,row,axis} = cell;
     assert.ok([l,r,bottom,t].every(Number.isFinite),id+' invalid cell');
     assert.ok(l>=0 && l<r && r<=len && bottom>0 && bottom<t && t<b.h,id+' outside wall');
-    assert.ok(Number.isInteger(row) && row>=0 && row<info.floors,id+' invalid floor');
+    assert.ok(Number.isInteger(row) && row>=(cell.cellar?-1:0) && row<info.floors,id+' invalid floor');
     if(cell.cellar){
-      assert.ok(edge.ref.cellar.some(x=>close(x,(l+r)/2)) && row===0 && axis<0 && !cell.balcony);
-      assert.ok(t<info.sill+info.pitch-.85 && t>info.sill);
+      if(edge.ref?.cellar)assert.ok(edge.ref.cellar.some(x=>close(x,(l+r)/2)));
+      assert.ok(row===-1 && axis<0 && !cell.balcony);
+      assert.ok(t<info.basement.cut && info.basement.cut<info.sill-.85);
       continue;
     }
     assert.ok(close(t,info.sill+row*info.pitch+info.windowHeight),id+' inconsistent floor height');
     if (!columns.has(axis)) columns.set(axis,[]);
     columns.get(axis).push(cell);
   }
-  const first=edge.ref?.first??0;
   for (const stack of columns.values()) {
     stack.sort((a,b)=>a.row-b.row);
-    assert.equal(stack.length,info.floors-first,id+' incomplete window stack');
+    assert.equal(stack.length,info.floors,id+' incomplete window stack');
     const top = stack.at(-1);
     for (const [j,cell] of stack.entries()) {
-      assert.equal(cell.row,first+j,id+' non-contiguous stack');
+      assert.equal(cell.row,j,id+' non-contiguous stack');
       assert.ok(close(cell.l,top.l) && close(cell.r,top.r),id+' changing window axis or width');
       if (j>0) {
         assert.ok(stack[j-1].t < cell.b,id+' vertical overlap');
@@ -115,8 +115,8 @@ function checkFace(b, info, edge, blind) {
 }
 
 function checkClearance(grid,floors,len,id) {
-  const rows = Array.from({length:floors},()=>[]);
-  for (const cell of grid) rows[cell.row].push(cell);
+  const rows = Array.from({length:floors+1},()=>[]);
+  for (const cell of grid) rows[cell.row+1].push(cell);
   for (const row of rows) {
     row.sort((a,b)=>a.l-b.l);
     let cursor = 0;
@@ -136,7 +136,17 @@ for (const b of blocks) {
   const portal=b.i===4529?{limits:i=>[15,32,33].includes(i)}:null;
   const terrain=(x,z)=>dem.surfaceAt(x,z)-(b.yg+.14);
   const door=blockEntrance(b,details.entrances[b.i],terrain,portal);
-  assert.ok(door && (!blind.has(door.edge) || door.confirmed && b.series) && !portal?.limits(door.edge),b.i+' invalid entrance');
+  assert.ok(door,b.i+' missing entrance');
+  for(const d of door.positions??[door]){
+    const e=info.edges[d.edge],id=b.i+'_'+d.edge;
+    assert.ok((!blind.has(d.edge) || d.confirmed && b.series) && !portal?.limits(d.edge),id+' invalid entrance');
+    assert.ok(!e.ref?.landing && !e.party,id+' door through lift or party wall');
+    if(d.span){
+      const next=info.edges[(d.edge+1)%info.edges.length];
+      assert.ok(close(d.span,e.len+next.len),id+' split door span');
+      assert.ok(e.tx*next.tx+e.tz*next.tz>.99,id+' door straddles a corner');
+    }
+  }
   const before = stats.windows;
   for (const edge of info.edges) checkFace(b,info,edge,blind);
   assert.ok(stats.windows>before,b.i+' has no windows');

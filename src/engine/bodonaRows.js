@@ -2,7 +2,7 @@ import profiles from '../data/block-survey.json' with {type:'json'};
 
 // J. Bodona, Rybárska and Rimavská. Heights are relative to the local
 // pavement. SRF1 horizontal sections give 2.8 m between rows and 3.6 m
-// between centres. Nine- and six-level variants share the same bay.
+// between centres. Eight- and five-storey variants share the same bay.
 const sand=[.85,.674,.38], ochre=[.866,.466,.119], cherry=[.459,.094,.095];
 const shell=[.79,.746,.688], blush=[.76,.50,.40], brick=[.578,.21,.124];
 const taupe=[.352,.252,.237], rose=[.748,.567,.509], grey=[.655,.66,.68];
@@ -49,8 +49,8 @@ export function prepareBodonaRows(models){
     b.estimate={source:'scan',h:b.h};
     delete b.rise;
     delete b.surveyRidge;
-    const series=b.series={family:'J. Bodona a Rybárska',floors:t.low?6:9,pitch:2.8,sill:t.sill,
-      edges:{},tint:{},rooms:[],entrances:[],loggia:t.accent,skirt:t.skirt};
+    const series=b.series={family:'J. Bodona a Rybárska',floors:t.low?5:8,pitch:2.8,sill:t.sill+2.8,
+      edges:{},tint:{},rooms:[],entrances:[],loggia:t.accent,basement:t.skirt};
     for(const [i,[x,z]] of b.p.entries()){
       const [u,v]=b.p[(i+1)%b.p.length],L=Math.hypot(u-x,v-z);
       const front=t.front.includes(i),end=t.ends.includes(i);
@@ -71,7 +71,7 @@ export function prepareBodonaRows(models){
           if(a>.47&&a<L-.47)cellar.push(a);
         }
       }
-      series.edges[i]={...ref,first:1,cellar};
+      series.edges[i]={...ref,cellar};
     }
     for(const i of t.cores) {
       // Some shaft faces on 4055 are split into two map segments.

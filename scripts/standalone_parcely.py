@@ -7,13 +7,16 @@ css=(root/'parcely.css').read_text()
 js=(root/'parcely.js').read_text()
 def base(data):
     return b64encode(data).decode('ascii')
-files=['rs-parcels.json','rimavska-sobota-osm.json','rs-building-parcels.json','rs-kataster.geojson','rs-kataster.csv','rs-stavby.geojson']
+files=['rs-parcels.json','rs-city-map.json','rs-building-parcels.json','rs-kataster.geojson','rs-kataster.csv','rs-stavby.geojson']
 tags=[]
 for name in files:
     data=(root/'data'/name).read_bytes()
     tags.append('<script type="application/octet-stream" id="file-'+name+'">'+base(gzip.compress(data,compresslevel=5,mtime=0))+'</script>')
     print(name,len(data),len(tags[-1]),flush=True)
 tags.append('<script type="application/octet-stream" id="jpg">'+base((root/'textures/RS_Orthophoto_2048.jpg').read_bytes())+'</script>')
+for name in ['Sobotka','South']:
+    tags.append('<script type="application/octet-stream" id="jpg-'+name+'">'+base((root/f'textures/RS_{name}_Ortho.jpg').read_bytes())+'</script>')
+js=js.replace("texture.src='/textures/RS_'+name+'_Ortho.jpg';","texture.src='data:image/jpeg;base64,'+el('jpg-'+name).textContent;")
 css+="""
 #buildings button, #related button{
   cursor:pointer;background:#dcedea;color:#154e47;font-size:13px;
@@ -138,12 +141,12 @@ js=js.replace("  el('source').textContent='Načítavam ortofoto ZBGIS…';",""" 
   }
   el('source').textContent='Načítavam ortofoto ZBGIS…';""")
 js=js.replace("img.src='/textures/RS_Orthophoto_2048.jpg';", "img.src='data:image/jpeg;base64,'+el('jpg').textContent;")
-js=js.replace("  const [data,osm]=await Promise.all([load('rs-parcels'),load('rimavska-sobota-osm')]);","""  el('live').onchange=()=>{
+js=js.replace("  const [data,osm]=await Promise.all([load('rs-parcels'),load('rs-city-map')]);","""  el('live').onchange=()=>{
     if(el('live').checked)el('orthoLayer').checked=true;
     schedule();
   };
   if(!('DecompressionStream' in window))throw Error('Upgrade browser');
-  const [data,osm,links]=await Promise.all([load('rs-parcels'),load('rimavska-sobota-osm'),load('rs-building-parcels')]);
+  const [data,osm,links]=await Promise.all([load('rs-parcels'),load('rs-city-map'),load('rs-building-parcels')]);
   related=links;""")
 js=js.replace("Mapové dáta sa nepodarilo načítať. Obnov stránku.","Mapové dáta sa nepodarilo načítať. Otvor súbor v aktuálnej verzii prehliadača Chrome, Edge, Firefox alebo Safari.")
 assert '/?budovy=' not in js and 'obec=1' not in js

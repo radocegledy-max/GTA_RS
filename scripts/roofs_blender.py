@@ -5,6 +5,10 @@ import bpy
 
 root=Path(__file__).resolve().parents[1]/'public'
 survey=json.loads((root/'data/rs-roof-survey.json').read_text())
+homes=json.loads((root.parent/'src/data/sobotka-homes.json').read_text())
+for idx,house in homes.items():
+    if 'rgb' in house:
+        survey.setdefault(idx,['ortho-west',*(channel/1000 for channel in house['rgb'])])
 materials={
     'roofTerra':('Roof_Terracotta','f4ece6'),
     'roofChurchTerra':('Roof_Terracotta','f8dcd0'),
@@ -36,10 +40,12 @@ def link(key,mat,node,shader):
     tree.links.new(tint.outputs[0],color.inputs[1])
     tree.links.new(color.outputs[0],shader.inputs['Base Color'])
 
-def tint(obj,idx):
+def tint(obj,idx,adjusted=None):
     source,*rgb=survey.get(str(idx),['model',1.,1.,1.])
-    obj['rs_roof_linear']=rgb
+    obj['rs_roof_linear']=adjusted or rgb
     obj['roof_colour_source']=source
+    if source=='ortho-west':
+        obj['roof_credits']='Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community'
     if source.startswith('zbgis'):
         obj['roof_credits']='Ortofotomozaika SR © GKÚ Bratislava, NLC'
         bpy.context.scene['roof_credits']='Ortofotomozaika SR © GKÚ Bratislava, NLC · https://www.gku.sk/geoportal/zbgis/ortofotomozaika/'
