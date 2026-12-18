@@ -73,6 +73,7 @@ export function renderSlabDetails(b,builder,base){
   const fit=fittings[b.i];
   if(!fit || b.fittingDatum==null)return;
   const [dx,dz,sites]=fit,at=axes(b.p,dx,dz);
+  builder.antennaPass?.(true);
   for(const [u,v,height] of sites){
     const [x,z]=at(u,v);
     const top=base+height+(b.h-b.fittingDatum);
@@ -90,4 +91,5 @@ export function renderSlabDetails(b,builder,base){
       part(0,.53,.065,top-1.04,top-.97);
     }
   }
+  builder.antennaPass?.(false);
 }

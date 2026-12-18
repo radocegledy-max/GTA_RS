@@ -7,7 +7,7 @@
 
 One entry per audited ID. Count stored SRF1 samples, not raw LAS returns.
 Exclude footprint boundaries, holes and points at/below DEM+0.48 m. Keep
-samples through the model top + 5 m, with no ceiling for unmodelled plans.
+samples through the structural top (excluding aerials) + 5 m, with no ceiling for unmodelled plans.
 highCells counts occupied, world-aligned 1 m cells with two or more non-green
 samples strictly inside by >0.6 m and >1.5 m above the model top. Five cells
 are a review cue only. Trees, chimneys, scan registration and differences
@@ -139,7 +139,7 @@ def audit(rows):
         raise ValueError('Invalid audit plans')
     sh.prepare(plans)
     tree = sh.STRtree(plans)
-    tops = [float('inf') if row.get('top') is None else row['top']+row['baseY'] for row in rows]
+    tops = [float('inf') if row.get('top') is None else row.get('structureTop',row['top'])+row['baseY'] for row in rows]
     counts = np.zeros(len(rows), dtype=np.int64)
     cells = defaultdict(list)
     total = sum(sample_tile(t,bias,plans,tree,tops,dem,counts,cells) for t in index['tiles'])

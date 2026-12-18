@@ -5,7 +5,8 @@ import {layout} from '../src/engine/facadePlan.js';
 import surveyed from '../src/data/house-openings.json' with {type:'json'};
 import reviewed from '../src/data/house-roof-review.json' with {type:'json'};
 import sections from '../src/data/house-sections.json' with {type:'json'};
-const roofs={...reviewed,...sections};
+import reviewed45 from '../src/data/house-review45.json' with {type:'json'};
+const roofs={...reviewed,...reviewed45,...sections};
 import {DemField} from '../src/engine/dem.js';
 
 const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));

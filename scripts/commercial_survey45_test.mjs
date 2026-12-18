@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {DemField} from '../src/engine/dem.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {commercialHeights45,commercialFronts45,prepareCommercial45,
+  renderCommercialRoof45,renderCommercial45} from '../src/engine/commercialSurvey45.js';
+const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
+const scan=get('rs-scan-facades');
+const models=get('rs-buildings-3d'),dem=new DemField(get('rimavska-sobota-dem'));
+const original=new Map(models.map(b=>[b.i,structuredClone(b.p)]));
+useMeasuredHeights(models,get('rs-bu'),scan.facades,get('rs-height-estimates'));
+const blocks=new Map(models.map(b=>[b.i,b]));
+const mats=new Proxy({},{get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+const ids=new Set([...Object.keys(commercialHeights45).map(Number),...commercialFronts45.map(k=>+k.split('_')[0])]);
+const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
+  const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
+},0))*.5;
+let glazing=0,sections=0;
+for(const id of ids){
+  const b=blocks.get(id),base=b.yg+.14,top=commercialHeights45[id];
+  const copy=structuredClone(b);
+  prepareCommercial45([b]);
+  assert.deepEqual(b,copy);
+  assert.deepEqual(b.p,original.get(id));
+  if(top!=null){
+    assert.equal(b.estimate.source,'scan');
+    assert.ok(Math.abs((b.surveyRidge??b.h+.42)-top)<1e-5,id+' top');
+  }
+  if(b.commercial45){
+    sections++;
+    let highest=-Infinity,coverage=0;
+    assert.equal(renderCommercialRoof45(b,{
+      addQuad(){},
+      addTri(k,a,c,d){
+        assert.ok([a,c,d].flat().every(Number.isFinite));
+        if(!k.includes('roof'))return;
+        highest=Math.max(highest,a[1],c[1],d[1]);
+        coverage+=area([a,c,d].map(([x,,z])=>[x,z]));
+      },
+    },b.h,b.r),true);
+    assert.ok(Math.abs(coverage-area(b.p))<.003,id+' roof area '+coverage+' / '+area(b.p));
+    assert.ok(Math.abs(highest-top)<.02,id+' roof top '+highest+' / '+top);
+  }
+  const edges=commercialFronts45.filter(k=>k.startsWith(id+'_')).map(k=>+k.split('_')[1]);
+  let expected=0,actual=0,collisions=0;
+  for(const i of edges){
+    const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],len=Math.hypot(a-x,c-z);
+    const windows=[];
+    assert.ok(renderCommercial45(b,i,{
+      addPanel(){},
+      addQuad(k,p,q,r,s){
+        assert.ok([p,q,r,s].flat().every(Number.isFinite));
+        if(k!=='sashPane')return;
+        const u=P=>((P[0]-x)*(a-x)+(P[2]-z)*(c-z))/len;
+        const l=u(p),t=r[1],right=u(r),low=p[1];
+        assert.ok(l>=.03&&right<=len-.03&&low<t&&l<right,id+'_'+i);
+        assert.ok(windows.every(([L,R,S,T])=>l>=R||right<=L||low>=T||t<=S),id+' overlaps');
+        windows.push([l,right,low,t]);
+        expected++;
+      },
+    },base,dem),id+'_'+i);
+  }
+  buildLoD3Buildings([b],dem,mats,{
+    addPanel(){},addTri(){},addQuad(key){if(key==='sashPane')actual++;},
+  },{addPolygon(){collisions++;}},scan);
+  assert.equal(actual,expected,id+' dispatch');
+  assert.equal(collisions,1,id+' collider');
+  glazing+=actual;
+}
+console.log({models:ids.size,walls:commercialFronts45.length,glazing,heights:Object.keys(commercialHeights45).length,sections});

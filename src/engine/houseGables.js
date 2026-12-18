@@ -3,8 +3,12 @@ import gables from '../data/house-gables.json' with {type:'json'};
 // Only the default hip branch calls this renderer. Heights still belong
 // to the regular survey pipeline and remain editable in the inspector.
 export function renderHouseGable(b,yTop,builder,pitchTriangle,wallRgb) {
-  const review=gables[b.i];
-  if(!review || b.c!=='house' || b.rf?.m!=='hip' || b.airborneRoof ||
+  if(b.c!=='house')return false;
+  return renderGable(gables[b.i],b,yTop,builder,pitchTriangle,wallRgb);
+}
+
+export function renderGable(review,b,yTop,builder,pitchTriangle,wallRgb){
+  if(!review || b.rf?.m!=='hip' || b.airborneRoof ||
       b.zbgis || b.square || b.sectionEave || b.p.length!==4 || b.rf.e?.length!==4) return false;
   const edge=b.rf.e;
   let length=0,tx,tz;

@@ -74,12 +74,16 @@ const scan = fitFronts(models,atlas,()=>{});
 const grid = {addPolygon(){},addOrientedBox(){}};
 for (const b of models) {
   const photos=new Set();
-  let high = -Infinity, bad = false, triangles = 0;
+  // The actual rendered top includes TV masts. For the BU comparison
+  // and roof sample search, collect a second bound from masonry and roofs.
+  let high = -Infinity, structure = -Infinity, antenna = false, bad = false, triangles = 0;
   function collect(p){
     if (!p.every(Number.isFinite)) bad = true;
     high = Math.max(high,p[1]);
+    if(!antenna)structure=Math.max(structure,p[1]);
   }
   const builder = {
+    antennaPass(value){antenna=value;},
     addTri(k,a,b,c){collect(a);collect(b);collect(c);triangles++},
     addQuad(k,a,b,c,d){if(k.startsWith('scanAtlas_')) photos.add(k);collect(a);collect(b);collect(c);collect(d);triangles+=2},
     addPanel(k,vertices,uv,indices){vertices.forEach(collect);triangles+=indices.length/3}
@@ -89,6 +93,7 @@ for (const b of models) {
   for(const mesh of g.children) if(mesh.isInstancedMesh) {
     mesh.computeBoundingBox();
     high=Math.max(high,mesh.boundingBox.max.y);
+    structure=Math.max(structure,mesh.boundingBox.max.y);
     triangles+=mesh.count*12;
   }
   const {i,p,ho,c,h,yg,y0}=b;
@@ -96,6 +101,6 @@ for (const b of models) {
   const source=b.airborneRoof||b.squareRoof||b.office4516||i===2178?'airborne':b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
   const baseY = c==='canopy'?y0:yg+.14;
   report.push({i,n:raw[i]?.n,p:b.shopParts ? raw[i].p : p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,storeys:residentialStoreys(b),kind:'model',renderPhotos:photos.size,added:b.outbuilding,
-    buFootprint:b.buFootprint,top:high-baseY,ridge:!!b.surveyRidge});
+    buFootprint:b.buFootprint,top:high-baseY,structureTop:structure<high?structure-baseY:undefined,ridge:!!b.surveyRidge});
 }
 process.stdout.write(JSON.stringify(report));

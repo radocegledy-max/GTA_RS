@@ -6,6 +6,13 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['tomasovska','Tomašovská · veža',1874,[-1147,5.25,571],[-1124.47,3.8,578.65]],
+  ['obchodny-dom','Obchodný dom · presklené priečelie',2132,[-235,8.2,93],[-235,5.7,55]],
+  ['markusa','A. Markuša · dvojpodlažné domy',5300,[-268,22,-969],[-254,21.5,-985]],
+  ['markusa-25','A. Markuša 550/25',5098,[-320.48,19.35,-989.88],[-323.09,18.75,-977.15]],
+  ['bartoka','B. Bartóka 8/20',2128,[-262,20,145],[-253,6.6,119]],
+  ['namestie-15','Hlavné námestie 15',2167,[-364,3.8,-1],[-353,2.7,6]],
+  ['sobotka-117','Sobôtka · súpisné číslo 117',6089,[-2107.90,6.1,-669.33],[-2120.65,5.55,-666.82]],
   ['breh','Rimava · štrková lavica',null,[-716,10,250],[-733,-2.5,267]],
   ['sedliacka','Sedliacka 21',1132,[-1205,7,353],[-1221,0,340]],
   ['zeleznicna','Železničná 8A',4321,[443,19,-201],[420,10,-211]],

@@ -1,0 +1,318 @@
+import {Color} from 'three';
+import {perforatedWall} from './facadePlan.js';
+import {buildElevation} from './squareMasonry.js';
+import {roofBox} from './rimava.js';
+
+// U goes from p[edge] to p[edge+1], Y from the building street datum.
+// Each entry matches the SRF1 cross-section of that wall, plus the same
+// key in rs-scan-facades where available. Positions are fitted to the
+// visible piers. Glazing divisions, finishes and hidden parts of a regular
+// run are estimates. All dimensions in metres. No whole-site height edits.
+const plans=new Map();
+const seq=(x,d,n)=>Array.from({length:n},(_,i)=>x+d*i);
+const tone=hex=>new Color('#'+hex).toArray();
+const pane=(x,w,type,b,t)=>({x,w,type,b,t});
+const windows=(xs,w,type)=>xs.map(x=>pane(x,w,type));
+const floor=(bottom,top,...openings)=>({bottom,top,openings:openings.flat()});
+const period=(key,eave,colors,...floors)=>{
+  const [color,ground,trim]=colors;
+  plans.set(key,{classic:{eave,color,ground,trim,style:'classic',floors}});
+};
+
+// Bottova 4077/13. Atlas 08 and 10. Lower lights, rectangular first
+// floor and rounded second floor. The corner wings have one tripartite
+// opening, not three identical classroom windows.
+const butter=['#f1e8d4','#c9c4b8','#e5c992'];
+for(const [i,xs,w] of [
+  [1,[3.78,8.68],1.6],[3,[2.34,5.06,7.8],1.31],
+  [7,[1.36,4.15,6.91],1.23],[9,[2.26],1.19],[13,[1.22],1.19],
+  [15,[1.32,4.07,6.82],1.23],[25,[2.13,4.87,7.61],1.3],[27,[1.65,6.56],1.63],
+]){
+  period('2910_'+i,12.01,butter,
+    floor(.69,1.96,windows(xs,w*.79,'arch')),
+    floor(3.46,5.95,windows(xs,w)),
+    floor(7.84,10.28,windows(xs,w,'arch')));
+}
+for(const [i,u] of [[5,2.77],[17,2.79]]){
+  period('2910_'+i,12.01,butter,
+    floor(.71,2.02,windows([u-.7,u+.7],.97,'arch')),
+    floor(3.47,5.94,pane(u,1.87)),
+    floor(7.85,10.34,pane(u-1.11,.58,'arch',7.85,9.49),pane(u,1.35,'arch'),
+      pane(u+1.11,.58,'arch',7.85,9.49)));
+}
+period('2910_11',12.01,butter,
+  floor(0,4.41,pane(3.12,2.07,'door')),
+  floor(7.53,10.4,pane(2.24,.64,'arch'),pane(3.12,.68,'arch',7.53,10.94),pane(4,.64,'arch')));
+// Same precinct, distinct one-storey wing. Wall 11 has a blind panel.
+period('2909_0',7.08,butter,floor(2.04,4.42,windows([1.7,4.05,6.44,8.74],1.19)));
+period('2909_1',7.08,butter,floor(2.12,4.44,windows([8.03,10.28,12.52,14.69],1.18)));
+
+// Daxnerova 10/42. The deep central arched entrance carries a bank of
+// three lights. Narrow pairs alternate with broad bays at the street ends.
+const limestone=['#dbcdb6','#afa18c','#f0e5cf'];
+const triple=(u,w=1.03)=>windows([u-1.29,u,u+1.29],w);
+period('4801_91',17.07,limestone,
+  floor(2.14,4.66,pane(7.32,3.98,'portal',0,5.92),windows([2.68,11.99],1.11)),
+  floor(7.07,9.78,windows([2.65,11.98],1.28,'arch'),triple(7.3)),
+  floor(11.62,14.13,windows([2.65,11.98],1.47),triple(7.3)));
+for(const [i,axes] of [[89,[2.9,6.89,10.31,13.43,17.69]],[93,[2.67,6.61,10.06,13.67,17.49]],
+    [96,[2.78,6.18,10,13.41]],[98,[1.81,4.93,7.86,11.43,14.41,17.72]]]){
+  const pairs=[89,93,96].includes(i)?[0,2]:[];
+  const row=type=>axes.flatMap((u,j)=>pairs.includes(j)
+    ?windows([u-.62,u+.62],.93,type):[pane(u,1.62,type)]);
+  period('4801_'+i,17.07,limestone,
+    floor(2.29,4.49,windows(axes,1.48)),
+    floor(7.26,9.68,row('arch')),floor(11.58,13.94,row()));
+}
+
+// Šrobárova 11/12. The two sides of the entrance have different bay widths.
+const clay=['#f5e1c4','#bd7954','#e7b384'];
+for(const [i,xs] of [[1,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]],
+    [31,[2.52,4.87,7.06,9.64,11.97,14.14,16.5]],
+    [36,[1.53,3.94,5.56,8.27,11.04,13.71,15.28,17.56]]]){
+  period('3111_'+i,14.48,clay,floor(.74,2.3,windows(xs,.91)),
+    floor(3.66,5.9,windows(xs,1.29)),floor(7.76,10.05,windows(xs,1.29)));
+}
+period('3111_38',14.48,clay,
+  floor(.75,2.26,windows([3.2,11.62],.91),pane(7.46,2.45,'door',0,5.05)),
+  floor(3.72,5.92,windows([3.2,11.62],1.43)),
+  floor(7.74,10.19,windows([3.2,6.72,8.22,11.62],1.29)));
+
+// The school blocks below need different materials on the piers, spandrels,
+// stairwell strips and canopy soffits. Paint is clipped to the actual holes.
+const bank=(xs,w,...levels)=>levels.flatMap(([b,t])=>xs.map(x=>pane(x,w,'light',b,t)));
+const door=(x,w,t)=>pane(x,w,'door',0,t);
+const gate=(x,w,t)=>pane(x,w,'gate',0,t);
+const band=(color,...rects)=>rects.map(([l,r,b,t])=>({l,r,b,t,color:tone(color)}));
+function wall(key,color,cells=[],bands=[],canopy){
+  plans.set(key,{color:tone(color),cells:cells.flat(),bands:bands.flat(),canopy});
+}
+wall('2909_11','f1e8d4',[],band('dfc684',[.12,5.9,1.6,1.78],[.12,5.9,5.1,5.31]));
+for(const i of [24,26])wall('2910_'+i,'ede3c9',[],
+  band('dac69d',[.05,5.14,2.57,2.78],[.05,5.14,6.76,6.94],[.05,5.14,11.25,11.48]));
+for(const i of [88,94])wall('4801_'+i,'dfd1bb',[],
+  band('b6aa98',[0,8.03,.01,5.98],[0,8.03,10.48,10.78]));
+
+// K. Mikszátha 269/1. This long front has two omitted axes, not a row
+// of equal spacing across the whole site. The gym has no middle storey
+// of windows. Rosy strips follow the actual window centres on 4503_0.
+const yellow='d9ba78',rose='cf7e6a';
+const coral=(...xs)=>band(rose,...xs.map(([l,r])=>[l,r,.63,14]));
+wall('4503_0',yellow,[bank([1.9,...seq(7.86,3,10),...seq(40.9,3,13)],1.87,
+  [2.4,4.44],[6.36,8.28],[10.23,12.28]),bank([80.09],1.32,[3.76,4.45])],
+  coral([3.12,6.08],[15.27,20.87],[36.32,39.6],[63.61,68.85],[78.44,82.5]));
+wall('4503_1','f2bfb0');
+wall('4503_2','c54c3d');
+wall('4503_3','edb4a1',[
+  bank([2.59,6.37,9.78],.96,[6.53,8.1]),bank([4.87],.81,[2.67,4.36]),
+  door(7.01,1.81,3.94),door(10.03,1.39,3.94)],
+  band('bc453c',[5.83,10.8,.45,4.96],[.09,1.63,.32,9.88]),[5.62,10.79,4.98,1.32]);
+wall('4503_13',yellow,[
+  bank([5.23,8.19,11.23,14.21,17.22],2.08,[7.31,8.34],[10.78,11.77]),
+  bank([5.38,8.8,11.4,16.65],.99,[3.71,4.87]),door(14.03,1.89,4.87)],
+  band(rose,[4.62,9.49,.4,4.99]));
+wall('4503_17',rose,[bank([3.12],2.16,[2.4,4.44],[6.36,8.28],[10.23,12.28])]);
+wall('4504_2',yellow,[bank([3.38,6.34,...seq(12.37,3,8)],2.06,[2.2,4.12],[10.11,12.63])],
+  coral([8.02,10.92],[22.92,28.27]));
+wall('4505_3','f2d794',[bank(seq(2.77,3,6),2.09,[2.39,4.33],[6.41,8.39]),
+  bank([23.78,26.54],2.03,[6.41,8.39]),door(24.18,3.31,4.05)],coral([5.64,9.43],[19.25,22.26]));
+wall('4506_1',yellow,[bank([1.17,3.83,6.56,9.03,12.61,16.45,19.13,21.76,24.49,27.09,
+  ...seq(29.76,2.69,7)],1.47,[3.01,4.79],[7.18,8.97])],band(rose,[11.93,17.28,1.64,9.36]));
+
+// I. Hatvaniho. The colour blocks on the short wall are superimposed.
+// No image planes, and no classroom windows behind the painted rectangles.
+wall('4501_4','9db3cb',[],[
+  band('8070aa',[2.01,6.21,4.14,6.2]),band('286ab5',[3.03,8.65,1.49,4.13]),
+  band('c83230',[7.28,9.54,4.68,6.2]),band('f8d633',[7.03,8.64,3.54,5.6]),
+  band('e87539',[5.34,6.99,3.01,4.63]),band('449344',[6.11,8.26,.8,3.32])]);
+wall('4501_28','adc4d6',[bank([2.45,4.21],1.05,[1.6,3]),bank([6.46,7.53,8.57],.66,[1.94,3.12])],
+  band('7b9fb3',[9.92,12.92,.38,4.75]));
+
+// Družstevná. Rectangular side lights and two tall glass-block staircases.
+// The translucent strips start immediately above both doors. Do not copy
+// the larger classroom windows onto the side walls of the stair towers.
+const pistachio='abc184',lemon='cdca7d';
+const stair=[1.65,3.37],middle=[5.33,7.04],upper=[9.04,10.78];
+for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.01],1.79]]){
+  wall('2529_'+i,pistachio,[bank(xs,.74,[2.19,3.25],[5.87,6.94],[9.56,10.64]),
+    pane(u,2.72,'screen',2.92,11.38),door(u,2.12,2.49)]);
+}
+wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper)]);
+wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper)]);
+for(const i of [6,8,10])wall('2529_'+i,pistachio);
+wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65])]);
+wall('2526_2',pistachio,[bank([4.87,7.75,10.8,13.91,16.99,19.93,22.94],2.26,[.88,2.39],[4.22,5.66])]);
+
+// The classroom bands on P. Dobšinského break at the solid gables.
+// The three sister wings share spacing. End offsets follow the observed
+// reveals, rather than stretching one facade over the whole block.
+const oat='d7ccae';
+const first=[1.38,3.23],second=[4.69,6.56],third=[8.11,9.32];
+for(const i of [0,13,21])wall('1280_'+i,oat,[],band('b9ad90',[.03,10.9,.45,1.25]));
+wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
+wall('1280_5',oat,[bank([1.34,3.98,6.59,9.55,12.11,14.86,17.83,20.52,23.07,...seq(25.93,2.66,7)],
+  2.26,first,second,third)]);
+for(const i of [14,22])wall('1280_'+i,oat,[bank([2.15,4.94,7.27,9.92,12.49,14.93,17.61,20.16,
+  22.71,25.26,27.82,30.38,32.93,35.42,37.98],2.06,first,second,third)]);
+for(const i of [20,28])wall('1280_'+i,'ede2cb',[bank(seq(1.47,2.54,14),2.13,first,second,third)]);
+for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
+for(const [id,i,axes] of [[1281,3,[1.44,4.11,6.71,9.43]],[1282,0,[1.59,4.18,6.76,9.46]],
+    [1282,5,[1.41,4.01,6.68,9.32]]]){
+  wall(id+'_'+i,'e1d8c8',[bank(axes,2.15,[5.04,6.95],[8.02,9.96])]);
+}
+wall('1281_8','e1d8c8',[bank(seq(1.38,2.74,6),2.08,[2,3.78],[5.04,6.95],[8.02,9.96])]);
+wall('2596_21','cbb7a4',[bank(seq(4.62,1.66,9),1.31,[.96,2.57]),door(20.37,2.27,2.81)]);
+
+// Okružná: solid return with an external flight, red double doors
+// flanked by side lights, then a different pair of service gates.
+const mint='bcc8ad';
+wall('6_1',mint,[gate(3.1,3.01,3.07),bank([.79,5.29],.99,[.87,3.35]),
+  bank([7.98,10.53,14.19,16.74],2.24,[.87,3.35]),
+  bank([1.97,4.47,7.98,10.53,14.19,16.74],2.24,[5.41,7.24])],
+  band('9d4243',[1.58,4.63,3.08,3.52]));
+wall('6_3',mint,[gate(3.56,3.16,3.13),gate(9.54,3.33,3.13)],
+  band('7d3131',[.02,12.41,4.27,5.32]));
+wall('6_5',mint,[bank([1.5,4.37],2.49,[.85,3.39],[5.41,7.24])]);
+wall('6_16',mint);
+wall('1725_2','c6d0b9',[bank([1.31,3.44,5.77,7.62,10.64,12.48,14.43,16.64,18.84],1.24,[1.2,3.1],[4.95,6.8])]);
+
+// School wings on Západ. Turquoise spandrels between the upper and lower
+// strips in photo 1795_5. The six full-height gym apertures have horizontal
+// transoms and a central opaque infill, not a row of domestic double lights.
+const chalk='e9e3de';
+const west=[10.34,13.21,16.3,19.27,22.26,25.15,27.55];
+wall('1795_5',chalk,[bank(west.slice(0,-1),2.39,[2,3.84],[5.74,7.69]),
+  bank([27.55],2.05,[2,3.84],[5.74,7.69])],
+  band('668887',...west.map((u,j)=>[u-1.17,u+(j===6?.99:1.17),3.89,5.7])));
+wall('1795_19',chalk,[[5.4,8.5,11.4,14.37,17.38,20.46].map(u=>pane(u,2.52,'gym',2.35,8.39))]);
+wall('909_17','e2d7cd',[bank(seq(1.63,2.96,10),2.42,[5.87,7.8],[9.1,11])],
+  band('b1a294',[.03,29.8,4.45,5.11],[.03,29.8,8.24,8.51]));
+wall('2827_18','ddbd82',[bank([4.91,7.9,10.94],1.97,[6.42,7.99])],
+  band('d59c48',[.06,12.23,1.17,5.42]));
+wall('2827_23','dfc490',[bank([1,6.85,12.6,18.43,24.3],1.17,[1.55,3.33],[5.7,7.56]),
+  bank([3.94,9.86,15.77,21.6,27.4],2.54,[1.55,3.33],[5.7,7.56])],
+  band('d6ae6e',[0,36.16,.63,1.44],[0,36.16,4.03,4.25]));
+
+// Additional civic and commercial premises. Coordinates use the same
+// registered street scan, including the unequal spacings along Daxnerova.
+const cream='dfd2b9';
+wall('4844_15','d1a996',[bank([5.96,7.62,8.85],.66,[4.62,5.25])]);
+wall('4844_12',cream,[bank([3.18,9.34],2.08,[.87,2.1],[3.57,5.11],[7.25,8.57])]);
+wall('4844_0',cream,[bank([1.66],1.2,[1.15,2.46],[3.65,5.38])]);
+wall('4844_8',cream,[bank([4.07],1.25,[3.64,5.32])]);
+period('4928_0',9.46,['#eee7d9','#c9b9ad','#ede4d6'],
+  floor(2.26,4.92,windows([3.15,6.46,13.55],1.41,'arch'),
+    pane(1.05,1.31,'portal'),pane(10.31,1.28,'portal'),pane(16,1.19,'portal')));
+wall('2907_4','e7dec1',[bank([1.72,4.19,6.61,8.94],1.05,[1.5,3.8])]);
+wall('4113_3','b5978a',[bank([2.94,6.31,9.62,13.27],2.06,[1.6,2.94])]);
+// 3322_0 and 3322_4 use commercialSurvey45. On side 5 the first
+// 6 m are solid. Pillars at 12.4, 18.6 and 24.9 stand in front of two
+// deep returns. SRF1 wall offset +.49 m, rear surfaces -2 and -.94 m.
+// Use a closed back for the shadowed recesses, with no presumed doors.
+wall('3322_5','c3c6cd',[
+  pane(9.24,5.81,'deepRibbon',4.38,7.56),
+  bank([15.49,21.74],5.87,[4.38,7.56]),
+  pane(15.49,5.83,'recess',0,3.66),pane(21.74,5.84,'recess',0,3.66)
+],band('85736d',[6.23,12.25,.01,3.66],[6.23,24.93,3.68,4.09]));
+wall('2774_14','dcbfa9',[bank(seq(18.46,1.67,9),1.09,[2.52,3.85],[6.02,6.99])]);
+wall('3034_2','cecbc6',[bank(seq(1.26,2.5,12),1.34,[3.08,3.89])]);
+wall('4890_14','a8a9b0',[bank(seq(1.41,2.02,8),1.59,[2.95,4.67])]);
+wall('4890_15','a8a9b0',[bank(seq(1.33,1.89,6),1.55,[2.95,4.67])]);
+wall('4911_8','d3cbc3',[bank([2.86,5.13,7.47,9.81],1.84,[4.78,6.44]),bank([2.86,5.13],1.84,[1.58,2.77])]);
+
+// Subtract each opening from a coloured patch. This also handles stair
+// windows straddling a change of finish. Nothing is drawn over the glazing.
+function subtract(rect,opening){
+  const [l,r,b,t]=rect;
+  const x=Math.max(l,opening.l),z=Math.min(r,opening.r);
+  const y=Math.max(b,opening.b),h=Math.min(t,opening.t);
+  if(z<=x||h<=y)return [rect];
+  return [[l,x,b,t],[z,r,b,t],[x,z,b,y],[x,z,h,t]].filter(([a,c,d,e])=>c-a>.004&&e-d>.004);
+}
+export const schoolFrontKeys=Object.freeze([...plans.keys()]);
+const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
+const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
+export function renderSchoolFront(b,i,builder,base,dem){
+  if(!schools.has(b.i) || (b.f?.[i]&1))return false;
+  const key=b.i+'_'+i,plan=plans.get(key);
+  if(!plan)return false;
+  const [x,z]=b.p[i], [a,c]=b.p[(i+1)%b.p.length];
+  const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
+  const frame={x,z,dx,dz}, n=[-dz,0,dx];
+  const ground=u=>dem.surfaceAt(x+dx*u,z+dz*u)-base;
+  const point=(u,y,d)=>[x+dx*u-dz*d,base+y,z+dz*u+dx*d];
+  const quad=(k,P,Q,R,S,N=n,tint)=>builder.addQuad(k,P,Q,R,S,[0,0],[1,0],[1,1],[0,1],N,tint);
+  const face=(k,l,r,s,t,d,col)=>quad(k,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,col);
+  const bar=(k,l,r,s,t,d,depth,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,depth,k,col);
+  if(plan.classic){
+    buildElevation(builder,plan.classic,b.i,[x,z],[dx,dz],n,len,base,b.h,ground);
+    // Keep pediments below the modelled roof; only project the cornices.
+    if(key==='2910_11'){
+      bar('plasterClean',1.72,4.52,5.08,5.22,.14,.36,sand);
+      for(const u of [1.87,4.37])bar('plasterClean',u-.09,u+.09,4.18,5.13,.09,.24,sand);
+      face('plasterClean',2.24,4,.32,1.79,-.105,burgundy);
+    }
+    if(key==='3111_38')bar('plasterClean',5.49,9.43,5.61,5.81,.16,.4,sand);
+    if(b.i===4801){
+      bar('plasterClean',0,len,10.38,10.54,.07,.19,sand);
+      bar('plasterClean',0,len,14.74,14.88,.085,.23,sand);
+    }
+    return true;
+  }
+  const openings=plan.cells.map(q=>({
+    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,
+    b:q.b===0?ground(q.x)-.047:Math.max(q.b,ground(q.x)+.1),t:Math.min(b.h-.09,q.t)
+  }));
+  if(openings.some(q=>q.l<.02||q.r>len-.02||q.t<q.b+.23))return false;
+  const shade=plan.color.map(v=>v*.59);
+  perforatedWall(builder,[x,z],[dx,dz],n,len,base,-3,b.h,openings,plan.color);
+  // The gym's taller wing continues above the low central link.
+  const finishTop=key==='4501_4'&&b.publicRoof45?b.surveyRidge:b.h;
+  if(finishTop>b.h)face('plasterClean',0,len,b.h,finishTop,.008,plan.color);
+  for(const [j,patch] of plan.bands.entries()){
+    let parts=[[Math.max(0,patch.l),Math.min(len,patch.r),patch.b,Math.min(patch.t,finishTop-.08)]];
+    for(const q of openings)parts=parts.flatMap(rect=>subtract(rect,q));
+    for(const [l,r,s,t] of parts)if(r>l&&t>s)face('plasterClean',l,r,s,t,.012+j*.006,patch.color);
+  }
+  for(const {l,r,b:s,t,type} of openings){
+    const w=r-l,h=t-s,isDoor=type==='door',isGate=type==='gate',gym=type==='gym',screen=type==='screen';
+    const d=type==='recess'?-2.45:type==='deepRibbon'?-1.42:isDoor||isGate?-.24:-.15;
+    const p=[[l,s],[r,s],[r,t],[l,t]];
+    for(let j=0;j<4;j++){
+      const A=p[j],B=p[(j+1)%4];
+      quad('plasterClean',point(...A,0),point(...B,0),point(...B,d),point(...A,d),
+        [[0,1,0],[-dx,0,-dz],[0,-1,0],[dx,0,dz]][j],shade);
+    }
+    if(type==='recess'){
+      face('plasterClean',l,r,s,t,d,shade);
+      continue;
+    }
+    const red=key==='6_1'&&isGate;
+    if(red)face('plasterClean',l,r,s,t,d,burgundy);
+    else face(isGate?'garageWall':isDoor?'shopGlass':'winGlassModern',l,r,s,t,d);
+    const trim=isGate||screen?'anthraciteMetal':'trimWhite';
+    const divisions=red||gym?2:isGate?1:screen?7:isDoor?Math.max(2,Math.round(w/.9)):Math.max(1,Math.round(w/1.03));
+    for(let j=0;j<=divisions;j++){
+      const u=l+.03+j*(w-.06)/divisions;
+      face(trim,u-.03,u+.03,s,t,d+.032);
+    }
+    const rails=[s,t-.06];
+    if(screen)for(let y=s+.46;y<t-.2;y+=.46)rails.push(y);
+    else if(gym){
+      face('plasterClean',l,r,s+h*.49,s+h*.59,d+.02,sage);
+      for(const f of [.18,.31,.49,.59,.79])rails.push(s+h*f);
+    }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*.28);
+    for(const y of rails)face(trim,l,r,y,y+.06,d+.053);
+    if(!isGate&&!isDoor){
+      quad('trimWhite',point(l,s,d),point(r,s,d),point(r,s,.12),point(l,s,.12),[0,1,0]);
+      face('trimWhite',l-.047,r+.047,s-.048,s,.12);
+    }
+  }
+  if(plan.canopy){
+    const [l,r,t,d]=plan.canopy;
+    bar('plasterClean',l,Math.min(len,r),t-.12,t,d/2,d,tone('ece6d4'));
+    bar('anthraciteMetal',l,Math.min(len,r),t,t+.059,d/2,d+.02);
+  }
+  face('anthraciteMetal',0,len,finishTop-.087,finishTop,.02);
+  return true;
+}

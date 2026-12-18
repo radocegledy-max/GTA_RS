@@ -36,6 +36,12 @@ function court(b) {
 // Independent horizontal roof bands are used where the scan is incomplete.
 // INSPIRE use is transferred only to matching sections of the same building.
 const sections={
+  // The red slope in 2649 rises from 2.6 to 5.27 m across the garage.
+  // Pairs are inset from the end walls. The obscured reverse is inferred.
+  2649:[2.57,5.22,'garage','roofTerra',[291.734,542.707],[288.778,547.811]],
+  // The BU plan at 5977 is correct but its height ends near the eaves.
+  // Both the SRF1 red band and the orthomosaic show the short hip ends.
+  5977:[3.18,4.78,'garage','roofTerra',[616.051,-364.641],[612.759,-361.386]],
   // The pink roof at 4095 rises from 4.1 m to 5.6 m over the first 7 m.
   // Its two BU footprints are office and commerce, covering 98% of the plan.
   4095:[4.08,5.75,'commercial','roofTerra',[-827.155,-969.914],[-860.965,-942.37]],
@@ -68,8 +74,20 @@ export function applyGarageSurvey(models) {
       court(b);
       continue;
     }
+    // Photo 1653_0 shows the timber end. Across the 3.8 m span,
+    // the two planes meet at 3.35 m, below a separate narrow return.
+    if(b.i===1653 && b.c==='garage' && b.p.length===4 && !b.zbgis){
+      b.h=2.14;
+      b.rise=1.21;
+      b.surveyRidge=3.35;
+      b.rf={m:'hip',e:b.p};
+      b.garageGable={edge:0};
+      b.estimate={source:'scan',h:b.h};
+      b.calibrated=false;
+      continue;
+    }
     const section=sections[b.i];
-    if(!section || b.zbgis || b.square)continue;
+    if(!section || (b.zbgis && b.i!==5977) || b.square)continue;
     const [h,crest,category,material,a,c]=section;
     b.c=category;
     b.r=material;

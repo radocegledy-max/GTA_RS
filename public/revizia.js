@@ -35,7 +35,56 @@ const sort = {
 // A first pass for prioritising inspections. Photo availability and
 // automatic geometry flags are separate from visual approval of a model.
 const needsReview = b => !b.photoWalls || b.status !== 'ok';
+// Per-building mesh and material comparison with release 42.4 (e47c17d).
+const geometry45 = new Set([
+  6,14,18,68,481,489,823,834,836,839,853,855,908,909,926,927,929,933,939,944,989,1042,1045,1049,
+  1050,1052,1067,1081,1094,1102,1114,1118,1119,1123,1128,1131,1154,1167,1169,1171,1173,1174,1178,1181,1184,1185,1200,1204,
+  1224,1227,1228,1280,1281,1282,1342,1354,1371,1379,1385,1387,1391,1402,1409,1411,1431,1432,1447,1450,1453,1455,1456,1464,
+  1470,1475,1476,1481,1482,1483,1485,1499,1503,1504,1507,1511,1530,1537,1538,1546,1551,1555,1569,1572,1574,1576,1582,1592,
+  1608,1618,1619,1628,1638,1641,1645,1653,1668,1678,1687,1688,1689,1692,1695,1718,1725,1726,1736,1748,1761,1762,1795,1812,
+  1813,1814,1820,1823,1828,1853,1854,1873,1874,1878,1907,1909,1930,1931,1932,1948,1950,1951,2015,2020,2042,2049,2053,2056,
+  2094,2128,2132,2152,2156,2167,2185,2198,2201,2202,2203,2205,2206,2207,2208,2209,2210,2211,2212,2213,2214,2215,2216,2229,
+  2230,2231,2233,2321,2377,2379,2381,2383,2384,2385,2390,2396,2414,2415,2471,2481,2483,2484,2485,2486,2487,2488,2526,2528,
+  2529,2542,2587,2596,2597,2598,2602,2603,2607,2613,2616,2623,2629,2640,2649,2658,2662,2663,2668,2676,2688,2690,2696,2701,
+  2702,2705,2706,2710,2714,2729,2730,2734,2747,2755,2758,2760,2762,2764,2772,2774,2792,2793,2796,2802,2803,2827,2838,2841,
+  2850,2866,2870,2876,2879,2884,2906,2907,2909,2910,2914,2918,2920,2929,2978,2985,2990,2995,3003,3012,3017,3018,3034,3044,
+  3046,3095,3099,3101,3102,3111,3112,3117,3126,3128,3142,3220,3301,3322,3341,3665,3668,3673,3682,3685,3706,3714,3912,3920,
+  3983,4045,4066,4093,4113,4178,4182,4277,4285,4292,4300,4309,4311,4315,4319,4321,4331,4338,4341,4347,4350,4357,4365,4367,
+  4375,4379,4386,4401,4404,4419,4430,4439,4453,4455,4459,4463,4464,4471,4484,4501,4503,4504,4505,4506,4529,4540,4572,4609,
+  4613,4617,4623,4627,4628,4629,4630,4631,4633,4636,4645,4648,4649,4656,4659,4673,4710,4711,4731,4749,4753,4756,4758,4759,
+  4760,4771,4776,4787,4795,4798,4799,4801,4833,4837,4840,4844,4849,4876,4885,4890,4911,4918,4920,4926,4928,4934,4943,4966,
+  4968,4976,4981,4983,5001,5008,5012,5016,5018,5022,5027,5028,5030,5033,5036,5037,5038,5040,5054,5065,5068,5074,5075,5076,
+  5078,5079,5080,5081,5082,5083,5085,5086,5087,5088,5089,5093,5094,5096,5097,5098,5099,5101,5104,5105,5106,5107,5111,5114,
+  5116,5135,5275,5300,5311,5315,5336,5348,5358,5404,5426,5568,5659,5778,5977,6089,
+]);
+const material45 = new Set([
+  560,808,811,814,817,911,948,962,979,993,1012,1033,1036,1063,1100,1149,1294,1297,1301,1308,1338,1369,1414,1444,
+  1518,1539,1549,1581,1607,1632,1634,1640,1659,1669,1711,1774,1804,1822,1826,1831,1832,1855,1913,1914,1915,1916,1917,1918,
+  1919,1920,1921,1922,1923,1924,1927,1928,1938,1939,1965,1969,1995,1996,2001,2004,2009,2011,2012,2018,2047,2054,2055,2061,
+  2074,2079,2081,2086,2092,2093,2102,2110,2111,2113,2116,2121,2123,2124,2127,2131,2134,2136,2137,2139,2147,2160,2224,2520,
+  2539,2571,2573,2578,2579,2581,2582,2584,2586,2588,2589,2590,2591,2615,2618,2620,2622,2624,2625,2626,2627,2628,2630,2631,
+  2632,2633,2635,2636,2637,2647,2650,2652,2657,2659,2661,2671,2675,2687,2689,2713,2718,2752,2753,2756,2765,2766,2767,2790,
+  2806,2810,2814,2829,2837,2857,2913,2948,2951,2952,2962,2965,2967,2968,2981,2982,2983,2986,2987,2992,2996,3004,3014,3030,
+  3077,3084,3087,3089,3093,3098,3100,3162,3168,3170,3175,3187,3188,3192,3217,3223,3225,3227,3228,3229,3234,3235,3236,3239,
+  3241,3245,3250,3254,3257,3265,3270,3274,3281,3282,3283,3285,3287,3288,3293,3299,3311,3316,3317,3318,3320,3321,3337,3346,
+  3347,3348,3351,3352,3365,3384,3385,3387,3388,3394,3403,3407,3417,3418,3422,3426,3427,3447,3450,3452,3457,3470,3472,3473,
+  3474,3476,3483,3487,3489,3491,3496,3498,3499,3500,3501,3502,3503,3505,3507,3508,3511,3512,3515,3516,3517,3518,3522,3523,
+  3526,3529,3530,3532,3533,3534,3536,3537,3538,3539,3540,3541,3542,3543,3546,3549,3550,3552,3553,3554,3555,3558,3560,3561,
+  3563,3564,3566,3567,3568,3570,3571,3572,3574,3575,3576,3577,3578,3579,3580,3582,3583,3584,3585,3591,3609,3615,3617,3625,
+  3626,3627,3641,3645,3652,3654,3655,3656,3679,3683,3688,3691,3693,3694,3700,3708,3711,3713,3715,3719,3721,3726,3728,3729,
+  3730,3732,3734,3735,3736,3738,3739,3741,3742,3744,3747,3749,3751,3752,3753,3755,3758,3759,3760,3765,3767,3768,3769,3770,
+  3771,3772,3774,3775,3776,3777,3778,3779,3781,3782,3785,3788,3789,3793,3794,3795,3796,3797,3798,3800,3801,3804,3807,3808,
+  3809,3810,3811,3814,3815,3899,3904,3905,3932,3952,4067,4075,4179,4195,4303,4332,4339,4369,4380,4384,4395,4405,4408,4429,
+  4435,4438,4446,4456,4469,4474,4488,4489,4543,4574,4601,4604,4608,4651,4685,4713,4714,4715,4717,4718,4720,4722,4723,4725,
+  4726,4727,4728,4729,4732,4743,4752,4763,4767,4772,4778,4814,4822,4847,4851,4852,4853,4861,4864,4865,4866,4867,4868,4870,
+  4872,4874,4875,4877,4878,4881,4882,4883,4884,4886,4888,4889,4892,4893,4894,4896,4897,4899,4902,4903,4904,4909,4910,4912,
+  4913,4930,4936,4957,4977,4987,5009,5017,5024,5073,5092,5103,5167,5178,5190,5191,5203,5204,5205,5211,5223,5227,5254,5256,
+  5257,5277,5323,5384,5408,5469,5519,5531,5533,
+]);
 const sources = {
+  opravy45: ['Upravené vo verzii 42.5', b => geometry45.has(b.id) || material45.has(b.id)],
+  tvary45: ['42.5 · zmenená geometria', b => geometry45.has(b.id)],
+  povrchy45: ['42.5 · iba zmena materiálu', b => material45.has(b.id)],
   inspect: ['Chýba fotografia alebo je nález', needsReview],
   photo_clear: ['S fotkou bez nálezu geometrie', b => !needsReview(b)],
   no_photo: ['Bez priradenej fotografie fasády', b => !b.photoWalls],
@@ -159,6 +208,17 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  1874:'Dve fotografie a uličný sken potvrdzujú vežu s rímsami. Hlavná rímsa je vo výške 9,30 m a vrchol vo výške 15,02 m. Tvar ozdoby na vrchole je približný.',
+  2132:'Uličný aj letecký sken ukazujú zvýšené krídla. V modeli sú úrovne 9,10 m, 12,89 m a 16,13 m. Časť bočných stien, šírku rámov a zakryté podpery sme odhadli.',
+  1653:'Fotografia zachytáva drevený štít. Strešné roviny sa podľa skenu stretávajú približne 3,35 m nad ulicou.',
+  2649:'V skene sa červená krytina dvíha z 2,6 m na približne 5,2 m. Sklon odvrátenej časti je odhad.',
+  5977:'Pôdorys vychádza zo ZBGIS. Sken a ortofoto ukazujú šikmú strechu s hrebeňom zhruba 4,8 m nad ulicou.',
+  3208:'Pri tejto budove sú v skene dve kópie rovnakej steny aj vozovky so vzájomným posunom približne 5,4 m. Výšku treba porovnať s ďalším nezávislým meraním.',
+  2128:'B. Bartóka 8/20 má dve výškovo odlišné krídla. Hlavná rímsa je vo výške približne 13,2 m, na prístavku klesá na 5,9 m. Panoráma zachytáva iba spodnú časť budovy.',
+  2827:'V okolí školy je aj povrch ulice v skene približne o 4,5 m nad terénom modelu. Po zohľadnení posunu vychádza vrchol medzi 11,1 a 11,7 m. Na overenie zostáva zarovnanie prejazdov.',
+  6089:'Z uličného skenu sa dala vyčítať len časť priečelia. Ostatné strany zostávajú odhadom.',
+  5098:'Sken zachytáva dve podlažia aj strešnú atiku. Hĺbka a profil zábradlia sú odhadnuté.',
+  5300:'Polohu vstupu, okien a výšku atiky sme prevzali z uličného skenu. Rozmery rámov sú približné.',
   610: 'Športová 1 má výškovo oddelenú telocvičňu (9,12 m), spojovaciu halu (8,63 m), učebne (14,76 m) a schodisko (16,39 m). Vstupy na zakrytých stranách sú odhadnuté.',
   2165: 'Pôdorys kostola a tvary striech vychádzajú zo skenu. Hrot veže a jemné ozdoby sú rekonštrukciou.',
   2166: 'Sken zachytáva 25 m vysokú javiskovú vežu Domu kultúry. Rozstup deliacich prvkov na presklení je odhadnutý.',
@@ -189,13 +249,13 @@ const observations = {
   3124: 'Hrebeň strechy má 15,1 m. Nad ním sken zachytil úzku konštrukciu do výšky 21,3 m. Tvar stožiara a priečok je odhad.',
   6057: 'Sken a pôdorys zo ZBGIS zachytávajú aj zadné krídlo. Časť nádvoria a zadnej fasády je rekonštrukcia podľa okolitých častí budovy.'
 };
-for (const id of [2229,2230,2231,2232,2233]) {
-  observations[id]='Na Malohontskej sa úroveň vozovky aj strechy medzi prejazdmi skenera líši o 4 až 5 m. Model vychádza z prejazdu, ktorý lepšie zodpovedá terénu.';
+for (const [id,delta] of [[2229,4.4],[2230,4.1],[2231,4.5],[2232,4],[2233,4.2]]) {
+  observations[id]='Na Malohontskej sme na strešnom plechu namerali medzi prejazdmi rozdiel približne '+unit(delta,'m')+'. V skene je zdvojená aj vozovka. Model vychádza z prejazdu, ktorý lepšie zodpovedá terénu.';
 }
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -207,7 +267,9 @@ function showReturns(b) {
   el('measurement').open = false;
   el('cellRule').hidden = !comparable;
   el('range').textContent = 'Počítame body z uličného skenu SRF1 vnútri pôdorysu vyššie ako 0,48 m nad terénom' +
-    (b.top == null ? ' bez hornej hranice.' : ' po úroveň 5 m nad vrcholom modelu.');
+    (b.top == null ? ' bez hornej hranice.' : b.structureTop != null
+      ? ' po úroveň 5 m nad stavbou bez antény. Rovnakú výšku stavby porovnávame s údajom ZBGIS.'
+      : ' po úroveň 5 m nad vrcholom modelu.');
   el('returnNote').textContent = !b.count
     ? 'V pôdoryse sme nenašli body v sledovanom rozsahu výšok. Steny môžu mať podklady aj zo skenu okolia.'
     : 'Body môžu zachytávať aj strechu alebo vegetáciu. Podklady k jednotlivým stenám počítame samostatne.';
@@ -312,7 +374,9 @@ function openReport(b, zoomIn = true) {
   facts('shape', [
     ['Plocha pôdorysu',unit(b.area,'m²')], ['Výška steny',unit(b.h,'m')],
     ...(b.storeys ? [['Obytné poschodia',String(b.storeys)],['Zvýšený suterén','samostatne']] : []),
-    ['Vrchol nad terénom',unit(b.top,'m')], ['Zdroj výšky',audit.heightLabels[b.heightSource] || '—'],
+    ...(b.structureTop != null ? [['Stavba bez antény',unit(b.structureTop,'m')],['Vrchol s anténou',unit(b.top,'m')]]
+      : [['Vrchol nad terénom',unit(b.top,'m')]]),
+    ['Zdroj výšky',audit.heightLabels[b.heightSource] || '—'],
     ...(b.referenceTop != null ? [['Výška podľa ZBGIS',unit(b.referenceTop,'m')]] : [])
   ]);
   facts('walls', [

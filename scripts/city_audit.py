@@ -117,7 +117,7 @@ def report(models):
                 tag.get('iou',0)>=.8 and tag.get('h',0)>0):
             # Express the top in the same local datum as the model (street).
             reference = round(tag['h']-max(0,b['yg']-b['y0']),2)
-            delta = abs(b['top']-reference)
+            delta = abs(b.get('structureTop',b['top'])-reference)
             if delta>max(3.5,.4*tag['h']):
                 flags.append('height')
         points = returns.get(str(i),{}) if returns is not None else None
@@ -148,6 +148,9 @@ def report(models):
             row['aerial'] = 'full' if aerial.covers(shape) else 'partial'
         if 'storeys' in b:
             row['storeys'] = b['storeys']
+        if 'structureTop' in b:
+            assert 0 < b['structureTop'] < b['top']
+            row['structureTop'] = round(b['structureTop'], 2)
         rows.append(row)
         plans.append(shape)
     tree = sh.STRtree(plans)
@@ -196,7 +199,7 @@ def write(payload,check=False):
     print(collections.Counter(k for r in rows for k in r['flags']))
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
-              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM']
+              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')

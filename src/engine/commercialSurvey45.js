@@ -1,0 +1,181 @@
+import {drawSection} from './industrialRoofs.js';
+import {buildElevation} from './squareMasonry.js';
+import {measuredPaint} from './facadePlan.js';
+
+// Registered SRF1 returns in metres above the existing model street level.
+// Match continuous roof lines on multiple facades. Ignore antennas, trees,
+// stray returns from the next tower and scans doubled in height (3208).
+// The flat roof builder includes a 42 cm parapet above the plaster.
+const parapets={
+  2485:8.63, // Družstevná, 31 m front + 26 m return, local apron +0.4
+  2774:8.78, // upper windows of the two opposite 34 m facades
+  2876:9.12, // Dukelských hrdinov, two full floors and basement vents
+  3322:8.52, // Rožňavská, local apron +0.3 to +0.9
+  3668:8.23, // Družstevná, glazing on the long classroom wing
+  5068:6.49, // Železničná, 6.9–7.1 m coping, apron +0.5
+};
+const sections={
+  // Školská. The valley and high points are visible across the 32.5 m
+  // end (edge 12), the 59.6 m south wall has a continuous 7.9 m top.
+  489:{angle:-48.3984,points:[[0,8.35],[14.9,10.18],[25.3,8.04],[36.2,10.08],[47.67,7.86]]},
+  // The two white gables in photos 1628_0 and _8 belong to separate
+  // roofs. The narrower connecting wing stops at the 4.9 m returns.
+  1628:{angle:13.8121,points:[[0,3.98],[5.87,6.65],[11.68,4.04],[11.68,4.83],
+    [23.84,4.83],[23.84,4.08],[29.68,6.73],[35.53,4.08]],tile:true},
+  // Okružná 50, taller end wings of a U-shaped complex. The narrow
+  // vertical faces along 5–8 terminate at 12.5 m. The inner work hall
+  // has a lower continuous fascia and only one row of high windows.
+  1736:{angle:34.7809,points:[[0,12.58],[13.59,12.58],[13.59,7.72],[52.33,7.72]]},
+  // Service bays on edge 3, low single-storey annex on the same plot.
+  2792:{angle:29.4275,points:[[0,7.75],[13.34,10.04],[20.67,8.44],[20.67,5.23],[26.87,5.23]]},
+  // The red roof in frame 2802_11 is visible from v=2 to v=7 m.
+  // Its measured slope is +0.49 m/m. Fit the upper break to the
+  // continuous 15.9–16.2 m returns, leaving the low annex separate.
+  2802:{angle:209.6433,points:[[0,11.58],[2.02,11.97],[10.61,16.08],[12.25,16.08],[23.61,11.58]],tile:true},
+  // Školská 17. End walls show a shallow cap above the upper window row,
+  // not a 2.36 m mansard deck. The wall is seen twice, 0.8 m apart.
+  3301:{angle:0,points:[[0,10.83],[100,10.83]]},
+  // Main gable 10.6 m wide and an adjoining, lower 5.5 m return.
+  4300:{angle:218.6894,points:[[0,6.82],[2.8,9.05],[5.57,6.82],[5.57,5.27],[8.49,6.21],[11.27,5.27]]},
+};
+// Kirejevská: only the rear extension is one storey. The 26 m wall at
+// edge 6 reaches 9 m (local pavement −0.5). Step across the back wing.
+sections[939]={angle:-61.759,points:[[0,5.41],[4.12,5.41],[4.12,9.03],[34.65,9.03]]};
+export const commercialHeights45={...parapets,1608:6.76};
+for(const [id,s] of Object.entries(sections))commercialHeights45[id]=Math.max(...s.points.map(q=>q[1]));
+
+export function prepareCommercial45(models){
+  for(const b of models){
+    const top=commercialHeights45[b.i];
+    if(!top||b.c!=='commercial'||b.ho?.length||b.zbgis||b.square||b.surveyedComplex)continue;
+    const s=sections[b.i];
+    b.h=b.i===1608?4.06:s?Math.min(...s.points.map(q=>q[1])):+(top-.42).toFixed(2);
+    b.calibrated=false;
+    b.estimate={source:'scan',h:b.h};
+    b.rf={m:'flat'};
+    delete b.rise;
+    delete b.surveyRidge;
+    if(s || b.i===1608){
+      b.commercial45=true;
+      b.r=s?.tile||b.i===1608?'roofTerra':'roofBitumen';
+      b.surveyRidge=top;
+      b.rise=+(top-b.h).toFixed(2);
+    }
+  }
+}
+
+// The low red roof at 1608 has two crossing ridges. Split each arm at
+// its real gable midpoint. Valleys run from the four internal corners
+// to the same crest, without overlaying two complete overlapping roofs.
+function crossed(b,builder,y,key,rgb){
+  const apex=y+2.7;
+  const midpoint=(p,q)=>[(p[0]+q[0])/2,apex,(p[2]+q[2])/2];
+  const p=b.p.map(([x,z])=>[x,y,z]),c=midpoint(p[3],p[9]);
+  const uv=([x,h,z])=>[x/3.2,z/3.2];
+  const tri=(a,d,e)=>builder.addTri(key,a,d,e,uv(a),uv(d),uv(e),[0,1,0],rgb,true);
+  for(const i of [1,4,7,10]){
+    const a=p[i],d=p[i+1],m=midpoint(a,d),l=p[i-1],r=p[(i+2)%p.length];
+    const dx=d[0]-a[0],dz=d[2]-a[2],len=Math.hypot(dx,dz);
+    builder.addTri('plasterClean',a,d,m,[0,0],[len/4.2,0],[len/8.4,2.7/4.2],[-dz/len,0,dx/len]);
+    tri(l,a,m);tri(l,m,c);tri(m,d,r);tri(m,r,c);
+  }
+  return true;
+}
+export function renderCommercialRoof45(b,builder,y,key,rgb){
+  if(!b.commercial45)return false;
+  if(b.i===1608)return crossed(b,builder,y,key,rgb);
+  const s=sections[b.i];
+  if(b.i===2802){
+    // Separate along vertex 6 and the opposite corner (vertex 2).
+    // Only the high roof needs an end wall along the shared cut.
+    const main={...b,p:[...b.p.slice(0,3),...b.p.slice(6)]};
+    const annex={...b,p:b.p.slice(2,7)};
+    drawSection(annex,builder,y+3.82-b.h,'roofBitumen',undefined,{angle:0,points:[[0,3.82],[100,3.82]]});
+    const [a,d]=[b.p[2],b.p[6]];
+    builder.addQuad('plasterClean',[a[0],y+3.82-b.h,a[1]],[d[0],y+3.82-b.h,d[1]],
+      [d[0],y,d[1]],[a[0],y,a[1]],[0,0],[2,0],[2,2],[0,2],[.49,0,-.87]);
+    return drawSection(main,builder,y,key,rgb,s);
+  }
+  return drawSection(b,skipMeasuredInfill(b,builder),y,key,rgb,s);
+}
+
+
+// Centres read along the oriented SRF1 section, in metres. Only use rows
+// where the plane and openings can be followed across the measured face.
+const windows=(xs,w,b,t)=>xs.map(x=>({x,w,b,t,type:'window'}));
+const door=(x,w,t)=>({x,w,t,type:'door'});
+const bank=(xs,w,...levels)=>levels.flatMap(([b,t])=>windows(xs,w,b,t));
+const faces={
+  '489_12':windows([3.17,8.69,13.68,19.7,25.2,29.88],1.29,6.45,7.13),
+  '489_13':[],
+  // Camera 1608_4: paired metal leaves and a vent on either side.
+  '1608_4':[...windows([2.07,8.57],1.41,2.06,3.01),door(5.18,3.19,2.93)],
+  '1608_6':windows([1.66,3.97,6.38],1.33,2.06,3.22),
+  '1628_0':windows([5.19],.74,1.32,3.03),
+  '1628_8':windows([5.17],.74,1.32,3.03),
+  '1736_5':bank([1.98,5.08,8.18,11.23],2.65,[4.62,6.13],[7.94,9.41],[11.03,12.26]),
+  '1736_6':bank([6.56,8.18,9.8,11.42],1.38,[4.62,6.13],[7.94,9.41],[11.03,12.26]),
+  '1736_7':bank([7.21,8.12],.77,[7.94,9.41],[11.03,12.26]),
+  '1736_8':bank([1.68,4.59,7.51,10.43,13.35],2.46,[11.03,12.26]),
+  '939_6':bank([3.9,9.96,16.02,22.08],4.24,[2.46,4.06],[5.92,7.31]),
+  '939_7':[],
+  '2485_0':[...windows([2.59,5.73,8.87,12.01,15.15],2.94,1.33,3.32),
+    ...windows([2.59,5.73,8.87,12.01,15.15,18.29],2.94,5.25,7.59),door(18.22,2.77,3.49)],
+  '2485_3':[...windows([7.89,10.42,12.94,15.46,17.98],2.28,1.94,3.21),
+    ...windows([8.63,11.79,14.95,18.11,21.27,24.43],2.98,5.3,7.47),door(22.32,1.88,3.1)],
+  '2774_12':[...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
+    ...windows([5.92,9.42,12.92,16.42,28.23,31.29],1.87,2.27,3.86),
+    ...windows([19.58],1.53,3.74,7.21)],
+  // The door in the lower return is in the single-storey annex.
+  '2802_2':[], '2802_3':[door(5.74,1.09,2.19)], '2802_4':[], '2802_5':[],
+  '2802_9':[...bank([3.24,7.24,11.55,14.81,18.14],2.33,[4.14,6.34],[8.49,10.53]),
+    ...windows([3.13,11.43,14.91,18.23],2.26,.78,2.25),door(7.21,1.35,2.49)],
+  '2802_11':[...bank([1.41,6.87,10.04,13.07,16.19],2.03,[4.11,6.12],[8.55,10.53]),
+    ...windows([1.38,6.91,10.04,13.07],1.94,.72,2.23),door(4.09,1.04,2.37)],
+  '2876_0':[...bank([2.69,6.24,9.84,13.43,25.48],1.59,[3.17,4.92],[6.38,8.12]),
+    ...windows([17.03],1.57,6.38,8.12),...windows([2.69,6.24,9.84,13.43],.81,.94,1.37)],
+  '2876_9':[],
+  '3322_0':[...windows([2.56,5.47,7.61],.92,3.97,4.63),door(10.47,1.07,3.27)],
+  '3322_4':windows([1.18,3.11,5.04,6.97,8.9,10.83,12.76,14.69,16.62],1.83,5.81,7.7),
+  '5068_1':[door(3.43,1.92,3.58),...windows([5.86,8.42,10.97,13.52,16.08,18.09],1.57,2.16,4.28)],
+  '5135_0':[],
+  '5135_6':windows([10.24],.76,1.93,2.66),
+  '4710_0':bank([2.01,4.57,7.13,9.69,12.25,14.81,17.37,19.93,22.49,25.05,27.61,30.17,32.73,35.29,37.85],1.24,
+    [2.18,4.18],[5.94,7.94],[9.62,11.48]),
+  '4731_21':[...bank([2.03,4.9,7.82,14.63,17.48,20.72],1.16,[1.34,3.1],[5.91,8.06]),
+    ...windows([11.14],1.2,5.91,8.06),door(11.13,2.47,3.52)],
+};
+export const commercialFronts45=Object.keys(faces);
+const fullWall={
+  '1736_5':12.58,'1736_6':12.58,'1736_7':12.58,'1736_8':12.58,
+  '939_6':9.03,'939_7':9.03,
+};
+// At a measured higher wing the windows cut one continuous wall. Do
+// not draw a second solid extension through the rear of the openings.
+function skipMeasuredInfill(b,builder){
+  if(b.i!==1736 && b.i!==939)return builder;
+  const walls=b.p.flatMap(([x,z],i)=>{
+    if(!fullWall[b.i+'_'+i])return [];
+    const [a,c]=b.p[(i+1)%b.p.length],dx=a-x,dz=c-z,sq=dx*dx+dz*dz;
+    return [([X,,Z])=>{
+      const u=((X-x)*dx+(Z-z)*dz)/sq;
+      return u>=-1e-6&&u<=1.000001&&Math.abs((X-x)*dz-(Z-z)*dx)<1e-6;
+    }];
+  });
+  return {addTri(key,a,c,d,...args){
+    if(key==='plasterClean'&&walls.some(contains=>[a,c,d].every(contains)))return;
+    builder.addTri(key,a,c,d,...args);
+  }};
+}
+export function renderCommercial45(b,i,builder,base,dem){
+  if(b.c!=='commercial'||b.f?.[i]&1)return false;
+  const key=b.i+'_'+i,openings=faces[key];
+  if(!openings)return false;
+  const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];
+  const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const h=b.i===2802&&i>=2&&i<=5?3.82:fullWall[key]??b.h;
+  const plan={style:'house',color:measuredPaint(b.i,i)||b.x,eave:h,floors:[{openings}]};
+  buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],L,base,h,
+    u=>dem.surfaceAt(x+dx*u,z+dz*u)-base);
+  return true;
+}

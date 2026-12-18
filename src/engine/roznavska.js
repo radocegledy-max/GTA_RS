@@ -147,9 +147,11 @@ export function renderRoznavska(b,builder,base) {
     prism(u,v,h-.02,top-.12,.62,'trimWhite');
     prism(u,v,top-.12,top,.76,'anthraciteMetal');
   }
+  builder.antennaPass?.(true);
   for(const [u,v,top] of hardware.masts??[]) {
     const foot=b.rf.m==='hip'?b.surveyRidge-.32:h+.48;
     prism(u,v,h-.02,foot,.38,'anthraciteMetal');
     prism(u,v,foot,top,.086,'anthraciteMetal');
   }
+  builder.antennaPass?.(false);
 }

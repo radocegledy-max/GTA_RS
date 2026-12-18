@@ -1,3 +1,13 @@
+import {renderTower1874} from './tower1874.js';
+import {renderCentreMall} from './centreMall.js';
+import {renderCommercial45,renderCommercialRoof45} from './commercialSurvey45.js';
+import {renderPublicRoof45} from './publicRoofs45.js';
+import {renderWestHomeGates,westHomeBays} from './westHomeFronts.js';
+import {renderBartok} from './bartok.js';
+import {renderHouseRoof44} from './houseRoofs44.js';
+import {renderStreetHouse} from './streetHouses.js';
+import {renderSchoolFront} from './schoolFronts.js';
+import {centreElevation,renderCentreTrim} from './centreFronts.js';
 import {sobotkaFactoryBays} from './sobotkaFactories.js';
 import {depotWall} from './sobotkaDepot.js';
 import {renderSobotkaOffice} from './sobotkaOffices.js';
@@ -10,7 +20,7 @@ import {renderAirborneRoof} from './airborneRoofs.js';
 import {renderTatraRoof} from './tatraRoof.js';
 import {renderRybarskaShop} from './rybarskaShop.js';
 import {renderHouseSection} from './houseSections.js';
-import {renderHouseGable} from './houseGables.js';
+import {renderHouseGable,renderGable} from './houseGables.js';
 import {renderMeasuredFront} from './measuredFronts.js';
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {renderGarageSurvey} from './garageSurvey.js';
@@ -259,8 +269,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     bldBuilder.addQuad(matKey, [x0, yTopBand, z0], [ox0, yTopBand, oz0], [ox1, yTopBand, oz1], [x1, yTopBand, z1], [0, 0], [0.2, 0], [0.2, seg / 3], [0, seg / 3], [0, 1, 0]);
   };
 
-  for (let bi = 0; bi < buildings3d.length; bi++) {
-    const b = buildings3d[bi];
+  for (const model of buildings3d) for (const b of model.surveyWings ?? [model]) {
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -310,9 +319,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid) : null;
     if(!portal)colliderGrid.addPolygon(pts);
+    if(idx===1874 && renderTower1874(b,bldBuilder))continue;
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
     if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
     if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
+    if(b.bartokProfile && renderBartok(b,bldBuilder,dem)) continue;
+    if(b.centreMall && renderCentreMall(b,bldBuilder,dem,colliderGrid))continue;
     const cat=b.c;
     const retailEntry=['retail','commercial','historic','supermarket','industrial'].includes(cat) && pts.some((_,i)=>retailDoor(b,i)!=null);
     const block=cat==='cinziak'||cat==='tower';
@@ -320,7 +332,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const closed=i=>block && (info.edges[i]?.blind || info.edges[i]?.ref?.windows?.length===0);
     const entry = idx===5138 ? 0 : b.garageEntry ?? b.houseEntry ?? wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
-    const roofRgb = roofTint(b);
+    const roofRgb = b.roofFinish44 && b.roofFinish44.key===b.r ? b.roofFinish44.rgb : roofTint(b);
     // Keep landmarks and unsurveyed roofs on their original material.
     // The Blender exporter uses plain material keys and reads the same
     // measurements directly from rs-roof-survey.json by object ID.
@@ -410,11 +422,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem)) continue;
       if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
 
-      const plan=idx===2924 ? tompovaElevation(i) : tomasikovaFacade(b,i) ?? elevations[idx+'_'+i] ?? historicElevation(b,i);
+      const plan=idx===2924 ? tompovaElevation(i) : tomasikovaFacade(b,i) ?? elevations[idx+'_'+i] ?? historicElevation(b,i) ?? centreElevation(b,i);
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
         buildElevation(bldBuilder,plan,idx,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,terrain);
         if(b.tomasikova)renderTomasikovaTrim(b,i,bldBuilder,yStreet);
+        renderCentreTrim(b,i,bldBuilder,yStreet);
         continue;
       }
 
@@ -432,6 +445,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
+      if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
       const rectified=!isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
       const glazing=rectified ? registeredBays(key,seg,b.h) : [];
       if (glazing.length) {
@@ -444,7 +458,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
+      if (!isParty && renderWestHomeGates(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderMeasuredFront(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && b.c==='house' && renderStreetHouse(b,i,bldBuilder,yStreet,dem)) continue;
       const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
       const aperture=opening??stairOpening(entries,i,seg);
@@ -473,6 +490,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         checkedBays ?? retail ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
+      if (b.i===6089) bays=westHomeBays(b,i,seg,groundAt,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
         q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
@@ -488,17 +506,18 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
         if ((i===entry || b.garageEntries?.includes(i)) && seg>=2.35 && b.h>=1.8) {
           const n=b.gateCounts?.[i] ?? Math.max(1,Math.min(16,Math.round(seg/3.45)));
-          const width=Math.min(3.15,seg/n-.34);
+          const defaultWidth=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
           for(let j=0;j<n;j++){
-            const along=(j+.5)*seg/n, x=x0+tx*along, z=z0+tz*along;
+            const [along,width]=b.photoGateSpans?.[i]?.[j]??[(j+.5)*seg/n,defaultWidth];
+            const x=x0+tx*along, z=z0+tz*along;
             // Long garage rows can cross several metres of relief.
             const base=dem.surfaceAt(x+.038*nx,z+.038*nz);
             const height=Math.min(2.42,yTop-base-.18);
             if (height<1.5) continue;
             const y=base+height*.5;
             const palette=[0,0,1,2,3,3,4,4,5];
-            const rgb=b.west && measuredGates[idx+'_'+i]?.[j];
+            const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : b.photoGates?.[i]?.[j];
             if(rgb)gateTints.push(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace));
             const paint=rgb?6:palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
             gateVariants[paint].pushBox(x+.038*nx,y,z+.038*nz,width,height,.085,angle);
@@ -668,6 +687,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2178 && renderTatraRoof(b,bldBuilder,yTop,pitchTriangle))continue;
     if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,wallRgb))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);
     if(renderSobotkaWorks(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb))continue;
     if(renderSobotkaHome(b,yTop,bldBuilder,roofKey,roofRgb))continue;
@@ -675,11 +695,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (b.airborneRoof) {
       renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
-    } else if (renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
+    } else if (renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderCommercialRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
       // The measured section replaces the roof only. Keep the apron below.
     } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {
+      if(b.garageGable && renderGable(b.garageGable,b,yTop,bldBuilder,pitchTriangle,wallRgb))continue;
       if(renderHouseGable(b,yTop,bldBuilder,pitchTriangle,wallRgb))continue;
       let bestLen = 0, ux = 1, uz = 0;
       for (let i = 0; i < eavePts.length; i++) {

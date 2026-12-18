@@ -178,8 +178,10 @@ export function renderReviewedRoofs(b,builder,base){
       }
     }
   }
+  builder.antennaPass?.(true);
   for(const [a,c,h] of antennas[b.i]||[]){
     box(a,c,deck,h,.1,.1,'anthraciteMetal');
     box(a,c,h-1.11,h-1.01,1.08,.1,'anthraciteMetal');
   }
+  builder.antennaPass?.(false);
 }

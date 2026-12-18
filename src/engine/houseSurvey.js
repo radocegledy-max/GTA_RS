@@ -2,6 +2,8 @@
 import measured from '../data/house-openings.json' with {type:'json'};
 import roofs from '../data/house-roof-review.json' with {type:'json'};
 
+import roofs45 from '../data/house-review45.json' with {type:'json'};
+
 const knownEntrances = new Set(Object.keys(measured)
   .filter(key=>measured[key][2]!=null)
   .map(key=>Number(key.split('_')[0])));
@@ -23,7 +25,7 @@ export function houseLayout(b,edge,length,groundAt) {
   // The roof review may raise the eave above the frame visible in a
   // street photo. Its window sills stay in metres. Only subsequent height
   // changes in the building editor rescale the measured architecture.
-  const scale=b.h/(b.sectionEave ?? roofs[b.i]?.h ?? height);
+  const scale=b.h/(b.sectionEave ?? roofs45[b.i]?.h ?? roofs[b.i]?.h ?? height);
   const bays=[];
   for(const [left,bottom,right,top] of openings) {
     const l=Math.max(.14,left), r=Math.min(length-.14,right);
