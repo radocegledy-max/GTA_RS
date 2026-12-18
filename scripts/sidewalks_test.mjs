@@ -18,9 +18,13 @@ const mats = { sidewalk:new THREE.MeshBasicMaterial(), roadPlain:new THREE.MeshB
 const stubDocument = {createElement:()=>({getContext:()=>({
   createRadialGradient:()=>({addColorStop(){}}), fillRect(){}
 })})};
-function build(area,materials){
+function build(area,materials,inspect){
   globalThis.document=stubDocument;
-  try{return buildRimavskaSobotaCity(new THREE.Scene(),area,dem,materials).cityRoot;}
+  try{
+    const city=buildRimavskaSobotaCity(new THREE.Scene(),area,dem,materials);
+    inspect?.(city);
+    return city.cityRoot;
+  }
   finally{delete globalThis.document;}
 }
 const cityRoot = build({roads:local,buildings},mats);
@@ -148,7 +152,13 @@ applyRoadFits({roads:allRoads});
 const allBuildings=JSON.parse(fs.readFileSync(new URL('../public/data/rs-city-map.json',import.meta.url))).buildings;
 const materials={...mats,streetPole:new THREE.MeshBasicMaterial(),streetLampBulb:new THREE.MeshBasicMaterial(),
   roadMarked:new THREE.MeshBasicMaterial()};
-const world=build({roads:allRoads,buildings:allBuildings},materials);
+const world=build({roads:allRoads,buildings:allBuildings},materials,city=>{
+  const street=(x,z)=>city.getStreetAndDistrict(x,z).street;
+  assert.equal(street(-229.6,-83.9),'Povstania');
+  assert.equal(street(-229.6,-82.9),'Povstania');
+  assert.equal(street(-163,-140),'Povstania');
+  assert.equal(street(-70,117),'Námestie Š. M. Daxnera');
+});
 const poles=[],heads=[],cells=new Map();
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16);
 const twinHeads=[];

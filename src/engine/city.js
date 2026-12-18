@@ -795,9 +795,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
     }
 
-    if (rd.n && pts.length >= 2) {
-      const mid = pts[Math.floor(pts.length / 2)];
-      streetIndex.push({ name: rd.n, x: mid[0], z: mid[1] });
+    // A long street's midpoint can be several blocks from the car.
+    // Index the same polyline that drives the visible road, including bends.
+    if (rd.n) for(let j=1;j<pts.length;j++) {
+      const [ax,az]=pts[j-1], [bx,bz]=pts[j];
+      streetIndex.push({name:rd.n,ax,az,bx,bz});
     }
     if (['primary', 'secondary', 'tertiary'].includes(rt) && pts.length >= 4) {
       const m = pts[Math.floor(pts.length / 2)];
@@ -1313,11 +1315,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     let bestD = Infinity;
     for (let i = 0; i < streetIndex.length; i++) {
       const s = streetIndex[i];
-      const d = (s.x - x) ** 2 + (s.z - z) ** 2;
+      const d = distPtSegSq(x,z,s.ax,s.az,s.bx,s.bz);
       if (d < bestD) { bestD = d; bestName = s.name; }
     }
     let district = 'Rimavská Sobota • Centrum';
-    if (Math.hypot(x + 335, z + 80) < 130) district = 'Hlavné námestie • Historické jadro';
+    if (Math.hypot(x + 335, z + 80) < 130) district = 'Rimavská Sobota • Historické jadro';
     else if (x < -2020 && z > -1590 && z < 28) district = 'Sobôtka';
     else if (x < -550 && z < 100) district = 'Sídlisko Západ';
     else if (x > 250 && z < -200) district = 'Rimavská Sobota • Severovýchod';

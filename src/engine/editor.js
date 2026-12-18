@@ -162,6 +162,8 @@ export async function openEditor(embedded) {
     if(id===OROL_ID)el('#source').textContent='Po rímsu '+OROL_EAVE.toLocaleString('sk')+' m · odhad podľa uličného profilu';
     if(b.square)el('#source').textContent='Výška po odkvap '+(b.squareRoof?.eave ?? b.square.eave).toLocaleString('sk')+' m'+
       (b.surveyRidge || b.square.ridge?' · po strechu '+(b.surveyRidge ?? b.square.ridge).toLocaleString('sk')+' m':'');
+    if(church)el('#source').textContent='Vrchol veže v modeli '+b.h.toLocaleString('sk')+' m · odhad podľa LiDAR'+
+      (match?.h?' · výška ZBGIS '+match.h.toLocaleString('sk')+' m':'');
     if(id===610)el('#source').textContent='Telocvičňa 9,12 m · učebne 14,76 m · schodisko 16,39 m';
     if(id===2182)el('#source').textContent='Rímsy 11,6 a 12,5 m · vrchol vežičky 20,55 m nad nárožím';
     el('label').textContent=id===610?'Referenčná výška (m)':civicTops[id]?'Celková výška (m)':church?'Výška po vrchol veže (m)':id===2351?'Výška po strechu (m)':'Výška po odkvap (m)';

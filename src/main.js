@@ -361,7 +361,8 @@ async function boot() {
     camYawOffset = 0;
     snapCamera = true;
     setMapOpen(false);
-    showToast(`Presun na: ${label}`);
+    hudAccum = 1;
+    if (label) showToast(`Presun na ${label}`);
   }
 
   // Experience Mode picker (Herný Itinerár / Automatická jazda / Voľná jazda)
@@ -1118,7 +1119,7 @@ async function boot() {
   const clock = new THREE.Clock();
   const camTarget = new THREE.Vector3();
   const camDesired = new THREE.Vector3();
-  let hudAccum = 0;
+  let hudAccum = 1;
 
   function tick() {
     if (paused) {
