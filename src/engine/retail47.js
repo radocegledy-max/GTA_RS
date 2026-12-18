@@ -156,7 +156,8 @@ const signs={
   '4057_0':[[7.5,10.1,4.35,6.91,'1b488a','LIDL','ffdc37']],
   '4235_0':[[5,8.64,3.9,4.94,'355882','Christ']]
 };
-const labels=Object.values(signs).flat();
+export const fresh80Sign=[.07,1.61,3.31,3.82,'edcf7b','FRESH','841c1c'];
+const labels=[...Object.values(signs).flat(),fresh80Sign];
 const material='retailLetters47';
 function letterAtlas(mats){
   if(!mats)return false;
@@ -180,7 +181,7 @@ function letterAtlas(mats){
   mats[material]=new MeshStandardMaterial({map,roughness:.58});
   return true;
 }
-function drawSign(f,board,mats){
+export function drawSign(f,board,mats){
   const [l,r,s,t,bg]=board;
   f.box(l,r,s,t,-.03,.185,paint(bg));
   if(!letterAtlas(mats))return;

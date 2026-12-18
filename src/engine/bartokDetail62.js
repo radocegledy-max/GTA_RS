@@ -54,7 +54,49 @@ function lettering(mats,bistro){
   return key;
 }
 
+// Foreground objects can hide the lower quarter of the street windows.
+// SRF1 pass 43 resolves the same transom across all nine openings and
+// the red cabinet (u=9.25–13.54, v=.76). Its lettering is not legible.
+// The narrow subdivision lines approximate the colour breaks in the scan.
+function glazedCorner84(b,i,builder,base,plan,collision){
+  const f=localFacade47(b,i,builder,base),k=b.h/plan.eave;
+  const frame=paint('2d292b'),milk=paint('b8b8ba'),steel=paint('787779');
+  const box=(l,r,s,t,d,e,col)=>f.box(l,r,s*k,t*k,d,e,col);
+  const strip=(l,r,s,t,d,col)=>f.face(l,r,s*k,t*k,d,col);
+  for(const {x,w,recess} of plan.floors[0].openings){
+    const l=x-w/2,r=x+w/2;
+    box(l,r,3.015,3.132,-recess+.008,-recess+.097,frame);
+    if(i===2){
+      strip(l+.064,l+w/3-.034,.26,3.01,-recess+.012,milk);
+      strip(r-w/3+.034,r-.064,.26,3.01,-recess+.012,milk);
+    }
+    if(i===1&&x<10){
+      // Lower half of the two glazed entrance assemblies.
+      box(x-w/6,x+w/6,2.38,2.45,-recess+.003,-recess+.096,frame);
+      box(x+w/6-.125,x+w/6-.091,1.11,1.48,-recess+.003,-recess+.136,steel);
+    }
+  }
+  if(i===3){
+    for(const x of [4.51,8.19,11.86,15.54])box(x-.054,x+.054,3.68,3.82,0,.142,steel);
+    box(8.15,12.23,5.08,5.98,0,.083,paint('e1dfde'));
+  }
+  if(i!==1)return;
+  box(4.46,5.79,1.35,2.2,0,.069,paint('e1dfde'));
+  const left=9.25,right=13.54,front=.741;
+  box(left,right,-.26,.31,0,front,steel);
+  box(left,right,.31,1.93,0,front,paint('992533'));
+  box(left-.027,right+.027,1.93,2.15,0,.796,steel);
+  for(const y of [.65,1.15,1.46,1.74])strip(left,right,y,y+.019,front+.011,paint('651e2d'));
+  for(let j=1;j<10;j++){
+    const u=left+(right-left)*j/10;
+    strip(u-.011,u+.011,.31,1.93,front+.012,paint('651e2d'));
+  }
+  collision?.addPolygon?.([f.at(left,0),f.at(right,0),f.at(right,front),f.at(left,front)]);
+}
+
 export function renderBartokDetail62(b,i,builder,base,plan,terrain,mats,collision){
+  if(b.i===3102&&i>=1&&i<=3&&plan.eave===6.58&&!b.zbgis&&!(b.f[i]&1))
+    return glazedCorner84(b,i,builder,base,plan,collision);
   const k=b.i+'_'+i;
   if(!keys.has(k)||b.zbgis||b.f[i]&1||!b.bartok46)return;
   const {p,at,n,L,a,c,face,box}=localFacade47(b,i,builder,base);

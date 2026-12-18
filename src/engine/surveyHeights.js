@@ -1,9 +1,12 @@
+import {prepareFresh80} from './fresh80.js';
+import {prepareGarageEnds86} from './garageEnds86.js';
 import {prepareMeasured73} from './roofDetails73.js';
 import {prepareBalconyEnds66} from './balconyEnds66.js';
 import {prepareKupelna64} from './kupelna64.js';
 import {prepareWhiteGable66} from './whiteGable66.js';
 import {prepareHostinskeho65} from './hostinskeho65.js';
 import {prepareInstitute71} from './institute71.js';
+import {prepareNova74} from './nova74.js';
 import {prepareService64} from './service64.js';
 import {prepareYards68} from './yards68.js';
 import {prepareYard63} from './yard63.js';
@@ -63,6 +66,7 @@ import {prepareYards50} from './yards50.js';
 import {prepareCentreFaces56} from './centreFaces56.js';
 import {prepareSmallRoofs50} from './smallRoofs50.js';
 import {prepareHouseFronts50} from './houseFronts50.js';
+import {prepareHviezda73} from './hviezda73.js';
 import {prepareNorthHalls49} from './northHalls49.js';
 import {prepareCentreRoofs49} from './centreRoofs49.js';
 import {prepareSmallRoofs49} from './smallRoofs49.js';
@@ -71,6 +75,7 @@ import {prepareSobotkaSurvey49} from './sobotkaSurvey49.js';
 import {prepareHouseSections49} from './houseSections49.js';
 import {prepareUtility48} from './utility48.js';
 import {prepareWorkshops48} from './workshops48.js';
+import {prepareSkultetyho72} from './skultetyho72.js';
 import {preparePavilions48} from './pavilions48.js';
 import {prepareCentreRoofs48} from './centreRoofs48.js';
 import {prepareHouseSections48} from './houseSections48.js';
@@ -85,6 +90,7 @@ import {prepareHouseSections46} from './houseSections46.js';
 import {prepareGarageProfiles46} from './garageProfiles46.js';
 import {prepareSurvey46} from './survey46.js';
 import {prepareTower1874} from './tower1874.js';
+import {prepareLocalGates70} from './garageDetails53.js';
 import {preparePhotoGates} from './photoGates.js';
 import {prepareHouseReview45} from './houseReview45.js';
 import {prepareCommercial45} from './commercialSurvey45.js';
@@ -292,6 +298,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.referenceHeight??=b.h;
     b.originalRoof??=b.r;
     b.use=survey[b.i]?.use;
+    if(b.hviezda73&&b.surveyRidge)continue;
     const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
     if (b.roof46 && b.sectionEave!=null) continue;
@@ -430,6 +437,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareCentreFaces57(models);
   prepareServices49(models);
   preparePavilions48(models);
+  prepareSkultetyho72(models,survey);
   prepareServices48(models);
   prepareNorthHalls49(models);
   prepareYards50(models);
@@ -438,6 +446,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareWorkshop53(models);
   prepareIndustrial54(models);
   prepareIndustrial57(models);
+  prepareHviezda73(models,survey);
   prepareIndustrial58(models);
   preparePlant62(models);
   preparePlant62b(models);
@@ -462,7 +471,9 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareGaragePairs63(models);
   prepareYard63(models);
   prepareYards68(models);
+  prepareLocalGates70(models);
   prepareService64(models);
+  prepareNova74(models);
   prepareInstitute71(models);
   prepareHostinskeho65(models);
   prepareWhiteGable66(models);
@@ -514,6 +525,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareStreetSurvey55(models);
   prepareCentreFronts55(models);
   prepareMeasured73(models);
+  prepareGarageEnds86(models);
+  prepareFresh80(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

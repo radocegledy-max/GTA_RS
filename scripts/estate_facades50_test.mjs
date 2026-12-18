@@ -45,7 +45,7 @@ test('Housing profiles retain collateral geometry, doors, storey counts and unif
   const selected=ids.map(find),prev=structuredClone(selected);
   prepareEstateFacades50(selected);
   assert.deepEqual(selected,prev);
-  for(const [id,n] of [[3341,2],[4045,5],[4885,5],[4347,4],[2202,3],[2383,2]]){
+  for(const [id,n] of [[3341,2],[4045,5],[4885,5],[4347,3],[2202,3],[2383,2]]){
     const b=find(id);
     assert.equal(blockInfo(b).floors,n);
     if([4045,4885].includes(id)){
@@ -69,7 +69,7 @@ test('Housing profiles retain collateral geometry, doors, storey counts and unif
 
 test('Plaster remains continuous around service lights, the public entrance and green landings',()=>{
   for(const [id,edges] of [[2202,[0,4]],[2380,[1]],[2381,[2,22,25]],[2383,[1,2,3,5]],
-    [3333,[10]],[4045,[1,6,7,9,11,13,22,36]],[4885,[1,7,9,13,16,21,25]]])
+    [3333,[10]],[4347,[0,1,3]],[4045,[1,6,7,9,11,13,22,36]],[4885,[1,7,9,13,16,21,25]]])
     for(const j of edges)paint(find(id),j,true);
   assert.ok(atlas.photoKeys.includes('2383_3'));
   const long=paint(find(2383),3);

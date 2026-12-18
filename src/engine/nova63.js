@@ -1,4 +1,5 @@
 import {Color} from 'three';
+import {novaFence74} from './nova74.js';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
 
@@ -13,7 +14,6 @@ export function fullHeightNova63(b){
 const col=h=>new Color('#'+h).toArray();
 const sand=col('b99f98'),offWhite=col('ebe9e3'),umber=col('61504c'),grey=col('83746f');
 const dark=col('343238'),steel=col('8b929c'),dust=col('c3aca7');
-const timber=['433d3e','3d393d','494141','3c383a','484244'].map(col);
 const brick=['914e42','a2594c','9c5343','b17060','844c45','936157'].map(col);
 
 // Local brick relief is an approximation of the surviving exposed
@@ -30,7 +30,7 @@ function brickwork(f,x,axis){
   }
 }
 
-function nova(f,base){
+function nova(f,base,grid){
   const cells=Array.from({length:13},(_,i)=>{
     const x=8.01+i*1.786;
     return {l:x-.578,r:x+.578,b:3.41,t:5.11,blind:i%2===1};
@@ -64,10 +64,7 @@ function nova(f,base){
   f.box(7.08,30.27,5.39,5.49,.001,.083,grey);
   f.box(0,f.L,6.65,7.06,-.005,.34,umber);
   f.box(0,f.L,7.06,7.13,-.04,.42,steel);
-  f.face(0,f.L,-2.5,2.13,.027,dark);
-  const count=Math.round(f.L/.137),step=f.L/count;
-  for(let i=0;i<count;i++)f.face(i*step,i*step+step-.012,-1.7,2.113,.036,timber[i%timber.length]);
-  f.box(0,f.L,2.08,2.145,.017,.103,umber);
+  novaFence74(f,grid,true);
 }
 
 // 3860_0: solid dusty-pink wall above a dark blue base. The small
@@ -83,8 +80,8 @@ function pump(f){
   f.box(0,f.L,6.02,6.12,-.025,.082,lead);
 }
 const lead=col('535563');
-export function renderNova63(b,i,builder,base){
-  if(i===1&&fullHeightNova63(b))nova(localFacade47(b,i,builder,base),base);
+export function renderNova63(b,i,builder,base,grid){
+  if(i===1&&fullHeightNova63(b))nova(localFacade47(b,i,builder,base),base,grid);
   else if(b.i===3860&&i===0&&b.industrialRoof&&b.h===6.12&&b.p?.length===12&&
     b.p[0][0]===797.1&&b.p[0][1]===960.8&&!(b.f?.[0]&1))pump(localFacade47(b,i,builder,base));
   else return false;

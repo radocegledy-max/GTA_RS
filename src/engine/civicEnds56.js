@@ -87,7 +87,43 @@ function office(b,i,builder,base,dem){
   return true;
 }
 
-export function renderCivicEnd56(b,i,builder,base,dem){
+// K. Mikszátha 62. The narrow cluster on the left end of 5138_1 is
+// the roof access ladder in the photograph. Pass 32 resolves the rails
+// and their guard over U .34–1.2, V .05–.94, Y 2.4–7.8. The pitches
+// of the rungs and hoops are estimates. Stop where the ladder meets
+// the sloping verge. The guard starts above passenger car clearance.
+function ladder5138(builder,base,[x,z],dx,dz,grid){
+  const at=(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d];
+  const frame={x,z,dx,dz};
+  const metal=(u,d,b,t,w,h)=>roofBox(builder,frame,u,d,base+b,base+t,w,h,'anthraciteMetal');
+  for(const u of [.51,1.05]){
+    metal(u,.26,2.38,8.05,.043,.039);
+    for(const y of [2.67,4.23,5.79,7.35,7.92])metal(u,.13,y,y+.036,.044,.288);
+  }
+  for(let j=0;j<20;j++)metal(.78,.26,2.43+j*.29,2.463+j*.29,.55,.033);
+  const hoop=Array.from({length:9},(_,j)=>{
+    const a=j*Math.PI/8;
+    return [.78+.43*Math.cos(a),.48+.43*Math.sin(a)];
+  });
+  for(const j of [0,2,4,6,8])metal(...hoop[j],2.72,7.84,.022,.023);
+  for(let j=0;j<7;j++){
+    const y=2.72+j*.846;
+    for(const u of [.35,1.21]){
+      metal(u,.366,y,y+.035,.027,.26);
+      metal(u<.5?.43:1.13,.26,y,y+.035,.181,.028);
+    }
+    for(let k=1;k<hoop.length;k++){
+      const A=at(...hoop[k-1]),B=at(...hoop[k]),a=B[0]-A[0],c=B[1]-A[1],w=Math.hypot(a,c);
+      const rib={x:A[0],z:A[1],dx:a/w,dz:c/w};
+      roofBox(builder,rib,w/2,0,base+y,base+y+.034,w+.005,.022,'anthraciteMetal');
+    }
+  }
+  // Two small dark square vents above the middle pair of windows.
+  for(const u of [5.96,7.28])metal(u,.011,6.06,6.26,.207,.04);
+  grid?.addPolygon([at(.475,.018),at(.475,.298),at(1.085,.298),at(1.085,.018)]);
+}
+
+export function renderCivicEnd56(b,i,builder,base,dem,grid){
   if(b.i!==5138||b.p.length!==4||b.rf?.m!=='mansard')return false;
   if(i===0||i===2)return office(b,i,builder,base,dem);
   if(i!==1&&i!==3)return false;
@@ -101,13 +137,16 @@ export function renderCivicEnd56(b,i,builder,base,dem){
   };
   const a=mix(A,B,inset),c=mix(B,A,inset);
   const high=[[b.h+.13,b.h+1.31]];
-  const rows=i===1?[[1.92,3.05],[5.16,6.23],...high]:high;
+  // The three pairs at this end are slightly off-centre. The dark
+  // band at 2.9–3.3 m has no depth change, unlike the actual glass.
+  const rows=i===1?[[1.78,2.67],[4.92,5.87],[7.64,8.79]]:high;
   const cells=rows.flatMap(([low,t])=>[-.45,.45].map(d=>({
-    x:L*(.5-inset)+d,w:.65,b:low,t,type:'light'
+    x:(i===1?6.56:L*.5)-L*inset+d,w:.65,b:low,t,type:'light'
   })));
   if(!schoolFace({...b,h:b.h+rise},key,builder,base,dem,null,a,c,{color:plaster,bands:[],cells}))return false;
   side(A,a,true);
   side(c,B,false);
+  if(i===1)ladder5138(builder,base,A,dx,dz,grid);
   return true;
 }
 

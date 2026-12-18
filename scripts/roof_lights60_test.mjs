@@ -19,7 +19,7 @@ function inTriangle([x,y,z],[a,c,d]){
   const dy=y-(A*a[1]+B*c[1]+C*d[1])/sum;
   return dy>.08&&dy<.11;
 }
-for(const [id,count]of [[1225,4],[2390,5],[2670,4],[4928,28]]){
+for(const [id,count]of [[1225,4],[2385,6],[2390,5],[2670,4],[4928,28]]){
   const b=blocks.get(id),base=b.yg+.14,before=structuredClone(b);
   const roof=[],parts=[],seen=[];
   const builder={addQuad(k,...p){
@@ -27,7 +27,7 @@ for(const [id,count]of [[1225,4],[2390,5],[2670,4],[4928,28]]){
     assert.ok(points.flat().every(Number.isFinite));
     parts.push(points);
     if(parts.length%6===0){
-      assert.equal(k,id===4928?'plasterClean':'shopGlass');
+      assert.equal(k,id===4928||id===2385?'plasterClean':'shopGlass');
       assert.ok(p[8][1]>.6,'normal faces up');
     }
   }};
@@ -53,4 +53,4 @@ for(const [id,count]of [[1225,4],[2390,5],[2670,4],[4928,28]]){
   for(let j=5;j<parts.length;j+=6)
     for(const corner of parts[j])assert.ok(roof.some(t=>inTriangle(corner,t)),id+' floating or buried '+j+' '+corner);
 }
-console.log({roofLights:13,solarModules:28});
+console.log({roofLights:13,solarModules:34});

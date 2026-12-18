@@ -49,7 +49,9 @@ function mlynska(b) {
   const west=wing(b,[p[3],p[4],p[5],cut],[0,1,2,1],
     3.06,1,2.95,1.04,{2:grid([1.1,3.42,5.74,8.06,10.38,12.7,15.02],1.05)});
   const east=wing(b,[p[0],p[1],p[7],...p.slice(8)],[1,1,0,2,0,1,2,2,2],
-    4.72,1,3.2,1.42);
+    3.22,1,3.2,.73,{},5.2);
+  east.mlynska78=true;
+  east.r='roofChurchTerra';
   b.surveyWings=[main,west,east];
 }
 

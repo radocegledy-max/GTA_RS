@@ -157,7 +157,7 @@ export function renderServices49(b,builder,dem,grid){
   // right. SRF1 places the faces .19 m and .22 m behind the plaster.
   const entries=[[4.41,1.49,.19,'813b33'],[14.98,1.55,.22,'503030']];
   wall(p[7],p[0],peach,[
-    ...bays(upper,1.26,[[3.47,5.45]]),
+    ...bays(upper,1.26,[[3.47,5.45]]).map(q=>({...q,rail:.72,mullions:[q.x]})),
     ...bays([2.21,8.28,11.02,17.32],.91,[[.79,1.91]]),
     ...entries.map(([x,w,depth])=>({...panel(x,w,0,2.13,'recess'),depth:depth+.055}))
   ],[{l:0,r:20,b:-.6,t:.69,color:stone}]);
@@ -176,12 +176,23 @@ export function renderServices49(b,builder,dem,grid){
   for(const [lo,hi,d] of [[2.52,2.6,.09],[7.54,7.69,.2],[7.85,8.11,.29]]){
     box(f,f.len/2,d*.4,lo,hi,f.len,d,sand);
   }
+  // The six windows are grouped in pairs. Pass 20 resolves shallow
+  // projecting piers between them, a connecting frieze and the cornice.
+  const relief=paint('d9c0b2');
+  for(const [l,r] of [[.5,.91],[6.06,6.8],[12.52,13.27],[18.66,f.len]])
+    box(f,(l+r)/2,.027,2.6,6.42,r-l,.078,relief);
+  box(f,f.len/2,.017,6.42,7.14,f.len,.066,relief);
+  box(f,f.len/2,.065,7.14,7.32,f.len,.161,sand);
+  box(f,f.len/2,.178,7.32,7.54,f.len,.386,stone);
   for(const x of upper){
     for(const j of [-1,1])box(f,x+j*.676,.035,3.42,5.56,.092,.093,sand);
     box(f,x,.076,5.47,5.58,1.47,.16,sand);
     box(f,x,.07,3.35,3.43,1.52,.17,sand);
   }
-  for(const i of [0,1,2,3,4,5,6])wall(p[i],p[i+1],peach);
+  for(const i of [0,1,2,3,4,5])wall(p[i],p[i+1],peach);
+  // A single short light below the gable. The dip is bounded by
+  // continuous plaster above and below, at both ends of the reveal.
+  wall(p[6],p[7],peach,[{...panel(7,.71,4.05,5.03),depth:.21}]);
   // One gable and one hip, not a central flat mansard. The left
   // gable follows the 12.4 m apex visible on the SRF1 side section.
   const peak=h+4.31;

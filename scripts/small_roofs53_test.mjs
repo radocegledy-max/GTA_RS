@@ -46,10 +46,20 @@ for(const [id,s] of Object.entries(sections)){
   const roof=[];
   let collisions=0,glazing=0,canopies=0;
   const stationPoints=keys=>[...keys].map(k=>s.v[s.corners[k]].slice(0,2));
-  const panes=[];
+  const panes=[],tops=[];
+  let mast=false;
   buildLoD3Buildings([b],dem,mats,{
+    antennaPass(active){
+      if(b.i===2813){assert.notEqual(mast,active);mast=active;}
+    },
     addPanel(key,p){assert.ok(p.flat().every(Number.isFinite));},
     addQuad(key,a,c,d,e,u,v,w,l,n){
+      if(b.i===2813&&key==='anthraciteMetal'&&n[1]===1){
+        const [x,z]=b.p[4],[X,Z]=b.p[5],L=Math.hypot(X-x,Z-z);
+        const u=(a[0]+d[0])/2-x,v=(a[2]+d[2])/2-z;
+        const round=v=>Math.round(v*1000)/1000;
+        tops.push([round((u*(X-x)+v*(Z-z))/L),round((v*(X-x)-u*(Z-z))/L),round(a[1]-b.yg-.14),mast]);
+      }
       if(key==='winGlassModern'){glazing++;panes.push([a,c,d,e]);}
       assert.ok([a,c,d,e].flat().every(Number.isFinite));
     },
@@ -85,6 +95,13 @@ for(const [id,s] of Object.entries(sections)){
   }
 
   if([2813,2814,2816,2804,2822].includes(b.i))assert.equal(glazing,6,id+' transom');
+  if(b.i===2813){
+    assert.equal(mast,false);
+    assert.deepEqual(tops.filter(([u,,h])=>u>3&&u<12&&h>8),[
+      [5.09,-.86,10.02,false],[10.23,-6.2,11.27,false],[4.94,-.53,12.58,true]]);
+    const {l,r,b:bottom,t}=houseLayout(b,4,14.28,()=>0)[0];
+    assert.deepEqual([l,r,bottom,t],[8.22,8.88,4.29,6.74]);
+  }
   if(b.i===4705 || b.i===1368){
     assert.equal(glazing,(b.i===4705?12:3)*6,id);
     const y=panes.flat().map(p=>p[1]-b.yg-.14);
@@ -92,7 +109,7 @@ for(const [id,s] of Object.entries(sections)){
     assert.ok(Math.abs(Math.min(...y)-lo)<.001 && Math.abs(Math.max(...y)-hi)<.001,id);
   }
   for(const [j,n,entry] of ({
-    2814:[[7,3,2.08]],2816:[[1,2,null],[3,1,3.12]],2804:[[1,0,2.66]],2813:[[5,3,null]],
+    2814:[[7,3,2.08]],2816:[[1,2,null],[3,1,3.12]],2804:[[1,0,2.66]],2813:[[4,1,null],[5,3,null]],
     4705:[[7,6,null]],1368:[[10,2,null]],868:[[1,11,null]]
   })[id]??[]){
     const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length];

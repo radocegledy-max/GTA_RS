@@ -1,5 +1,6 @@
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
+import {marketCorner67} from './houseFronts55.js';
 import {housePitch62} from './houseSections.js';
 
 // Side views in XGRIDS, paired with the local SRF1 sections. Only the
@@ -118,6 +119,7 @@ function novaSide(f){
 }
 
 export function renderHouseFront62(b,i,builder,base,walls,grid,key,rgb){
+  if(b.i===2825)return marketCorner67(b,i,builder,base,walls);
   const q=match[b.i];
   if(!q||b.c!=='house'||b.zbgis||b.west||b.ho?.length||b.sectionWindows?.[i]||
     !walls||b.h!==q[1]||b.sectionEave!==q[1]||b.roof46?.crest!==q[2]||

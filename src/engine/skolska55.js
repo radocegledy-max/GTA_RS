@@ -79,7 +79,7 @@ const banks={
   74:[[2.83,5.84,8.35,11.38],[4.34]]
 };
 const low={
-  10:seq(2.34,2.26,6),
+  10:seq(2.08,2.24,6), // six complete axes in drive 45
   54:seq(2.96,2.99,6),
   62:seq(1.13,3.01,7)
 };
@@ -90,10 +90,12 @@ function front(b,i,h,builder,base,dem,link=false){
   const A=b.p[i],B=b.p[link?60:(i+1)%b.p.length],len=Math.hypot(B[0]-A[0],B[1]-A[1]);
   const [x,z]=A,dx=(B[0]-x)/len,dz=(B[1]-z)/len,frame={x,z,dx,dz};
   const cells=[],bands=[],landings=[];
-  const pane=(u,w,s,t,type='light')=>{
+  const pane=(u,w,s,t,type='light',details={})=>{
     if(u-w/2<.08||u+w/2>len-.08||t>h-.1)return;
     const floor=dem.surfaceAt(x+u*dx,z+u*dz)-base;
-    if(t-Math.max(s,floor+.1)>.25)cells.push({x:u,w,b:s,t,type});
+    if(t-Math.max(s,floor+.1)>.25)cells.push({x:u,w,b:s,t,type,
+      // Paired timber casements on the return (2527_72), no lower bar.
+      ...(i===72&&t-s>1?{rail:[]}:{}),...details});
   };
   const band=(b,t,color,l=0,r=len)=>bands.push({b,t,l,r,color});
   band(-.65,.83,footing);
@@ -133,9 +135,16 @@ function front(b,i,h,builder,base,dem,link=false){
       for(const s of [2.67,5.89,9.12])pane(u,1.32,s,s+1.49);
     }
   }else if(i===4){
-    // Stairwell with a continuous vertical band of glass blocks.
-    pane(1.92,1.73,0,3.21,'door');
-    pane(1.92,1.67,4.02,13.97,'screen');
+    // Drive 45 (2527_4). The dark central doors are well behind the
+    // side lights. Returns from the landing continue into the recess.
+    pane(1.1,1.21,.34,3.08,'door',{depth:1.71});
+    for(const [x,w] of [[.27,.36],[2.12,.73]])
+      pane(x,w,.34,3.08,'light',{depth:.18,rail:[.8]});
+    // A continuous vertical strip of small square blocks above the
+    // stone band, from 5.08 to 14.04 m before the ground correction.
+    pane(1.05,1.62,5.02,13.98,'light',{
+      depth:.19,mullions:seq(.465,.195,7),rail:seq(1/45,1/45,44)
+    });
   }else if(i===2||i===75){
     pane(i===2?.37:6.06,.51,1.61,2.37);
   }else if(i===26){
@@ -156,12 +165,24 @@ function front(b,i,h,builder,base,dem,link=false){
       builder.addQuad(timber?'plasterClean':k,a,c,d,e,l,r,s,t,n,timber?dark:rgb);
     }
   };
-  const plan={cells,bands,color:render,canopy:i===4?[.18,3.69,3.67,1.13]:null};
+  const plan={cells,bands,color:render,canopy:i===4?[-.46,2.68,4.17,1.32]:null};
   // The footprint must remain watertight even on an edited terrain
   // where a nominal window is now below grade.
   if(!schoolFace({...b,h},b.i+'_'+i,sink,base,dem,null,A,B,plan))
     schoolFace({...b,h},b.i+'_'+i,sink,base,dem,null,A,B,{...plan,cells:[]});
   const box=(u,v,s,t,w,d,tone)=>roofBox(builder,frame,u,v,base+s,base+t,w,d,'plasterClean',tone);
+  if(i===4){
+    // U follows the rendering wall. The west end projects beyond the
+    // map vertex at the shallow bend between edges 3 and 4.
+    box(1.11,.415,-.82,.34,3.14,.86,slab);
+    for(let n=0;n<3;n++)box(1.11,.995+n*.30,-.82,.18-n*.16,3.14,.30,slab);
+    // Finer course directly above the entrance hood.
+    box(1.11,.11,4.77,4.96,3.14,.25,trim);
+  }
+  if(i===10){
+    // Two rainwater pipes bookend the bank of six double casements.
+    for(const u of [.91,14.22])box(u,.081,-.43,h-.18,.095,.173,dark);
+  }
   if(i===58){
     for(const u of [2.82,4.91,7,9.09])box(u,-.57,.35,3.98,.2,1.2,trim);
   }
@@ -204,5 +225,9 @@ export function renderSkolska55(b,builder,dem,collider){
   }
   renderHouseAerials61(b,builder,base+b.h);
   collider.addPolygon(b.p);
+  const [x,z]=b.p[4],[a,c]=b.p[5],L=Math.hypot(a-x,c-z);
+  const dx=(a-x)/L,dz=(c-z)/L;
+  collider.addPolygon([[-.46,-.04],[-.46,1.745],[2.68,1.745],[2.68,-.04]]
+    .map(([u,d])=>[x+dx*u-dz*d,z+dz*u+dx*d]));
   return true;
 }

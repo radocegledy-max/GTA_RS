@@ -178,7 +178,11 @@ for(const b of reviewed) {
   }
   close(maxY-b.yg-.14,id===1664?22.84:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.79:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   assert.equal(cheeks.size,0,id+' missing roof transition');
-  close(covered,area(b.p),id);
+  if(id===4731){
+    const landing=area([...b.p.slice(12,15),b.roof52.v[b.roof52.steps86.cut].slice(0,2)]);
+    close(landing,16.78906708,id);
+    close(covered+landing,area(b.p),id);
+  }else close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);
 assert.equal(sections[2527].h,15.12);

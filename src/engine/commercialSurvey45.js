@@ -98,6 +98,15 @@ export function renderCommercialRoof45(b,builder,y,key,rgb){
 const windows=(xs,w,b,t)=>xs.map(x=>({x,w,b,t,type:'window'}));
 const door=(x,w,t)=>({x,w,t,type:'door'});
 const bank=(xs,w,...levels)=>levels.flatMap(([b,t])=>windows(xs,w,b,t));
+// 2774_12, above and to either side of the drive-through. The raw local
+// pavement is 0.22 m above the render datum. The last two lower windows
+// sit a further 0.32 m below their four counterparts on the left.
+const windows2774=[
+  ...windows([2.24],1.84,5.51,7.34),
+  ...windows([5.72,9.17,12.61,16.06,23.74,28.29,31.39],2.22,5.51,7.24),
+  ...windows([5.72,9.17,12.61,16.06],2.22,1.98,3.75),
+  ...windows([28.29,31.39],2.22,1.66,3.43)
+].map(q=>({...q,recess:q.b>5?.26:.32,divisions:1}));
 const faces={
   '489_12':windows([3.17,8.69,13.68,19.7,25.2,29.88],1.29,6.45,7.13),
   '489_13':[],
@@ -120,9 +129,8 @@ const faces={
     ...windows([20.09],1.70,2.43,3.54),
     ...windows([8.26],2.08,5.65,7.28),...windows([11.41,14.67,17.49,20.75,23.56],2.64,5.65,7.28),door(22.32,1.88,3.35)],
   '2774_6':[],
-  '2774_12':[door(19.55,1.66,2.52),...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
-    ...windows([5.92,9.42,12.92,16.42,28.23,31.29],1.87,2.27,3.86),
-    ...windows([19.58],1.29,3.14,7.21)],
+  '2774_12':[{...door(19.35,1.79,2.26),recess:.4},...windows2774,
+    {...windows([19.39],1.43,3.19,7.29)[0],recess:.23,divisions:1}],
   // The street sign over the service wing in pass 16 has a high
   // sill. It is not a door. The entrance is the last opening on 11.
   '2802_1':[], '2802_2':[], '2802_3':[], '2802_4':[], '2802_5':[], '2802_6':[],
@@ -244,15 +252,22 @@ export function renderCommercial45(b,i,builder,base,dem){
     // The thin hood and stair lights are beside the passage, not in it.
     const bar=(l,r,s,t,d,material)=>roofBox(builder,{x,z,dx,dz},(l+r)/2,d/2,
       base+s,base+t,r-l,d,material);
-    bar(18.17,20.72,2.77,2.92,.84,'anthraciteMetal');
-    for(const y of [4.57,5.92])
-      bar(18.91,20.19,y-.037,y+.037,.04,'trimWhite');
-    for(const u of [12.92,16.42]){
-      for(let j=-5;j<=5;j++){
-        const a=u+j*.164;
-        bar(a-.014,a+.014,2.27,3.86,.043,'anthraciteMetal');
+    bar(18.08,20.75,2.52,2.71,.81,'anthraciteMetal');
+    const inset=(u,y,w,h,recess)=>roofBox(builder,{x,z,dx,dz},u,.034-recess,
+      base+y-h/2,base+y+h/2,w,.075,'trimWhite');
+    // Single tall sheet on the stairs with two horizontal divisions.
+    for(const y of [4.51,5.89])inset(19.39,y,1.43,.088,.23);
+    for(const q of windows2774)inset(q.x-q.w*.11,(q.b+q.t)/2,.106,q.t-q.b,q.recess);
+    // Security grilles on the first and third ground-floor openings.
+    // The pole in front of the fourth bay is a street sign.
+    for(const u of [5.72,12.61]){
+      for(let j=-6;j<=6;j++){
+        const a=u+j*.16;
+        bar(a-.014,a+.014,1.98,3.75,.043,'anthraciteMetal');
       }
     }
+    // White plaque beneath the independently editable vertical banner.
+    bar(25.28,27.04,4.27,4.95,.067,'trimWhite');
   }
   if(b.i===1628){
     // Both photos have a red louvred panel on the right of the attic.

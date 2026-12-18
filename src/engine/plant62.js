@@ -1,10 +1,11 @@
+import {prepareWorkwear85,workwearFace85,workwearRoof85} from './workwear85.js';
 import earcut from 'earcut';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
 
 const c=h=>new Color('#'+h).toArray();
-const pale=c('e7e5df'),sand=c('b09c95'),rust=c('aa372f'),gold=c('ffca6c');
+const pale=c('e7e5df'),rust=c('aa372f'),gold=c('ffca6c');
 const iron=c('aab0b5'),azure=c('727e96'),black=c('202228'),panel=c('494a50'),lead=c('555358');
 const sites={
   3108:['commercial',10,475.2,-187.3],
@@ -15,10 +16,12 @@ const sites={
 function match(b){
   const r=sites[b.i];
   return r&&!b.zbgis&&!b.ho?.length&&!b.airborneRoof&&!b.square&&
-    b.c===r[0]&&b.p?.length===r[1]&&b.p[0][0]===r[2]&&b.p[0][1]===r[3];
+    (b.c===r[0]||b.i===2788&&b.front62&&b.c==='retail')&&b.p?.length===r[1]&&b.p[0][0]===r[2]&&b.p[0][1]===r[3];
 }
 export function preparePlant62(models){
-  for(const b of models)if((b.i===3108||b.i===2777)&&match(b)){
+  for(const b of models)if(match(b)){
+    if(b.i===2788){prepareWorkwear85(b);continue;}
+    if(b.i!==3108&&b.i!==2777)continue;
     // 3108: the dark two-storey block rises above the continuous shop
     // fascia. The sky-coloured returns behind its edge are absent from
     // both cross-views of the single-storey strip and the HRES plan.
@@ -187,26 +190,20 @@ function studio(f,base,dem){
   f.builder.addTri('plasterClean',f.p(.57,1.67,.11),f.p(1.26,1.27,.11),f.p(1.26,2.07,.11),
     [0,0],[1,0],[1,1],f.n,gold);
 }
-function shopfront(f,base,dem){
-  // 1776946596.514031. Entry between two full-height poster fields.
-  const floor=lower(f,dem,base,3.1);
-  const cells=[shop(.4,2.03,.84,3.39,1),shop(2.28,3.82,floor+.37,3.39,1),
-    shop(4.01,5.77,.84,3.39,1),box(5.96,7.26,1.42,3.33)];
-  wall(f,base,5.74,cells.map(o=>({...o,white:true})),sand);
-  f.box(2.08,3.98,floor-.31,floor+.18,-.01,.73,lead);
-  f.box(2.08,3.98,floor+.18,floor+.37,-.01,.38,iron);
-  f.box(0,f.L,4.19,4.29,-.01,.21,lead);
-  label(f,'PRACOVNÉ',4.85,3.69,.041,black);
-  label(f,'ODEVY',6.73,3.69,.04,black);
-}
-export function renderPlantFace62(b,i,builder,base,dem){
+export function renderPlantFace62(b,i,builder,base,dem,mats){
   if(!match(b)||b.f?.[i]&1)return false;
   const f=localFacade47(b,i,builder,base);
   if(b.i===3108&&b.front62)return station(b,i,f,base,dem);
   if(b.i===3155&&i===2&&b.h===5.6)blueFront(f,base,b,dem);
   else if(b.i===2777&&b.front62&&i===1)studio(f,base,dem);
   else if(b.i===2777&&b.front62&&(i===0||i===2))f.face(0,f.L,-3,b.h,0,pale);
-  else if(b.i===2788&&i===3&&b.h===5.74)shopfront(f,base,dem);
+  else if(b.i===2788&&b.front62){
+    const fill=(cells,col,offset=0)=>{
+      const part=offset?localFacade47({p:[f.at(offset,0),f.at(f.L,0)]},0,builder,base):f;
+      wall(part,base,b.h,cells,col);
+    };
+    return workwearFace85(f,i,mats,i===3?lower(f,dem,base,3.1):0,fill,shop,box,label);
+  }
   else return false;
   return true;
 }
@@ -285,6 +282,7 @@ export function renderPlantRoof62(b,builder,top,pitch,key=b.r,rgb){
   const base=top-b.h;
   if(b.i===3108)stationRoof(b,builder,base,key,rgb);
   else if(b.i===2777)studioRoof(b,builder,base,pitch);
+  else if(b.i===2788)workwearRoof85(b,builder,base,pitch);
   else return false;
   return true;
 }

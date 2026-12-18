@@ -68,7 +68,7 @@ footer{padding:12px 16px;border-top:1px solid #e5ebe8;font-size:14px}
 </style></head>
 <body><header><nav><a href="${host}/revizia">← Revízia budov</a><span>Rimavská Sobota · ${revision}</span></nav>
 <h1>Porovnanie fasád</h1>
-<p class="description">Vľavo je výrez z panorámy, vpravo schéma 3D modelu. Pri označení „Foto + sken“ vyplňujú časť snímky farby z merania LiDAR. Porovnaj polohu okien, vstupov a striech. Farby schémy rozlišujú materiály. Nález sa týka merania budovy. Ani výsledok bez nálezu nezaručuje zhodu so záberom.</p>
+<p class="description">Vľavo je výrez z panorámy, vpravo schéma 3D modelu. Pri označení „Foto + sken“ vyplňujú časť snímky farby z merania LiDAR. Porovnaj polohu okien, vstupov a striech. Farby schémy rozlišujú materiály. Reklamné plochy sú bez grafiky. Nález sa týka merania budovy. Ani výsledok bez nálezu nezaručuje zhodu so záberom.</p>
 <div class="tools"><input type="search" aria-label="Ulica alebo číslo budovy" placeholder="Hľadať ulicu alebo RS číslo">
 <select aria-label="Výsledok merania"><option value="">Všetky merania</option><option value="review">S nálezom</option><option value="ok">Bez nálezu</option></select>
 <output aria-live="polite"></output></div></header>

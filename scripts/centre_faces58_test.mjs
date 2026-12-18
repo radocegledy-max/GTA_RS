@@ -16,7 +16,7 @@ useMeasuredHeights(models,read('rs-bu'),atlas.facades,read('rs-height-estimates'
 const cases=[
   [2146,7.44,[[1,4]]],
   [2198,10.5,[[9,3]]],
-  [2385,7.43,[[2,4]]],
+  [2385,7.43,[[2,7]]],
   [2435,5.54,[[1,2],[3,1],[5,1]]],
   [2561,10.26,[[29,4],[31,7],[0,4]]],
   [2569,8.57,[[2,3],[6,2]]],
@@ -49,6 +49,7 @@ for(const [id,h,walls] of cases){
     for(const [,y] of pts)high=Math.max(high,y-base);
   };
   let holes=0,exterior=0,facade=true;
+  const upperDepths=[];
   const builder={
     addPanel(key,p,uv,ix){
       collect(p);
@@ -68,6 +69,10 @@ for(const [id,h,walls] of cases){
       const ps=[a,c,d,e]; collect(ps);
       if(facade)assert.ok(area(a,c,d)>1e-8 && area(a,d,e)>1e-8,id);
       if(key==='winGlassModern')glass++;
+      if(facade&&id===2385&&key==='winGlassModern'&&a[1]-base>4){
+        const [[x,z],[u,v]]=b.p.slice(2);
+        upperDepths.push(Math.round(100*((a[0]-x)*(v-z)-(a[2]-z)*(u-x))/Math.hypot(u-x,v-z)));
+      }
     },
   };
   for(const [i,count] of walls){
@@ -86,6 +91,20 @@ for(const [id,h,walls] of cases){
   const expected=glass;
   panes+=glass;
   if(id===5071)assert.equal(glass,12);
+  if(id===2385){
+    assert.equal(glass,26);
+    assert.deepEqual(upperDepths,[41,41,41,41,21,21,21,21,18,18,18,18]);
+    const [[x,z],[a,c]]=b.p.slice(2);
+    const pts=JSON.parse([...panels][0]);
+    const axes=[];
+    for(let j=4;j<pts.length;j+=4){
+      if(pts[j][1]-base<4)continue;
+      assert.ok(Math.abs(pts[j][1]-base-4.87)<.001&&Math.abs(pts[j+1][1]-base-6.57)<.001);
+      const u=pts.slice(j,j+4).reduce((sum,[X,,Z])=>sum+((X-x)*(a-x)+(Z-z)*(c-z))/4,0);
+      axes.push(Math.round(100*u/Math.hypot(a-x,c-z)));
+    }
+    assert.deepEqual(axes,[294,786,1017]);
+  }
   high=0;glass=0;facade=false;
   const outlines=[];
   buildLoD3Buildings([b],dem,mats,{
@@ -98,4 +117,4 @@ for(const [id,h,walls] of cases){
   assert.ok(glass>=expected);
 }
 console.log({buildings:cases.length,wallCount,openingCount,panes});
-assert.deepEqual([cases.length,wallCount,openingCount,panes],[20,41,156,480]);
+assert.deepEqual([cases.length,wallCount,openingCount,panes],[20,41,159,492]);

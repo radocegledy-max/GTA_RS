@@ -1,6 +1,6 @@
 import {streetHouseOpenings} from '../src/engine/streetHouses.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
-import {MeshStandardMaterial} from 'three';
+import {MeshStandardMaterial,Vector3,Ray} from 'three';
 import sections from '../src/data/house-sections55.json' with {type:'json'};
 import {renderWestHomeGates} from '../src/engine/westHomeFronts.js';
 import {readFileSync} from 'node:fs';
@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import {houseEntry,houseLayout} from '../src/engine/houseSurvey.js';
 import {layout,isShop} from '../src/engine/facadePlan.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
-import {prepareHouseFronts55,renderHouseDetails55} from '../src/engine/houseFronts55.js';
+import {prepareHouseFronts55,renderHouseDetails55,marketCorner67} from '../src/engine/houseFronts55.js';
 import {DemField} from '../src/engine/dem.js';
 import fronts from '../src/data/house-openings55.json' with {type:'json'};
 
@@ -113,7 +113,7 @@ for(const [id,s] of Object.entries(sections)){
 }
 console.log({houses:ids.size,walls:Object.keys(fronts).length,windows,doors,gates,pairs,quads,roofs:Object.keys(sections).length});
 assert.deepEqual([ids.size,Object.keys(fronts).length,windows,doors,gates,pairs,Object.keys(sections).length],
-  [35,23,51,2,1,1,25]);
+  [35,23,50,2,1,1,25]);
 
 for(const [id,edge,count,sill,head] of [[2042,0,2,2.37,3.73],[2990,2,5,2.04,3.94]]){
   const b=models.find(q=>q.i===id),[x,z]=b.p[edge],[a,c]=b.p[edge+1],L=Math.hypot(a-x,c-z);
@@ -130,4 +130,58 @@ for(const [id,section] of Object.entries(sections)){
   assert.deepEqual(b.roof46,section,id);
   assert.equal(b.surveyRidge,section.crest,id);
   assert.equal(b.rf.m,'hip',id);
+}
+
+// The third window at the end of 2825_1 was the corner seen obliquely.
+// Trace both groups of three lights through the real lower and roof walls.
+{
+  const b=models.find(q=>q.i===2825);
+  assert.deepEqual(b.sectionWindows[1][1],[[1.64,2.12,3.64,3.76],[7.38,2.12,9.43,3.76]]);
+  assert.deepEqual(b.sectionWindows[4][1],[[4.54,2.18,5.68,3.75],[7.48,2.18,9.21,3.75]]);
+  const [x,z]=b.p[2],[a,c]=b.p[4],L=Math.hypot(a-x,c-z);
+  const tangent=new Vector3(a-x,0,c-z).normalize();
+  const normal=new Vector3(-tangent.z,0,tangent.x);
+  const triangles=[],stem=[];
+  let mast=false,top=-Infinity;
+  function tri(key,...points){
+    for(const [x,y,z] of points){
+      if(mast)stem.push([x,y-b.yg-.14,z]);
+      else if(Math.hypot(x-95.29,z-214.57)<.3)top=Math.max(top,y-b.yg-.14);
+    }
+    assert.ok(points.flat().every(Number.isFinite));
+    triangles.push([key,points.map(p=>new Vector3(...p))]);
+  }
+  buildLoD3Buildings([structuredClone(b)],dem,mats,{
+    addPanel(){},antennaPass(value){mast=value;},addTri(key,A,B,C){tri(key,A,B,C);},
+    addQuad(key,A,B,C,D){tri(key,A,B,C);tri(key,A,C,D);}
+  },{addPolygon(){}});
+  assert.ok(!mast && stem.length===36 && Math.abs(top-11.24)<.001);
+  assert.ok(stem.every(([x,h,z])=>Math.hypot(x-95.29,z-214.57)<.09 && h>11.239));
+  assert.ok(Math.abs(Math.max(...stem.map(v=>v[1]))-12)<.001);
+  const hit=(u,h)=>{
+    const origin=new Vector3(x,b.yg+.14+h,z).addScaledVector(tangent,u).addScaledVector(normal,1);
+    const ray=new Ray(origin,normal.clone().negate()),target=new Vector3(),hits=[];
+    for(const [key,[A,B,C]] of triangles){
+      if(ray.intersectTriangle(A,B,C,false,target))hits.push([key,1-target.distanceTo(origin)]);
+    }
+    return hits.sort((a,b)=>b[1]-a[1])[0];
+  };
+  for(const u of [.54,1.38,2.22]){
+    for(const [h,depth] of [[2.93,-.139],[7.11,-.323]]){
+      const [mat,d]=hit(u,h);
+      assert.equal(mat,'winGlassModern');
+      assert.ok(Math.abs(d-(u===1.38?-.09:depth))<.001);
+    }
+    for(const h of [1.65,4.23,5.99,8.24])assert.equal(hit(u,h)[0],'plasterClean');
+  }
+  for(const row of [2.83,6.94]){
+    for(const u of [.066, L-.066])assert.equal(hit(u,row)[0],'plasterClean');
+  }
+  const edited=structuredClone(b);
+  edited.p[3][0]+=.2;
+  for(const i of [2,3]){
+    assert.equal(marketCorner67(edited,i,null,0,[]),false);
+    assert.equal(marketCorner67({...b,h:6.25},i,null,0,[]),false);
+    assert.equal(marketCorner67({...b,sectionWindows:{2:[5.9,[],null]}},i,null,0,[]),false);
+  }
 }

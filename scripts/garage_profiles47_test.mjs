@@ -59,7 +59,7 @@ function render(b){
 }
 
 const heights=[];
-const ends={1235:2,2242:3,2249:1};
+const ends={1235:2,2242:3,2249:1,2619:0};
 for(const b of revised){
   const o=old.get(b.i),expected=proposed.get(b.i);
   assert.equal(b.c,'garage');

@@ -64,6 +64,27 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   // #3039 is now a dedicated public pavilion (pavilions48_test).
   // Check its original registered house openings at the old eave here.
   if(i===3039)Object.assign(b,{c:'house',h:2.34});
+  // The trade pavilion replaced a house whose two solid wall records
+  // are still checked below. fresh80_test checks the emitted shop.
+  if(i===1379){
+    assert.equal(audit.get(i).category,'commercial',key);
+    assert.equal(audit.get(i).h,3.51,key);
+    assert.ok(edge===4||edge===6,key);
+    assert.equal(openings.length,0,key);
+    b.c='house';
+  }
+  // 2030_3 was recorded as one broad window at a 3.80 m eave.
+  // Retain that source check. civic86_test verifies the metal gate
+  // and drip cap replacing it on the lower garage.
+  if(i===2030){
+    assert.equal(audit.get(i).category,'garage',key);
+    assert.equal(audit.get(i).h,2.86,key);
+    assert.equal(audit.get(i).top,2.94,key);
+    assert.equal(edge,3,key);
+    assert.deepEqual(openings,[[.64,.51,3.34,2.41]],key);
+    assert.equal(door,null,key);
+    Object.assign(b,{c:'house',h:3.8});
+  }
   // #4043 has dedicated louvres and grilles now (utility49_test).
   if(i===4043)Object.assign(b,{c:"house",h:3.9});
   // The newer roof survey has separate openings for these two walls.

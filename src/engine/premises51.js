@@ -1,3 +1,4 @@
+import {daxnerRecess86} from './daxnerova86.js';
 import {Color} from 'three';
 import {localFacade47,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -74,7 +75,7 @@ const plans={
   '3208_0':['d0d5d9',band(.39,28.52,15,.41,5.08)],
   '3208_1':['b5bbc1',[[.18,1.52,.38,4.04],[1.68,4.26,null,3.36,'door'],[4.41,5.72,.38,4.04]]],
   '3208_2':['e1e3e3',[[.14,3.48,.33,4.01],[19.63,21.98,1.28,2.43],[34.78,36.03,null,2.44,'door']]],
-  '3668_1':['d0cfcc',[[4.81,6.64,null,2.91,'door'],[5.31,6.64,4.81,6.44]]],
+  '3668_1':['d9d9db',[[5.15,6.39,.38,2.55,'door'],[4.94,6.42,4.86,6.68]]],
   '3668_7':['dcdad4',[[7.48,8.47,5.94,6.92]]],
   '3836_1':['d1cfca',[[24.71,29.24,null,3.07,'gate']]],
   '4322_1':['cacac4',[]],
@@ -147,14 +148,75 @@ function schoolLanding(b,builder,base,dem,grid){
   grid?.addPolygon([f.at(l,0),f.at(l,3.07),f.at(r,3.07),f.at(r,0)]);
   return true;
 }
+// Družstevná 3, end entrance. Frame 3668_1 and passes 44, 46, 47.
+// Y differs by ~0.8 m between drives. In pass 47 pavement is at -.16,
+// landing .80, canopy 3.52 to 3.20. Apply the same offsets at the game
+// pavement (-.58). The run is on the right, descending away from the door.
+// Tread count, metal sections and rail thickness are interpolated.
+function sideEntrance(f,cells,base,dem,grid){
+  const {p,n,builder,a,c,at}=f;
+  const strip=tint('a9a4aa'),aluminium=tint('4b4547'),pale=tint('deddd7');
+  const quad=(k,A,B,C,D,N,col)=>builder.addQuad(k,A,B,C,D,[0,0],[1,0],[1,1],[0,1],N,col);
+  let y=-2;
+  for(const {l,r,b,t,kind} of cells){
+    const door=kind==='door',d=door?-.74:-.47;
+    f.face(4.29,7.06,y,b,.013,strip);
+    f.face(4.29,l,b,t,.013,strip);f.face(r,7.06,b,t,.013,strip);
+    f.side(l,b,t,d,.013,1,grey);f.side(r,b,t,d,.013,-1,grey);
+    f.slab(l,r,t,d,.013,[0,-1,0],grey);f.slab(l,r,b,d,.013,[0,1,0],grey);
+    f.face(l,r,b,t,d,aluminium);
+    const split=door?1.88:5.54;
+    for(const [s,h] of [[b+.069,split-.042],[split+.042,t-.068]]){
+      f.face(l+.059,r-.059,s,h,d+.013,undefined,door?'shopGlass':'winGlassModern');
+    }
+    if(door){
+      f.box(5.56,5.62,b,t,d+.014,d+.063,aluminium);
+      f.box(5.65,5.69,1.22,1.54,d+.015,d+.11,steel);
+    }else f.box(l-.027,r+.027,b-.048,b,d,.092,grey);
+    y=t;
+  }
+  f.face(4.29,7.06,y,7.75,.013,strip);
+  const l=4.26,r=8.53,v=2.39,h=3.10,k=2.78;
+  const A=p(l,h,0),B=p(r,h,0),C=p(r,k,v),D=p(l,k,v);
+  const E=p(l,h-.12,0),F=p(r,h-.12,0),G=p(r,k-.12,v),H=p(l,k-.12,v);
+  const slope=(h-k)/v,len=Math.hypot(1,slope),up=[n[0]*slope/len,1/len,n[2]*slope/len];
+  quad('anthraciteMetal',A,D,C,B,up);
+  quad('plasterClean',E,F,G,H,up.map(x=>-x),pale);
+  quad('plasterClean',H,G,C,D,n,pale);
+  quad('plasterClean',A,E,H,D,[-a,0,-c],pale);
+  quad('plasterClean',B,C,G,F,[a,0,c],pale);
+  const start=4.57,edge=6.56,end=7.85,depth=1.57;
+  const foot=dem.surfaceAt(...at(end,.78))-base;
+  f.box(start,edge,-1.05,.38,.001,depth,grey);
+  for(let j=0;j<5;j++){
+    const u=edge+(end-edge)*j/5,t=.38+(foot-.38)*(j+1)/6;
+    f.box(u,u+(end-edge)/5,-1.05,t,.001,depth,grey);
+  }
+  for(const u of [4.61,6.45,7.71])f.box(u-.03,u+.03,-.91,2.85,1.47,1.53,steel);
+  for(let i=0;i<8;i++){
+    const u=4.66+i*.24;
+    f.box(u-.016,u+.016,.38,1.34,1.48,1.52,steel);
+  }
+  f.box(4.58,6.57,1.3,1.36,1.46,1.54,aluminium);
+  f.box(4.58,4.64,1.3,1.36,.018,1.51,aluminium);
+  for(const u of [.52,1,1.44])f.box(4.59,4.63,.37,1.32,u-.02,u+.02,steel);
+  const P=p(edge,1.3,1.5),Q=p(end,foot+1,1.5),R=p(end,foot+1.06,1.5),S=p(edge,1.36,1.5);
+  quad('plasterClean',P,Q,R,S,n,aluminium);
+  quad('plasterClean',Q,P,S,R,n.map(x=>-x),aluminium);
+  grid?.addPolygon([at(start,0),at(start,depth),at(end,depth),at(end,0)]);
+}
+
 export function renderPremises51(b,i,builder,base,dem,grid){
   if(b.i===3668&&i===0&&b.p.length===8&&!(b.f?.[i]&1)&&b.h>=7.48)
     return schoolLanding(b,builder,base,dem,grid);
+  if(b.i===4731&&b.roof52?.steps86&&daxnerRecess86(b,i,builder,base))return true;
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan||(b.f?.[i]&1))return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
   const cells=plan[1].map(([l,r,bottom,t,kind])=>({l,r,b:bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-base-.04,t,kind}));
-  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,tint(plan[0]));
+  const top=key==='4731_11'&&b.roof52?.steps86?7.47:b.h;
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,top,cells,tint(plan[0]));
+  if(key==='3668_1'){sideEntrance(f,cells,base,dem,grid);return true;}
   if(key==='4731_11'||key==='4731_20'){daxnerWall(f,i,cells);return true;}
   for(const s of cells){
     inset(f,s,b.i);
@@ -179,7 +241,6 @@ export function renderPremises51(b,i,builder,base,dem,grid){
     f.face(3.5,L,.08,.54,.009,grey);
     f.box(.04,L-.06,4.12,4.46,-.08,.24,grey);
   }
-  if(key==='3668_1')f.box(4.28,7.14,2.94,3.18,-.045,1.09,steel);
   if(key==='3836_1')f.box(24.43,29.49,3.12,3.46,-.04,.86,tint('894c36'));
   if(key==='4911_2')f.box(13.45,19.94,3.37,3.64,-.03,1.12,grey);
   if(key==='5071_1')f.box(16.89,19.27,2.57,2.84,-.03,.86,grey);

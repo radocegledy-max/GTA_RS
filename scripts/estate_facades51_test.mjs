@@ -58,12 +58,12 @@ test('Seven slabs preserve five rows, four loggias per row and two aligned stair
     assert.ok(bays.some(q=>q.cellar));
   }
 });
-test('Twenty-nine entrances including the split on Dobšinského are actually visible',()=>{
+test('Thirty-five entrances including the split on Dobšinského are actually visible',()=>{
   let total=0;
   for(const id of examples){
     const b=find(id),terrain=(x,z)=>dem.surfaceAt(x,z)-b.yg-.14;
     const entry=blockEntrance(b,null,terrain);
-    const n=id===2378?3:[2358,2361,2384].includes(id)?4:2;
+    const n=id===2378?3:[2354,2358,2361,2379,2380,2384].includes(id)?4:2;
     assert.equal(entry.positions?.length,n,id);
     const group=buildLoD3Buildings([b],dem,mats,{
       addPanel(){},addTri(){},addQuad(){}
@@ -72,7 +72,7 @@ test('Twenty-nine entrances including the split on Dobšinského are actually vi
     assert.equal(doors?.count,n,id);
     total+=doors.count;
   }
-  assert.equal(total,29);
+  assert.equal(total,35);
 });
 test('Measured service levels, solid lift projections, cap heights and blind painted walls',()=>{
   for(const [id,n,decks]of[[3081,8,32],[2376,8,32],[2378,6,36]]){

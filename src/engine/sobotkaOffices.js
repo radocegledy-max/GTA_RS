@@ -131,6 +131,7 @@ export function renderSobotkaOffice(b,i,builder,dem){
     // Thin dark edging follows the eaves and returns down the right
     // corner. The roof ends behind the pipe in the front projection.
     box(shade,X(10.64),X(10.76),step,Y(4.68),.139,.014);
+    box(shade,X(10.64),L,Y(4.59),Y(4.7),.139,.014);
     for(const y of [.5,2.38,4.52])box(dark,X(10.627),X(10.773),Y(y),Y(y+.068),.155,.008);
     const m=X(5.85),roof=tint('#68483d');
     for(const [u,normal] of [[X(3.76),left],[X(7.94),right]]){

@@ -68,6 +68,16 @@ export function renderRoofLights60(b,builder,base){
     for(const [u,v]of [[10.32,16.5],[13.31,15.32],[13.31,16.42],[16.36,16.55]])
       light(builder,at,u,v,.82,.96);
   }
+  if(b.i===2385&&b.roof54?.crest===10.0982&&b.h===7.43&&b.p.length===4&&x===-413.9&&z===70){
+    // GKÚ / NLC ortho. Six dark modules on the rear part of the west
+    // pitch. Align to the eave and ridge to remove ortho parallax.
+    const f=localFacade47(b,2,builder,base);
+    const at=(across,v,h)=>{
+      const u=across+.02548*v;
+      return f.p(u,7.708404+.35493*u-.007006*v+h,v);
+    };
+    for(let i=0;i<6;i++)light(builder,at,2.52,-22.94-i*1.116,1.77,1.072,i%2?array:blue);
+  }
   if(b.i===2390&&b.bartok46?.edge===7&&b.p.length===13&&x===-285.7&&z===81.5){
     const f=localFacade47(b,7,builder,base);
     const [a,c,k]=b.bartok46.wings[0][0];

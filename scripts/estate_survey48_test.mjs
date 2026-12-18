@@ -6,6 +6,7 @@ import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {blockInfo,apartmentLayout,blockEntrance} from '../src/engine/blockLayout.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {roznavskaShell83} from '../src/engine/estateApproaches83.js';
 import {prepareEstateSurvey48,renderEstateRoofs48} from '../src/engine/estateSurvey48.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -22,12 +23,13 @@ test('31 surveyed approaches line up with the actual door geometry across slopin
   const old=structuredClone(selected);
   prepareEstateSurvey48(selected);
   assert.deepEqual(selected,old);
-  for(const b of selected){
+  for(const source of selected){
+    const b=roznavskaShell83(source);
     const base=b.yg+.14, terrain=(x,z)=>dem.surfaceAt(x,z)-base;
     const info=blockInfo(b);
     const {positions}=blockEntrance(b,null,terrain);
     assert.equal(positions.length,counts[b.i],b.i);
-    const mesh=buildLoD3Buildings([b],dem,mats,{
+    const mesh=buildLoD3Buildings([source],dem,mats,{
       addPanel(){},addTri(){},addQuad(key,...args){
         for(const v of args.slice(0,4))assert.ok(v.every(Number.isFinite));
       }

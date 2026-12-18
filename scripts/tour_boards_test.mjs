@@ -79,6 +79,11 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(panel.geometry.parameters.width,s.w);
     assert.equal(panel.geometry.parameters.height,s.h);
   }
+  const vertical=face('rs_2774_12');
+  assert.equal(vertical.userData.vacant,true);
+  assert.equal(vertical.geometry.parameters.width,1.2);
+  assert.equal(vertical.geometry.parameters.height,3.4);
+  assert.deepEqual([...vertical.material.map.image.data],[35,27,50,255,140,41,83,255]);
   assert.equal(face('amfi_1'),null);
 });
 

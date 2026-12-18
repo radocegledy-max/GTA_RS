@@ -72,8 +72,22 @@ for(const [id,i,n]of [[2604,1,16],[3860,0,0]]){
   assert.equal(fullHeightNova63(blocked),undefined);
   assert.equal(renderNova63({...b,p:[]},i,builder,base),false);
   direct=false;
-  buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}},atlas);
-  assert.equal(collisions,1);
+  buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){
+    if(collisions===0)assert.deepEqual(p,b.p);
+    else{
+      assert.equal(id,2604);
+      assert.equal(p.length,4);
+      // A detached, narrow collision strip reaches the adjoining wing.
+      const linked=localFacade47(models.find(q=>q.i===3157),1,null,0).at(0,2.01);
+      const end=[(p[1][0]+p[2][0])/2,(p[1][1]+p[2][1])/2];
+      assert.ok(Math.hypot(end[0]-linked[0],end[1]-linked[1])<.01);
+      const depths=p.map(([x,z])=>depth([x,0,z]));
+      assert.ok(depths.every(v=>v>3.15&&v<3.44));
+      assert.ok(Math.abs((depths[3]-depths[0])-.14)<1e-6);
+    }
+    collisions++;
+  }},atlas);
+  assert.equal(collisions,id===2604?2:1);
   assert.equal(observed.size,0);
   assert.deepEqual(b,snapshot);
   if(id===2604)assert.ok(Math.abs(edge-7.12)<.00001);

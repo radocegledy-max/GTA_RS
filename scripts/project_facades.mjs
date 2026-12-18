@@ -15,6 +15,7 @@ import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {fitFronts} from '../src/engine/photoGeometry.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {surveyedPanels} from '../src/engine/adstudio.js';
 const out=process.argv[2];
 if(!out)throw Error('Choose an output directory for the review images.');
 mkdirSync(out,{recursive:true});
@@ -149,6 +150,15 @@ for(const b of models){
   if(!groups.has(b.i))continue;
   const builder=new BucketBuilder();
   const g=buildLoD3Buildings([{...b,s:null}],dem,mats,builder,grid,scan);
+  // The game mounts these signs in a separate layer. Use the same
+  // world transform as the visible front plane of the default panel.
+  for(const s of surveyedPanels(b.i)){
+    const panel=new THREE.Mesh(new THREE.PlaneGeometry(s.w,s.h),new THREE.MeshBasicMaterial({color:s.bg}));
+    panel.position.set(s.x,dem.heightAt(s.x,s.z)+s.yOff,s.z);
+    panel.rotation.y=s.rotY;
+    panel.translateZ(.035);
+    g.add(panel);
+  }
   const triangles=extract(builder,g);
   for(const edge of groups.get(b.i)){
     const ref=plan.get(b.i)??b;

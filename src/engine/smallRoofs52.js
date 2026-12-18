@@ -1,5 +1,5 @@
 import sections from '../data/small-roofs52.json' with {type:'json'};
-import {renderHouseSection} from './houseSections.js';
+import {renderHouseSection,housePitch62} from './houseSections.js';
 import {roofBox} from './rimava.js';
 
 // Registered SRF1 roof sections, clipped to the original cadastral polygons.
@@ -57,6 +57,16 @@ function upperWindows(b,base,builder){
 }
 export function renderSmallRoofs52(b,yTop,builder,key,rgb,walls,ironPool){
   if(!b.roof52 || !b.sectionEave)return false;
+  if(b.i===4731&&b.roof52.steps86){
+    const s=b.roof52,flat=s.steps86.flat;
+    // Keep the red tiled street pitch. The white roofs and lower deck
+    // are distinct on the orthophoto, and stop before the exposed stairs.
+    const roof46={...s,t:s.t.slice(0,flat)};
+    renderHouseSection({...b,c:'house',roof46},yTop,builder,key,rgb,walls,ironPool);
+    const points=s.v.map(([x,z,y])=>[x,yTop+(y-s.h),z]);
+    for(const [a,d,c]of s.t.slice(flat))housePitch62(builder,'roofFlatWhite',undefined,points[a],points[d],points[c]);
+    return true;
+  }
   if(b.i===4752)upperWindows(b,yTop-b.sectionEave,builder);
   // Only share the triangulation and gable closure pass. Storefronts and
   // collision polygons still come from each original model.

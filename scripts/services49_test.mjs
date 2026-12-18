@@ -14,13 +14,14 @@ const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMa
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 assert.equal(models.filter(b=>b.services49).length,4);
-for(const [id,peak,windows,entries] of [[2360,8.83,28,1],[2364,8.96,49,1],[2811,13.06,10,2]]){
+for(const [id,peak,windows,entries] of [[2360,8.83,28,1],[2364,8.96,49,1],[2811,13.06,11,2]]){
   const b=models.find(q=>q.i===id),before=structuredClone(b);
   prepareServices49([b]);
   assert.deepEqual(b,before);
   let glass=0,doors=0,high=-Infinity,caps=0;
   const rings=[],panels=[],panes=[],tips=[],fascia=[];
   let mast=false,tip=-Infinity;
+  const rails=[];
   const [a,c,d,e]=(id===2360?[14,15,20,1]:[4,5,14,15]).map(k=>b.p[k]);
   function local([x,z],[ax,az],coords){
     const len=Math.hypot(ax-x,az-z),dx=(ax-x)/len,dz=(az-z)/len;
@@ -38,6 +39,11 @@ for(const [id,peak,windows,entries] of [[2360,8.83,28,1],[2364,8.96,49,1],[2811,
         fascia.push([a,c,d,e]);
       if(mast&&n[1]===1&&a[1]>b.yg+.14+9.1)tips.push([a,c,d,e]);
       glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');caps+=+(k==='roofFlatWhite');
+      if(id===2811&&k==='trimWhite'){
+        const strip=local(b.p[7],b.p[0],[a,c,d,e]);
+        if(round(strip[0][1])===4.896&&round(strip[2][1])===4.956)
+          rails.push(round((strip[0][0]+strip[1][0])/2));
+      }
       if(id===2811 && k==='plasterClean' && color){
         const [x,z]=b.p[7],[r,s]=b.p[0],len=Math.hypot(r-x,s-z),dx=(r-x)/len,dz=(s-z)/len;
         if(n[0]*(-dz)+n[2]*dx>.999){
@@ -60,6 +66,12 @@ for(const [id,peak,windows,entries] of [[2360,8.83,28,1],[2364,8.96,49,1],[2811,
     const timber=panels.filter(([hex])=>hex==='813b33'||hex==='503030');
     assert.deepEqual(timber,[['813b33',4.41,1.49,-.19,2.13],['503030',14.98,1.55,-.22,2.13]]);
     assert.equal(timber.length,entries);
+    const slit=local(b.p[6],b.p[7],panes.at(-1));
+    assert.deepEqual(slit.map(v=>v.map(round)),[
+      [6.645,4.05,-.21],[7.355,4.05,-.21],[7.355,5.03,-.21],[6.645,5.03,-.21]]);
+    assert.deepEqual(rails,[2.09,4.43,8.26,10.95,14.95,17.26]);
+    assert.deepEqual(panels.filter(([hex,,,,y])=>hex==='d9c0b2'&&y===6.42).map(q=>q[1]).slice(0,3),
+      [.705,6.43,12.895]);
     assert.deepEqual(panels.find(([hex])=>hex==='be7547'),['be7547',6.875,.49,.095,1.58]);
     assert.deepEqual([caps,glass],[0,windows]);
   }else{

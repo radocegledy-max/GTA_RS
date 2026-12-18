@@ -9,12 +9,13 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
 import { premisesBoards67 } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
-import { readTourArtwork } from './billboardArt.js';
+import { readTourArtwork, layoutImage } from './billboardArt.js';
 import { createBillboardStudio } from './billboardStudio.js';
 import {
   createBillingManager,
@@ -282,12 +283,27 @@ const DEFAULT_SLOTS = [
     glow:false, imageData:'', url:'', ...defaultScheduleFields('B')
   },
   cinemaPanel(-4.45,1), cinemaPanel(4.45,2),
+  // 2774_12. Preserve the two legible fields of colour. Artwork and
+  // text cannot be resolved and are replaceable as a single panel.
+  {id:'rs_2774_12',label:'Podjazd RS 2774 · zvislý pútač',
+    x:248.31968,z:434.54647,yOff:6.77968,rotY:1.06341005,
+    w:1.2,h:3.4,viewX:257.934,viewZ:439.891,
+    builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',
+    bg:'#231b32',fg:'#ffffff',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  ...novaBoards74.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   {...amfiBoard70, ...defaultScheduleFields('B')},
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...roadsideSlots.map(slot => ({...slot, ...defaultScheduleFields('B')})),
 ];
+
+// The static comparison uses the original frames. Browser storage and
+// campaign status must never be embedded in the exported diagrams.
+export function surveyedPanels(id){
+  return DEFAULT_SLOTS.filter(s=>s.gable&&s.id.startsWith('rs_'+id+'_'))
+    .map(({x,z,yOff,rotY,w,h,bg})=>({x,z,yOff,rotY,w,h,bg}));
+}
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -449,13 +465,15 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
-    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 0.24, h + 0.24, 0.16), frameMat);
+    // On Nová the two 66 cm banners share a thin horizontal seam.
+    const inset = novaMounted74(slot.id) ? .015 : .12;
+    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
     housing.position.z = board ? 0 : -0.06;
     housing.castShadow = true;
     grp.add(housing);
 
     if (!board) {
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.18, h + 0.18), backingMat);
+      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.5*inset, h + 1.5*inset), backingMat);
       back.position.z = -0.15;
       back.rotation.y = Math.PI;
       grp.add(back);
@@ -481,8 +499,13 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
 
     const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
     const vacant = (!!board || slot.gable) && !graphic && !slot.title?.trim() && !slot.subtitle?.trim();
-    if (vacant) {
-      faceMat.color.set(slot.bg);
+    if (vacant || (!graphic && typeof document === 'undefined')) {
+      if(slot.id==='rs_2774_12'&&slot.bg==='#231b32'){
+        const tex=new THREE.DataTexture(new Uint8Array([35,27,50,255,140,41,83,255]),2,1);
+        tex.colorSpace=THREE.SRGBColorSpace;
+        tex.needsUpdate=true;
+        faceMat.map=tex;
+      }else faceMat.color.set(slot.bg);
       faceMat.roughness = .78;
     } else if (graphic) {
       const img = new Image();
@@ -597,7 +620,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const inpW = document.getElementById('ad-w');
   const inpH = document.getElementById('ad-h');
   const inpY = document.getElementById('ad-y');
-  const sliders = [inpW, inpH, inpY].map(input => ({input,step:input.step,max:input.max}));
+  const sliders = [inpW, inpH, inpY].map(input => ({input,step:input.step,max:input.max,min:input.min}));
   const valW = document.getElementById('ad-w-val');
   const valH = document.getElementById('ad-h-val');
   const valY = document.getElementById('ad-y-val');
@@ -749,11 +772,18 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     inpGlow.checked = !!s.glow;
     inpImgUrl.value = (s.imageData && !s.imageData.startsWith('data:')) ? s.imageData : '';
     inpUrl.value = s.url || '';
-    // A name or schedule edit must not round a measured panel or
-    // cut the 11.06 m Malohontská board down to the old 10 m limit.
-    for (const {input,step,max} of sliders) {
-      input.step = s.gable ? '0.001' : step;
-      input.max = s.gable && input === inpH ? '14' : max;
+    // Match the limits of the mesh. Otherwise an unrelated label edit
+    // raises the amfi gate and #2357, or widens the vertical sign at #2774.
+    for (const {input,step,max,min} of sliders) {
+      if(s.gable){
+        input.min = input === inpH ? '0.6' : input === inpW ? '1.2' : '1';
+        input.max = input === inpH ? '14' : input === inpW ? '28' : max;
+        input.step = input === inpY ? '0.000001' : '0.001';
+      }else{
+        input.min = min;
+        input.max = max;
+        input.step = step;
+      }
     }
     inpW.value = String(s.w ?? 8.0);
     inpH.value = String(s.h ?? 1.8);
@@ -995,15 +1025,26 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
         tw = Math.max(64, Math.round(tw * scale));
         th = Math.max(64, Math.round(th * scale));
         const c = document.createElement('canvas');
-        c.width = tw; c.height = th;
-        c.getContext('2d').drawImage(img, 0, 0, tw, th);
         const s = getSelected();
         if (s) {
+          if (s.gable && s.builtin) {
+            // Keep the installed frame fixed for the ordinary file picker,
+            // just as when dropping art onto it in the owner editor.
+            const ratio = Math.max(1.2, Math.min(28, Number(s.w)||8)) / Math.max(.6, Math.min(14, Number(s.h)||2));
+            const fit=layoutImage(ratio,img.width,img.height,false);
+            c.width=fit.w; c.height=fit.h;
+            const ctx=c.getContext('2d');
+            ctx.fillStyle=s.bg;
+            ctx.fillRect(0,0,c.width,c.height);
+            ctx.drawImage(img,fit.x,fit.y,fit.iw,fit.ih);
+          } else {
+            c.width = tw; c.height = th;
+            c.getContext('2d').drawImage(img, 0, 0, tw, th);
+            s.h = Number(Math.max(0.8, Math.min(8.0, s.w * (th / tw))).toFixed(1));
+          }
           s.imageData = c.toDataURL('image/jpeg', 0.86);
           s.mode = 'image';
           s.enabled = true;
-          // Auto-match aspect ratio cleanly
-          s.h = Number(Math.max(0.8, Math.min(8.0, s.w * (th / tw))).toFixed(1));
           syncFormFromSelected();
           rebuildSlotMesh(s);
           renderSlotList();

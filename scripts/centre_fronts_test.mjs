@@ -54,6 +54,11 @@ for(const b of models) {
       assert.ok(cells.filter(q=>!q.floor).every(q=>q.t<3.41));
       assert.ok(cells.filter(q=>q.floor).every(q=>q.b>5.5 && q.t<7.16));
     }
+    if(k==='2385_3'){
+      const q=cells.at(-1);
+      assert.equal(cells.length,12);
+      assert.ok(Math.abs((q.l+q.r)/2-28.21)<.001 && q.b===5.31 && q.t===6.57);
+    }
     if(k==='2094_4')assert.equal(cells.length,0);
     const checkDetail=(_,a,c,d,...args)=>{
       assert.ok([a,c,d,...args].flat().every(Number.isFinite),k);
@@ -100,11 +105,20 @@ for(const b of models) {
     }
   }else if(b.i===2020){assert.equal(polygons.length,2);portalCollision(b,polygons[1]);}
   else if(b.i===2198)checkPostCollisions(b,polygons);
+  else if(b.i===3102){
+    assert.equal(polygons.length,2);
+    const [x,z]=b.p[1],[u,v]=b.p[2],L=Math.hypot(u-x,v-z);
+    const at=(s,d)=>[x+(u-x)*s/L-(v-z)*d/L,z+(v-z)*s/L+(u-x)*d/L];
+    const corners=[at(9.25,0),at(13.54,0),at(13.54,.741),at(9.25,.741)];
+    assert.equal(polygons[1].length,4);
+    for(const [j,[X,Z]] of polygons[1].entries())
+      assert.ok(Math.hypot(X-corners[j][0],Z-corners[j][1])<.001,'3102 cabinet collider');
+  }
   else assert.equal(polygons.length,1,String(b.i));
   assert.ok(panes>=expected,b.i+' '+panes+' of '+expected);
   assert.equal(shape,JSON.stringify([b.p,b.h,b.yg,b.rise,b.rf]));
   bays+=expected; buildings++;
 }
 console.log({walls,bays,photos,atlas,buildings,details});
-assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:265,photos:17,atlas:34,buildings:18});
+assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:266,photos:17,atlas:34,buildings:18});
 assert.ok(details>100);

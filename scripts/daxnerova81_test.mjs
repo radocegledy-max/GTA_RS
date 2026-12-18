@@ -54,6 +54,30 @@ for(const edge of [20,11]){
     }
     expect(4.44,3.75,stone,.31);
     expect(3.21,3.75,stone,0);
+    // Look down from above both roofs. Any residual roof or high wall
+    // over the stairs must fail, even if the area sum happens to match.
+    function above(u,v,y){
+      const ray=new THREE.Ray(new THREE.Vector3(u,24,v),new THREE.Vector3(0,-1,0));
+      let highest=-Infinity;
+      for(const [,{a,b,c}] of surfaces){
+        const q=ray.intersectTriangle(a,b,c,false,new THREE.Vector3());
+        if(q)highest=Math.max(highest,q.y);
+      }
+      assert.ok(Math.abs(highest-y)<.002,'level '+[u,v,y,highest]);
+    }
+    for(const [v,y]of [[4.77,.34],[4.51,.53],[4.21,.64],[2.65,.75],[1.17,.86],
+        [.79,.97],[.48,1.08],[.26,1.19]])above(14.03,v,y);
+    for(const u of [12.52,15.61])above(u,2.4,1.86);
+    above(14.18,-1.23,5.26);
+    above(14.18,-7.3,5.26);
+    above(9.43,-1.73,7.47);
+    above(2.31,-18.95,7.47);
+    above(3.31,-21.61,9.74);
+    for(const x of [13.16,13.97,14.59,15.22]){
+      expect(x,2.17,'shopGlass',-1.321);
+      expect(x,3.86,'shopGlass',-1.321);
+      expect(x,4.66,stone,0);
+    }
   }else{
     for(const x of [2.95,5.32,6.14,7.23,7.99]){
       for(const y of [2.98,3.43])expect(x,y,glass,-.208);

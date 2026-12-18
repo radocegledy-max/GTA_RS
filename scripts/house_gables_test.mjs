@@ -9,6 +9,7 @@ import gables from '../src/data/house-gables.json' with {type:'json'};
 
 const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const models=read('rs-buildings-3d'), survey=read('rs-bu');
+const original5347=structuredClone(models.find(b=>b.i===5347));
 const originalRoofs=new Map(models.map(b=>[b.i,b.rf]));
 const dem=new DemField(read('rimavska-sobota-dem'));
 const audit=new Map(read('rs-city-audit').buildings.map(b=>[b.id,b]));
@@ -28,6 +29,16 @@ for(const current of models) {
   if(!ref){
     assert.equal(renderHouseGable(b),false);
     continue;
+  }
+  if(b.i===5347){
+    // Public services wing on Škultétyho. Preserve the earlier full-gable
+    // fixture below as well as the new partial hip in skultetyho72_test.
+    assert.equal(b.c,'civic');
+    assert.ok(b.skultetyho72);
+    assert.equal(b.use,'publicServices');
+    assert.equal(b.surveyRidge,10.99);
+    assert.equal(renderHouseGable(b),false);
+    b=original5347;
   }
   assert.equal(b.c,'house');
   const {edge,contrast,srf}=ref;
@@ -69,7 +80,7 @@ for(const current of models) {
     assert.equal(renderHouseGable(b),false);
     continue;
   }
-  let row=audit.get(b.i);
+  let row=b.i===5347?{h:3.8,top:6.82}:audit.get(b.i);
   if (b.i===2777) {
     // The shop now has a pierced plaster gable and two dormers.
     // Its two upper planes meet the actual wall edges, not the former

@@ -1,3 +1,4 @@
+import {pair85,openings85} from './estateApproaches85.js';
 import {dobsinskeho80} from './estateApproaches80.js';
 import {surveyedEntries} from './blockStairs.js';
 
@@ -60,7 +61,7 @@ export function prepareEstateFacades51(models){
       if(!e[front]?.surveyKey)e[front]=panel(run(start),[0,4,5,9]);
       const centres=run(offset);
       const stepped=surveyedEntries(b);
-      if(stepped)for(const [n,d]of stepped.entries())if(!d.court80)centres[n*5+2]=d.x;
+      if(stepped)for(const [n,d]of stepped.entries())if(!d.court80&&!d.low85)centres[n*5+2]=d.x;
       const widths=centres.map((_,k)=>k%5===2?1.52:2.16);
       if(id===2354){
         // The north face is split at 11.72 m, through neither landing.
@@ -75,6 +76,7 @@ export function prepareEstateFacades51(models){
         // instead locate both level doors on the loggia side.
         series.entrances=stepped??[door(front,start+7.2),door(front,start+25.2)];
       }
+      pair85(b,series);
       if(id===2356)hip(b,18.64,20.84);
       if(id===2363)hip(b,18.88,20.64);
       if(id===2379)hip(b,18.86,19.82);
@@ -139,7 +141,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
       if(id===2356||id===2363)for(const x of [start,start+14.4,start+18,start+32.4])panel(x,3.6,low,crown,accent);
       for(const q of bays)if(q.balcony){
         const color=id===2356&&q.row===0?orange:id===2354||id===2358||id===2380?accent:cream;
-        stack(q,color);
+        if(!b.series?.paired85)stack(q,color);
       }
     }else if(i===rear||(id===2354&&i===4)){
       const landing=q=>!q.cellar&&q.r-q.l<1.6;
@@ -172,6 +174,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
       end(.66,1,.22,.85,lemon);
     }
     stripe(0,L,0,low,rows[id]);
+    if(b.series?.paired85)bays=openings85(b,i,bays,L,stripe);
   }else if(id===2378){
     paint=putty;
     if(i===2||i===5){

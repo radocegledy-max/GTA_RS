@@ -9,6 +9,7 @@ const rim=[.084,.078,.073],soot=[.024,.021,.022];
 // edge, first corner, measured eave, [centre, depth, width, thickness,
 // shaft foot, cap top, terminal height, masonry colour].
 const layouts={
+  2709:[4,377,701.3,4.11,[[3.90,-4.74,.51,.45,5.25,8.2,.43,grey],[6.93,-4.78,.65,.56,4.8,8.36,0,brick]]],
   2672:[0,327.7,745.1,3.8,[
     [4.52,-5.30,.51,.46,5.56,8.54,.46,grey],
     [7.71,-5.33,.55,.49,5.12,8.56,0,grey]]],

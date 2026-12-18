@@ -15,7 +15,7 @@ const mats=new Proxy({}, {get:(cache,k)=>cache[k]??=new MeshStandardMaterial({na
 useMeasuredHeights(models,read('rs-bu'),read('rs-scan-facades').facades,read('rs-height-estimates'));
 // Fractions of the rectified camera frame, measured at the masonry cap.
 // The narrow tip above the opening is excluded.
-const caps={'2672_0':[[.51,.15],[.74,.15]],'2685_0':[[.66,.059],[.87,.045]],
+const caps={'2709_4':[[.51,.07],[.69,.04]],'2672_0':[[.51,.15],[.74,.15]],'2685_0':[[.66,.059],[.87,.045]],
  '2850_6':[[.64,.07],[.82,.07]],'2666_3':[[.443,.18]],'2718_0':[[.14,.216]],'2726_1':[[.25,0]]};
 let total=0;
 for(const [key,checks] of Object.entries(caps)){
@@ -54,5 +54,5 @@ for(const [key,checks] of Object.entries(caps)){
     total++;
   }
 }
-assert.equal(total,9);
+assert.equal(total,11);
 console.log({chimneys:total,roofContacts:4*total});

@@ -17,7 +17,9 @@ const fronts={
     3:[6.2,[[.17,1.89,1.08,3.59]],3.12,'photo']
   },
   2804:{1:[6.15,[],2.66,'photo']},
-  2813:{5:[8,[
+  // Trhové námestie 826/2, runs 16, 20 and 26. One high recess in
+  // the return. The smaller dark marks are not consistent across views.
+  2813:{4:[8,[[8.22,4.29,8.88,6.74]],null,'SRF1'],5:[8,[
     [1.42,1.97,3.71,3.52],[1.44,4.85,3.73,6.69],[5.87,4.85,7.55,6.69]
   ],null,'photo+SRF1']},
   // The added third course is visible in the full SRF1 elevation.
@@ -120,8 +122,42 @@ function transom(b,street,builder){
   box(0,.094,top,top+.07,width+.16,.215);
 }
 
+// Trhové námestie 826/2. The two shafts sit on opposite slopes. Use
+// the measured lateral offset of the side wall before projecting them
+// onto the roof. A slender vertical element extends from the lower
+// stack. Keep it separate from the structural height. Finish, cap and
+// tube diameters are estimates. No change to the original roof planes.
+function trhove826(b,base,builder){
+  const [x,z]=b.p[4],[a,c]=b.p[5],L=Math.hypot(a-x,c-z);
+  const f={x,z,dx:(a-x)/L,dz:(c-z)/L};
+  const plaster=[.56,.52,.47],metal=[.22,.23,.24];
+  const box=(u,v,l,h,w,d,col=metal,k='anthraciteMetal')=>
+    roofBox(builder,f,u,v,base+l,base+h,w,d,k,col);
+  for(const [u,v,w,d,t] of [[5.09,-.86,.47,.86,10.02],[10.23,-6.20,.46,.54,11.27]]){
+    box(u,v,7.96,t-.11,w,d,plaster,'plasterClean');
+    box(u,v,t-.11,t,w+.082,d+.082);
+  }
+  builder.antennaPass?.(true);
+  box(4.94,-.53,9.96,12.58,.087,.087);
+  builder.antennaPass?.(false);
+  // Raised casing beside the tall opening. The grille itself is not
+  // resolved. Keep the face unlabelled.
+  box(11.04,.159,5.53,6.24,.78,.344,[.44,.45,.44],'plasterClean');
+  for(const u of [10.78,11.31])box(u,.168,5.47,5.53,.054,.36);
+  // The atlas frame 2813_5 shows three lights on the broad street bay.
+  const [e,g]=b.p[0],W=Math.hypot(e-a,g-c);
+  Object.assign(f,{x:a,z:c,dx:(e-a)/W,dz:(g-c)/W});
+  for(const [l,s,r,t] of b.sectionWindows[5][1]){
+    const count=r-l>2?3:2;
+    for(let i=1;i<count;i++)box(l+(r-l)*i/count,-.067,s+.04,t-.04,.075,.174,[.84,.83,.78],'plasterClean');
+  }
+}
+
 export function renderSmallRoofs53(b,yTop,builder,key,rgb,walls,ironPool){
   if(!b.roof53 || !b.sectionEave)return false;
+  if(b.i===2813&&b.roof53.crest===10.9673&&b.h===8&&b.p.length===6&&
+     b.p[4][0]===75.5&&b.p[4][1]===185.8&&b.sectionWindows?.[5]?.[3]==='photo+SRF1')
+    trhove826(b,yTop-b.sectionEave,builder);
   if(streetDoors[b.i])transom(b,yTop-b.sectionEave,builder);
   if(b.i===4705 || b.i===1368)upperWindows(b,yTop-b.sectionEave,builder);
   return renderHouseSection({...b,c:'house',roof46:b.roof53},yTop,builder,key,rgb,walls,ironPool);

@@ -51,6 +51,7 @@ export function garageSide53(b,i,builder,yStreet) {
 // generic high latch and the four hinges of a two-leaf swing door.
 export function garageGate53(b,i,builder,base,u,width,h,rgb) {
   if(!rgb || b.west || b.c!=='garage' || h<1.6)return false;
+  if(localGates[b.i]?.[0]===i&&b.surveyGates?.[i])return localGate70(b,i,builder,base,u,width,h,rgb);
   const key=b.i+'_'+i;
   const whiteRow=b.i>=1913 && b.i<=1932 && i===1;
   const section=key==='2049_1', ribbed=key==='2632_3';
@@ -89,5 +90,58 @@ export function garageGate53(b,i,builder,base,u,width,h,rgb) {
   const y=whiteRow?h*.29:h*.36;
   box(u-.032,u+.032,y-.038,y+.04,.08,.105,charcoal);
   box(u-.062,u+.062,y-.011,y+.011,.105,.136,charcoal);
+  return true;
+}
+
+// Rectified photo coordinates in wall-reviews. The crop stops above the
+// ground in 2619_0. Only its top, side edges and the wicket are measured.
+// [edge, first corner, centre along edge, width, top above datum, sRGB]
+const localGates={
+  2619:[0,329.5,475.2,1.63,2.52,2.09,[134,87,104]],
+  2664:[1,282.9,662.6,2.03,2.02,2.11,[64,54,55]],
+  2704:[4,376.4,753,1.60,2.49,2.21,[151,147,154]]
+};
+
+export function prepareLocalGates70(models){
+  for(const b of models){
+    const row=localGates[b.i];
+    if(!row||b.c!=='garage'||b.west||b.garageEntries)continue;
+    const [i,x,z,u,w,t,rgb]=row;
+    if(b.p?.[i]?.[0]!==x||b.p[i][1]!==z||b.f?.[i]&1)continue;
+    b.garageEntry=i;
+    b.gateCounts={...b.gateCounts,[i]:1};
+    b.surveyGates={...b.surveyGates,[i]:[{span:[u,w],height:t,rgb}]};
+  }
+}
+
+function localGate70(b,i,builder,base,u,width,h,rgb){
+  const {face,box,L}=localFacade47(b,i,builder,base);
+  const a=u-width/2,z=u+width/2;
+  const col=new Color().setRGB(...rgb.map(q=>q/255),'srgb').toArray();
+  const trim=b.i===2704?milk:col.map(c=>c*.61);
+  const surface=b.yg+.14+b.h-base;
+  if(b.i===2664){
+    face(0,L,-.04,.97,.014,paint('6a5449'));
+    face(0,L,.97,surface-.08,.014,paint('ab6d47'));
+  }
+  if(b.i===2619)face(0,L,-.05,surface-.08,.014,paint('be989a'));
+  if(b.i===2704)face(0,L,h+.08,surface-.09,.014,paint('977962'));
+  face(a,z,.01,h-.01,.083,col);
+  if(b.i===2619){
+    for(const p of [u-.36,u+.36])face(p-.014,p+.014,.008,h,.087,trim);
+    face(a,z,h-.66,h-.638,.088,trim);
+    box(u-.321,u+.321,h-.34,h-.068,.085,.106,trim);
+    face(u-.304,u+.304,h-.32,h-.091,.108,paint('452a35'));
+    box(u+.386,u+.43,h-.93,h-.792,.083,.154,trim);
+  }else{
+    box(u-.026,u+.026,.012,h,.086,.117,trim);
+    if(b.i===2664){
+      face(a+.055,a+.735,h-.54,h-.079,.089,paint('272223'));
+      box(a+.049,a+.742,h-.57,h-.53,.084,.115,trim);
+    }else{
+      for(const p of [a-.024,z+.024])box(p-.048,p+.048,0,h+.075,.135,.157,trim);
+      box(a-.08,z+.08,h-.025,h+.096,.155,.184,trim);
+    }
+  }
   return true;
 }

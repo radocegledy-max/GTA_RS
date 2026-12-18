@@ -21,7 +21,7 @@ for(const [id,faces,peak]of [
   [3108,[[2,0],[3,11],[4,7],[6,1],[8,7],[9,0]],13.26],
   [3155,[[2,6]],6.72],
   [2777,[[0,0],[1,4],[2,0]],8.61],
-  [2788,[[3,4]],8.22]
+  [2788,[[0,1],[3,4],[4,0],[5,0],[6,3]],8.502]
 ]){
   const b=blocks.get(id),base=b.yg+.14,copy=structuredClone(b);
   preparePlant62([b]);assert.deepEqual(b,copy);
@@ -80,23 +80,23 @@ for(const [id,faces,peak]of [
   const pitch=(...p)=>builder.addTri(b.r,...p);
   assert.equal(renderPlantRoof62(b,builder,base+b.h,pitch),!!b.front62);
   if(b.front62)assert.ok(Math.abs(high-peak)<.01,id+' peak '+high);
-  if(b.front62)assert.ok(Math.abs(roofArea-area(b.p))<.003,id+' roof '+roofArea+' / '+area(b.p));
+  if(b.front62)assert.ok(Math.abs(roofArea-(id===2788?11.04**2+8.6*1.78:area(b.p)))<.003,id+' roof '+roofArea+' / '+area(b.p));
   direct=false;high=body=-Infinity;holes=polygons=roofArea=0;planes.clear();
   buildLoD3Buildings([b],dem,mats,builder,grid,scan);
   assert.deepEqual(b.p,original.get(id));
   assert.equal(polygons,1);
   assert.ok(holes>=faces.reduce((s,f)=>s+f[1],0));
   assert.ok(Math.abs(high-peak)<.01,id+' renderer peak '+high);
-  if(b.front62)assert.ok(Math.abs(roofArea-area(b.p))<.003,id+' rendered roof '+roofArea+' / '+area(b.p));
+  if(b.front62)assert.ok(Math.abs(roofArea-(id===2788?11.04**2+8.6*1.78:area(b.p)))<.003,id+' rendered roof '+roofArea+' / '+area(b.p));
   if(id===3108)assert.ok(Math.abs(body-9.26)<.001&&!mast);
   const expected={
     3108:[[6.26,1223.75],[7.64,275.045]],
     3155:[[6.72,4.4614],[6.52,52.1786]],
     2777:[[8.61,171.65]],
-    2788:[[8.22,134.0057],[5.74,2.3896]]
+    2788:[[8.5,79.6556],[7.62,57.534]]
   }[id];
   for(const [h,m] of expected)assert.ok(Math.abs(planes.get(h)-m)<.002,id+' terrace at '+h);
-  // 2788 has the original mansard with a projecting eave.
+  // 2788 has the two measured intersecting hips with projecting eaves.
   if(id===3155)assert.ok(Math.abs(roofArea-area(b.p))<.003);
   if(id===2788)assert.ok(roofArea>area(b.p));
   assert.deepEqual(b,copy);

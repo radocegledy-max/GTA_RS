@@ -1,6 +1,7 @@
 import {Color} from 'three';
 import sections from '../data/house-sections55.json' with {type:'json'};
 import fronts from '../data/house-openings55.json' with {type:'json'};
+import {upperStrip} from './houseFronts58.js';
 import {localFacade47} from './retail47.js';
 
 // SRF1 roof sections. In 1570, 2042, 2806, 2990 and 4048 the returns
@@ -97,7 +98,6 @@ export function renderHouseDetails55(b,i,builder,base,groundAt,bays,access){
   const id=b.i,f=localFacade47(b,i,builder,base),{box,L}=f;
   if(wall[3]==='pano+SRF1'){
     if(id===2042)return nova(f,bays,false);
-    if(id===2825)return trhove(f,bays);
     if(id===2634)return skolska(f,bays);
   }
   if(access && wall[2]!=null)portal(f,id,wall[2],groundAt(wall[2]));
@@ -116,10 +116,7 @@ export function renderHouseDetails55(b,i,builder,base,groundAt,bays,access){
       box(.015,L-.015,y+.12,y+.18,.001,.14,stone);
     }
   }
-  if(id===2825){
-    box(3.43,3.56,.33,5.87,.001,.145,clay);
-    box(3.59,L-.035,2.44,2.53,.001,.084,pale);
-  }
+  if(id===2825)return trhove(f,bays,i);
   if(id===30){
     box(1.33,L-.03,4.26,4.41,.001,.126,stone);
     box(1.33,L-.03,4.53,4.71,.001,.168,pale);
@@ -137,7 +134,7 @@ export function renderHouseDetails55(b,i,builder,base,groundAt,bays,access){
     box(.014,L-.014,b.h-.18,b.h-.045,.001,.154,id===4979?shadow:clay);
   for(const q of bays){
     const {l,r,b:s,t}=q;
-    if(id===4995 || id===4747 || id===2825 || id===30 || id===4749)frame(f,q,.104,pale);
+    if(id===4995 || id===4747 || id===30 || id===4749)frame(f,q,.104,pale);
     if(id===1034 || id===1863 || id===2042)frame(f,q,.065,stone);
     if(id===4995 || id===4747)box(l+.025,r-.025,t-.38,t-.318,-.112,.024,pale);
     const parts=r-l>2.25?4:r-l>1.91?3:r-l>.9?2:1;
@@ -200,20 +197,96 @@ function nova(f,bays,front){
   }
 }
 
-function trhove(f,bays){
+// Trhové námestie 788/4. The right edge of frame 1778490454.680926
+// looks across the bevel. It is not a third window on the long wall.
+// Runs 16, 26, 44 all show the two triples after matching pavement levels.
+// See scripts/trhove_corner67_runs.py. Individual frame sections and
+// plaster tones are estimates. Keep the existing survey roof vertices.
+const peach=paint('edc2a8'),salmon=paint('ce937b');
+function trhove(f,bays,i){
   const {box,L}=f;
-  const peach=paint('edc2a8'),salmon=paint('ce937b');
-  band(f,.02,L-.02,.71,1.69,bays,salmon);
-  band(f,.02,L-.02,1.69,5.51,bays,peach);
-  box(.02,L-.02,1.67,1.75,.012,.09,pale);
-  box(.02,L-.02,5.19,5.36,.012,.052,salmon);
-  for(const [l,r] of [[.85,9.24],[12.46,L-.01]])band(f,l,r,2.56,4.53,bays,salmon,.026);
+  band(f,.005,L-.005,.04,1.08,bays,salmon);
+  band(f,.005,L-.005,1.08,5.88,bays,peach);
+  box(.005,L-.005,1.06,1.14,.012,.09,pale);
+  box(.005,L-.005,4.65,4.86,.012,.052,salmon);
+  const fields=i===1 ? [[1.12,9.84],[13.17,L-.005]] : [[.005,2.27],[4.32,L-.005]];
+  for(const [l,r] of fields)band(f,l,r,1.98,3.95,bays,salmon,.026);
   for(const q of bays){
     frame(f,q,.102,pale);
     const x=(q.l+q.r)/2;
     box(x-.043,x+.043,q.b+.024,q.t-.014,-.13,.046,pale);
   }
-  box(10.73,10.84,.77,5.88,.001,.138,clay);
+  const gutter=i===1 ? 11.39 : 3.78;
+  box(gutter,gutter+.11,.11,5.88,.001,.138,clay);
+}
+
+export function marketCorner67(b,i,builder,base,walls){
+  if(b.i!==2825 || !walls || b.c!=='house'||b.zbgis||b.west||b.ho?.length||
+    (i!==2 && i!==3)||b.p.length!==14||b.h!==5.9||b.sectionEave!==5.9||
+    b.surveyRidge!==11.03||b.sectionWindows?.[2]||b.sectionWindows?.[3]||
+    (b.f?.[2]&1)||(b.f?.[3]&1)||!matches(b,1,fronts['2825_1'])||
+    !matches(b,4,fronts['2825_4'])||Math.hypot(b.p[3][0]-96.5,b.p[3][1]-217.7)>.001)return false;
+  const f=localFacade47(b,i,builder,base),{face,box,L}=f;
+  f.base=base;
+  const l=i===2 ? .114 : 0,r=i===2 ? L : L-.114;
+  const upper={l,r,b:6.14,t:8.06};
+  walls[i]={exposed:true,street:false,tint:peach,
+    cutStrip:(...args)=>upperStrip(f,[upper],peach,...args)};
+  face(0,L,-3,1.08,0,salmon);
+  face(0,L,1.08,1.98,0,peach);
+  face(0,L,1.98,2.12,0,salmon);
+  if(l>0)face(0,l,2.12,3.76,0,salmon);
+  if(r<L)face(r,L,2.12,3.76,0,salmon);
+  face(0,L,3.76,3.95,0,salmon);
+  face(0,L,3.95,b.h,0,peach);
+  box(.004,L-.004,1.06,1.14,0,.09,pale);
+  box(.004,L-.004,4.65,4.86,0,.052,salmon);
+  // One common frame per level behind the two shallow angled returns.
+  // Both sections of the sill and soffit meet at the same seam.
+  const g=localFacade47({p:[b.p[2],b.p[4]]},0,builder,base);
+  const along=u=>{
+    const [x,z]=f.at(u,0);
+    return (x-g.x)*g.a+(z-g.z)*g.c;
+  };
+  if(i===2){
+    // Isolated upright above the hip. The common tip is 12.00 m
+    // above the pavement in all three runs. Its profile and finish
+    // below the 16 cm voxel spacing are estimates.
+    const dx=95.29-g.x,dz=214.57-g.z;
+    const u=dx*g.a+dz*g.c,v=dz*g.a-dx*g.c;
+    g.box(u-.142,u+.142,10.32,11.24,v-.124,v+.124,steel);
+    builder.antennaPass?.(true);
+    g.box(u-.057,u+.057,11.24,12,v-.057,v+.057,steel);
+    builder.antennaPass?.(false);
+  }
+  const a=along(l),z=along(r);
+  for(const [s,t,d] of [[2.12,3.76,-.154],[6.14,8.06,-.338]]){
+    const fill=(A,B,C,D,n,col)=>builder.addQuad('plasterClean',A,B,C,D,[0,0],[1,0],[1,1],[0,1],n,col);
+    for(const y of [s,t]){
+      const points=[f.p(l,y,0),f.p(r,y,0),g.p(z,y,d),g.p(a,y,d)];
+      if(y===t)points.reverse();
+      fill(...points,[0,y===s?1:-1,0],pale);
+    }
+    const u=i===2?l:r,k=i===2?a:z;
+    const points=[f.p(u,s,0),g.p(k,s,d),g.p(k,t,d),f.p(u,t,0)];
+    if(i===3)points.reverse();
+    const sign=i===2?1:-1;
+    fill(...points,[sign*g.a,0,sign*g.c],pale);
+    if(i===2){
+      const [x,z]=b.p[3],[a4,c4]=b.p[4];
+      const start=a,end=g.L-.114*((a4-x)*g.a+(c4-z)*g.c)/Math.hypot(a4-x,c4-z);
+      g.face(start,end,s,t,d,pale);
+      const step=(end-start)/3;
+      for(let j=0;j<3;j++){
+        const x=start+j*step;
+        const depth=j===1 ? -.09 : d+.015;
+        if(j===1)g.box(x+.052,x+step-.052,s+.071,t-.071,d+.001,depth-.008,pale);
+        g.face(x+.062,x+step-.062,s+.081,t-.081,depth,undefined,'winGlassModern');
+        if(j)g.box(x-.04,x+.04,s,t,d+.015,d+.058,pale);
+      }
+    }
+  }
+  return true;
 }
 
 function skolska(f,bays){

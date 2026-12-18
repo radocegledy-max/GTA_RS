@@ -67,7 +67,13 @@ for(const [id,s] of Object.entries(sections)){
   assert.equal(roof.length,s.t.length,id);
   total+=roof.length;
   const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
-  assert.ok(Math.abs(coverage-area(b.p))<.002,id+' roof coverage');
+  let open=0;
+  if(b.i===4731){
+    const cut=s.v[s.steps86.cut].slice(0,2);
+    open=area([...b.p.slice(12,15),cut]);
+    assert.ok(Math.abs(open-16.78906708)<.00001);
+  }
+  assert.ok(Math.abs(coverage+open-area(b.p))<.002,id+' roof coverage');
   for(const [j,t] of roof.entries())for(const [k,[x,y,z]] of t.entries()){
     const [a,c,h]=s.v[s.t[j][k]];
     assert.ok(Math.hypot(x-a,z-c,y-b.yg-.14-h)<.012,id+' vertex');

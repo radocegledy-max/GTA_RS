@@ -53,8 +53,20 @@ for(const [id,s] of Object.entries(sections)){
         roof.push([a,c,d]);
       }
     },
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collisions++;}});
-  assert.equal(collisions,1,id);
+  },{addPolygon(outline){
+    if(!collisions||b.i!==3102)assert.deepEqual(outline,b.p);
+    else{
+      const [x,z]=b.p[1],[a,c]=b.p[2],L=Math.hypot(a-x,c-z);
+      const points=[[9.25,0],[13.54,0],[13.54,.741],[9.25,.741]];
+      assert.equal(outline.length,points.length);
+      for(const [j,[X,Z]] of outline.entries()){
+        const u=((X-x)*(a-x)+(Z-z)*(c-z))/L,v=((Z-z)*(a-x)-(X-x)*(c-z))/L;
+        assert.ok(Math.hypot(u-points[j][0],v-points[j][1])<.001,'red cabinet');
+      }
+    }
+    collisions++;
+  }});
+  assert.equal(collisions,b.i===3102?2:1,id);
   if(b.i===1484){
     assert.equal(glazing,18);
     // Keep the 0.51 x 0.52 m attic light above the old wall and the two

@@ -1,3 +1,6 @@
+import {gorkehoWall84} from './estateApproaches84.js';
+import {roznavskaWall83} from './estateApproaches83.js';
+import {prepareZeleznicna82,paintZeleznicna82} from './estateApproaches82.js';
 import {prepareBartok78,paintBartok78} from './estateApproaches78.js';
 import {janosikova77} from './estateApproaches77.js';
 import {malohontska76} from './estateApproaches76.js';
@@ -69,13 +72,7 @@ export function prepareEstateFacades50(models){
         Object.assign(series,{floors:2,pitch:2.96,sill:2.35});
         break;
       case 4347:
-        // Železničná 702/6: never copy the two-window end elevation
-        // to the long sides. Both walls contain two raised decks.
-        edges[1]=profile([2.85,6.26,10.77,14.46,18.05,22.21],
-          [1.73,2.1,1.9,1.82,1.79,2.11],[1,5]);
-        edges[3]=profile([5.67,10.71,13.97,17.48,21.98],
-          [2.12,1.78,1.83,1.84,2.12],[0,4]);
-        Object.assign(series,{floors:4,pitch:3.05,sill:.95});
+        prepareZeleznicna82(series);
         break;
       case 2377:
         // The last pair on 2377_0 aligns with the seam at the first
@@ -186,7 +183,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
-  const update=paintBartok78(b,i,bays,L,H,stripe)??janosikova77(b,i,bays,L,H,stripe,builder,base)??malohontska76(b,i,bays,L,H,stripe)??westLanding75(b,i)??courtyardWall74(b,i,L,stripe)??approachWall73(b,i,L,stripe)??svobodu72(b,i,bays,L,H,stripe)??novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=gorkehoWall84(b,i,bays,L,stripe)??roznavskaWall83(b,i,bays,L,H,stripe)??paintZeleznicna82(b,i,bays,L,stripe)??paintBartok78(b,i,bays,L,H,stripe)??janosikova77(b,i,bays,L,H,stripe,builder,base)??malohontska76(b,i,bays,L,H,stripe)??westLanding75(b,i)??courtyardWall74(b,i,L,stripe)??approachWall73(b,i,L,stripe)??svobodu72(b,i,bays,L,H,stripe)??novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     const face=update.cladding71 ? (a,c,y,h,d,col)=>
       quad(a,c,y,h,d,col,col===update.paint?'novomeskehoCladding':'plasterClean') : quad;

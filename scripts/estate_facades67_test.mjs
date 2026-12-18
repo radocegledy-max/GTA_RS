@@ -68,8 +68,8 @@ function wallPoints(b,i,inspect){
 }
 
 test('Three independently editable wall panels align to the photos and leave their windows clear',async()=>{
-  assert.equal(estateBoards67.length,3);
-  assert.equal(new Set(estateBoards67.map(s=>s.id)).size,3);
+  assert.equal(estateBoards67.length,4);
+  assert.equal(new Set(estateBoards67.map(s=>s.id)).size,4);
   const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
   for(const [id,i,count] of [[2202,1,2],[2381,22,1]]){
     assert.ok(atlas.photoKeys.includes(id+'_'+i));

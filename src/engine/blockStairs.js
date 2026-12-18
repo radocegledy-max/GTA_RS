@@ -1,3 +1,4 @@
+import {profile85} from './estateApproaches85.js';
 import {courtyardDoors80,courtyardSide80} from './estateApproaches80.js';
 import {bartokThreshold78} from './estateApproaches78.js';
 import {westProfile75} from './estateApproaches75.js';
@@ -101,6 +102,7 @@ export function surveyedEntries(b,edges){
       return {edge,x:span/2,span,confirmed:true};
     });
   }
+  if(b.i===2380&&b.series?.paired85)return b.series.entrances;
   const axes=landingAxes[b.i];
   if(!axes)return;
   const street=Object.entries(axes).flatMap(([i,centres])=>
@@ -124,7 +126,10 @@ export function stairOpening(entries,i,len){
 export function planStairs(b,e,u,cells,terrain,length=e.len){
   if(courtyardSide80(b,e.i))return;
   if(b.series?.bartok78)return bartokThreshold78(b,e,u,cells,terrain,length);
-  const profile=westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
+  // The footprint of 863/36 includes the landing. Only the corrected
+  // shell has the door on the measured facade plane.
+  const tower=b.i===3330&&b.roznavska83===e.i?[.64,2.36,.63,0,0,.33]:undefined;
+  const profile=tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
   if(recess && cells.length)return;
@@ -176,11 +181,11 @@ export function renderStairs(s,u,box,trim,frame,iron,builder,grid,origin,tangent
     for(const side of [-1,1])
       box(trim,u+side*(half+.098),bottom+h/2,(back+front)/2,.076,h,front-back);
     box(trim,u,opening[2]+.045,(back+front)/2,width+.12,.09,front-back);
-  } else {
+  } else if(!s.separateCover){
     box(trim,u,base+2.445,(lip+back)/2,width,.125,lip-back+.14);
     box(frame,u,base+2.521,(lip+back)/2,width+.07,.04,lip-back+.20);
   }
-  box(iron,u+.61,base+1.23,back+.067,.135,.28,.085);
+  if(!s.separateCover)box(iron,u+.61,base+1.23,back+.067,.135,.28,.085);
   // One common top plane for the landing and the door threshold.
   for(let j=0;j<count;j++){
     const start=j?lip+(j-1)*run:back-.075;

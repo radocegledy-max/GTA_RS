@@ -1,3 +1,4 @@
+import {hotel59Sign} from './hotel59.js';
 import {Color} from 'three';
 
 // Street and courtyard faces around Hlavné námestie. Metres from p[edge]
@@ -130,7 +131,10 @@ add('2385_1',7.43,'house','e4e0d9','e4e0d9','d6d3cf',
   row(4.9,6.47,run([1.69,4.15,7.62,10.07,13.67,16.13,19.62,22.1],1.37)));
 add('2385_3',7.43,'house','e8e7e2','e8e7e2','d8d6cf',
   row(1.99,2.92,run([8.58,11.02,14.71],1.28),door(17,1.24,2.9),door(20.52,1.18,2.94)),
-  row(4.85,6.44,run([8.57,11.02,14.68,17,20.52,22.89],1.33)));
+  row(4.85,6.44,run([8.57,11.02,14.68,17,20.52,22.89],1.33),
+    // Small high light beyond the three pairs, station adjusted by the
+    // same 0.39 m measured on the neighbouring axes in pass 43.
+    run([28.21],.72,'window',5.31,6.57)));
 for (const [edge,xs] of [[0,[3.74,5.69]],[2,[.99,1.99]],[3,[7.16,8.28,11.21]]]) {
   add('2056_'+edge,7.59,'house','d9d9d6','d9d9d6','f6f5f0',
     row(1.76,2.93,run(xs,.74)),row(5.68,6.61,run(xs,.74)));
@@ -145,13 +149,20 @@ for (const [edge,xs] of shops3101) {
     row(.32+pos,3.16+pos,run(xs,w,'shop')),
     row(5.08+pos,6.85+pos,run(xs,w)));
 }
-add('3102_1',3.8,'modern','e2d5ce','e2d5ce','d3cccc',
-  row(.5,3.48,run([2.86,7.64,12.39],2.54,'shop')));
-add('3102_2',3.8,'modern','d7cecb','d7cecb','c8c0be',
-  row(.49,3.45,shop(2.24,1.13)));
-add('3102_3',3.8,'modern','eadad4','eadad4','c7bfbe',
-  row(.54,3.51,run([2.39,6.06,9.75,13.49,17.14],1.96,'shop')));
-
+// The one-storey return beside B. Bartóka 20A. The old 3.8 m crop
+// stopped part way up the transoms. Photos 3102_2, _3 and full-height
+// SRF1 returns in passes 25 and 43 show glazing to 4.9 m above grade.
+// Keep the third opening of edge 1 behind the red cabinet.
+for(const [i,xs,w,recess,divisions] of [
+  [1,[2.69,7.43,12.16],2.58,.246,3],
+  [2,[2.64],2.18,.16,3],
+  [3,[2.79,6.45,10.17,13.85,17.57],1.91,.255,2]
+]){
+  const key='3102_'+i;
+  add(key,6.58,'modern','eadfd6','eadfd6','d3cccc',
+    row(.18,4.91,xs.map(x=>({...shop(x,w),recess}))));
+  Object.assign(plans.get(key),{casement:'#27262b',transoms:false,divisions});
+}
 
 // Fine details legible on a particular wall. The relief scales vertically
 // with height edits, just as squareBays scales the neighbouring windows.
@@ -177,6 +188,7 @@ export function renderCentreTrim(b,edge,builder,base) {
     quad(shade,[-tx,0,-tz],A,D,[l,top,0],[l,bottom,0]);
     quad(shade,[tx,0,tz],B,C,[r,top,0],[r,bottom,0]);
   }
+  if(b.i===2385&&edge===1)hotel59Sign(builder,point,n,26.06,3.8);
   if(b.i===3117) {
     const stone=color('f4dfb9'),shade=color('b59871'),fill=color('e2bb8d');
     const blind=[1.81,3.85,5.94,8.05];

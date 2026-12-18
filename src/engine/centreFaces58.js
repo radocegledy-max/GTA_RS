@@ -1,3 +1,4 @@
+import {hotel59Sign} from './hotel59.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -22,7 +23,10 @@ const plans={
     ...row([1.83,4.83,7.56,10.48,13.38,16.18,19.84],1.21,6.36,8.6,2,7.94)]],
   '4731_22':['d7d4d2',brown,[door(.39,1.75,3.34,2,wood),...row([1.1],1.19,6.36,8.6,2,7.94)]],
   '2385_2':['f2eee6',pale,[
-    ...row([2.83,7.86,10.17],1.42,.84,3.41,2,2.69),door(3.95,5.62,3.39,2)]],
+    ...row([2.83,7.86,10.17],1.42,.84,3.41,2,2.69),door(3.95,5.62,3.39,2),
+    // Original atlas crop ends at the porch. Two full SRF1 runs
+    // resolve three matching windows, all with transoms, above it.
+    ...row([2.94,7.86,10.17],1.46,4.87,6.57,2,5.99)]],
   '5071_3':['b7b0ac',pale,[...row([2.55,7.24],1.84,1.54,2.94,3),
     ...row([2.55,7.24],1.84,4.86,6.3,3)]],
   // Tall post-office wing. Retain the separate roof and upper service box.
@@ -125,13 +129,13 @@ const edges={
   '4664_0':[6.51, -282.7, -521.9, -293.7, -502.8],
   '4664_2':[6.51, -294.1, -500.7, -279.8, -489.2],
 };
-function recess(f,q,trim){
+function recess(f,q,trim,inset=.16){
   const {l,r,b,t,n,rail,cover,entry}=q;
-  f.side(l,b,t,-.16,0,1,reveal);
-  f.side(r,b,t,-.16,0,-1,reveal);
-  f.slab(l,r,t,-.16,0,down,reveal);
-  f.slab(l,r,b,-.16,0,up,reveal);
-  f.face(l,r,b,t,-.16,trim);
+  f.side(l,b,t,-inset,0,1,reveal);
+  f.side(r,b,t,-inset,0,-1,reveal);
+  f.slab(l,r,t,-inset,0,down,reveal);
+  f.slab(l,r,b,-inset,0,up,reveal);
+  f.face(l,r,b,t,-inset,trim);
   const a=b+(entry ? .18 : .08),c=t-.08;
   const levels=rail?[a,rail-.035,rail+.035,c]:[a,c];
   const step=(r-l-.09)/n;
@@ -139,7 +143,7 @@ function recess(f,q,trim){
     const u=l+.045+step*k;
     for(let j=0;j<levels.length;j+=2){
       const tint=cover;
-      f.face(u+.035,u+step-.035,levels[j],levels[j+1],-.15,tint??undefined,tint?'plasterClean':'winGlassModern');
+      f.face(u+.035,u+step-.035,levels[j],levels[j+1],.01-inset,tint??undefined,tint?'plasterClean':'winGlassModern');
     }
   }
   if(entry){
@@ -186,7 +190,10 @@ export function renderCentreFace58(b,i,builder,base,dem){
   perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,-3,b.h,bays,rgb(plan[0]));
   for(const q of bays){
     const whiteEntry=(b.i===2572 || b.i===2576) && q.entry && !q.cover;
-    recess(f,q,whiteEntry?pale:plan[1]);
+    // On the hotel the first upper reveal is about twice as deep
+    // as the other two in both registered passes.
+    const inset=key==='2385_2'&&q.b>4 ? (q.l<4 ? .42 : q.l<9 ? .22 : .19) : undefined;
+    recess(f,q,whiteEntry?pale:plan[1],inset);
   }
   const plinth=(t,c)=>band(f,bays,0,L,-2,t,rgb(c));
   switch(b.i){
@@ -211,6 +218,7 @@ export function renderCentreFace58(b,i,builder,base,dem){
       break;
     case 2385:
       plinth(.88,'c39f86');
+      hotel59Sign(builder,([u,h,d])=>f.p(u,h,d),f.n,5.39,4.79);
       for(const q of bays.slice(0,3))surround(f,q,pale);
       box(3.21,6.42,3.6,3.69,-.02,1.37,steel);
       for(const u of [3.53,6.02]){

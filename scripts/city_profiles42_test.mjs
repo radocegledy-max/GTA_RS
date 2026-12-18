@@ -62,8 +62,19 @@ for(const b of houses) {
     }
   }
   let hit=0;
-  buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){assert.deepEqual(p,b.p);hit++;}});
-  assert.equal(hit,1);
+  buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){
+    if(hit===0)assert.deepEqual(p,b.p);
+    else{
+      assert.equal(b.i,2604);
+      assert.equal(p.length,4);
+      // The measured 31.47 m fence is a second collider, off the footprint.
+      const distance=(i,j)=>Math.hypot(p[i][0]-p[j][0],p[i][1]-p[j][1]);
+      assert.ok(Math.abs(distance(0,1)-31.47)<.02);
+      near(distance(1,2),.14,'Fence thickness');
+    }
+    hit++;
+  }});
+  assert.equal(hit,b.i===2604?2:1);
   near(high,full,b.i);
   near(peak,crest,b.i);
   near(cover,area(b.rf.e||b.p),b.i);

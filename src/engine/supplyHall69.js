@@ -55,6 +55,7 @@ export function supplyHall69(b,builder,base,openings,mats){
   }
   for(const q of openings){
     if(q.kind==='gate')continue;
+    if(q.b>.56&&height((q.l+q.r)/2)>q.b)face(q.l,q.r,.56,q.b,.012,blue);
     for(let i=1;i<=5;i++){
       const centre=q.b+(q.t-q.b)*i/6;
       box(q.l+.01,q.r-.01,centre-.025,centre+.025,-.068,-.016,steel);

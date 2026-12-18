@@ -31,6 +31,10 @@ assert.equal(renderSkolska55({...b,p:b.p.slice(0,76)}),false);
 assert.equal(renderSkolska55({...b,i:2526}),false);
 for(const shift of [0,.45]){
   const panels=new Map(),plates=new Map(),rings=[];
+  const jambs=[],treads=[];
+  const [x,z]=b.p[4],[X,Z]=b.p[5],L=Math.hypot(X-x,Z-z);
+  const local=([a,h,c])=>[((a-x)*(X-x)+(c-z)*(Z-z))/L,h-b.yg-.14,
+    ((c-z)*(X-x)-(a-x)*(Z-z))/L];
   let glass=0,doors=0,top=-Infinity,covered=0,edge=-1;
   let antenna=false,tip=-Infinity;
   const point=([x,h,z])=>{
@@ -49,6 +53,12 @@ for(const shift of [0,.45]){
       [a,c,d,e].forEach(point);
       glass+=+(k==='winGlassModern');
       doors+=+(k==='shopGlass');
+      if(edge===4){
+        const q=[a,c,d,e].map(local);
+        if(k==='shopGlass'||k==='winGlassModern')jambs.push([k,q[0][1],q[2][1],q[0][2]]);
+        if(k==='plasterClean'&&n[1]>.99&&a[1]-b.yg-.14<.36&&Math.min(...q.map(p=>p[2]))>-.03)
+          treads.push([q[0][1],Math.max(...q.map(p=>p[2]))]);
+      }
       if(k!=='plasterClean'||n[1]<.9||edge<0)return;
       const height=+(a[1]-b.yg-.14).toFixed(2);
       if(![5.06,8.24,11.42].includes(height))return;
@@ -79,12 +89,23 @@ for(const shift of [0,.45]){
   close(top,20.82+shift,'crest');
   assert.equal(antenna,false);
   close(tip,25.20+shift,'mast');
-  assert.deepEqual(rings,[b.p]);
+  assert.equal(rings.length,2);
+  assert.deepEqual(rings[0],b.p);
+  close(area(rings[1]),3.14*1.785,'stair footprint');
   assert.equal(panels.size,b.p.length+1);
   assert.deepEqual([...plates.get(70)],[[5.06,4.89],[8.24,4.89],[11.42,4.89]]);
   assert.equal([...plates.values()].flat().length,42);
+  const round=a=>a.map(([name,...q])=>[name,...q.map(v=>+v.toFixed(3))]);
+  assert.deepEqual(round(jambs),[
+    ['shopGlass',.34,3.08,-1.71],
+    ['winGlassModern',.34,3.08,-.18],['winGlassModern',.34,3.08,-.18],
+    ['winGlassModern',5.02,13.98,-.19]
+  ]);
+  assert.deepEqual(treads.map(q=>q.map(v=>+v.toFixed(3))),[
+    [.34,.845],[.18,1.145],[.02,1.445],[-.14,1.745]
+  ]);
   assert.equal(doors,1);
-  assert.equal(glass,434);
+  assert.equal(glass,436); // including two side lights at the stairwell
 }
 // Confirm that the entry detailing is reached in the production builder.
 for(const [id,index,count,expectedDepth,y] of [
