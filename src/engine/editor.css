@@ -28,3 +28,7 @@ body.rs-editor{display:grid;grid-template-columns:310px 1fr;height:100dvh;color:
 .rs-editor #walls:not(:empty){margin-top:5px}
 
 #model-address{font-weight:600;line-height:1.42;overflow-wrap:anywhere;max-height:6em;overflow:auto}
+.rs-editor #compare .air-legend:not([hidden]){display:flex;align-items:center;gap:6px;flex:1 1 100%;font-size:13px;color:#365061}
+.rs-editor #compare .air-legend span{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+.rs-editor #compare .air-legend span::before{content:"";width:9px;height:9px;border-radius:50%;background:#717680}
+.rs-editor #compare .air-legend i{flex:1;height:8px;border-radius:4px;background:linear-gradient(90deg,#184c94,#00867b,#eb8527)}

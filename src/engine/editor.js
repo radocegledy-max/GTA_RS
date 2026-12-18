@@ -69,7 +69,7 @@ export async function openEditor(embedded) {
   controls.addEventListener('change',draw);
   renderer.setPixelRatio(Math.min(2,devicePixelRatio));
   const mats = createMaterialLibrary(renderer);
-  const inspect=offline ? null : installScanInspector({scene, draw, host:el('#compare')});
+  const inspect=offline ? null : installScanInspector({scene, draw, host:el('#compare'),camera,controls,renderer});
   const facades = applyPhotoBuildings(models,mats,scan);
   const loader = new THREE.TextureLoader();
   const total = osm.buildings.length;
@@ -231,6 +231,16 @@ export async function openEditor(embedded) {
       el('#origin').textContent+=' · pravdepodobný školský objekt. Nezdokumentované časti sú odhadnuté.';
     } else if (items.has(id)) {
       el('#origin').textContent+=' · nezdokumentované otvory sú odhadnuté';
+    }
+    if (b.airborneRoof || b.office4516 || id===2178) {
+      const crest=b.office4516?b.h*b.surveyRidge/b.estimate.h:b.h+b.rise;
+      const metres=value=>value.toLocaleString('sk-SK',{maximumFractionDigits:2})+' m';
+      el('#source').textContent='Odkvap '+metres(b.h)+' · vrchol strechy '+metres(crest);
+      const note=document.createElement('p');
+      note.textContent=id===2178?'Štyri krídla strechy a dvor podľa leteckého LiDARu.':
+        b.office4516?'Hlavné krídlo, prístavba a nadstavba podľa leteckého LiDARu. Členenie okien je odhadnuté.':
+        'Sklon a výška strechy podľa leteckého LiDARu. Drobné strešné detaily sú zjednodušené.';
+      el('#origin').append(note);
     }
     el('#height').value = Number(b.h.toFixed(2));
     for (const input of document.querySelectorAll('#edit *, #reset')) input.disabled = !landmark && !items.has(id);

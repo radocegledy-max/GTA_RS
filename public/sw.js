@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v39: steering and driving controls)
-const CACHE_NAME = 'gta-rs-3d-v39';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v40: aerial LiDAR and centre roof survey)
+const CACHE_NAME = 'gta-rs-3d-v40';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -19,7 +19,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Let large streamed .srf.gz 3D scan tiles bypass PWA CacheStorage (prevents iOS Safari quota errors)
+  // Keep large compressed point clouds out of PWA CacheStorage on mobile.
+  if (url.pathname.startsWith('/airborne/') && url.pathname.endsWith('.bin.gz')) return;
   if (url.pathname.startsWith('/scan-tiles/') && url.pathname.endsWith('.srf.gz')) {
     return;
   }

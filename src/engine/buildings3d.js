@@ -1,3 +1,6 @@
+import {renderRoof4516} from './roof4516.js';
+import {renderAirborneRoof} from './airborneRoofs.js';
+import {renderTatraRoof} from './tatraRoof.js';
 import {renderRybarskaShop} from './rybarskaShop.js';
 import {renderHouseSection} from './houseSections.js';
 import {renderGarageSurvey} from './garageSurvey.js';
@@ -367,6 +370,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
+      if(b.office4516)break;
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[(i + 1) % pts.length];
       const dx = x1 - x0, dz = z1 - z0;
@@ -633,11 +637,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(idx===2178 && renderTatraRoof(b,bldBuilder,yTop,pitchTriangle))continue;
+    if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderSobotkaHome(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderGarageSurvey(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
-    if (industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
+    if (b.airborneRoof) {
+      renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
+    } else if (industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
       // The measured section replaces the roof only. Keep the apron below.
     } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {

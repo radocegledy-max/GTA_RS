@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {fetchAerialIndex, fetchAerialScan, intersectsAerialRegion} from './aerialScan.js';
 
 const MAGIC = 0x31465253; // SRF1
 const MARGIN = 0.85; // metres of registration tolerance outside the measured footprint
@@ -6,7 +7,7 @@ const linear = Float32Array.from({ length: 256 }, (_, i) => THREE.ColorManagemen
   new THREE.Color(i / 255, 0, 0), THREE.SRGBColorSpace
 ).r);
 
-function footprint(b) {
+function footprint(b, airborne = false) {
   const x = b.p.map(p => p[0]), z = b.p.map(p => p[1]);
   const minX = Math.min(...x) - MARGIN, maxX = Math.max(...x) + MARGIN;
   const minZ = Math.min(...z) - MARGIN, maxZ = Math.max(...z) + MARGIN;
@@ -32,7 +33,9 @@ function footprint(b) {
         tile.maxY >= floor && tile.minY <= top;
     },
     accepts(px, py, pz) {
-      if (py < floor || py > top || px < minX || px > maxX || pz < minZ || pz > maxZ) return false;
+      if (px < minX || px > maxX || pz < minZ || pz > maxZ) return false;
+      // Preserve aerial ground samples and even peaks above an edited roof.
+      if (!airborne && (py < floor || py > top)) return false;
       // Even-odd winding also excludes courtyards. Permit small survey offsets only
       // along actual edges, including corners, rather than around the bounding box.
       let inside = false;
@@ -106,111 +109,256 @@ function dispose(group) {
   }
 }
 
-export function installScanInspector({ scene, draw, host }) {
-  host.style.flexWrap = 'wrap';
-  host.setAttribute('role', 'group');
-  host.setAttribute('aria-label', 'Porovnanie s laserovým skenom');
-  const model = document.createElement('button'), scan = document.createElement('button');
-  const note = document.createElement('small');
-  note.setAttribute('aria-live', 'polite');
-  note.style.cssText = 'flex-basis:100%;color:#486071';
-  for (const button of [model, scan]) {
-    button.type = 'button';
-    button.style.cssText = 'flex:1 1 0;padding:7px 4px;font-size:14px';
+const number = new Intl.NumberFormat('sk-SK');
+const ground = new THREE.Color('#717680');
+const ramp = ['#184c94','#00867b','#eb8527'].map(color=>new THREE.Color(color));
+
+// The cadastral nave polygon can omit the projecting bell tower. Use
+// the landmark's world transform and the dimensions of its actual plinth.
+// Keep the two outlines separate, leaving the neighbouring courtyard out.
+function aerialPlans(building,root) {
+  const plans=[building];
+  if (root?.name==='Landmark_ReformedChurch' || root?.name==='Landmark_CatholicChurch') {
+    const [center,half]=root.name==='Landmark_ReformedChurch'?[-18,3.9]:[15,3.8];
+    const p=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([u,v])=>{
+      const {x,z}=root.localToWorld(new THREE.Vector3(u*half,0,center+v*half));
+      return [x,z];
+    });
+    plans.push({p});
   }
-  model.textContent = 'Model';
-  host.replaceChildren(model, scan, note);
-  let manifest, state, pending;
-  function show(useScan) {
-    const { root, cloud } = state;
-    root.visible = !useScan;
-    if (cloud) cloud.visible = useScan;
-    for (const button of [model, scan]) {
-      const active = button === (useScan ? scan : model);
-      button.setAttribute('aria-pressed', String(active));
-      button.style.background = active ? '#125549' : '#fff';
-      button.style.color = active ? '#fff' : '#125549';
+  return plans;
+}
+
+export function aerialPoints(building, survey, root) {
+  const [shape,tower] = aerialPlans(building,root).map(plan=>footprint(plan,true));
+  const positions=[], colors=[], kinds=[];
+  let min=Infinity, max=-Infinity;
+  for (let i=0; i<survey.classes.length; i++) {
+    const x=survey.positions[3*i], y=survey.positions[3*i+1], z=survey.positions[3*i+2];
+    if (!shape.accepts(x,y,z) && !tower?.accepts(x,y,z)) continue;
+    positions.push(x,y,z);
+    kinds.push(survey.classes[i]);
+    min=Math.min(min,y);
+    max=Math.max(max,y);
+  }
+  const shade=new THREE.Color();
+  for (let i=0; i<kinds.length; i++) {
+    const h=(positions[3*i+1]-min)/(max-min||1);
+    const color=kinds[i]===2 ? ground : h<.5 ?
+      shade.lerpColors(ramp[0],ramp[1],2*h) : shade.lerpColors(ramp[1],ramp[2],2*h-1);
+    colors.push(color.r,color.g,color.b);
+  }
+  return {positions,colors,voxel:.19};
+}
+
+// Orbit from the same side as the model, raised enough to see the roof.
+// Fit the measured cloud itself: the model may have a much lower ridge.
+function frameAerial(camera,controls,group) {
+  const target=new THREE.Box3().setFromObject(group).getCenter(new THREE.Vector3());
+  const direction=camera.position.clone().sub(controls.target).normalize();
+  direction.y=Math.max(direction.y,Math.hypot(direction.x,direction.z)*1.12);
+  direction.normalize();
+  const right=new THREE.Vector3().crossVectors(camera.up,direction).normalize();
+  const up=new THREE.Vector3().crossVectors(direction,right);
+  const point=new THREE.Vector3();
+  const slope=Math.tan(THREE.MathUtils.degToRad(camera.getEffectiveFOV())/2);
+  let distance=2;
+  for (const child of group.children) {
+    const attr=child.geometry.getAttribute('position');
+    for (let i=0; i<attr.count; i++) {
+      point.fromBufferAttribute(attr,i).sub(target);
+      const extent=Math.max(Math.abs(point.dot(right))/camera.aspect,Math.abs(point.dot(up)));
+      distance=Math.max(distance,point.dot(direction)+1.15*extent/slope+.5);
     }
-    scan.disabled = false;
-    scan.textContent = 'Sken LiDAR';
-    note.textContent = useScan ? state.info : 'Porovnaj model s farebnými bodmi zo skenu.';
   }
-  model.onclick = () => {
-    pending?.abort();
-    pending = null;
-    show(false);
-    draw();
-  };
-  scan.onclick = async () => {
-    if (pending) return;
-    if (state.cloud) {
-      show(true);
+  controls.target.copy(target);
+  camera.position.copy(target).addScaledVector(direction,distance);
+  controls.update();
+}
+
+export function installScanInspector({scene, draw, host, camera, controls, renderer}) {
+  host.style.flexWrap = 'wrap';
+  host.setAttribute('role','group');
+  host.setAttribute('aria-label','Porovnanie s laserovým skenom');
+  const model=document.createElement('button'), scan=document.createElement('button');
+  const aerial=document.createElement('button'), note=document.createElement('small');
+  const legend=document.createElement('span');
+  legend.className='air-legend';
+  legend.innerHTML='<span>Terén</span>Nižšie<i aria-hidden="true"></i>Vyššie';
+  note.setAttribute('aria-live','polite');
+  note.style.cssText='flex-basis:100%;color:#486071';
+  const labels=new Map([[model,'Model'],[scan,'Sken LiDAR'],[aerial,'Letecký sken']]);
+  for (const [button,label] of labels) {
+    button.type='button';
+    button.style.cssText='flex:1 1 0;padding:7px 4px;font-size:14px';
+    button.textContent=label;
+    button.onclick=()=>select(button);
+  }
+  aerial.style.flexBasis='100%';
+  aerial.hidden=legend.hidden=true;
+  host.replaceChildren(model,scan,aerial,legend,note);
+
+  let manifest, state, pending, survey, index, checking;
+  function explain() {
+    note.textContent=state.current===model ?
+      (aerial.hidden ? 'Porovnaj model s farebnými bodmi zo skenu.' :
+        'Porovnaj model s pozemným alebo leteckým skenom.') :
+      state.clouds.get(state.current).info;
+  }
+
+  // The small coverage polygon is shared across building changes. Only an
+  // explicit click downloads the survey. A missing index leaves SRF1 usable.
+  async function checkCoverage() {
+    if (checking) return;
+    if (!index) {
+      checking=true;
+      const task=new AbortController();
+      const timer=setTimeout(()=>task.abort(),10000);
+      try {
+        index=await fetchAerialIndex(task.signal);
+      } catch {
+        return;
+      } finally {
+        clearTimeout(timer);
+        checking=false;
+      }
+    }
+    aerial.hidden=!aerialPlans(state.b,state.root).some(plan=>intersectsAerialRegion(plan,index.region));
+    if (!pending && state.current===model) explain();
+  }
+
+  function restoreView() {
+    if (!state.previous) return;
+    // A building change may have installed a new clipping plane already.
+    if (renderer && renderer.clippingPlanes===state.previous.unclipped) {
+      renderer.clippingPlanes=state.previous.planes;
+    }
+    camera.position.copy(state.previous.position);
+    controls.target.copy(state.previous.target);
+    state.previous=null;
+    controls.update();
+  }
+  function show(button) {
+    state.current=button;
+    state.root.visible=button===model;
+    for (const [key,label] of labels) {
+      const active=key===button;
+      const cloud=state.clouds.get(key);
+      if (cloud) cloud.group.visible=active;
+      key.setAttribute('aria-pressed',String(active));
+      key.style.background=active?'#125549':'#fff';
+      key.style.color=active?'#fff':'#125549';
+      key.textContent=label;
+    }
+    legend.hidden=button!==aerial;
+    explain();
+    if (button!==aerial) restoreView();
+    else if (camera && controls && !state.previous) {
+      state.previous={position:camera.position.clone(),target:controls.target.clone()};
+      if (renderer) {
+        state.previous.planes=renderer.clippingPlanes;
+        state.previous.unclipped=[];
+        renderer.clippingPlanes=state.previous.unclipped;
+      }
+      frameAerial(camera,controls,state.clouds.get(aerial).group);
+    }
+  }
+
+  async function streetCloud(b,group,signal) {
+    if (!manifest) {
+      const res=await fetch('/scan-tiles/index.json?v=32',{signal});
+      if (!res.ok) throw Error('Unavailable scan index');
+      const index=await res.json();
+      signal.throwIfAborted();
+      if (!Array.isArray(index.tiles) || !(index.tileSize>0)) throw Error('Invalid scan index');
+      manifest=index;
+    }
+    const clip=footprint(b);
+    const tiles=manifest.tiles.filter(t=>clip.overlaps(t,manifest.tileSize/2));
+    let count=0;
+    for (const [i,tile] of tiles.entries()) {
+      note.textContent='Načítavam sken · '+(i+1)+' / '+tiles.length;
+      const data=await readTile(tile,clip,signal);
+      signal.throwIfAborted();
+      count+=data.positions.length/3;
+      addPoints(group,data);
+    }
+    if (!count) return;
+    const sparse=count<Math.max(100,clip.perimeter*8);
+    return number.format(count)+' bodov pri pôdoryse. '+
+      (sparse?'Riedky sken. ':'')+'Miesta bez merania zostávajú prázdne.';
+  }
+  async function aerialCloud(b,group,signal) {
+    if (!survey) {
+      const data=await fetchAerialScan(index,signal);
+      signal.throwIfAborted();
+      survey=data;
+    }
+    const points=aerialPoints(b,survey,state.root);
+    if (!points.positions.length) return;
+    addPoints(group,points);
+    return number.format(points.positions.length/3)+' bodov pri pôdoryse. '+
+      'Farby označujú výšku bodov. Skener farbu nemeral.';
+  }
+
+  function cancel() {
+    if (!pending) return;
+    pending.job.abort();
+    pending.button.disabled=false;
+    pending=null;
+  }
+  async function select(button) {
+    if (!state || button.hidden || button.disabled) return;
+    cancel();
+    if (button===model || state.clouds.has(button)) {
+      show(button);
       draw();
       return;
     }
-    const job = pending = new AbortController();
-    const { signal } = job, { b } = state;
-    const group = new THREE.Group();
-    group.name = 'LiDAR RS_' + b.i;
-    scan.disabled = true;
-    note.textContent = 'Hľadám sken tejto budovy…';
-    const timeout = setTimeout(() => job.abort(), 45000);
+    const job=new AbortController(), {signal}=job;
+    pending={job,button};
+    const group=new THREE.Group(), {b}=state;
+    group.name=(button===aerial?'Airborne RS_':'LiDAR RS_')+b.i;
+    button.disabled=true;
+    note.textContent=button===aerial?'Načítavam letecký sken…':'Hľadám sken tejto budovy…';
+    const timeout=setTimeout(()=>job.abort(),45000);
     try {
-      if (!manifest) {
-        const res = await fetch('/scan-tiles/index.json?v=32', { signal });
-        if (!res.ok) throw Error('Unavailable scan index');
-        const index = await res.json();
-        signal.throwIfAborted();
-        if (!Array.isArray(index.tiles) || !(index.tileSize > 0)) throw Error('Invalid scan index');
-        manifest = index;
-      }
-      const clip = footprint(b);
-      const tiles = manifest.tiles.filter(t => clip.overlaps(t, manifest.tileSize / 2));
-      let count = 0;
-      // Read sequentially to bound peak memory even for large industrial footprints.
-      for (const [i, tile] of tiles.entries()) {
-        note.textContent = 'Načítavam sken · ' + (i + 1) + ' / ' + tiles.length;
-        const data = await readTile(tile, clip, signal);
-        signal.throwIfAborted();
-        count += data.positions.length / 3;
-        addPoints(group, data);
-      }
-      if (!count) {
-        note.textContent = 'Pri tomto pôdoryse nie sú dostupné body nad terénom.';
+      const info=await (button===aerial?aerialCloud:streetCloud)(b,group,signal);
+      signal.throwIfAborted();
+      if (!info) {
+        note.textContent=button===aerial?'Pri tomto pôdoryse chýbajú body z lietadla.' :
+          'Pri tomto pôdoryse nie sú dostupné body nad terénom.';
         return;
       }
-      const sparse = count < Math.max(100, clip.perimeter * 8);
-      state.info = new Intl.NumberFormat('sk-SK').format(count) + ' bodov pri pôdoryse. ' +
-        (sparse ? 'Riedky sken. ' : '') + 'Miesta bez merania zostávajú prázdne.';
-      state.cloud = group;
+      state.clouds.set(button,{group,info});
       scene.add(group);
-      show(true);
+      show(button);
       draw();
-    } catch (error) {
-      if (pending === job) {
-        state.cloud = null;
-        show(false);
-        note.textContent = 'Sken sa nepodarilo načítať. Skús znova.';
-        scan.textContent = 'Skúsiť znova';
-        manifest = null;
+    } catch {
+      if (pending?.job===job) {
+        if (button===scan) manifest=null;
+        note.textContent='Sken sa nepodarilo načítať. Skús znova.';
       }
     } finally {
       clearTimeout(timeout);
-      if (state.cloud !== group) dispose(group);
-      if (pending === job) {
-        pending = null;
-        scan.disabled = false;
+      if (!group.parent) dispose(group);
+      if (pending?.job===job) {
+        pending=null;
+        button.disabled=false;
       }
     }
-  };
-  return (b, root) => {
-    pending?.abort();
-    pending = null;
+  }
+
+  return (b,root)=>{
+    cancel();
     if (state) {
-      state.root.visible = true;
-      dispose(state.cloud);
+      state.root.visible=true;
+      restoreView();
+      for (const {group} of state.clouds.values()) dispose(group);
     }
-    state = { b, root, cloud: null };
-    show(false);
+    state={b,root,clouds:new Map()};
+    aerial.hidden=true;
+    show(model);
+    checkCoverage();
   };
 }

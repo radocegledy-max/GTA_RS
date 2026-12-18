@@ -30,14 +30,16 @@ const sort = {
   name: (a,b) => Number(!!b.name)-Number(!!a.name) || (a.name || a.title).localeCompare(b.name || b.title, 'sk')
 };
 const sources = {
-  lidar: ['S bodmi LiDAR v pôdoryse', b => b.count > 0],
-  no_lidar: ['Bez bodov LiDAR v pôdoryse', b => b.count === 0],
+  airborne: ['S leteckým skenom', b => !!b.aerial],
+  roofs: ['Strechy upravené podľa leteckého skenu', b => b.heightSource==='airborne'],
+  lidar: ['S bodmi z uličného skenu', b => b.count > 0],
+  no_lidar: ['Bez bodov z uličného skenu', b => b.count === 0],
   facades: ['So skenom fasády', b => b.scanWalls > 0],
   photos: ['S fotografiou fasády', b => b.photoWalls > 0],
   no_facades: ['Bez podkladov k fasádam', b => b.scanWalls === 0]
 };
 let audit, matches = [], selected, state = 'all', page = 0, scroll = 0, coverageCount = 0;
-const findingLabel = code => code === 'higher_points' ? 'Body LiDAR nad modelom' : audit.flagLabels[code] || code;
+const findingLabel = code => code === 'higher_points' ? 'Body z uličného skenu nad modelom' : audit.flagLabels[code] || code;
 const findings = b => b.flags.map(findingLabel);
 const embedded = el('embedded');
 const base = embedded?.dataset.base || '';
@@ -77,7 +79,7 @@ function renderPage(index) {
     title.append(make('em', b.ref), b.name || b.address?.split(' · ')[0] || b.title);
     const notes = findings(b);
     let hint = notes.length ? notes[0] + (notes.length > 1 ? '  +' + (notes.length-1) : '') : labels[b.status];
-    if (el('order').value === 'points' && b.count != null) hint = 'LiDAR ' + n(b.count) + ' · ' + hint;
+    if (el('order').value === 'points' && b.count != null) hint = 'Uličný sken ' + n(b.count) + ' · ' + hint;
     block.append(title, make('small', hint));
     row.title = [labels[b.status], b.title, b.address, ...notes].filter(Boolean).join(' · ');
     row.append(thumbnail(b), block);
@@ -132,6 +134,9 @@ function facts(target, pairs) {
 // A high return inside a plan may come from an adjacent building. Keep the
 // measured count and the automatic flag visible next to the interpretation.
 const observations = {
+  2178:'Pre Tatru sme z leteckých meraní odvodili štyri krídla strechy, priečny štít a nízke zastrešenie dvora. Priečelie vychádza z uličných záberov.',
+  4516:'Letecký sken ukazuje hlavné krídlo, nižšiu prístavbu a nadstavbu na streche. Členenie okien a dverí je odhadnuté.',
+  2228:'Nad budovou na Daxnerovom námestí je podľa leteckého skenu sedlová strecha. Okná a dvere sú odhadnuté.',
   917: 'Predajňa potravín na Rybárskej má plochú strechu a krytý vstup vpravo. Podkladom sú dve fotografie bočných stien, LiDAR, ortofotomapa a výška 5 m zo ZBGIS. Presná grafika označenia a delenie vstupného skla sú odhady.',
   4003: 'Hľadisko má päť sektorov a 28 radov podľa ortofotomapy. Výšky stupňov sú odhad. Reklamné plochy pri Cukrovarskej čakajú na čitateľnú grafiku.',
   5942: 'Reštaurácia bola identifikovaná podľa miestnej informácie. Výška pochádza zo ZBGIS, presklenie z farebného skenu. Nápis a vybavenie sú ilustračné.',
@@ -161,7 +166,7 @@ for (const id of [2229,2230,2231,2232,2233]) {
 for (const id of [2309,2310,2350]) {
   observations[id]='Oba dlhé domy na Sídlisku Rimava majú osem podlaží a rovnaký raster fasády. Časti 2309 a 2310 sú spojené. Polohy vchodov sú odhadnuté.';
 }
-const views = {917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+const views = {2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;
@@ -172,7 +177,7 @@ function showReturns(b) {
   facts('returns', measurements);
   el('measurement').open = false;
   el('cellRule').hidden = !comparable;
-  el('range').textContent = 'Počítame body zo spracovaného skenu SRF1 vnútri pôdorysu vyššie ako 0,48 m nad terénom' +
+  el('range').textContent = 'Počítame body z uličného skenu SRF1 vnútri pôdorysu vyššie ako 0,48 m nad terénom' +
     (b.top == null ? ' bez hornej hranice.' : ' po úroveň 5 m nad vrcholom modelu.');
   el('returnNote').textContent = !b.count
     ? 'V pôdoryse sme nenašli body v sledovanom rozsahu výšok. Steny môžu mať podklady aj zo skenu okolia.'
@@ -251,6 +256,7 @@ function openReport(b, zoomIn = true) {
     ...(b.referenceTop != null ? [['Výška podľa ZBGIS',unit(b.referenceTop,'m')]] : [])
   ]);
   facts('walls', [
+    ...(b.aerial ? [['Letecký sken',b.aerial==='full'?'Celý pôdorys':'Časť pôdorysu']] : []),
     ['Uličné steny', b.streetWalls ?? '—'], ['Steny so skenom', b.scanWalls],
     ['Z nich s fotografiou', b.photoWalls], ['Textúry zo snímok v 3D', b.renderPhotos ?? 0]
   ]);

@@ -22,6 +22,26 @@ Nechaj Terminál otvorený a použi aktuálny prehliadač s WebGL 2. Pri pomalš
 - [Parcela C 1670/237](http://127.0.0.1:8080/parcely.html?id=852422_1670%2F237.C) · **Doplniť údaje z ESKN** načíta dostupné aktuálne údaje
 - [Objemy stavieb v celej obci](http://127.0.0.1:8080/?obec=1)
 
+## Letecký LiDAR centra
+
+V [prehľade pokrytia](http://127.0.0.1:8080/revizia.html?nalez=airborne) nájdeš 89 pôdorysov, z toho 11 len čiastočne v oblasti merania. V [editore Tatry](http://127.0.0.1:8080/?budovy=2178) vyber **Letecký sken**. Prvé otvorenie stiahne približne 7,9 MB pre celú oblasť. Farby vyjadrujú výšku, pôvodné súbory nemajú RGB. Uličný sken zostáva dostupný zvlášť. Počet bodov a upozornenia na vysoké body v revízii sa naďalej počítajú z uličného skenu.
+
+Štyri výrezy LAZ v JTSK03 a Bpv obsahovali 1 505 038 bodov. Po vynechaní duplicít a extrémnych meraní ostalo 1 504 499 bodov. Obal bodov zaberá približne 7,4 ha okolo Hlavného námestia. Nezaručuje súvislé pokrytie jednotlivých striech. Výšky v hre sú naviazané na terén cez body triedy 2. Trieda 1 zahŕňa aj vegetáciu a iné objekty.
+
+Z [26 upravených striech](http://127.0.0.1:8080/revizia.html?nalez=roofs) má 24 jednoduchý meraný profil. Na porovnanie s výsledkom zostala pri výpočte vynechaná pätina metrových buniek. Z odložených 12 318 bodov má 11 266 zvislú odchýlku pod 0,5 m. Tatra a Svätoplukova 9 majú samostatné modely a do tejto štatistiky nevstupujú. Meranie nepotvrdzuje všetky detaily fasád ani presnosť voči nezávislému geodetickému zameraniu.
+
+Pri opätovnom spracovaní tých istých štyroch súborov použi Python s balíkmi `laspy[lazrs]`, `pyproj`, `numpy`, `scipy` a `shapely` 2. Pôvodné LAZ zostávajú mimo webového priečinka. Importér kontroluje ich názvy a SHA-256. Na kontrolu existujúcich dát stačí spustiť importér s `--check` bez cesty k LAZ.
+
+```sh
+python3 -B scripts/import_airborne.py /cesta/k/vyrezom
+python3 -B scripts/import_airborne.py --check
+OPENBLAS_NUM_THREADS=1 python3 -B scripts/fit_airborne_roofs.py
+python3 -B scripts/city_audit.py
+python3 -B scripts/audit_returns.py
+python3 -B scripts/city_audit.py
+node --test scripts/airborne_roofs_test.mjs scripts/aerial_scan_test.mjs scripts/tatra_roof_test.mjs
+```
+
 ## Počasie podľa reality
 
 Prepínač je pri prvom spustení vypnutý. Je na úvodnej obrazovke, na lište v hre, nad prehliadkou mesta, v editore budov na webe aj na 3D mape obce. Voľba sa ukladá v prehliadači. Po vypnutí sa obnoví ručný čas a povrchy sa vrátia do pôvodného stavu. V hre sa dá vrátiť do ručného režimu aj klávesom N.

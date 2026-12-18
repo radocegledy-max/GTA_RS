@@ -1,3 +1,6 @@
+import {prepareRoof4516} from './roof4516.js';
+import {prepareAirborneRoofs} from './airborneRoofs.js';
+import {prepareTatraRoof} from './tatraRoof.js';
 import {prepareRybarskaShop} from './rybarskaShop.js';
 import {prepareHouseSections} from './houseSections.js';
 import {applyGarageSurvey} from './garageSurvey.js';
@@ -270,6 +273,9 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePurpleHouse(models);
   prepareReviewedRoofs(models);
   prepareDriveBays(models);
+  prepareAirborneRoofs(models);
+  prepareTatraRoof(models);
+  prepareRoof4516(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

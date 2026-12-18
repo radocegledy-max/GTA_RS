@@ -30,6 +30,7 @@ FLAGS = {
     'height':'Výrazný rozdiel oproti výške ZBGIS',
 }
 HEIGHTS = {
+    'airborne':'Strecha podľa leteckého LiDARu',
     'wall':'Odkvap odhadnutý zo skenu', 'peak':'Odvodená z výšky ZBGIS',
     'bu_group':'Odhad zo skupiny stavieb ZBGIS', 'bu':'Kalibrácia podľa ZBGIS',
     'partial':'Odhad z čiastočnej zhody so ZBGIS', 'square':'Podľa fasády na námestí',
@@ -72,6 +73,7 @@ def by_id(keys):
 
 def report(models):
     osm = read('rimavska-sobota-osm')
+    aerial = sh.Polygon(json.loads((ROOT/'public/airborne/index.json').read_text())['region'])
     raw = osm['buildings']
     atlas = read('rs-scan-facades')
     bu = read('rs-bu')
@@ -127,6 +129,8 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if aerial.intersects(shape):
+            row['aerial'] = 'full' if aerial.covers(shape) else 'partial'
         if 'storeys' in b:
             row['storeys'] = b['storeys']
         rows.append(row)
@@ -177,7 +181,7 @@ def write(payload,check=False):
     print(collections.Counter(k for r in rows for k in r['flags']))
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
-              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps']
+              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')
