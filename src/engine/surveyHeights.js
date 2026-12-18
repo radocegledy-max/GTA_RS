@@ -1,3 +1,7 @@
+import {prepareHouseFronts54} from './houseFronts54.js';
+import {prepareIndustrial54} from './industrial54.js';
+import {prepareWestGarages54} from './westGarages54.js';
+import {prepareSmallRoofs54} from './smallRoofs54.js';
 import {prepareBlueHalls53} from './blueHalls53.js';
 import {prepareHouseFronts53} from './houseFronts53.js';
 import {prepareSmallRoofs53} from './smallRoofs53.js';
@@ -5,6 +9,7 @@ import {prepareWorkshop53} from './workshop53.js';
 import {prepareHouseFronts52} from './houseFronts52.js';
 import {prepareHouseSections52} from './houseSections52.js';
 import {prepareSmallRoofs52} from './smallRoofs52.js';
+import {prepareCivicRoofs54} from './civicRoofs54.js';
 import {prepareCivicRoofs53} from './civicRoofs53.js';
 import {preparePublicRoofs52} from './publicRoofs52.js';
 import {prepareShops52} from './shops52.js';
@@ -30,6 +35,7 @@ import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
 import {prepareHouseFronts47} from './houseFronts47.js';
 import {prepareGarageProfiles47} from './garageProfiles47.js';
+import {prepareYardSections54} from './yardSections54.js';
 import {prepareBartok46} from './bartok46.js';
 import {prepareHouseSections46} from './houseSections46.js';
 import {prepareGarageProfiles46} from './garageProfiles46.js';
@@ -357,6 +363,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePublicRoofs45(models);
   preparePublicRoofs46(models);
   preparePublicRoofs51(models);
+  prepareCivicRoofs54(models);
   prepareCivicRoofs53(models);
   preparePublicRoofs52(models);
   prepareCivicRoofs50(models);
@@ -368,6 +375,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareYards50(models);
   prepareShops52(models);
   prepareWorkshop53(models);
+  prepareIndustrial54(models);
   prepareBlueHalls53(models);
   prepareWorkshops48(models);
   prepareRetail47(models);
@@ -376,6 +384,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePhotoGates(models);
   prepareGarageProfiles46(models);
   prepareGarageProfiles47(models);
+  prepareYardSections54(models);
+  prepareWestGarages54(models);
   prepareSmallProfiles47(models);
   prepareSmallRoofs49(models);
   for(const b of models){
@@ -400,7 +410,9 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareSmallRoofs51(models);
   prepareSmallRoofs52(models);
   prepareSmallRoofs53(models);
+  prepareSmallRoofs54(models);
   prepareHouseFronts53(models);
+  prepareHouseFronts54(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

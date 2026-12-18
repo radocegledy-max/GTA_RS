@@ -45,7 +45,7 @@ const up=[0,1,0];
 
 // Rings use the same winding as b.p. Draw only the exposed portion
 // of the wall on a step. Each roof covers its own part of the footprint.
-function panels(b,builder,top){
+export function panels(b,builder,top){
   const datum=top-b.h;
   const pending=new Map(),vertices=b.p.slice();
   function ring(ids,h,key=b.r){

@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {DemField} from '../src/engine/dem.js';
+import {SpatialCollisionGrid} from '../src/engine/city.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {localFacade47} from '../src/engine/retail47.js';
+const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
+const all=get('rs-buildings-3d'),scan=get('rs-scan-facades'),dem=new DemField(get('rimavska-sobota-dem'));
+useMeasuredHeights(all,get('rs-bu'),scan.facades,get('rs-height-estimates'));
+const b=all.find(q=>q.i===5684),copy=structuredClone(b),grid=new SpatialCollisionGrid();
+let faces=0;
+const builder={addQuad(k,...args){
+  assert.equal(k,'plasterClean');
+  assert.ok(args.slice(0,4).flat().every(Number.isFinite));
+  faces++;
+}};
+buildLoD3Buildings([b],dem,{},builder,grid,scan);
+assert.equal(faces,24);
+const front=localFacade47(b,0,builder,b.yg+.14),end=localFacade47(b,1,builder,b.yg+.14);
+for(const u of [1,4,13,16,24,28])assert.ok(grid.contains(...front.at(u,-.12+.02*u)));
+for(const u of [1,4,6,9])assert.ok(grid.contains(...end.at(u,-.42+.01*u)));
+for(const u of [2,6,12,16,20,24])assert.ok(!grid.contains(...front.at(u,-3)));
+assert.deepEqual(b,copy);
+console.log('5684 retained registration and both street barriers. No interior collider.');

@@ -21,7 +21,7 @@ assert.deepEqual(models.map(b=>[b.i,b.c,b.h,b.yg,JSON.stringify(b.p)]),before);
 const photos=new Set(atlas.photoKeys);
 let windows=0,doors=0,gates=0,buildings=0,walls=0,blank=0,triangles=0;
 for(const b of models) {
-  if(!(b.sectionWindows && Object.keys(b.sectionWindows).some(edge=>hasWestFront(b.i,+edge)) && b.p[0][0]<-700 && !b.sectionEave))continue;
+  if(!(b.sectionWindows && Object.keys(b.sectionWindows).some(edge=>hasWestFront(b.i,+edge)) && b.p[0][0]<-700))continue;
   assert.equal(b.c,'house');
   buildings++;
   for(const [edge,plan] of Object.entries(b.sectionWindows)){

@@ -1,0 +1,158 @@
+import sections from '../data/small-roofs54.json' with {type:'json'};
+import {renderHouseSection} from './houseSections.js';
+
+// Pitches from registered SRF1 returns. The unseen back faces are estimates
+// constrained by the ridge and gutter lines visible in the orthophoto.
+export function prepareSmallRoofs54(models){
+  for(const b of models){
+    const s=sections[b.i];
+    if(!s || !['house','commercial','historic'].includes(b.c) || b.zbgis || b.square ||
+       (b.sectionEave && b.roof54!==s) || b.roof53 || b.roof46 || b.roofMesh44 || b.roofMesh45 || b.airborneRoof ||
+       b.ringHeights || b.ho?.length ||
+       (b.h!==s.previous && !(b.roof54===s && b.h===s.h)) || b.p.length!==s.ring.length ||
+       !b.p.every(([x,z],i)=>{
+         const [u,v]=s.v[s.ring[i]];
+         return Math.hypot(u-x,v-z)<.00001;
+       }))continue;
+    if(b.h!==s.h || !b.estimate){
+      b.h=s.h;
+      b.estimate={source:'scan',h:s.h};
+      b.calibrated=false;
+    }
+    if(b.i===4567)b.sectionWindows={5:[3.8,[[5.65,2.53,6.37,3.46],[6.74,2.54,7.39,3.47],[10.61,2.53,11.31,3.47],[11.52,2.53,12.17,3.47]],9.03]};
+    if(b.i===5103)b.sectionWindows={4:[4.68,[],null],5:[4.68,[],null]};
+    if(b.i===5077)b.sectionWindows={3:[6.26,[],null]};
+    b.sectionEave=b.h;
+    b.rf={m:'hip',e:b.p};
+    b.surveyRidge=s.crest;
+    b.rise=s.crest-b.h;
+    if(s.material)b.r=s.material;
+    b.roof54=s;
+  }
+}
+export function renderSmallRoofs54(b,yTop,builder,key,rgb,walls,ironPool){
+  if(!b.roof54 || !b.sectionEave)return false;
+  upperLights(b,yTop-b.sectionEave,builder);
+  return renderHouseSection({...b,c:'house',roof46:b.roof54},yTop,builder,key,rgb,walls,ironPool);
+}
+
+import {Color} from 'three';
+import {localFacade47,inset} from './retail47.js';
+import {perforatedWall} from './facadePlan.js';
+const tone=s=>new Color('#'+s).toArray();
+const chalk=tone('e8e5de'),oak=tone('6d5747'),steel=tone('433f41');
+
+// Openings above the head of the neighbouring low annex, on the gable
+// or on the level above a registered storefront. Do not stretch the shop.
+const lights={
+  4540:[3,[[4.47,5.08,1.58,2.44,4.87,7.33],[6.47,7.06,1.58,2.44,4.87,7.33]]],
+  4567:[5,[[6.20,7.27,.83,8.12,9.96]]],
+  5103:[2,[[5.15,6.36,1.13,1.05,4.21],[5.9,6.46,.36,6.12,7.75]]],
+};
+function upperLights(b,base,builder){
+  const plan=lights[b.i];
+  if(!plan && b.i!==5077)return;
+  const f=localFacade47(b,plan?.[0]??2,builder,base);
+  if(b.i===5077){
+    f.box(.1,9.05,2.82,3.07,-.03,.79,chalk);
+    f.box(.13,9.02,3.07,3.87,.70,.78,tone('85685f'));
+    f.box(.09,9.08,3.87,3.93,.69,.8,steel);
+    for(const s of [.19,4.60,8.95])f.box(s-.04,s+.04,3.06,3.87,.68,.8,steel);
+    return;
+  }
+  for(const [lo,hi,width,...centres] of plan[1])for(const s of centres){
+    const l=s-width/2,r=s+width/2;
+    f.box(l-.07,r+.07,lo-.07,hi+.07,-.03,.057,b.i===4567?oak:chalk);
+    f.face(l,r,lo,hi,.063,undefined,'winGlassModern');
+    f.box(l-.12,r+.12,lo-.12,lo-.058,.01,.155,chalk);
+    if(width>1)f.box(s-.026,s+.026,lo,hi,.061,.084,chalk);
+  }
+  if(b.i===4540)for(const y of [5.26,7.41,8.08])f.box(0,f.L,y,y+.12,-.015,.15,chalk);
+  if(b.i===5103){
+    const g=localFacade47(b,4,builder,base);
+    g.face(.41,2.97,1.26,3.54,.02,tone('979392'));
+    for(let i=1;i<6;i++)g.face(.41,2.97,1.24+i*.38,1.27+i*.38,.026,steel);
+  }
+}
+
+// Street frames 2564_9 and 2564_11 show the entrance, small paired
+// windows, ochre courses and iron balcony. Full-height SRF1 returns give
+// two rows of taller lights above the cropping line.
+function bartok(f,edge,cells){
+  if(edge===0){
+    cells.push([6.36,7.48,1.64,2.92]);
+    return;
+  }
+  if(edge===11){
+    cells.push([1.54,3.63,null,3.25,'door'],[5.13,6.06,1.57,2.84],[6.74,7.69,1.57,2.84]);
+    for(const s of [1.50,3.24,5.68,7.77])cells.push([s-.52,s+.52,5.68,7.55],[s-.52,s+.52,10.24,11.97]);
+  }else{
+    for(const s of [1.32,3.78])cells.push([s-.49,s+.49,1.57,2.84],[s-.51,s+.51,5.68,7.55],[s-.51,s+.51,10.24,11.97]);
+  }
+  const ochre=tone('b49870');
+  if(edge===11){
+    f.box(.46,4.27,5.20,5.45,-.04,.98,ochre);
+    for(let i=0;i<19;i++){
+      const s=.54+.202*i;
+      f.box(s-.017,s+.017,5.44,6.26,.89,.93,steel);
+    }
+    f.box(.48,4.27,6.25,6.31,.86,.96,steel);
+    for(const u of [.51,4.21])f.box(u-.03,u+.03,6.25,6.31,0,.91,steel);
+  }
+  for(const y of [4.22,5.08,8.65,9.35,12.22]){
+    f.box(0,f.L,y,y+.14,-.02,.16,ochre);
+    f.box(0,f.L,y+.14,y+.23,-.02,.205,chalk);
+  }
+}
+
+// The 56 m hospital front has two banks of four levels and a staggered
+// glazed stair well. The group axes and heights follow wall 2405_22.
+function hospital(f,cells){
+  for(const [s,t] of [[1.05,3.31],[5.05,7.21],[9.09,11.18],[12.97,14.65]]){
+    for(const u of [8.98,14.98,20.86,35.18,41.02,46.84]){
+      cells.push([u-2.17,u+2.17,s,t]);
+      f.box(u-2.27,u+2.27,s-.105,s,-.02,.10,chalk);
+    }
+  }
+  const slate=tone('394651');
+  for(const y of [3.51,7.52,11.49,15.28]){
+    f.box(4.66,23.37,y,y+.16,-.02,.24,chalk);
+    f.box(32.64,49.29,y,y+.16,-.02,.24,chalk);
+  }
+  cells.push([24.42,25.81,1.54,3.47],[26.04,28.59,null,3.55,'door'],[28.86,30.98,1.54,3.47]);
+  for(const lo of [4.67,8.67]){
+    f.face(24.28,30.94,lo,lo+1.23,.021,slate);
+    cells.push([24.28,30.94,lo+1.23,lo+2.59]);
+    for(let j=0;j<=7;j++){
+      const s=24.28+j*6.66/7;
+      f.box(s-.046,s+.046,lo,lo+2.59,-.15,.095,steel);
+    }
+    f.box(23.93,31.29,lo+2.59,lo+2.85,-.03,.31,chalk);
+  }
+  f.box(24.22,31.02,3.86,4.13,-.02,1.10,slate);
+}
+
+export function renderCentreFace54(b,edge,builder,base,dem){
+  if(!b.roof54 || (b.f?.[edge]&1))return false;
+  const clinic=b.i===2405 && edge===22;
+  if(!clinic && !(b.i===2564 && [0,9,11].includes(edge)))return false;
+  const f=localFacade47(b,edge,builder,base),raw=[];
+  if(clinic)hospital(f,raw);
+  else bartok(f,edge,raw);
+  const cells=raw.map(([l,r,bottom,t,kind='window'])=>({
+    l,r,b:bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-base-.04,t,kind
+  }));
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,b.h,cells,clinic?tone('dcdad4'):tone('e2d3b9'));
+  for(const q of cells){
+    inset(f,q,b.i);
+    if(q.kind==='door'){
+      const c=(q.l+q.r)*.5;
+      for(const [l,r] of [[q.l+.11,c-.06],[c+.06,q.r-.11]])f.face(l,r,q.b+.27,q.t-.15,-.098,undefined,'winGlassModern');
+      f.face(c-.058,c+.058,q.b+.88,q.b+1.37,-.062,steel);
+    }else if(!clinic){
+      f.box(q.l-.12,q.r+.12,q.b-.13,q.b,-.06,.15,chalk);
+      f.face(q.l,q.r,q.t-.48,q.t-.43,-.109,chalk);
+    }
+  }
+  return true;
+}

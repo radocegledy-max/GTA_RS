@@ -69,12 +69,13 @@ test('Both ridges of the Družstevná blocks and the separate mast follow local 
   }
 });
 
-test('The reviewed estates have five, six, eight or ten complete residential rows separate from the service level',()=>{
+test('The reviewed estates have four, five, six, eight or ten complete residential rows separate from the service level',()=>{
   const counts=new Map();
   for(const [floors,ids] of [
-    [5,[3050,916,920,922,4045,4885,2354,2356,2358,2361,2363,2379,2380]],
-    [6,[857,2378]],
-    [10,[3324]],
+    [4,[2321]],
+    [5,[2203,3050,916,920,922,4045,4885,2354,2356,2358,2361,2363,2379,2380]],
+    [6,[2374,857,2378]],
+    [10,[3324,3326]],
     [8,[850,853,854,855,856,915,918,921,927,928,929,930,931,932,933,935,936,4055,5724,5783,5872,2376,3081]]
   ]) for(const id of ids)counts.set(id,floors);
   const reviewed=models.filter(b=>['cinziak','tower'].includes(b.c)&&blockInfo(b).basement);

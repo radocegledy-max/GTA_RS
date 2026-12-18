@@ -92,7 +92,7 @@ test('Ground corrections preserve the absolute scan and the eave editor carries 
 });
 
 test('Pitched roofs have the surveyed crest and retain the street footprint',()=>{
-  for(const [id,crest,levels] of [[944,21.22,6],[2321,17.51,5]]){
+  for(const [id,crest,levels] of [[944,21.22,6],[2321,17.51,4]]){
     const b=models.find(m=>m.i===id);
     assert.equal(b.rf.m,'hip');
     assert.equal(b.rf.e,b.p);

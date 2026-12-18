@@ -1,0 +1,281 @@
+// Coordinates along p[i] in metres. Only identify elevations that have
+// their own registered image. Mirrored profiles are geometric estimates.
+const chalk=[.81,.796,.762], honey=[.76,.356,.084], clay=[.604,.133,.09];
+const red=[.679,.064,.125], grass=[.116,.405,.174], stone=[.233,.199,.172];
+const ash=[.51,.49,.465], cocoa=[.279,.142,.096], cream=[.758,.679,.533];
+const len=(b,i)=>Math.hypot(...b.p[i].map((x,k)=>x-b.p[(i+1)%b.p.length][k]));
+const repeat=(n,x,p)=>Array.from({length:n},(_,i)=>x+p*i);
+const grid=(xs,w=1.5,balconies=[],surveyKey)=>({
+  windows:xs.map((x,j)=>[x,Array.isArray(w)?w[j]:w]),balconies,
+  ...(surveyKey?{surveyKey}:{})
+});
+const entry=(edge,x)=>({edge,x,confirmed:true});
+function core(b,edge,split=false){
+  const span=len(b,edge)+(split?len(b,edge+1):0);
+  return {...entry(edge,span/2),...(split?{span}:{})};
+}
+// The original register has seven addresses on the orange approach side
+// of P. Hostinského 1037. SRF1 window centres on 2321_11, _16, _20,
+// _24, _28 and _33 lie at ~4.2, 7.2, 10.3 and 13.1. Small ventilation
+// lights in the dark plinth do not form another row of apartments.
+function hostinskeho(b){
+  const edges={...b.series.edges};
+  const entrances=[core(b,0),core(b,8,true),core(b,13,true),core(b,18),
+    core(b,22),core(b,26),core(b,30,true)];
+  for(const {edge,x} of entrances){
+    if([8,13,30].includes(edge)){
+      edges[edge]=grid([]);
+      edges[edge+1]=grid([]);
+    }else edges[edge]={...grid([x],1.29),entryAxes:[0],cellar:[]};
+  }
+  b.series={...b.series,edges,entrances,floors:4,pitch:2.99,sill:3.58,basement:stone};
+}
+
+// Long face, the two end panels and the three stair projections. The
+// photographed end strip contains one column (3328_13/_15, 3331_15/_17).
+const longRows={
+  3328:[14,[13,15],[[1],[5,true],[10]]],
+  3331:[16,[15,17],[[1,true],[6,true],[11,true]]],
+  3334:[1,[0,2],[[5,true],[10],[14]]]
+};
+function roznavska(b){
+  const [front,ends,doors]=longRows[b.i],L=len(b,front);
+  const W=Array(19).fill(1.47),balconies=[1,5,13,17];
+  for(const i of balconies)W[i]=2.3;
+  const edges={...b.series?.edges};
+  edges[front]=grid(repeat(19,L/2-9*3.60,3.60),W,balconies,b.i+'_'+front);
+  for(const i of ends){
+    // 3334_0 stops short of the end. Use its own origin instead of
+    // drawing the centre at half of the shortened edge.
+    edges[i]=grid([i===0?1.18:len(b,i)*.499],1.27,[],
+      b.i!==3334?b.i+'_'+i:undefined);
+  }
+  const entrances=doors.map(d=>core(b,...d));
+  for(const d of entrances){
+    edges[d.edge]=grid([]);
+    if(d.span)edges[d.edge+1]=grid([]);
+  }
+  b.series={...b.series,edges,entrances,floors:5,pitch:2.82,sill:b.i===3334?1.53:1.28};
+}
+function tower(b){
+  // Roof plan of 848/3. The 33.39 m returns cover the rectangular
+  // structure only. Ten rows stop below the continuous 31.3 m parapet.
+  const h=30.91;
+  b.h=b.blockHeight=h;
+  b.calibrated=false;
+  b.estimate={source:'scan',h};
+  const [x,z]=b.p[12],dx=(b.p[13][0]-x)/len(b,12),dz=(b.p[13][1]-z)/len(b,12);
+  b.series={...b.series,floors:10,pitch:2.817,sill:3.74,basement:clay,
+    entrances:[core(b,3)],rooms:[{x:x+15.78*dx+3.86*dz,z:z+15.78*dz-3.86*dx,
+      dx,dz,w:9.51,d:5.49,rise:2.06}]};
+}
+function janosikova(b){
+  const edges={...b.series.edges};
+  // Six raised entrances face away from the plan projections. Door
+  // centres match the foot of the flights in _36, _37, _40 and _42.
+  const entrances=[entry(36,2.1),entry(37,16.5),entry(40,1.9),entry(40,20.1),
+    entry(42,8.7),entry(42,26.9)];
+  edges[36]={...grid([2.10],1.72),cellar:[]};
+  b.series={...b.series,edges,entrances,floors:5,pitch:2.83,sill:4.29,basement:cocoa};
+}
+export function prepareEstateFacades54(models){
+  for(const b of models){
+    if(b.c!=='cinziak')continue;
+    if(b.i===2321)hostinskeho(b);
+    else if(b.i===2203)janosikova(b);
+    else if(longRows[b.i])roznavska(b);
+    else if(b.i===3326)tower(b);
+    else if(b.i===1052){
+      // Sedliacka 6. The orthomosaic and both gables show a tiled hip.
+      const h=11.14;
+      b.h=b.blockHeight=h;
+      b.calibrated=false;
+      b.estimate={source:'scan',h};
+      b.rf={m:'hip',e:b.p};
+      b.r='roofTerra';
+      b.surveyRidge=14.88;
+      b.rise=b.surveyRidge-h;
+      b.series={...b.series,floors:3,pitch:2.94,sill:2.84,entrances:[core(b,2)],
+        edges:{...b.series.edges,0:grid([3.62],1.28,[],'1052_0'),4:grid([2.41],1.28,[],'1052_4')}};
+    }else if(b.i===2587){
+      // Both inset loggias are visible on 2587_22. Entry cores are
+      // across the building, not in the middle of the residential strip.
+      b.series={...b.series,entrances:[core(b,7),core(b,11,true)]};
+    }else if(b.i===4481){
+      // Left, centre stairs, right. The attachment to the east is a
+      // party wall. A continuous green course ends the three levels.
+      const h=11.42;
+      b.h=b.blockHeight=h;
+      b.calibrated=false;
+      b.estimate={source:'scan',h};
+      b.series={floors:3,pitch:3.12,sill:1.93,edges:{
+        0:grid([2.49,7.17],1.74,[],'4481_0'),
+        1:grid([2.38,7.32,12.28,20.58,25.54,30.50],2.42,[],'4481_1')},
+        entrances:[{edge:1,x:20.58,confirmed:true}]};
+      b.series.edges[1].entryAxes=[3];
+    }else if(b.i===2374){
+      // Closely spaced vertical mullions in the large Hostinského
+      // elevation. SRF1 period 1.8 m. The head of the top row lies
+      // below the rim, not level with the rooftop structure.
+      const edge=grid(repeat(20,1.26,1.80),1.44,[],'2374_1');
+      b.series={...b.series,floors:6,pitch:3.24,sill:4.48,basement:ash,
+        edges:{...b.series?.edges,1:{...edge,cellar:[]}},entrances:[entry(1,5.69)]};
+    }else if(b.i===2794){
+      const edges={...b.series?.edges};
+      edges[0]=grid(repeat(15,2.20,4.0),1.47,[],'2794_0');
+      edges[1]=grid([2.75,7.92,12.87],1.26,[],'2794_1');
+      edges[2]=grid(repeat(15,2.24,4.0),1.47);
+      b.series={...b.series,edges,floors:5,pitch:2.99,sill:4.02};
+    }else if(b.i===5065){
+      const edges={...b.series?.edges};
+      const pitch=len(b,1)/28;
+      edges[1]=grid(repeat(28,pitch*.5,pitch).filter(x=>Math.abs(x-27.46)>2.57),1.19);
+      edges[2]=grid([8.25],2.05,[],'5065_2');
+      b.series={...b.series,edges,entrances:[entry(1,27.46)]};
+    }else continue;
+    b.series.facade54=true;
+  }
+}
+
+function opening(x,w,b,t,axis,row){
+  return {l:x-w/2,r:x+w/2,b,t,kind:'window',source:'survey',axis,row,balcony:false,deck:0};
+}
+function bandedTower(i,bays,L,H,stripe){
+  stripe(0,L,0,2.36,clay);
+  const pink=[.74,.116,.236];
+  if(i===12||i===11||i===17){
+    const l=i===12?4.7:0,r=i===12?17.2:L;
+    for(let k=0;k<10;k++){
+      const lo=k*2.817+2.42;
+      stripe(l,r,lo,lo+1.15,pink);
+      stripe(l+(i===12?2:1.2),r-1.17,lo,lo+1.15,k%2?honey:pink);
+      stripe(l,r,lo+1.08,lo+2.8,k%2?chalk:pink);
+    }
+  }
+  if(i===1||i===5){
+    stripe(i===1?7.88:0,i===1?L:3.27,2.36,H,pink);
+    for(let y=2.43;y<H;y+=5.634)stripe(i===1?7.88:0,i===1?L:3.27,y,y+2.81,chalk);
+  }
+  return {paint:chalk,bays};
+}
+
+export function paintEstateFacades54(b,i,source,L,H,stripe,end){
+  if(b.c!=='cinziak'||!b.series?.facade54)return;
+  let paint=chalk,bays=source;
+  if(b.i===2321){
+    const approach=[0,8,9,13,14,18,22,26,30,31].includes(i);
+    stripe(0,L,0,2.41,stone);
+    if(approach)stripe(0,L,0,5.05,honey);
+    if(i===4)stripe(0,L,2.41,2.83,ash);
+    const vents={11:[1.35,2.79,4.41,6.57,8.37,10.53,12.06],
+      16:[1.17,2.79,4.23,6.21,7.92,10.71],20:[1.08,2.88,6.30,8.37,10.35,11.70],
+      24:[1.62,3.24,5.67,7.83,9.36,11.07],28:[2.16,6.84,8.46,11.34,12.69],
+      33:[.81,3.24,5.94,7.92,9.36,11.16]}[i];
+    // The shallow vents are high enough to clear the sloped pavement
+    // even where a standard 1.10 m service window would be buried.
+    if(vents){
+      bays=source.filter(q=>!q.cellar);
+      vents.forEach((x,j)=>bays.push({...opening(x,.72,1.22,1.75,-1-j,-1),cellar:true}));
+    }else bays=source.map(q=>q.cellar?{...q,b:1.22,t:1.75}:q);
+  }else if(b.i===2203){
+    stripe(0,L,0,3.26,cocoa);
+    if(i===0){
+      end(.16,.84,.29,.88,honey);
+      end(.23,.78,.34,.82,ash);
+      end(.31,.67,.40,.75,chalk);
+    }
+    for(const d of b.series.entrances)if(d.edge===i){
+      stripe(d.x-1.83,d.x+1.83,3.26,H,honey);
+      stripe(d.x-1.70,d.x+1.70,3.26,H,cream);
+      stripe(d.x-1.83,d.x+1.83,3.29,5.79,honey);
+    }
+  }else if(longRows[b.i]){
+    const [front,ends,doors]=longRows[b.i];
+    const colour=b.i===3331?[.691,.084,.257]:clay;
+    stripe(0,L,0,.91,colour);
+    if(i===front){
+      for(const x of [L/2-21.6,L/2,L/2+21.6]){
+        stripe(x-1.87,x+1.87,.91,H,colour);
+        for(let row=0;row<5;row++){
+          const y=.96+2.82*row;
+          const sign=row%2?1:-1;
+          stripe(x+sign*2.50-.91,x+sign*2.50+.91,y,y+1.6,honey);
+        }
+      }
+    }else if(ends.includes(i)){
+      const x=source.find(q=>q.row===2);
+      if(x){
+        const mid=(x.l+x.r)*.5;
+        stripe(mid-2.27,mid+2.27,1.24,H-.99,colour);
+        stripe(0,mid,.91+2.82,.91+5.64,honey);
+        stripe(mid,L,.91+8.46,.91+11.28,honey);
+      }
+    }else if(doors.some(([j,split])=>i===j||split&&i===j+1)){
+      paint=colour;
+    }else if(L>7){
+      for(let row=0;row<5;row++){
+        const lo=.91+2.82*row;
+        const x=L/2+(row%2?1:-1)*.84;
+        stripe(x-1.68,x+1.68,lo,lo+2.69,row%2?colour:honey);
+      }
+    }
+  }else if(b.i===3326)return bandedTower(i,bays,L,H,stripe);
+  else if(b.i===1052){
+    paint=[.581,.442,.34];
+    stripe(0,L,0,1.63,stone);
+    for(const q of source.filter(q=>q.row===1&&!q.balcony)){
+      stripe(q.l-.03,q.r+.03,1.64,H-1.58,[.537,.174,.134]);
+    }
+  }else if(b.i===2587&&i===22){
+    bays=[...source];
+    stripe(0,L,0,2.66,ash);
+    for(const x of [8.98,26.98]){
+      stripe(x-1.61,x+1.61,2.66,H,[.209,.225,.245]);
+      for(let j=1;j<6;j++){
+        const y=b.series.sill+b.series.pitch*j;
+        bays.push(opening(x,2.63,y-.19,y+1.53,7+x,j));
+      }
+    }
+    for(let y=2.73;y<H;y+=2.77)stripe(0,L,y,y+.18,cream);
+  }else if(b.i===4481&&(i===1||i===0)){
+    stripe(0,L,0,1.36,ash);
+    stripe(0,L,1.35,1.74,grass);
+    stripe(0,L,H-1.33,H,ash);
+    stripe(0,L,3.64,4.12,ash);
+    if(i===1){
+      stripe(15.32,17.42,1.74,H,ash);
+      bays=source.filter(q=>q.kind!=='entrance');
+      bays.push(opening(16.34,1.44,3.65,5.01,6,0),opening(16.34,1.44,6.76,8.12,6,1));
+    }else bays=source.filter(q=>q.row>0||q.axis===1);
+  }else if(b.i===2374&&i===1){
+    paint=[.699,.681,.608];
+    stripe(0,L,0,4.11,ash);
+    bays=source.map(q=>({...q,b:q.b-.15,t:Math.min(q.t+.19,H-.22)}));
+    for(let k=0;k<20;k++){
+      const x=1.26+1.8*k;
+      if(Math.abs(x-5.69)>1.67)bays.push(opening(x,1.43,1.23,3.46,k,-1));
+      stripe(x-.87,x-.75,3.64,H,chalk);
+    }
+    for(let y=3.82;y<H;y+=3.24)stripe(0,L,y,y+.23,chalk);
+  }else if(b.i===2794&&(i===0||i===1)){
+    paint=[.637,.416,.182];
+    stripe(0,L,0,3.49,cocoa);
+    for(let y=3.86;y<H;y+=2.99)stripe(0,L,y-.29,y-.13,cream);
+  }else if(b.i===5065&&i===1){
+    // Broad glazing below two narrow strips of closely spaced cells.
+    // The recessed entrance separates the two groups of ground panels.
+    paint=[.569,.489,.391];
+    bays=[];
+    const x=27.46;
+    for(const [j,[u]] of b.series.edges[1].windows.entries()){
+      for(let k=0;k<3;k++)bays.push(opening(u,1.19,7.14+3.12*k,9.24+3.12*k,j,k+1));
+    }
+    for(const [a,d,n] of [[3.71,24.75,9],[30.18,L-.36,5]]){
+      const pitch=(d-a)/n;
+      for(let j=0;j<n;j++)bays.push(opening(a+pitch*(j+.5),pitch-.14,2.48,5.95,j,0));
+    }
+    stripe(x-2.67,x+2.67,.36,H,ash);
+    for(let k=0;k<4;k++)stripe(0,L,6.26+k*3.12,6.51+k*3.12,chalk);
+  }else return;
+  return {paint,bays};
+}

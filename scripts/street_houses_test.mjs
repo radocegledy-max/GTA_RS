@@ -84,6 +84,12 @@ for(const id of ids){
     },
     addQuad(key){if(key==='sashPane')actual++;},addTri(){},
   },{addPolygon(){}});
+  // At 3046 the new gate on edge 8 has its own separate window.
+  if(+id===3046){
+    assert.equal(b.westGates[8].length,1);
+    assert.equal(b.sectionWindows[8][1].length,1);
+    expected++;
+  }
   assert.equal(actual,expected,String(id));
   assert.equal(seen.size,walls.length,String(id));
 }
@@ -91,6 +97,7 @@ for(const id of ids){
 // Validate the final colour and the relief in the renderer. The low
 // curved hood at 550/25 must not become an upper balcony row.
 const streetCovers = new Map([
+  [3044,[1,.94,1]],
   [5096,[3,1.52,2]], [5097,[3,1.15,1]], [5098,[0,1.19,10]],
   [5101,[0,1.04,8]], [5104,[2,.96,1]]
 ]);

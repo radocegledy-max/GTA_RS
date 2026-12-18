@@ -36,6 +36,7 @@ assert.equal(reviewed.length,Object.keys(sections).length);
 // New measured roof planes replace these earlier single-level ring fits.
 // Check their emitted heights and areas below, and retain the ring check
 // for every other commercial building.
+const profiles54={2385:10.0982,2405:17.58,2457:10.6734,5071:10.4868};
 const oblique={4710:[12.46,16.3742],4731:[9.74,14.7255]};
 const gables={2388:15.36,2389:14.78,2390:8.65,2395:13.43};
 const wings={2526:10.42,2529:15.33,2910:18.64};
@@ -50,7 +51,12 @@ for(const b of reviewed) {
   assert.equal(b.h,id===4120?7.81:id===2156?4.39:id===2811?8.11:oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
-  if(id===6){
+  if(profiles54[id]){
+    assert.ok(b.roof54,id);
+    close(b.surveyRidge,profiles54[id],id);
+    close(b.h+b.rise,profiles54[id],id);
+    pitched++;
+  } else if(id===6){
     assert.ok(b.civicRoof53,id);
     close(b.surveyRidge,11.37,id);
     close(b.h+b.rise,11.37,id);
@@ -108,7 +114,7 @@ for(const b of reviewed) {
       triangles++;
     }
   },grid,null);
-  close(maxY-b.yg-.14,id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08,id);
+  close(maxY-b.yg-.14,profiles54[id]??(id===5069?18.2567:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   close(covered,area(b.p),id);
 }
 for (const id of [1278,1280,2795,2972,2924,5138])assert.ok(!sections[id]);

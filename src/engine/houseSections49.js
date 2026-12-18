@@ -44,7 +44,7 @@ const fronts={
 // Cut every wall strip at the same measured sill and lintel; fit glass and
 // trim only once on the strip containing the left edge of the opening.
 const upstairs={
-  1698:[6,3.97,6.03,3.62,4.90],
+  1698:[6,4.37,6.21,3.65,5.06],
   4772:[7,1.01,2.92,5.85,7.12],
 };
 export function houseUpper49(b,j,l,r,base,pTop,qTop,builder,tint){

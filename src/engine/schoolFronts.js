@@ -333,6 +333,28 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       face('trimWhite',l-.047,r+.047,s-.048,s,.12);
     }
   }
+  if(key==='2910_24'||key==='2910_26'){
+    // Bottova. Both returns are blind masonry, with a round-headed
+    // recess above a rectangular one. Preserve the solid wall behind.
+    const u=len/2,trim=tone('dfc796'),soft=tone('d5c6ae'),ivory=tone('f4e8ce');
+    for(let j=0;j<20;j++){
+      const s=.45+j*.54;
+      for(const l of [.06,len-1.06])
+        bar('plasterClean',l,l+1,s,s+.37,.03,.067,trim);
+    }
+    for(const [h,t,w] of [[3.46,5.95,1.21],[7.84,9.49,.89]]){
+      face('plasterClean',u-w,u+w,h,t,.028,soft);
+      for(const x of [u-w,u+w])bar('plasterClean',x-.065,x+.065,h,t,.048,.12,ivory);
+      bar('plasterClean',u-w-.18,u+w+.18,h-.112,h,.065,.17,ivory);
+    }
+    bar('plasterClean',u-1.28,u+1.28,5.94,6.08,.05,.12,ivory);
+    const arc=(j,r,d)=>point(u+r*Math.cos(j*Math.PI/12),9.49+r*Math.sin(j*Math.PI/12),d);
+    for(let j=0;j<12;j++){
+      quad('plasterClean',arc(j,.84,.105),arc(j,.96,.105),arc(j+1,.96,.105),arc(j+1,.84,.105),n,ivory);
+      builder.addTri('plasterClean',point(u,9.49,.028),arc(j,.89,.028),arc(j+1,.89,.028),
+        [0,0],[1,0],[1,1],n,soft);
+    }
+  }
   if(key==='2087_7'){
     // The section along U=14.5 drops from 1.38 at V=2.1 to .07 at
     // V=5.0. The number of treads is estimated from the measured flight.

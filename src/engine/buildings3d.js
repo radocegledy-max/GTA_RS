@@ -1,10 +1,16 @@
+import {renderHouseDetails54} from './houseFronts54.js';
+import {renderIndustrialFace54,renderIndustrialRoof54} from './industrial54.js';
+import {renderEnclosure54} from './enclosure54.js';
+import {renderCentreFace54,renderSmallRoofs54} from './smallRoofs54.js';
 import {garageGate53,garageSide53} from './garageDetails53.js';
 import {renderBlueHalls53} from './blueHalls53.js';
 import {renderHouseDetails53} from './houseFronts53.js';
 import {renderSmallRoofs53} from './smallRoofs53.js';
 import {renderWorkshop53,renderWorkshopRoof53} from './workshop53.js';
+import {renderCivicRoof54} from './civicRoofs54.js';
 import {renderCivicRoof53} from './civicRoofs53.js';
 import {renderPublicRoof52} from './publicRoofs52.js';
+import {renderCivicFace54} from './civicFaces54.js';
 import {renderCivicFace53} from './civicFaces53.js';
 import {renderPublicFace52} from './publicFaces52.js';
 import {renderShopRoof52} from './shops52.js';
@@ -73,6 +79,7 @@ import {renderHouseGable,renderGable} from './houseGables.js';
 import {renderMeasuredFront} from './measuredFronts.js';
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {renderGarageSurvey} from './garageSurvey.js';
+import {renderYardSections54} from './yardSections54.js';
 import {renderStation} from './stationRoofs.js';
 import {renderCampusRoof} from './campusRoofs.js';
 import {renderReviewedRoofs} from './reviewedRoofs.js';
@@ -326,6 +333,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
 
+    if(renderEnclosure54(b,bldBuilder,colliderGrid))continue;
     if(renderUtility48(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(renderShelter51(b,bldBuilder,dem,colliderGrid))continue;
     if(renderUtility49(b,bldBuilder,dem,colliderGrid))continue;
@@ -517,13 +525,16 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
       if (renderDepot50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderIndustrialFace54(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop53(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCentreFace54(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPremises51(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderYard50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop48(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCivicFace50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCivicFace54(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderCivicFace53(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderPublicFace52(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPublicFace51(b,i,bldBuilder,yStreet,dem)) continue;
@@ -583,6 +594,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (isParty) continue;
 
       if (cat==='house') renderHouseDetails53(b,i,bldBuilder,yStreet,groundAt,bays,access);
+      if (cat==='house') renderHouseDetails54(b,i,bldBuilder,yStreet,bays);
       if (cat === 'garage') {
         garageSide53(b,i,bldBuilder,yStreet);
         // Only the likely access edge gets a gate. Party walls stay clear.
@@ -775,6 +787,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.civicRoof54){renderCivicRoof54(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof53){renderCivicRoof53(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof52){renderPublicRoof52(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof51){renderPublicRoof51(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
@@ -787,12 +800,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderSmallRoofs51(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderSmallRoofs52(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderSmallRoofs53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderSmallRoofs54(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,wallRgb))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);
     if(renderSobotkaSurvey49(b,bldBuilder,yTop))continue;
     if(renderSobotkaWorks(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb))continue;
     if(renderSobotkaHome(b,yTop,bldBuilder,roofKey,roofRgb))continue;
+    if(renderYardSections54(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderGarageSurvey(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (b.airborneRoof) {
@@ -803,6 +818,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderServicesRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderNorthRoof49(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderDepotRoof50(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderIndustrialRoof54(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorkshopRoof53(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderBlueHalls53(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderShopRoof52(b,bldBuilder,yTop) ||

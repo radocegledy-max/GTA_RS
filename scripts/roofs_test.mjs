@@ -29,9 +29,13 @@ for (const model of models) {
     addQuad(k,a,b,c,d,u,v,w,q,n,t) {check(k,[u,v,w,q],t);},
   };
   buildLoD3Buildings([{...model,s:null}],dem,mats,builder,grid,null);
-  assert.equal(seen,!!roofSurvey[model.i]);
+  // Ortho and street LiDAR show two barriers and open ground on 1094/312.C.
+  if(model.i===5684){
+    assert.ok(measurements[model.i]);
+    assert.equal(seen,false);
+  }else assert.equal(seen,!!roofSurvey[model.i],model.i);
   if (seen) hits++;
 }
-assert.equal(hits,Object.keys(measurements).length);
+assert.equal(hits+1,Object.keys(measurements).length);
 assert.ok(hits>0);
 console.log({models:models.length,surveyedRoofs:hits,surveyedFaces:faces});
