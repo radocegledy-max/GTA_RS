@@ -188,7 +188,7 @@ Pri opätovnom spracovaní fotografií treba pôvodné JPG a panoramicPoses.csv.
 
 ## Mestská jazda a doplnené merania v42.2
 
-Na začiatku platí limit 40 km/h, pri cúvaní približne 13 km/h. Na klávesnici podrž Shift pre športový režim, na dotykovej obrazovke prepni **Viac → Jazda**. Mestský režim rozlišuje krátku korekciu a držanie volantu. Pri dlhšom držaní opačného pedála zaradí po zastavení spiatočku. Medzerník alebo tlačidlo Ručná zastaví bez cúvania.
+Predvolená je voľná jazda. Šípky alebo A a D zatáčajú aj pri držaní plynu. Na klávesnici podrž Shift pre rýchlejší rozjazd. V ponuke **Viac → Jazda** zapneš voliteľný mestský limit 40 km/h s pomalším cúvaním. Mestský režim rozlišuje krátku korekciu a držanie volantu. Pri dlhšom držaní opačného pedála zaradí po zastavení spiatočku. Medzerník alebo tlačidlo Ručná zastaví bez cúvania.
 
 [Tomášikova](https://gta.cegledy.sk/?pohlad=tomasikova&cas=den) · [Stavbárov](https://gta.cegledy.sk/?pohlad=stavbarov&cas=den) · [Čerenčianska](https://gta.cegledy.sk/?pohlad=cerencianska&cas=den) · [Sobôtka](https://gta.cegledy.sk/?pohlad=sobotka-6&cas=den) · [Garáže](https://gta.cegledy.sk/?pohlad=zapad-garaze&cas=den)
 

@@ -26,7 +26,7 @@ import { DemField } from './engine/dem.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
-import {advanceVehicle,parkVehicle,cityLimitKmh} from './engine/traction.js';
+import {driveManual,parkVehicle,cityLimitKmh} from './engine/traction.js';
 import {vehicleHull,constrainChase,safePlacement,exitSpot} from './engine/drivingCollision.js';
 import { VEHICLE_SPECS, loadAllAAAModels, loadBayCars, parkedCar, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
@@ -262,13 +262,13 @@ async function boot() {
 
   const timeline=driveTimeline();
   const driveMode=document.getElementById('tb-drive');
-  let cityDrive=true;
+  let cityDrive=false;
   driveMode.addEventListener('click',()=>{
     cityDrive=!cityDrive;
     driveMode.setAttribute('aria-pressed',String(cityDrive));
-    document.getElementById('drive-mode').textContent=cityDrive?'Mesto':'Šport';
+    document.getElementById('drive-mode').textContent=cityDrive?'Mesto':'Voľná';
     timeline.reset();
-    showToast(cityDrive?`Mestská jazda do ${cityLimitKmh} km/h`:'Športová jazda · plný výkon');
+    showToast(cityDrive?`Mestská jazda do ${cityLimitKmh} km/h`:'Voľná jazda · bez obmedzovača');
   });
   function readControls(){
     const gas=keys.KeyW || keys.ArrowUp || touchInput.gas;
@@ -278,7 +278,7 @@ async function boot() {
       pedal:Number(!!gas)-Number(!!stop),
       turn:THREE.MathUtils.clamp(side+touchInput.steer,-1,1),
       brake:!!(keys.Space || touchInput.handbrake || (gas && stop)),
-      city:cityDrive && !(keys.ShiftLeft || keys.ShiftRight)
+      parking:cityDrive,boost:!!(keys.ShiftLeft || keys.ShiftRight)
     };
   }
   function recordControls(t=performance.now()){
@@ -321,7 +321,7 @@ async function boot() {
     showToast(
       touchUI
         ? `Šoféruješ: ${v.spec.name} (${v.spec.year})`
-        : `${v.spec.name} · ${cityDrive ? "Mesto · Shift pre plný výkon" : "Šport"} · Medzerník brzdí`
+        : `${v.spec.name} · ${cityDrive ? "Mesto" : "Voľná jazda · Shift pre plný výkon"} · Medzerník brzdí`
     );
   }
 
@@ -1157,9 +1157,9 @@ async function boot() {
       return;
     }
     try {
-    // The car takes 120 Hz substeps. Keep input responsive down to 10 fps
+    // The car takes 120 Hz substeps. Keep input responsive down to 5 fps
     // while capping long stalls, e.g. after restoring a background tab.
-    const dt = Math.min(activeVehicle ? .1 : .05, clock.getDelta());
+    const dt = Math.min(activeVehicle ? .2 : .05, clock.getDelta());
     const elapsed = clock.elapsedTime;
     const frameTime=performance.now();
     effects.update(dt);
@@ -1206,7 +1206,7 @@ async function boot() {
         const xBefore = v.pos.x, zBefore = v.pos.z;
         let braking=false;
         timeline.step(frameTime,dt,readControls(),(state,duration)=>{
-          braking=advanceVehicle(city.colliderGrid,v,state.pedal,state.turn,state.brake,duration,state.city) || braking;
+          braking=driveManual(city.colliderGrid,v,state,duration) || braking;
         });
 
         const {y, slopePitch, slopeRoll} = vehicleGround.pose(v);
@@ -1253,7 +1253,7 @@ async function boot() {
             // retract the camera on every reverse even on an empty road.
             camera.position.x += v.pos.x - xBefore;
             camera.position.z += v.pos.z - zBefore;
-            camera.position.lerp(camDesired, 1 - Math.exp((cityDrive?-19:-11.5) * dt));
+            camera.position.lerp(camDesired, 1 - Math.exp(-19 * dt));
           }
           camTarget.set(v.pos.x + Math.sin(v.heading) * 2.5, v.pos.y + 1.15, v.pos.z + Math.cos(v.heading) * 2.5);
           constrainChase(city.colliderGrid,v.pos,camera.position,camTarget,dist,true,
