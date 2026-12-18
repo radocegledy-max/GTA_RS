@@ -9,7 +9,7 @@ import sections from '../src/data/house-sections.json' with {type:'json'};
 import reviewed45 from '../src/data/house-review45.json' with {type:'json'};
 import sections46 from '../src/data/house-sections46.json' with {type:'json'};
 import sections48 from '../src/data/house-sections48.json' with {type:'json'};
-const eaves47={1031:3.91,1339:3.8,1863:2.82,1025:3.3,1426:2.55,2583:4.06,2804:3.8,2814:5.43,2816:3.8,2822:3.8};
+const eaves47={1607:2.34,1613:2.96,1618:3.15,1619:3,1684:3.8,3038:2.99,3046:3.8,3925:3.9,4388:3.8,1031:3.91,1339:3.8,1863:2.82,1025:3.3,1426:2.55,2583:4.06,2804:3.8,2814:5.43,2816:3.8,2822:3.8};
 const roofs={...reviewed,...reviewed45,...sections,...sections46,...sections48,...sections49};
 import {DemField} from '../src/engine/dem.js';
 

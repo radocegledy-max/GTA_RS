@@ -139,8 +139,9 @@ def report(models):
         if b.get('buFootprint'):
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
-            assert sorted(row['p']) == sorted(b['p']), i
-            row['p'] = b['p']
+            ordered = [[round(x,4),round(z,4)] for x,z in b['p']]
+            assert sorted(row['p']) == sorted(ordered), i
+            row['p'] = ordered
             row['buFootprint'] = b['buFootprint']
         if i in plans_west:
             row.update(westPlan=plans_west[i],nearestCameraM=nearest[str(i)])

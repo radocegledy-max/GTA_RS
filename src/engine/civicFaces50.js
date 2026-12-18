@@ -1,0 +1,144 @@
+import {Color} from 'three';
+import {schoolFace} from './schoolFronts.js';
+
+// SRF1 cross-sections checked against each wall's own photograph.
+// Distance is measured from the first end of the original edge. Where
+// trees obscure part of a run the visible posts set the remaining pitch.
+const plans=new Map();
+const color=s=>new Color('#'+s).toArray();
+const seq=(x,d,n)=>Array.from({length:n},(_,i)=>x+d*i);
+const light=(x,w,b,t,type='light')=>({x,w,b,t,type});
+const door=(x,w,t)=>light(x,w,0,t,'door');
+const gate=(x,w,t)=>light(x,w,0,t,'gate');
+const row=(xs,w,...levels)=>levels.flatMap(([b,t])=>xs.map(x=>light(x,w,b,t)));
+const band=(b,t,tint,l=0,r=100)=>({b,t,l,r,color:color(tint)});
+const add=(id,edges,tint,cells=[],bands=[],canopy)=>{
+  for(const j of edges)plans.set(id+'_'+j,{cells:cells.flat(),bands,color:color(tint),canopy});
+};
+
+// Šrobárova. Seven 6 m frames on 2097, nine on 2080. The white
+// end lights are taller, with a different transom pitch on each wing.
+const peach='d6a095',ivory='e2dedd';
+for(const [id,n,walls,blank,ends] of [
+  [2097,7,[3,13],[2,4,12,14],[0,6,10,16]],
+  [2080,9,[12,27],[0,11,13,26],[2,9,15,24]]
+]){
+  const small=id===2097;
+  const levels=small?[[2.04,3.98],[5.49,7.36],[8.83,10.55]]:[[1.46,3.05],[4.92,6.51],[8.22,9.86]];
+  for(const j of walls){
+    const L=small?42.55:53.7,step=L/n,shade='a15c55';
+    const strips=seq(step,step,n-1).map(u=>band(0,12,shade,u-.26,u+.26));
+    add(id,[j],peach,row(seq(step/2,step,n),step-.85,...levels),
+      [band(-.5,1.1,'a99186'),band(10.73,12.4,shade),...strips]);
+  }
+  add(id,blank,ivory,[],[band(9.56,12.3,'ad544e')]);
+  for(const j of ends){
+    const w=small?4.31:j===2||j===9?3.11:4.51;
+    add(id,[j],ivory,row([w/2],w-.22,[1.34,3.76],[4.41,6.97],[7.74,10.43]));
+  }
+}
+add(2097,[17],ivory,row([6.17],11.34,[1.37,3.76],[4.42,7.06],[7.76,10.42]),
+  [band(10.78,12.2,'a54f4b')]);
+add(2097,[7],ivory,row([4.18],7.66,[1.37,3.76],[4.42,7.06],[7.76,10.42]));
+
+// Úrad práce. The full-height stairwell sits in a solid short end.
+const stone='d6c6a9',front=[band(-1,5.61,'c7ae8d')];
+add(4657,[8],ivory,[door(6.52,2.52,4.55),row([6.52],2.08,[7.64,8.98],[10.98,12.31],[14.12,15.46])],
+  [...front,band(5.61,15.6,stone,5.04,8.02)],[4.21,8.68,5.21,1.38]);
+const office=[[3.69,5.35],[7.26,9.03],[10.83,12.58],[14.09,15.5]];
+add(4657,[3],ivory,[row(seq(1.41,2.98,8),2.34,...office),row(seq(1.11,2.98,7),1.3,[1.21,1.71])],front);
+add(4657,[9],ivory,row(seq(2.28,2.98,14),2.38,...office),front);
+
+// Daxnerova. Paired historic windows grouped under a triangular
+// pediment. The low door is in the fifth axis, not the middle.
+const axes=[2,4.12,7.53,10.04,13.69,15.71];
+plans.set('4473_3',{classic:{eave:7.12,color:'#e4d6c8',ground:'#caa997',trim:'#f1e7da',style:'classic',
+  floors:[{bottom:.41,top:1.55,openings:axes.map((x,j)=>j===4?door(x,1.24,2.19):{x,w:1.21})},
+    {bottom:3.18,top:5.52,openings:axes.map(x=>({x,w:1.27}))}]}});
+add(4473,[2],'d9c8b3',row([11.46,14.23],1.29,[3.17,5.51]),[band(-.35,2.41,'b99f8d')]);
+add(4473,[4],'d9c8b3',[],[band(-.35,2.41,'b99f8d')]);
+for(const [j,xs] of [[0,[4.62,8.91,13.47]],[10,[1.66,4.72,7.77,10.92,14.14]]]){
+  add(4947,[j],'e7c7b1',row(xs,1.43,[1.62,2.99],[5.07,6.48]),[band(-.55,1.13,'b56761')]);
+}
+add(4949,[13],'d8bd81',row([3.67,7.21,10.58,13.97,17.42],1.32,[1.1,2.46],[4.61,5.94]),
+  [band(-.7,.76,'ad9a87')]);
+add(4949,[14],'d8bd81',[],[band(-.5,3.07,'9d7350')]);
+add(4844,[4],'ded8ce',[door(2.12,1.65,3.14),light(2.1,1.37,5.93,8.02)]);
+add(4844,[9],'ded8ce',row([8.11,8.9],.57,[1.19,1.72]));
+
+// Smaller public buildings, depots and courtyards. Do not copy
+// the workshop doors over to the opposite gables.
+const gray='d7d4d0',blue='bfc6ce';
+add(3034,[0],gray,[door(2.47,1.84,2.55),row(seq(5.61,2.93,9),1.16,[1.87,3.22])]);
+add(3034,[3],gray,row([3.81,8.15],1.26,[2.73,3.51]));
+add(3035,[0],gray,[light(2.04,2.13,.91,2.21),row(seq(4.59,1.87,5),.91,[1.38,2.29])]);
+add(3035,[1],gray,[light(2.1,1.31,1.19,2.26)]);
+add(3038,[1],blue,row([1.98,5.12,7.09,9.35,11.21,14.33],1.08,[.96,2.55]));
+add(3038,[2],blue);
+add(3038,[0],blue,[door(1.68,1.03,2.23)]);
+add(3038,[3],blue,[door(9.02,1.15,2.68),row([2.31,6.77,11.58,15.58],1.02,[.87,2.51])]);
+add(3047,[1],ivory,[row([1.89,6.72],1.35,[1.04,2.23]),gate(11.02,3.72,3.92)]);
+add(3047,[0],gray,row(seq(2.62,4.38,6),1.56,[3.49,4.31]));
+add(1607,[1],'cfb5a6',[door(.91,1.19,2.19),row([4.06,7.18,9.98],1.57,[1.22,2.67])]);
+add(1611,[2],ivory,[light(2.42,3.53,2.84,4.01),light(7.5,5.52,2.84,4.01),light(12.65,3.4,2.84,4.01)]);
+add(1613,[2],gray);
+add(1613,[3],gray,[door(10.93,.89,2.04)]);
+add(1618,[2],'d6bdb0',[gate(3.83,2.57,2.11),gate(6.87,2.56,2.11)]);
+add(1618,[3],ivory,[row([1.65,3.81,5.54,7.4,11.1,13.03,15.06,17.06,18.86],1.28,[1.1,2.31]),
+  door(9.42,1.11,2.17),door(20.85,1.14,2.15)]);
+add(1618,[4],ivory,row([1.54,3.74,6.24],1.19,[1.1,2.31]));
+add(1619,[1],gray,[gate(5.8,2.68,2.49)]);
+add(1619,[3],gray,[door(1.28,.97,2.25),door(14.41,.94,2.18),row([5.44,8.56,11.77,17.26],1.49,[2.59,3.06])]);
+add(1619,[4],gray,[door(3.92,.93,1.96)]);
+add(1619,[5],gray,[gate(4.11,3.23,2.56),gate(11.16,2.92,2.55)]);
+add(1620,[0,8],ivory,[light(5.25,.78,1.04,2.64)]);
+add(1620,[2],gray,row([1.83,3.37,4.91],.84,[1.03,2.5]));
+add(1620,[6],gray,[light(4.2,.83,1.03,2.48)]);
+add(1620,[1],ivory,[row([1.56,2.87,4.68,6.11,8.46,9.81,11.42,12.66,18.91,22.94,26.86],.86,[1.06,2.73]),door(15.7,1.75,2.71)]);
+add(1620,[10],ivory,row(seq(2.45,1.26,6),.82,[1.42,2.18]));
+add(1625,[2],ivory,[gate(2.91,3.31,3.48),gate(8.05,3.36,3.48)],[],[0,10.89,4.13,.58]);
+add(1625,[3],ivory,row(seq(2.25,3.87,5),1.67,[2.3,3.51]));
+add(1625,[1],gray,row(seq(54.06,3.87,5),1.59,[2.3,3.51]));
+add(1626,[2],'d4b8af',[gate(61.89,3.66,3.32),gate(73.48,2.48,3.34)],
+  [band(4.19,4.45,'757678')]);
+add(3155,[2],blue,[row([2.34,5.83,9.51],1.05,[4.02,5.41]),light(2.28,.98,1.12,2.56),door(5.81,1.12,2.37)],
+  [],[4.27,7.38,2.59,.78]);
+add(1588,[1],'a2a3a6',[],[band(-.3,1.95,'69564b'),band(1.95,3.68,'875849',13.28,36.61)]);
+add(1588,[0],'a2a3a6');
+add(3113,[9],'d3c5a6');
+add(1285,[0],'dad9d7',[light(16.96,14.73,3.39,4.07)]);
+
+// Zimný štadión. Short, low entrance block occupies only the span
+// between edges 3 and 7. The main wall behind it continues up to the
+// red upper cladding. Retain the surveyed clerestory pitch and lower
+// ribbons, including breaks at the service and pedestrian doors.
+const brick='ad7263';
+const hallBands=[band(10.43,11.31,'6a686a'),band(11.31,16.52,brick)];
+for(const j of [0,2]){
+  const ribs=seq(2,2.95,19).map(x=>band(.8,16.4,'aba8a6',x-.03,x+.03));
+  add(1223,[j],ivory,[light(j===0?55.33:2.06,1.08,4.52,5.87),
+    ...(j===2?[door(23.61,4.5,3.8),door(30.42,4.48,3.8)]:[])],[...hallBands,...ribs],
+    j===2?[20.24,32.87,4.11,1.37]:null);
+}
+add(1223,[1],ivory,[row(seq(2.05,3.02,22),2.78,[5.62,7.56]),
+  row([...seq(1.95,3,10),...seq(38.56,3,8)],2.71,[2.43,3.07]),
+  door(33.81,2.17,3.07),door(64.85,1.79,3.02)],hallBands);
+add(1223,[7],ivory,[row(seq(1.62,3.01,18),2.78,[5.67,7.41]),
+  row([2,5,8,11,14,17,20,23,30.88,33.6,47.26],2.13,[2.72,3.63]),
+  door(52.13,3.26,2.37)],hallBands);
+add(1223,[3],ivory,[light(1.61,2.65,5.69,7.43)],hallBands);
+add(1223,[4,5,6],'a8796e',[],[band(3.21,3.58,'755448')]);
+
+export const civicFaceKeys=Object.freeze([...plans.keys()]);
+const ids=new Set(civicFaceKeys.map(k=>parseInt(k,10)));
+export function renderCivicFace50(b,i,builder,base,dem){
+  if(!ids.has(b.i))return false;
+  const key=b.i+'_'+i,plan=plans.get(key);
+  if(!plan)return false;
+  const wall=(j,k,options,model=b)=>schoolFace(model,key,builder,base,dem,null,b.p[j],b.p[k],options);
+  if(b.i===1223&&i>=4&&i<=6){
+    if(i===4)wall(4,7,{cells:[],color:color(ivory),bands:hallBands});
+    return wall(i,i+1,plan,{...b,h:b.h-12.72});
+  }
+  return wall(i,(i+1)%b.p.length,plan);
+}

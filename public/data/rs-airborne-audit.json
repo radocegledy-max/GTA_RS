@@ -91,13 +91,13 @@
   },
   "2168": {
     "coveragePct": 100.0,
-    "supportPct": 87.2,
-    "points": 2952,
-    "cells": 212,
-    "medianCm": 57.8,
-    "p90Cm": 71.6,
-    "biasCm": 53.1,
-    "within50Pct": 24.1
+    "supportPct": 93.4,
+    "points": 3110,
+    "cells": 227,
+    "medianCm": 2.5,
+    "p90Cm": 7.9,
+    "biasCm": -0.3,
+    "within50Pct": 98.2
   },
   "2169": {
     "coveragePct": 100.0,
@@ -234,10 +234,10 @@
     "supportPct": 93.0,
     "points": 6307,
     "cells": 424,
-    "medianCm": 47.4,
-    "p90Cm": 153.7,
-    "biasCm": 32.3,
-    "within50Pct": 52.6
+    "medianCm": 2.6,
+    "p90Cm": 19.5,
+    "biasCm": -0.1,
+    "within50Pct": 97.9
   },
   "2183": {
     "coveragePct": 100.0,
@@ -531,13 +531,13 @@
   },
   "3055": {
     "coveragePct": 100.0,
-    "supportPct": 76.4,
-    "points": 3568,
-    "cells": 223,
-    "medianCm": 163.3,
-    "p90Cm": 354.7,
-    "biasCm": -144.7,
-    "within50Pct": 14.8
+    "supportPct": 98.5,
+    "points": 5390,
+    "cells": 319,
+    "medianCm": 2.7,
+    "p90Cm": 6.9,
+    "biasCm": 0.4,
+    "within50Pct": 99.4
   },
   "3112": {
     "coveragePct": 100.0,
@@ -884,9 +884,9 @@
     "supportPct": 90.0,
     "points": 28578,
     "cells": 1640,
-    "medianCm": 81.8,
-    "p90Cm": 274.2,
-    "biasCm": 37.2,
-    "within50Pct": 35.2
+    "medianCm": 4.1,
+    "p90Cm": 13.9,
+    "biasCm": -1.0,
+    "within50Pct": 99.5
   }
 }

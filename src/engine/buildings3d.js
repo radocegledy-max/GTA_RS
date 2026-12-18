@@ -1,3 +1,8 @@
+import {paintEstateFacades50} from './estateFacades50.js';
+import {renderBottovaDormer50} from './houseFronts50.js';
+import {renderSmallRoofs50} from './smallRoofs50.js';
+import {renderYard50,renderYardRoof50} from './yards50.js';
+import {renderDepot50,renderDepotRoof50} from './yardDepot50.js';
 import {renderNorthRoof49,renderNorthFace49} from './northHalls49.js';
 import {renderCentreRoof49,renderCentreWall49} from './centreRoofs49.js';
 import {renderSmallRoofs49} from './smallRoofs49.js';
@@ -33,6 +38,8 @@ import {renderWestHomeGates,westHomeBays} from './westHomeFronts.js';
 import {renderBartok} from './bartok.js';
 import {renderHouseRoof44} from './houseRoofs44.js';
 import {renderStreetHouse} from './streetHouses.js';
+import {renderCivicRoof50} from './civicRoofs50.js';
+import {renderCivicFace50} from './civicFaces50.js';
 import {renderSchoolFront} from './schoolFronts.js';
 import {centreElevation,renderCentreTrim} from './centreFronts.js';
 import {sobotkaFactoryBays} from './sobotkaFactories.js';
@@ -69,7 +76,7 @@ import {renderRoznavska} from './roznavska.js';
 import {renderMalo} from './malo.js';
 import {renderRimava} from './rimava.js';
 import {renderHTower} from './hTowers.js';
-import {paintBlock,railing} from './blockPaint.js';
+import {railing} from './blockPaint.js';
 import {addPassage,driveBaySupports} from './passage.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
 import {houseEntry} from './houseSurvey.js';
@@ -490,9 +497,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
+      if (renderDepot50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderYard50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop48(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCivicFace50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       const rectified=!isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
       const glazing=rectified ? registeredBays(key,seg,b.h) : [];
@@ -542,7 +552,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
-      if(block)paintBlock(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
+      if(block)bays=paintEstateFacades50(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,tint,
         'plasterClean',undefined,opening);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
@@ -737,10 +747,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof48){renderCentreRoof48(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(idx===2178 && renderTatraRoof(b,bldBuilder,yTop,pitchTriangle))continue;
     if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderSmallRoofs49(b,bldBuilder,yTop,roofKey,roofRgb))continue;
+    if(idx===2812)renderBottovaDormer50(b,yTop,bldBuilder,roofKey,roofRgb);
+    if(renderSmallRoofs50(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,wallRgb))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);
@@ -756,6 +769,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderServicesRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderNorthRoof49(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderDepotRoof50(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderYardRoof50(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorkshopRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderRetailRoof47(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderSurveyRoof46(b,bldBuilder,yTop,roofKey,roofRgb) ||

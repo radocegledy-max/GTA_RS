@@ -1,3 +1,4 @@
+import {landmarkEnvelope,roofFaces} from './landmarkRoofs50.js';
 // Historic corner house RS_2182. Distances on the Hatvaniho elevation
 // increase away from the square. Vertical datum is the survey DEM at O.
 // See scripts/hekschov_test.mjs for the checks against registered SRF1 returns.
@@ -13,7 +14,6 @@ const plan=(x,z)=>[O[0]+x*C+z*S,O[1]-x*S+z*C];
 const sideAngle=Math.atan(.073)-Math.PI/2;
 const sideX=d=>-.4-.073*d;
 const D=d=>d*Math.hypot(1,.073);
-const ridgePoint=(u,d,y)=>[u-.073*d,y,-d];
 const boundary=[[-.53,-1.7],[-3.26,-39.12],[6.62,-39.84],[9.78,-40.36],[9.8,-37.9],
   [10.71,-20.10],[11.5,0],[11.54,.30],[1.68,.37], [.08,.44],[-.65,-.43]];
 export const hekschovCollider={type:'poly',pts:boundary.map(v=>plan(...v))};
@@ -331,67 +331,57 @@ function houseGeometry(p,ground){
     shape.rotateX(-Math.PI*.5);
     place(p.ashlar,shape,0,y,0);
   }
+  // Keep the courtyard cores below the low saddle between the transverse
+  // wings. A single taller volume used to poke through the inner pitches.
   volume([[.24,-1.45],[-2.65,-39.15],[6.62,-39.84],[9.78,-40.36],[9.8,-37.9],
-    [10.71,-20.10],[11.5,0],[1.35,-.18]],-1.2,12.855);
-  volume([[-1.16,-19.05],[-2.65,-39.15],[6.62,-39.84],[9.78,-40.36],[9.8,-37.9],
-    [10.71,-20.10],[10.75,-19.05]],11.65,.85);
-  for(const [x,z,r,w,h] of [[11.5,0,Math.atan2(20.1,-.79),20.12,11.63],
-    [10.71,-20.1,Math.atan2(17.8,-.91),17.81,12.48],[9.8,-37.9,Math.PI/2,2.46,12.48],
-    [9.78,-40.36,-Math.PI+.095,13.07,12.48]]){
-    elevation(x,z,r);
-    cornice(w/2,w,h,p.cream);
-  }
-  wall=house;
-  // Survey sections: front cross wing, lower connecting ridge, raised
-  // cross wing over the coach entry. Use metric UVs on each roof plane.
-  function plane(...corners){
-    const g=new THREE.BufferGeometry(),pts=[],uv=[];
-    const vs=corners.map(v=>new THREE.Vector3(...v));
-    const a=vs[0],along=vs[1].clone().sub(a).normalize();
-    const normal=along.clone().cross(vs[2].clone().sub(a)).normalize();
-    const across=normal.clone().cross(along);
-    for(const point of vs){
-      const offset=point.clone().sub(a);
-      uv.push(offset.dot(along)/3.7,offset.dot(across)/3.7);
-      pts.push(...point.toArray());
-    }
-    const ids=[];
-    for(let i=1;i<vs.length-1;i++)ids.push(0,...(normal.y<0?[i+1,i]:[i,i+1]));
-    g.setIndex(ids);
-    g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
-    g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
-    g.computeVertexNormals();
-    place(p.roof,g,0,0,0);
-  }
+    [10.71,-20.10],[11.5,0],[1.35,-.18]],-1.2,10.81);
+  const ring=[[1.54,.55],[11.64,.55],[10.78,-20.1],[9.86,-37.9],[9.84,-40.41],
+    [6.61,-39.88],[-3.59,-39.37],[-2.11,-19.05],[-.83,-1.59],[.38,-1.23]];
+  // Two changes of pitch on each cross wing. The long ridge parallel to
+  // I. Hatvaniho is lower than those two crests. Return the roof into the
+  // turret drum, keeping the tower and the measured street façades intact.
+  const west=[1.775,-.1233,11.4456];
+  const front=[[-.0152,-.2232,13.7971],[-.0147,.228,16.7336],
+    [-.0084,.7569,22.4342],[.1584,-.0302,13.5991],[0,-2.14,9.89]];
+  const rear=[west,[-.0307,.2576,23.1167],[-.069,-.2272,8.7367],
+    [-.1054,-.7491,-4.5402],[.0119,.7536,39.9023],[.1584,-.0302,13.5991]];
+  // The small dark recess at the back is also visible in the orthophoto.
+  const wings=[
+    [[.637,-.0387,11.8268],[-.7258,.0666,16.5659]],
+    [...front,[.637,-.0387,11.8268]],
+    [...front,[0,20,126.6],west],
+    [[0,0,12.32],[0,2,18.3]],
+    [...rear,[-30,0,204]],
+    [...rear,[0,30,887]],
+    [...rear,[0,-30,-938]],
+    [...rear,[-.3589,.0758,17.7057]],
+    [[0,0,11.69],[-1.2,.0876,16.1]],
+    [[0,0,12.56],[-2,.146,13.1],[0,-35,-654.15]],
+    [[0,0,11.7],[0,2.4,15.4]]
+  ];
+  const tiles=roofFaces(),walls=roofFaces();
+  landmarkEnvelope(ring,9.65,wings,(pts,uv,slope)=>{
+    (slope>5?walls:tiles).face(pts,uv);
+  },(i,a,b)=>{
+    const [x,z]=ring[i],[u,v]=ring[(i+1)%ring.length];
+    const y=i===0||i===7?11.55:i===6?12.42:9.55;
+    walls.edge(a,b,y,[z-v,0,u-x]);
+  });
+  place(p.ashlar,walls.finish(),0,0,0);
+  place(p.roof,tiles.finish(),0,0,0);
+  // Cap the measured upper creases and seat both stacks on the front
+  // intersection. The tower heights are independent of this profile.
   function ridge(a,b){
     const start=new THREE.Vector3(...a),end=new THREE.Vector3(...b);
     const mid=start.clone().lerp(end,.5),dif=end.clone().sub(start);
-    const cap=place(p.terracotta,new THREE.CylinderGeometry(.124,.124,dif.length(),10),...mid.toArray());
+    const cap=place(p.terracotta,new THREE.CylinderGeometry(.104,.104,dif.length(),10),...mid.toArray());
     cap.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),dif.normalize());
   }
-  const f=ridgePoint;
-  const B=[11.64,11.69,.55],R=f(3.5,7.1,15.4),T=f(12,7.1,15.4);
-  const K=f(-.72,15.2,11.69),L=f(11.9,15.2,11.69);
-  const W=f(-.72,19.05,11.69),E=f(12,19.05,11.69);
-  const P=f(3.5,12.4,14),Q=f(3.5,19.05,14);
-  // The roof terminates at the circular drum. A full rectangular eave
-  // would poke through the masonry, below the round window.
-  const inside=[.38,12.58,-1.23];
-  plane([1.54,11.69,.55],B,T,R,inside);
-  plane(B,T,L);
-  plane(f(-.72,1.58,11.69),K,P,R,inside);
-  plane(K,L,T,R,P);
-  plane(K,W,Q,P);plane(L,E,Q,P);
-  ridge(R,T);ridge(f(.75,2.1,13.01),R);ridge(R,P);ridge(P,Q);ridge(K,P);
-  const U=f(-.72,19,12.59),V=f(12.1,19,12.59);
-  const F=f(-.72,39.46,12.59),G=f(12.91,40.56,12.59);
-  const J=f(2.84,29.8,15.6),N=f(12.51,29.8,15.6);
-  plane(U,V,N,J);plane(F,G,N,J);plane(U,F,J);plane(V,G,N);
-  ridge(U,J);ridge(F,J);ridge(J,N);
-  for(const [u,d,h] of [[4.5,22,16.7],[8.95,6.17,16.15]]){
-    const [x,,z]=f(u,d,0);
-    block(p.ashlar,x,(h+12)*.5,z,.76,h-12,.68);
-    block(p.bronze,x,h,z,.94,.13,.86);
+  ridge([8,15.11,-6.51],[11.24,15.06,-6.51]);
+  ridge([4.3,15.21,-29.95],[6.28,15.10,-30.11]);
+  for(const [x,z,width,top] of [[3.98,-8.37,1.04,15.72],[10.38,-8.76,.64,15.64]]){
+    block(p.ashlar,x,top-.9,z,width,1.65,.62);
+    block(p.bronze,x,top-.065,z,width+.18,.13,.8);
   }
   const turret=createHekschovTower(p);
   turret.position.set(.9,0,-.88);

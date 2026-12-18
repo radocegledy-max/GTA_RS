@@ -102,8 +102,11 @@ bartok(4,[3.32,7.12,11.47,15.62],row(.55,2.28,run([3.31,7.09,11.51],.86)));
 // contrasts with the broad flat-headed gate on 64/12.
 add('4572_3',3.8,'classic','e2bfa5','e2bfa5','e9d8c1',
   row(1.75,3.46,door(1.17,.97,3.46),run([3.12,5.08],1.02),door(8.1,1.94,3.55,'portal')));
-add('5348_3',3.8,'plain','a5adbf','a5adbf','cdd2db',
-  row(.73,2.98,run([1.3,5.74],.94,'shop'),shop(3.54,1.24),door(7.86,2.24,3.4)));
+// The camera frame only covers the shop floor. Keep the two high
+// openings recorded by the full-height section above the original crop.
+add('5348_3',10.05,'plain','a5adbf','a5adbf','cdd2db',
+  row(.9,2.92,run([1.26,3.54,5.71],.94,'shop'),door(8.35,2.24,3.4)),
+  row(5.51,7.15,run([2.955],2.05),run([7.69],1.58,'window',5.55,7.08)));
 add('4540_3',3.9,'modern','77818e','77818e','c9c7c1',
   row(.57,3.59,door(1.27,1.02,3.6),shop(2.1,.54),shop(4.29,1.67),shop(7.15,2.19)));
 

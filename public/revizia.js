@@ -127,7 +127,14 @@ const geometry49 = new Set([
   2902,3124,3144,3147,3859,4043,4052,4107,4110,4120,4171,4209,4272,4417,4494,4518,4772,4923,4980,5017,5018,5024,5123,5348,
   6185,6333,6353,6364,6385,6437,
 ]);
+const geometry50 = new Set([
+  16,823,838,868,942,1096,1223,1285,1340,1368,1373,1401,1439,1484,1588,1607,1611,1613,1618,1619,1620,1625,1626,1646,
+  1684,1694,1872,2042,2080,2097,2141,2168,2182,2202,2377,2380,2381,2383,2565,2647,2705,2770,2803,2806,2812,2912,2913,2920,
+  2921,2942,3023,3034,3035,3038,3046,3047,3055,3075,3078,3113,3136,3155,3333,3341,3832,3872,3922,3925,4045,4187,4347,4355,
+  4388,4473,4657,4749,4751,4752,4844,4885,4936,4943,4947,4949,5009,5014,5016,5030,5136,5348,5798,5809,6057,6535,
+]);
 const sources = {
+  opravy50: ['42.10 · úpravy modelov', b => geometry50.has(b.id)],
   opravy49: ['42.9 · zmenená geometria', b => geometry49.has(b.id)],
   opravy48: ['42.8 · zmenená geometria', b => geometry48.has(b.id)],
   opravy47: ['42.7 · zmenená geometria', b => geometry47.has(b.id)],
@@ -405,7 +412,27 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "5348": "Členenie prízemia vychádza z fotografie. Dve horné okná vychádzajú zo skenu nad horným okrajom záberu.",
+  "6057": "Na Čiernom orlovi je podľa merania a ortofotografie 19 komínových telies. Vrchol najvyššieho je 20,08 m nad základňou.",
+  "3055": "Uličná stena sporiteľne je približne o 2,4 m ďalej od chodníka, než ukazoval predošlý model. Overené v uličnom aj leteckom skene.",
+  "2168": "Sklenený pavilón má oblúkovú strechu odvodenú z leteckých meraní.",
+  "2182": "Tvar strechy na rohu vychádza z leteckého skenu. Členenie fasády si vyžaduje samostatnú kontrolu.",
+  "1223": "Hlavná hala zimného štadióna má zníženú prístavbu. Zakryté úseky sú doplnené podľa viditeľných častí.",
+  "2377": "Na štyroch stenách sken potvrdil 29 balkónov. Na niektorých osiach sú len na každom druhom podlaží. Okná zachovávajú pravidelný rozstup.",
+  "4045": "Na Cukrovarskej je päť obytných radov nad suterénom. Suterénne okná ustupujú vonkajším schodom.",
+  "4885": "Na Gorkého je nad nízkymi suterénnymi oknami päť obytných podlaží.",
+  "4347": "Na dlhých stenách Železničnej sú štyri osi balkónov. Štít je členený odlišne.",
+  "3341": "Sken na Družstevnej potvrdzuje dva rady bežných okien nad soklom.",
+  "2383": "Uličná strana má vľavo vysoké presklenie. Na zadnej stene je úzky pás horných okien.",
+  "2812": "Na streche nad stenou 9 je široký vikier so štyrmi zvislými a dvoma trojuholníkovými oknami.",
+  "6535": "Hala na parcele 2830/15 bola doplnená podľa skenu a ortofotografie. V registri stavieb nie je výška. Vnútorné rozdelenie pri krajných častiach je približné.",
+  "5798": "Krajná časť haly na parcele 2830/15. Pôvodný obrys z registra je zachovaný na porovnanie.",
+  "5809": "Krajná časť haly na parcele 2830/15. Pôvodný obrys z registra je zachovaný na porovnanie."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+const views = {2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-zapad',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 function showReturns(b) {
   el('lidar').hidden = b.count == null;

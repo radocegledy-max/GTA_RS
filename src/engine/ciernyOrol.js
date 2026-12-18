@@ -1,3 +1,4 @@
+import {orolRoof50} from './orolRoof50.js';
 import * as THREE from 'three';
 
 // Čierny orol / Fekete Sas. Coordinates are relative to the original korzo
@@ -447,40 +448,16 @@ export function createCiernyOrol(dem,mats,height=OROL_EAVE) {
   const at=(p,y)=>[p[0],y,p[1]];
   poly('plaster',grey,[at(corners[3],-2),at(corners[0],-2),at(corners[0],eave),at(corners[3],eave)],face);
 
-  // The two street-facing pitches run all the way to the southern gables.
-  // The ridge at X = -32.2 m is visible across most of the west wing.
-  // Inside the courtyard the pitch and the low linking roof are inferred.
   const south=u=>boundary(u)+.012; // the party wall is only 22 mm away
   const rim=[[EAST+.41,south(EAST+.41)],[EAST+.41,NORTH-.41],
     [WEST-.48,NORTH-.41],[WEST-.48,south(WEST-.48)]];
-  const ridge=[[10.65,19.09,south(10.65)],[10.65,19.09,-14.36],
-    [-32.2,19.86,-14.36],[-32.2,19.86,south(-32.2)]];
-  const court=[[2.98,south(2.98)],[2.98,-6.85],[-23.05,-6.85],[-23.05,south(-23.05)]];
-  function slope(a,b,c,d) {
-    const length=dist(a,b),dx=(b[0]-a[0])/length,dz=(b[2]-a[2])/length;
-    const project=p=>[
-      ((p[0]-a[0])*dx+(p[2]-a[2])*dz)/3.2,
-      Math.hypot((p[0]-a[0])*dz-(p[2]-a[2])*dx,p[1]-a[1])/3.2,
-    ];
-    poly('roof',0xffffff,[a,b,c,d],up,[a,b,c,d].map(project));
-  }
+  orolRoof50(poly,box,rim,eave);
   for(let i=0;i<4;i++) {
     const j=(i+1)%4;
     const normal=[[1,0,0],back,[-1,0,0],face][i];
-    if(i<3) {
-      slope(at(rim[i],eave),at(rim[j],eave),ridge[j],ridge[i]);
-      slope(at(court[j],eave),at(court[i],eave),ridge[i],ridge[j]);
-      poly('plaster',0xe8c98e,[at(court[i],9.35),at(court[j],9.35),at(court[j],eave),at(court[i],eave)],normal.map(v=>-v));
-    }
     poly('plaster',ash,[at(rim[i],eave-.195),at(rim[j],eave-.195),at(rim[j],eave),at(rim[i],eave)],normal);
     poly('plaster',cream,[at(corners[i],eave-.195),at(corners[j],eave-.195),at(rim[j],eave-.195),at(rim[i],eave-.195)],down);
   }
-  for(const i of [0,3]) {
-    const points=[at(rim[i],eave),at(court[i],eave),ridge[i]];
-    poly('plaster',0xdacdb9,points,face,[[0,0],[4.8,0],[2.4,2.2]]);
-  }
-  poly('plaster',0xe8c98e,[at(court[0],9.35),at(court[3],9.35),at(court[3],eave),at(court[0],eave)],back);
-  poly('plaster',0x777171,court.map(p=>at(p,9.35)),up);
 
   const colliders=[];
   function obstacle(u,v,hw,hd) {

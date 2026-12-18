@@ -1,3 +1,4 @@
+import {bankRoof50,bankTop,pavilionRoof50,pavilionTop} from './landmarkCivic50.js';
 import {createMuseum46,museumTop} from './museum46.js';
 import {reformedChurch,reformedColliders,REFORMED_TIP} from './reformedChurch.js';
 import {buildCatholicChurch,catholicParts,CATHOLIC_TIP} from './catholicChurch.js';
@@ -387,7 +388,7 @@ export function createReformedChurch(dem, mats, height=churchTips[2099]) {
 
 // The editor, city and Blender export share these nine models. Heights here
 // include the highest point of the roof, with the ground as the local origin.
-export const civicTops={2046:museumTop,2133:4.41,2166:25,2168:4.47,3055:13.53,
+export const civicTops={2046:museumTop,2133:4.41,2166:25,2168:pavilionTop,3055:bankTop,
   3213:16.23,3868:6.54,3897:6.96,4049:42.9};
 
 export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[]){
@@ -534,61 +535,48 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       pav.position.set(px, py, pz);
       pav.rotation.y = 0.12; // Exact N-S alignment from #2168 OSM vertices
 
+      const main=new THREE.Group();
+      main.position.x=-.4;
+      main.scale.y=3.79/4.35;
+      pav.add(main);
       // Clean low dark-granite base platform + warm oak interior floor
-      addBox(pav, mats.anthraciteMetal, 0, 0.14, 0, 7.6, 0.28, 21.6);
-      addBox(pav, mats.benchWood, 0, 0.30, 0, 6.8, 0.06, 20.4, false);
+      addBox(main, mats.anthraciteMetal, 0, 0.14, 0, 7.6, 0.28, 21.6);
+      addBox(main, mats.benchWood, 0, 0.30, 0, 6.8, 0.06, 20.4, false);
       // Warm lit central espresso bar & pastry counter core visible cleanly through transparent glass walls!
-      addBox(pav, mats.warmInteriorGlow, 0, 1.55, -2.2, 2.6, 2.3, 9.5, false);
-      addBox(pav, mats.benchWood, 0, 0.78, 3.2, 2.4, 1.15, 7.5, false);
+      addBox(main, mats.warmInteriorGlow, 0, 1.55, -2.2, 2.6, 2.3, 9.5, false);
+      addBox(main, mats.benchWood, 0, 0.78, 3.2, 2.4, 1.15, 7.5, false);
       // Floor-to-ceiling reflective tinted architectural glass walls on all 4 sides
-      addBox(pav, mats.glassCurtain,  3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
-      addBox(pav, mats.glassCurtain, -3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
-      addBox(pav, mats.glassCurtain, 0, 2.05,  10.4, 7.1, 3.6, 0.12, false);
-      addBox(pav, mats.glassCurtain, 0, 2.05, -10.4, 7.1, 3.6, 0.12, false);
+      addBox(main, mats.glassCurtain,  3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
+      addBox(main, mats.glassCurtain, -3.55, 2.05, 0, 0.12, 3.6, 20.8, false);
+      addBox(main, mats.glassCurtain, 0, 2.05,  10.4, 7.1, 3.6, 0.12, false);
+      addBox(main, mats.glassCurtain, 0, 2.05, -10.4, 7.1, 3.6, 0.12, false);
       // Crisp anthracite steel vertical mullions & corner posts
       for (let mz = -10.4; mz <= 10.5; mz += 2.6) {
-        addBox(pav, mats.anthraciteMetal,  3.62, 2.05, mz, 0.14, 3.7, 0.14, false);
-        addBox(pav, mats.anthraciteMetal, -3.62, 2.05, mz, 0.14, 3.7, 0.14, false);
+        addBox(main, mats.anthraciteMetal,  3.62, 2.05, mz, 0.14, 3.7, 0.14, false);
+        addBox(main, mats.anthraciteMetal, -3.62, 2.05, mz, 0.14, 3.7, 0.14, false);
       }
       for (let mx = -3.6; mx <= 3.65; mx += 2.4) {
-        addBox(pav, mats.anthraciteMetal, mx, 2.05,  10.45, 0.14, 3.7, 0.14, false);
-        addBox(pav, mats.anthraciteMetal, mx, 2.05, -10.45, 0.14, 3.7, 0.14, false);
+        addBox(main, mats.anthraciteMetal, mx, 2.05,  10.45, 0.14, 3.7, 0.14, false);
+        addBox(main, mats.anthraciteMetal, mx, 2.05, -10.45, 0.14, 3.7, 0.14, false);
       }
       // Horizontal transom bars
-      addBox(pav, mats.anthraciteMetal, 0, 3.15,  10.46, 7.3, 0.10, 0.14, false);
-      addBox(pav, mats.anthraciteMetal, 0, 3.15, -10.46, 7.3, 0.10, 0.14, false);
-      addBox(pav, mats.anthraciteMetal,  3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
-      addBox(pav, mats.anthraciteMetal, -3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
+      addBox(main, mats.anthraciteMetal, 0, 3.15,  10.46, 7.3, 0.10, 0.14, false);
+      addBox(main, mats.anthraciteMetal, 0, 3.15, -10.46, 7.3, 0.10, 0.14, false);
+      addBox(main, mats.anthraciteMetal,  3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
+      addBox(main, mats.anthraciteMetal, -3.63, 3.15, 0, 0.14, 0.10, 21.0, false);
       // Sleek cantilevered bright silver-white modern flat roof + warm wooden interior soffit + glowing café pendants!
-      addBox(pav, mats.benchWood, 0, 3.74, 0, 7.1, 0.10, 20.6, false);
+      addBox(main, mats.benchWood, 0, 3.74, 0, 7.1, 0.10, 20.6, false);
       for (const lz of [-7.5, -4.5, -1.5, 1.5, 4.5, 7.5]) {
         const globe = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), mats.warmInteriorGlow);
         globe.position.set(0, 3.15, lz);
-        pav.add(globe);
+        main.add(globe);
       }
-      addBox(pav, mats.anthraciteMetal, 0, 3.92, 0, 8.6, 0.22, 22.8);
-      addBox(pav, mats.pavilionRoof, 0, 4.18, 0, 8.9, 0.34, 23.1);
-      // Subtle rooftop glass skylight strip
-      addBox(pav, mats.glassCurtain, 0, 4.40, 0, 2.8, 0.14, 14.0, false);
+      addBox(main, mats.anthraciteMetal, 0, 3.92, 0, 7.32, 0.22, 21.1);
+      addBox(main, mats.pavilionRoof, 0, 4.18, 0, 7.43, 0.34, 21.2);
 
-      // WSW Glazed Conservatory & Outdoor Cafe Terrace wing (exact second arm of #2168!)
-      const wing = new THREE.Group();
-      wing.position.set(-7.6, 0, 2.6);
-      wing.rotation.y = 0.28;
-      addBox(wing, mats.benchWood, 0, 0.10, 0, 9.6, 0.20, 10.6);
-      // Glass conservatory wall + steel pergola roof with smoked glass panels
-      addBox(wing, mats.glassCurtain, 0, 1.85, -5.0, 9.0, 3.3, 0.12, false);
-      addBox(wing, mats.glassCurtain, -4.5, 1.85, 0, 0.12, 3.3, 10.0, false);
-      addBox(wing, mats.glassCurtain, 0, 0.72, 5.0, 9.0, 1.1, 0.08, false);
-      for (const wx of [-4.55, -1.5, 1.5, 4.55]) {
-        for (const wz of [-5.05, 0.0, 5.05]) {
-          if (Math.abs(wx) < 4.0 && Math.abs(wz) < 4.0) continue;
-          addBox(wing, mats.anthraciteMetal, wx, 1.85, wz, 0.14, 3.5, 0.14, false);
-        }
-      }
-      addBox(wing, mats.anthraciteMetal, 0, 3.60, 0, 9.6, 0.18, 10.6);
-      addBox(wing, mats.glassCurtain, 0, 3.72, 0, 9.2, 0.08, 10.2, false);
-      // Outdoor cafe tables & crisp parasols on the terrace
+      const wing=new THREE.Group();
+      pavilionRoof50(pav,wing,mats,addBox,colliders);
+      // Cafe tables under the vault
       for (const [tx, tz] of [[-2.0, 2.2], [1.8, 2.2], [-2.0, -1.8], [1.8, -1.8]]) {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.08, 0.76, 8), mats.anthraciteMetal);
         leg.position.set(tx, 0.48, tz);
@@ -597,21 +585,8 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
         top.position.set(tx, 0.88, tz);
         wing.add(top);
       }
-      // Two crisp outdoor terrace café parasols just outside the glass conservatory
-      for (const [ux, uz] of [[-2.2, 6.8], [1.8, 6.8]]) {
-        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 2.55, 8), mats.anthraciteMetal);
-        pole.position.set(ux, 1.35, uz);
-        wing.add(pole);
-        const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.55, 0.48, 8), mats.pavilionRoof);
-        canopy.position.set(ux, 2.58, uz);
-        canopy.castShadow = true;
-        wing.add(canopy);
-      }
       pav.add(wing);
-
       building=pav;
-      colliders.push({ type: 'obox', cx: px, cz: pz, hw: 4.1, hd: 11.2, rotY: 0.12 });
-      colliders.push({ type: 'obox', cx: -327.6, cz: -41.0, hw: 5.0, hd: 5.4, rotY: 0.40 });
       break;
     }
     case 4049: { // Evanjelický kostol
@@ -726,12 +701,6 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       bcSign.position.set(-4.8, 3.75, 7.96);
       sb.add(bcSign);
 
-      // Dark charcoal pitched mansard roof spanning the whole modern corner block
-      const sbRoof = makeGableRoof(16.0, 21.0, 2.8, mats.roofSlate, mats.anthraciteMetal, 0.35);
-      sbRoof.position.set(0.1, 10.6, 0);
-      sbRoof.rotation.y = Math.PI * 0.5;
-      sb.add(sbRoof);
-
       // Iconic RED Packeta Z-BOX parcel locker right on the sidewalk under SLSP sign (exact Photo 4!)
       const zboxMat = new THREE.MeshStandardMaterial({ color: 0xcc1d2c, roughness: 0.42, metalness: 0.12 });
       addBox(sb, zboxMat, 1.4, 1.15, 8.65, 4.2, 2.25, 0.72);
@@ -742,8 +711,11 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       addBox(sb, mats.pavilionRoof, -8.8, 1.05, 8.55, 1.45, 2.05, 0.70);
       addBox(sb, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.4 }), -8.8, 1.88, 8.92, 1.42, 0.32, 0.08, false);
 
-      building=sb;
-      colliders.push({ type: 'obox', cx: sbx, cz: sbz, hw: 10.6, hd: 8.2, rotY: sbRotY });
+      building=new THREE.Group();
+      building.position.copy(sb.position);
+      building.rotation.copy(sb.rotation);
+      sb.rotation.y=0;
+      bankRoof50(building,sb,mats,addBox,colliders);
       break;
     }
     case 2133: { // Správcovia

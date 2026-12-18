@@ -28,14 +28,6 @@ for(const b of models) {
     continue;
   }
   assert.equal(b.c,'house');
-  if(b.i===1949){
-    // Full 3D section now replaces the old symmetric four-triangle fit.
-    // Its exact area and height are tested in house_sections49_test.
-    assert.ok(b.sectionEave && b.roof46);
-    assert.equal(renderHouseGable(b),false);
-    continue;
-  }
-  assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
   const {edge,contrast,srf}=ref;
   assert.ok(edge===0 || edge===1);
   assert.ok(contrast || srf?.strong);
@@ -53,6 +45,20 @@ for(const b of models) {
       strong++;
     }
   }
+  if(b.i===1613 || b.i===3038){
+    // Gables now meet the checked civic roof planes (civic50_test).
+    assert.equal(b.surveyRidge,b.i===1613?4.92:4.99);
+    assert.ok(b.civicRoof50);
+    continue;
+  }
+  if(b.i===1949){
+    // Full 3D section now replaces the old symmetric four-triangle fit.
+    // Its exact area and height are tested in house_sections49_test.
+    assert.ok(b.sectionEave && b.roof46);
+    assert.equal(renderHouseGable(b),false);
+    continue;
+  }
+  assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
   const row=audit.get(b.i);
   const roof=[],gable=[];
   let collisions=0;
@@ -93,6 +99,6 @@ for(const b of models) {
   assert.equal(renderHouseGable({...b,airborneRoof:true}),false);
   changed++;
 }
-assert.equal(changed,Object.keys(gables).length-1);
+assert.equal(changed,Object.keys(gables).length-3);
 assert.ok(changed>=75 && strong>=30 && aerial>=50);
 console.log({changed,aerial,strong,checked,medianGainCm:gains.sort((a,b)=>a-b)[Math.floor(checked/2)]});

@@ -1,3 +1,4 @@
+import {prepareEstateFacades50} from './estateFacades50.js';
 import {roofBox} from './rimava.js';
 
 // Parcel-local approach walls. MV SR Register adries points locate the
@@ -129,6 +130,7 @@ export function prepareEstateSurvey48(models){
     }
     b.series=series;
   }
+  prepareEstateFacades50(models);
 }
 
 function frame(b,ux,uz){

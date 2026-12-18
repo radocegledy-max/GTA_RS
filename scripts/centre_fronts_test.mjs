@@ -43,6 +43,11 @@ for(const b of models) {
     if(k==='3117_1')assert.deepEqual(cells.filter(q=>q.floor).map(q=>Math.round((q.l+q.r)*50)),
       [1002,1222,1407,1755,1936,2258]);
     if(k==='2128_5')assert.deepEqual(plan.floors.map(f=>f.openings.length),[8,9,9]);
+    if(k==='5348_3'){
+      assert.equal(cells.filter(q=>q.floor).length,2);
+      assert.ok(cells.filter(q=>!q.floor).every(q=>q.t<3.41));
+      assert.ok(cells.filter(q=>q.floor).every(q=>q.b>5.5 && q.t<7.16));
+    }
     if(k==='2094_4')assert.equal(cells.length,0);
     const checkDetail=(_,a,c,d,...args)=>{
       assert.ok([a,c,d,...args].flat().every(Number.isFinite),k);
@@ -72,5 +77,5 @@ for(const b of models) {
   bays+=expected; buildings++;
 }
 console.log({walls,bays,photos,atlas,buildings,details});
-assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:262,photos:17,atlas:34,buildings:18});
+assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:264,photos:17,atlas:34,buildings:18});
 assert.ok(details>100);

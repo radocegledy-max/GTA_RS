@@ -35,7 +35,7 @@ for(let i=0;i<size;i++){
 }
 assert.ok(count>5&&Math.abs(maxHeight-tower.y)<.22,JSON.stringify({count,maxHeight,tower}));
 assert.ok(hekschovCollider.pts.length>8);
-for(const [factory,eave,top] of [[createHekschov,HEKSCHOV_EAVE,20.55],[createOrolModel,OROL_EAVE,19.86]]){
+for(const [factory,eave,top] of [[createHekschov,HEKSCHOV_EAVE,20.55],[createOrolModel,OROL_EAVE,20.08]]){
   const model=factory(dem,mats);
   const height=g=>new THREE.Box3().setFromObject(g,true).max.y-g.position.y;
   assert.ok(Math.abs(height(model)-top)<.2);
