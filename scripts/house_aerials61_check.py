@@ -1,4 +1,4 @@
-"""Reproject the 20 rendered roof masts and 38 arms into SRF1.
+"""Reproject the 32 rendered roof masts and 57 arms into SRF1.
 
 Run python3 -B scripts/house_aerials61_check.py from the project root.
 The original roof is checked separately from the receiver equipment.
@@ -50,7 +50,7 @@ def check(row):
     cx,cz=boundary.centroid.coords[0]
     before,after=counts(dict(x=cx,z=cz,p=row['p'],baseY=base),[roof,tip])
     # The upper gate of the existing sampler is five metres over
-    # the model. The two tallest tips add a few newly eligible points.
+    # the model. The tallest tips add a few newly eligible points.
     extra=(samples[:,1]>base+roof+5)&(samples[:,1]<=base+tip+5)
     extra_hits=sh.contains_xy(boundary,samples[extra,0],samples[extra,2]).sum()
     assert after[0]-before[0]==extra_hits, (row['id'],before,after,extra_hits)

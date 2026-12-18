@@ -2,6 +2,7 @@ import {localFacade47} from './retail47.js';
 import {druzstevnaCanopy} from './centreFaces56.js';
 import {civicOpening56} from './civicPassage56.js';
 import {roofBox} from './rimava.js';
+import {roof2802,low2802,eave2802,peak2802} from './roof2802.js';
 import {drawSection} from './industrialRoofs.js';
 import {buildElevation} from './squareMasonry.js';
 import {measuredPaint} from './facadePlan.js';
@@ -32,10 +33,8 @@ const sections={
   1736:{angle:34.7809,points:[[0,12.58],[13.59,12.58],[13.59,7.72],[52.33,7.72]]},
   // Service bays on edge 3, low single-storey annex on the same plot.
   2792:{angle:29.4275,points:[[0,7.75],[13.34,10.04],[20.67,8.44],[20.67,5.23],[26.87,5.23]]},
-  // The red roof in frame 2802_11 is visible from v=2 to v=7 m.
-  // Its measured slope is +0.49 m/m. Fit the upper break to the
-  // continuous 15.9–16.2 m returns, leaving the low annex separate.
-  2802:{angle:209.6433,points:[[0,11.58],[2.02,11.97],[10.61,16.08],[12.25,16.08],[23.61,11.58]],tile:true},
+  // Two intersecting ridges, a shallow panel roof and a low rear wing.
+  2802:{points:[[0,eave2802],[1,peak2802]],tile:true},
   // Školská 17. End walls show a shallow cap above the upper window row,
   // not a 2.36 m mansard deck. The wall is seen twice, 0.8 m apart.
   3301:{angle:0,points:[[0,10.83],[100,10.83]]},
@@ -89,17 +88,7 @@ export function renderCommercialRoof45(b,builder,y,key,rgb){
   if(!b.commercial45)return false;
   if(b.i===1608)return crossed(b,builder,y,key,rgb);
   const s=sections[b.i];
-  if(b.i===2802){
-    // Separate along vertex 6 and the opposite corner (vertex 2).
-    // Only the high roof needs an end wall along the shared cut.
-    const main={...b,p:[...b.p.slice(0,3),...b.p.slice(6)]};
-    const annex={...b,p:b.p.slice(2,7)};
-    drawSection(annex,builder,y+3.82-b.h,'roofBitumen',undefined,{angle:0,points:[[0,3.82],[100,3.82]]});
-    const [a,d]=[b.p[2],b.p[6]];
-    builder.addQuad('plasterClean',[a[0],y+3.82-b.h,a[1]],[d[0],y+3.82-b.h,d[1]],
-      [d[0],y,d[1]],[a[0],y,a[1]],[0,0],[2,0],[2,2],[0,2],[.49,0,-.87]);
-    return drawSection(main,builder,y,key,rgb,s);
-  }
+  if(b.i===2802)return roof2802(b,builder,y-b.h,key,rgb);
   return drawSection(b,skipMeasuredInfill(b,builder),y,key,rgb,s);
 }
 
@@ -134,12 +123,16 @@ const faces={
   '2774_12':[door(19.55,1.66,2.52),...windows([2.39,5.92,9.42,12.92,16.42,23.98,28.23,31.29],1.87,5.67,7.38),
     ...windows([5.92,9.42,12.92,16.42,28.23,31.29],1.87,2.27,3.86),
     ...windows([19.58],1.29,3.14,7.21)],
-  // The door in the lower return is in the single-storey annex.
-  '2802_2':[], '2802_3':[door(5.74,1.09,2.19)], '2802_4':[], '2802_5':[],
-  '2802_9':[...bank([3.24,7.24,11.55,14.81,18.14],2.33,[4.14,6.34],[8.49,10.53]),
-    ...windows([3.13,11.43,14.91,18.23],2.26,.78,2.25),door(7.21,1.35,2.49)],
-  '2802_11':[...bank([1.41,6.87,10.04,13.07,16.19],2.03,[4.11,6.12],[8.55,10.53]),
-    ...windows([1.38,6.91,10.04,13.07],2.08,.24,1.76),door(4.09,1.34,1.78)],
+  // The street sign over the service wing in pass 16 has a high
+  // sill. It is not a door. The entrance is the last opening on 11.
+  '2802_1':[], '2802_2':[], '2802_3':[], '2802_4':[], '2802_5':[], '2802_6':[],
+  '2802_8':[...bank([3.21,8.17,12.25,16.33],1.84,[4.79,6.21],[8.49,9.94]),
+    ...windows([20.61],1.84,8.49,9.94),...windows([8.17,12.25,16.33,20.61],1.84,1.44,2.88)],
+  '2802_9':[...bank([3.19,7.26],2.12,[4.82,6.39],[8.43,10.06]),
+    ...bank([13.28,16.55,19.84],2.29,[4.53,6.21],[8.02,9.74]),
+    ...windows([3.21],2.04,1.42,2.99),...windows([16.29,19.71],2.29,.74,2.69),door(7.31,2.21,3.01)],
+  '2802_11':[...bank([1.37,6.82,9.94,13.07,16.19],2.21,[4.37,6.14],[7.89,9.71]),
+    ...windows([1.38,6.79,9.94,13.07],2.3,.51,2.64),...windows([4.09],1.54,.75,2.64),door(16.29,2.34,2.65)],
   // Photo 2876_0. Four broad windows below, five above and a
   // narrower pair on the stair axis. Vents are small squared groups.
   '2876_0':[...bank([2.69,6.24,9.84,13.43],2.14,[3.43,4.98],[6.46,8.02]),
@@ -185,7 +178,7 @@ export function renderCommercial45(b,i,builder,base,dem){
   if(!openings)return false;
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
-  const h=b.i===2802&&i>=2&&i<=5?3.82:fullWall[key]??b.h;
+  const h=b.i===2802&&i>=1&&i<=6?low2802:fullWall[key]??b.h;
   const plan={style:'house',color:measuredPaint(b.i,i)||b.x,eave:h,floors:[{openings}]};
   if(b.i===2774){
     plan.passage=civicOpening56(b,i);
@@ -213,12 +206,37 @@ export function renderCommercial45(b,i,builder,base,dem){
     // interrupted only at the ground-floor openings. No invented lettering.
     plan.color='#e4e6eb';plan.ground='#84858b';plan.trim='#d3d4d6';
     plan.transoms=false;
-    plan.cladding={height:2.55,joints:[.81,1.37,1.93]};
-    plan.floors=[{openings:openings.filter(o=>o.t<3)},{openings:openings.filter(o=>o.t>=3)}];
+    plan.cladding={height:3.13,joints:[.71,1.22,1.74,2.25,2.77]};
+    plan.floors=[{openings:openings.filter(o=>o.t<3.13)},{openings:openings.filter(o=>o.t>=3.13)}];
     if(i===11){
-      plan.frostedBelow=1.02;
-      plan.condenser=[10.94,7.3];
+      plan.frostedBelow=1.86;
+      plan.condenser=[10.94,7.03];
     }
+  }
+  if(key==='2802_8'){
+    plan.color='#e4d7cc';
+    plan.transoms=false;
+  }
+  if(b.i===2802){
+    const box=(l,r,s,t,d,depth,k,color)=>roofBox(builder,{x,z,dx,dz},(l+r)/2,d,
+      base+s,base+t,r-l,depth,k,color);
+    if(i===8){
+      box(.02,L-.02,6.68,6.89,.12,.27,'anthraciteMetal');
+      box(.02,L-.02,10.23,10.35,.17,.36,'trimWhite');
+      box(.02,7.65,3.24,3.42,.64,1.3,'anthraciteMetal');
+    }
+    if(i===9){
+      // Three red blinds behind the white frames. The attic grille
+      // sits above the shorter bays, under the small transverse gable.
+      for(const mid of [13.28,16.55,19.84]){
+        for(const [l,r] of [[mid-1.08,mid-.04],[mid+.04,mid+1.08]])
+          box(l,r,4.69,6.14,-.143,.019,'plasterClean',[.31,.048,.057]);
+      }
+      box(16.24,16.89,11.16,12.1,.023,.078,'trimWhite');
+      for(let j=0;j<7;j++)box(16.31,16.82,11.23+j*.113,11.316+j*.113,.062,.015,'anthraciteMetal');
+      box(10.47,10.58,.04,10.35,.062,.126,'anthraciteMetal');
+    }
+    if(i===11)box(14.55,L,3.07,3.26,.69,1.43,'anthraciteMetal');
   }
   buildElevation(builder,plan,b.i,[x,z],[dx,dz],[-dz,0,dx],L,base,h,
     u=>dem.surfaceAt(x+dx*u,z+dz*u)-base);

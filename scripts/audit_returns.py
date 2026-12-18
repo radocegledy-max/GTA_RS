@@ -17,6 +17,7 @@ that the roof fits, particularly for sparse or missing scans.
 import argparse
 from collections import defaultdict
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import struct
@@ -76,9 +77,23 @@ class Dem:
         return ((1-a)*h[j,i]+a*h[j,i+1])*(1-b) + ((1-a)*h[j+1,i]+a*h[j+1,i+1])*b
 
 
-def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells, observe=None):
+def registration_offsets(entry, raw):
+    if hashlib.sha256(raw).hexdigest() != entry['source']:
+        raise ValueError('Survey source changed, rebuild registration')
+    path = ROOT/'public/scan-registration'/(entry['key'][:20]+'.bin.gz')
+    data = gzip.decompress(path.read_bytes())
+    if len(data) != 2*entry['n'] or hashlib.sha256(data).hexdigest() != entry['key']:
+        raise ValueError('Damaged registration file')
+    cm = np.frombuffer(data, '<i2')
+    if np.count_nonzero(cm) != entry['changed']:
+        raise ValueError('Registration count mismatch')
+    return cm
+
+
+def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells, observe=None, registration=None):
     with gzip.open(TILES / tile['file'], 'rb') as stream:
-        magic,n,*bounds = HEADER.unpack(stream.read(HEADER.size))
+        header = stream.read(HEADER.size)
+        magic,n,*bounds = HEADER.unpack(header)
         if magic != b'SRF1' or n != tile['n']:
             raise ValueError(f"Bad SRF1 header in {tile['file']}")
         # The file extents, rather than nominal tile boundaries, include
@@ -97,6 +112,10 @@ def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells, observe=None)
     # decoding so a float32 conversion cannot move a sample across an edge.
     x,y,z = [lo+np.cumsum(delta,dtype=np.uint16)*(size/65535.)
              for delta,lo,size in zip(deltas,(x0,y0,z0),(sx,sy,sz))]
+    if registration:
+        if n != registration['n']:
+            raise ValueError('Wrong tile length')
+        y -= registration_offsets(registration, header+payload) / 100.
     rgb = np.frombuffer(payload, 'u1', 3*n, 6*n).reshape(3,n)
     order = np.argsort(x)
     x,y,z = x[order],y[order],z[order]
@@ -130,7 +149,7 @@ def sample_tile(tile, bias, plans, tree, tops, dem, counts, cells, observe=None)
     return n
 
 
-def audit(rows, observe=None):
+def audit(rows, observe=None, *, include_original=False):
     if len({r['id'] for r in rows}) != len(rows):
         raise ValueError('Duplicate building IDs')
     dem = Dem(read(DATA/'rimavska-sobota-dem.json'))
@@ -144,7 +163,23 @@ def audit(rows, observe=None):
     tops = [float('inf') if row.get('top') is None else row.get('structureTop',row['top'])+row['baseY'] for row in rows]
     counts = np.zeros(len(rows), dtype=np.int64)
     cells = defaultdict(list)
-    total = sum(sample_tile(t,bias,plans,tree,tops,dem,counts,cells,observe) for t in index['tiles'])
+    registration = read(ROOT/'src/data/scan-registration.json')['tiles']
+    if not registration.keys() <= {t['file'] for t in index['tiles']}:
+        raise ValueError('Unmatched registration file')
+    total = 0
+    for tile in index['tiles']:
+        if tile['file'] not in registration:
+            total += sample_tile(tile,bias,plans,tree,tops,dem,counts,cells,observe)
+    if include_original:
+        before_counts = counts.copy()
+        before_cells = defaultdict(list, {j:items.copy() for j,items in cells.items()})
+    for tile in index['tiles']:
+        entry = registration.get(tile['file'])
+        if entry is None:
+            continue
+        if include_original:
+            sample_tile(tile,bias,plans,tree,tops,dem,before_counts,before_cells)
+        total += sample_tile(tile,bias,plans,tree,tops,dem,counts,cells,observe,entry)
     if total != index['totalSurfels']:
         raise ValueError('Incomplete SRF1 tile index')
     result = {}
@@ -154,6 +189,13 @@ def audit(rows, observe=None):
             _,support = np.unique(np.concatenate(cells[j]), return_counts=True)
             high = int(np.count_nonzero(support>=2))
         result[str(row['id'])] = dict(count=int(counts[j]), highCells=high)
+        if include_original:
+            raw_high = 0
+            if j in before_cells:
+                _, raw_support = np.unique(np.concatenate(before_cells[j]),return_counts=True)
+                raw_high = int(np.count_nonzero(raw_support>=2))
+            if raw_high != high or before_counts[j] != counts[j]:
+                result[str(row['id'])].update(rawCount=int(before_counts[j]),rawHighCells=raw_high)
     print(f"{len(index['tiles'])} tiles, {total} SRF1 samples, registration: {-bias[0]:+.3f}, {-bias[1]:+.3f}")
     print(f"{len(rows)} plans, {counts.sum()} contained samples, {np.count_nonzero(counts)} with samples, "
           f"{sum(r['highCells']>=5 for r in result.values())} with 5+ high cells")
@@ -165,7 +207,7 @@ if __name__ == '__main__':
     parser.add_argument('--check',action='store_true',help='verify committed counts without replacing them')
     args = parser.parse_args()
     rows = read(DATA/'rs-city-audit.json')['buildings']
-    output = audit(rows)
+    output = audit(rows,include_original=True)
     if args.check:
         if read(OUT) != output:
             raise SystemExit('Regenerate src/data/return-counts.json')

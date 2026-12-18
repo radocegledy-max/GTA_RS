@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import {readFileSync as file} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import * as THREE from 'three';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
+import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+
+const asset=k=>file(new URL('../public/'+k,import.meta.url));
+const read=k=>JSON.parse(asset('data/'+k+'.json'));
+const models=read('rs-buildings-3d'),bu=read('rs-bu'),survey=read('rs-scan-facades');
+const dem=new DemField(read('rimavska-sobota-dem'));
+const mats=new Proxy({},{get:(cache,k)=>cache[k]??=new THREE.MeshStandardMaterial({name:k})});
+const [bx,bz]=read('rs-wall-alignment').registration.bias;
+useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
+const V=THREE.Vector3;
+for(const [id,tiles,edges] of [
+  [2827,['-1_6'],[18,23]]
+]){
+  const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
+  const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
+  buildLoD3Buildings([b],dem,mats,bucket,grid,survey);
+  assert.deepEqual(b,before);
+  for(const [key,q] of bucket.buckets){
+    assert.ok(q.pos.every(Number.isFinite));
+    for(let k=0;k<q.idx.length;k+=3)
+      tris.push({key,color:new THREE.Color().fromArray(q.col,q.idx[k]*3).getHexString(),t:[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]))});
+  }
+  const xs=b.p.map(q=>q[0]),zs=b.p.map(q=>q[1]);
+  const x0=Math.min(...xs)-5,x1=Math.max(...xs)+5,z0=Math.min(...zs)-5,z1=Math.max(...zs)+5;
+  for(const name of tiles){
+    const data=gunzipSync(asset('scan-tiles/t_'+name+'.srf.gz'));
+    assert.equal(data.toString('ascii',0,4),'SRF1');
+    const size=data.readUInt32LE(4);
+    const [X,Y,Z]=[0,1,2].map(j=>{
+      const lo=data.readFloatLE(8+j*4),step=data.readFloatLE(20+j*4)/65535;
+      let val=0;
+      return k=>lo+((val=(val+data.readUInt16LE(36+2*(j*size+k)))&65535)*step);
+    });
+    for(let k=0;k<size;k++){
+      const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
+      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<14.5)cloud.push([x,z,y,data[36+6*size+k]]);
+    }
+  }
+  for(const j of edges){
+    const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
+    const dx=(a-x)/len,dz=(c-z)/len,edge=id+'_'+j;
+    const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
+      .filter(([u,v])=>u>0&&u<len&&v> -2.55&&v<4.2);
+    const check=(u,y,material,depth)=>{
+      const ray=new THREE.Ray(new V(x+dx*u-dz*.54,base+y,z+dz*u+dx*.54),new V(dz,0,-dx));
+      let distance=Infinity,key=null,color=null;
+      for(const {t,key:k,color:hex} of tris){
+        const hit=ray.intersectTriangle(...t,true,new V());
+        if(hit&&ray.origin.distanceTo(hit)<distance){distance=ray.origin.distanceTo(hit);key=k;color=hex;}
+      }
+      const message=[edge,u,y,key,distance].join(' ');
+      assert.equal(key,material,message);
+      if(depth!==undefined)assert.ok(Math.abs(distance-.54-depth)<.002,message);
+      return color;
+    };
+    if(j===18){
+      const ribbon=wall.filter(([u,v,y])=>u>6.04&&u<8.88&&y>3.44&&y<4.17&&v>.25&&v<.6);
+      assert.ok(ribbon.length>18,ribbon.length);
+      for(const mid of [6.45,7.51,8.48])check(mid,3.77,'winGlassModern',.36);
+      check(5.41,3.77,'plasterClean');
+      check(9.46,3.77,'plasterClean');
+      check(8.46,4.32,'plasterClean');
+      for(const mid of [4.93,8.03,11.14])check(mid-.36,8.02,'winGlassModern',.29);
+    }else{
+      const recess=wall.filter(([u,v,y])=>u>32.2&&u<35.3&&y>6.22&&y<7.7&&v<-.33&&v>-.88);
+      assert.ok(recess.length>12,recess.length);
+      for(const mid of [.96,3.87,6.96,9.87,12.96,15.87,18.96,21.87,24.96,27.87])
+        for(const y of [2.4,7.26])check(mid,y,'winGlassModern',.33);
+      check(33.88,7.28,'winGlassModern',.33);
+      check(33.88,2.42,'plasterClean');
+      check(14.86,8.03,'plasterClean',-.315);
+      for(const mid of [1.79,5.57,7.79,11.57,13.79,17.57,19.79,23.57,25.79,29.57,32.08])
+        check(mid,4.31,'plasterClean',-.316);
+      check(2.83,4.31,'plasterClean',0);
+    }
+    console.log(edge,wall.length,'SRF1 returns');
+  }
+}

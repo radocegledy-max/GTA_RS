@@ -100,6 +100,7 @@ import {layout,isShop} from '../src/engine/facadePlan.js';
 const office=byID.get(5138);
 assert.equal(isShop(office,true),false);
 const officeFront=layout(office,0,21.47,()=>0,true,true);
-assert.equal(officeFront.length,9);
+assert.equal(officeFront.length,12);
+assert.equal(officeFront.filter(q=>q.l>10&&q.r<12.15&&q.b>2.36).length,4);
 assert.equal(layout(office,2,21.56,()=>0,true,false).length,10);
 assert.ok(officeFront.every(c=>c.l>11.8||c.r<10.6||c.b>2.36));

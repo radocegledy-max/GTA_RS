@@ -1,3 +1,4 @@
+import {novomeskehoMaterial71} from './estateFacades71.js';
 import {sashGlass} from './sashGlass.js';
 import { lindenTexture } from './linden.js';
 import { garageDoors } from './garageDoors.js';
@@ -793,6 +794,7 @@ export function createMaterialLibrary(renderer) {
     })(),
     // Photorealistic 3D LoD3 Architectural PBR Suite (Higgsfield Cloud Seedream 5.0 Pro + 2026 Rimavská Sobota 3D Scan!)
     sashPane: sashGlass(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.18})),
+    novomeskehoCladding: novomeskehoMaterial71(THREE,maxAniso),
     plasterClean: (() => {
       const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { side: THREE.DoubleSide, roughness: 0.85, color: 0xffffff, nScale: 0.52 });
       m.vertexColors = true;

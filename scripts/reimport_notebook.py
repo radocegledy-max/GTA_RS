@@ -108,6 +108,8 @@ def original(name,destination):
 
 print('Hranice v metroch', tiles.SCAN_BOUNDS,flush=True)
 summary=run(source,output,spec['expected'],{n:(v[0],original) for n,v in spec['extra'].items()})
+if summary['unlocated']:
+    print('Bez overenej polohy zostáva',len(summary['unlocated']),'skenov. Priečinok Bez_polohy obsahuje miestne súradnice a trajektórie. Do mapy sa nepripojili.')
 if summary['outside']:
     print('Mimo hraníc terénu zostáva',len(summary['outside']),'skenov. Sú samostatne v Mimo_terenu a nie sú vo webovom modeli.')
 print('Import na aktuálnom teréne',len(summary['scans']),'skenov, prečítaných',sum(summary['readBytes'].values()),'bajtov ZIP')

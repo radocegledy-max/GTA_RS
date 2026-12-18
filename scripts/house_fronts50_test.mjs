@@ -69,7 +69,13 @@ const glass=[],tiles=[];
 let hits=0;
 buildLoD3Buildings([b],dem,mats,{
   addPanel(){},
-  addQuad(key,...args){if(key==='winGlassModern')glass.push(args.slice(0,4));},
+  addQuad(key,...args){
+    if(key!=='winGlassModern')return;
+    // Bottova 65 adds two side lights. Only the street set belongs to this test.
+    const [x,z]=b.p[9],[a,c]=b.p[0],[X,,Z]=args[0];
+    const d=((Z-z)*(a-x)-(X-x)*(c-z))/Math.hypot(a-x,c-z);
+    if(d>-1)glass.push(args.slice(0,4));
+  },
   addTri(key,...args){
     if(key==='winGlassModern')glass.push(args.slice(0,3));
     if(key.endsWith('roofTerra'))tiles.push(args.slice(0,3));

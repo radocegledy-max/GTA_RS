@@ -54,10 +54,11 @@ export function renderRimavaRoof2350(b,builder,base){
 // A least-squares fit to the 12 SRF1 runs gives slopes -0.58…-0.65 and
 // Y=2.74 m over the foot. The slim frames and infill finish are estimates.
 export function renderRimavaCovers(b,builder,stairs,x,z,tx,tz,courtyard){
-  if(b.i!==2350)return;
+  if(b.i!==2350&&b.i!==933)return;
   const {ground,half,lip,foot}=stairs;
   const first=lip+.03,last=courtyard?foot+.05:2.31;
-  const near=ground+(courtyard?4.4:3.43),far=ground+(courtyard?2.74:3.43);
+  const near=b.i===933?stairs.base+2.55:ground+(courtyard?4.4:3.43);
+  const far=ground+(courtyard?2.74:3.43);
   const front=[-tz,0,tx],right=[tx,0,tz];
   const pos=(u,d,y)=>[x+tx*u-tz*d,y,z+tz*u+tx*d];
   const face=(key,q,n)=>builder.addQuad(key,...q,[0,0],[1,0],[1,1],[0,1],n,null,true);
@@ -70,7 +71,7 @@ export function renderRimavaCovers(b,builder,stairs,x,z,tx,tz,courtyard){
     }
   }
   const w=half+.028;
-  sheet(courtyard?'glassCurtain':'pavilionRoof',-w,w,0,courtyard?.044:.084);
+  sheet(b.i===933?'burgundyRoof':courtyard?'glassCurtain':'pavilionRoof',-w,w,0,courtyard?.044:.084);
   const rails=courtyard?[-w,-w/3,w/3,w]:[-w,w];
   for(const u of rails)sheet(dark,u-.025,u+.025,.018,.105);
 

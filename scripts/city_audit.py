@@ -145,6 +145,8 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if points and 'rawCount' in points:
+            row.update(rawCount=points['rawCount'],rawHighCells=points['rawHighCells'])
         if i in edges:
             row['photoCrops'] = sorted(edges[i])
         if b.get('buFootprint') or i == 6535:
@@ -215,7 +217,7 @@ def write(payload,check=False):
     print(collections.Counter(k for r in rows for k in r['flags']))
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
-              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop']
+              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop','rawCount','rawHighCells']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')

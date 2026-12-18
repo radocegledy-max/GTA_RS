@@ -18,8 +18,10 @@ assert.deepEqual(models,before);
 const cases=[
   [2115,3.78,[[4,9]]],
   [4502,5.26,[[1,4],[5,3]]],
-  [2570,9.51,[[3,4],[4,1],[6,7]]],
-  [2799,11.92,[[1,8],[2,2],[6,3]]],
+  [2570,5.82,[[3,7],[4,1],[6,4]]],
+  // Edge 2 now spans the recessed porch and the former edge 6.
+  // The three gable polygons and their openings are checked in mill64_test.
+  [2799,8.83,[[1,8],[2,7],[7,9]]],
   [2382,9.26,[[0,10],[1,13],[3,6]]],
   [2396,7.24,[[1,6]]],
   [2397,7.36,[[0,6],[6,2],[7,14]]],
@@ -67,7 +69,11 @@ for(const [id,h,walls] of cases){
     assert.equal(renderCentreFace56(b,i,builder,base,dem),true,[id,i].join('_'));
     assert.equal(count,holes);
     const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length];
-    assert.ok(Math.abs(exterior-Math.hypot(u-x,v-z)*(b.h+3))<1e-5);
+    const raised=id===2570&&i===3?(7.78-2.45)*(7.62-5.82):0;
+    if(id===2799){
+      const [a,c]=b.p[i===2?7:(i+1)%b.p.length];
+      assert.ok(Math.abs(exterior-Math.hypot(a-x,c-z)*11.02)<1e-5);
+    }else assert.ok(Math.abs(exterior-Math.hypot(u-x,v-z)*(b.h+3)-raised)<1e-5);
     for(const change of [{h:h+.8},{square:true},{zbgis:true},{p:[...b.p.slice(1),b.p[0]]}]){
       assert.equal(renderCentreFace56({...b,...change},i,builder,base,dem),false);
     }
@@ -77,12 +83,12 @@ for(const [id,h,walls] of cases){
   buildLoD3Buildings([b],dem,mats,{
     ...builder,addPanel(key,p){collect(p);},
   },{addPolygon(outline){
-    if(collision===0 || id!==2396)assert.deepEqual(outline,b.p);
+    if(collision===0 || (id!==2396 && id!==2570))assert.deepEqual(outline,b.p);
     else assert.equal(outline.length,4);
     collision++;
   }});
   console.log({id,high,panels,glass,expected,pv});
-  assert.equal(collision,id===2396?11:1);
+  assert.equal(collision,id===2396?11:id===2570?2:1);
   assert.ok(glass>=expected);
   if(id===2485)assert.equal(pv,277);
   if(id===4736)assert.ok(Math.abs(high-14.70)<.01);

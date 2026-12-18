@@ -180,14 +180,14 @@ def file_hash(path):
         return digest.hexdigest()
 
 
-def preserve_cloud(work, folder, read, job, bounds):
+def preserve_cloud(work, folder, read, job, bounds, *, status="outside", reason=None):
     """Archive only original point records. Never place out-of-map data on a city tile."""
     folder.mkdir(exist_ok=True, parents=True)
     las, laz = work/'source.las', work/'points.laz'
     if not las.exists():
         read(job['name'], las)
     if las.stat().st_size != job['bytes']:
-        raise ValueError('Neúplný zdroj mimo terénu')
+        raise ValueError('Neúplný zdroj samostatného skenu')
     count, digest = 0, hashlib.sha256()
     with tiles.laspy.open(las) as src:
         header = src.header
@@ -204,7 +204,7 @@ def preserve_cloud(work, folder, read, job, bounds):
                 or header.point_format != reader.header.point_format
                 or list(header.scales) != list(reader.header.scales)
                 or list(header.offsets) != list(reader.header.offsets)):
-            raise ValueError('Chyba v hlavičke LAZ mimo terénu')
+            raise ValueError('Chyba v hlavičke samostatného skenu LAZ')
         for chunk in reader.chunk_iterator(250000):
             check.update(chunk.array.tobytes())
     if check.digest() != digest.digest():
@@ -221,8 +221,10 @@ def preserve_cloud(work, folder, read, job, bounds):
         if file_hash(partial) != hashes[name]:
             raise IOError('Kontrola kópie zlyhala: '+name)
         partial.replace(folder/name)
-    record = dict(job, status='outside', rawBounds=bounds, terrain=list(tiles.SCAN_BOUNDS),
+    record = dict(job, status=status, rawBounds=bounds, terrain=list(tiles.SCAN_BOUNDS),
                   points=count, pointSHA256=digest.hexdigest(), files=hashes)
+    if reason:
+        record.update(reason=reason,coordinates='scanner-local')
     save(folder/'record.json', record)
     return record
 
@@ -231,14 +233,16 @@ def compile_or_preserve(read, job, target):
     # The Kurinec trials are wholly south of the envelope. Avoid a second
     # read of the large Drive ZIP if the terrain compiler confirms this.
     name = job['name']
-    if not Path(name).stem.casefold().startswith('kurinec_skuska_'):
+    local = Path(name).name.casefold() == 'map.las' and all(job['sidecars'])
+    if not local and not Path(name).stem.casefold().startswith('kurinec_skuska_'):
         return compile_scan(read, name, job['sidecars'], target)
-    folder = target.parent.parent/'Mimo_terenu'/target.stem
+    status = 'unlocated' if local else 'outside'
+    folder = target.parent.parent/('Bez_polohy' if local else 'Mimo_terenu')/target.stem
     marker = folder/'record.json'
     if marker.is_file():
         record = json.loads(marker.read_text())
         files = record.get('files',{})
-        if (record.get('terrain') == list(tiles.SCAN_BOUNDS) and record.get('status')=='outside'
+        if (record.get('terrain') == list(tiles.SCAN_BOUNDS) and record.get('status')==status
                 and all(record.get(k)==v for k,v in job.items())
                 and set(files)=={'points.laz'}|{n for n,s in zip(('poses.csv','gnss.csv'),job['sidecars']) if s}
                 and all((folder/n).is_file() and file_hash(folder/n)==v for n,v in files.items())):
@@ -255,6 +259,12 @@ def compile_or_preserve(read, job, target):
         try:
             return compile_scan(capture, name, job['sidecars'], target)
         except ValueError as exc:
+            if local:
+                if not str(exc).startswith('Insufficient GNSS overlap:'):
+                    raise
+                # Preserve scanner-local metric data and poses. Never infer a
+                # world transform from the directory name or a nearby run.
+                return preserve_cloud(work,folder,read,job,None,status=status,reason=str(exc))
             prefix = f'{Path(name).name}: no points inside terrain {tiles.SCAN_BOUNDS}, raw bounds '
             if not str(exc).startswith(prefix):
                 raise
@@ -288,7 +298,7 @@ def run(source, output, expected, extra=None):
     work.mkdir(exist_ok=True)
     status=output/'progress.json'
     summary=dict(revision=revision,total=len(jobs),scans={},errors=report['errors'].copy(),
-                 skipped=skipped,outside={},exports={},archiveBytes=report['archiveBytes'],readBytes={})
+                 skipped=skipped,outside={},unlocated={},exports={},archiveBytes=report['archiveBytes'],readBytes={})
     save(status,summary)
     parts,west=[],[]
     def bundle(label, group, photos=False):
@@ -336,6 +346,11 @@ def run(source, output, expected, extra=None):
                 else:
                     with reads(source/label) as read:
                         stats=compile_or_preserve(read,job,part)
+                    if stats.get('status')=='unlocated':
+                        summary['unlocated'][token]=stats
+                        print('Bez overenej polohy, uložené samostatne:',name,stats['points'],flush=True)
+                        save(status,summary)
+                        continue
                     if stats.get('status')=='outside':
                         summary['outside'][token]=stats
                         print('Mimo terénu, uložené samostatne:',name,stats['points'],flush=True)
@@ -368,10 +383,12 @@ def run(source, output, expected, extra=None):
         except Exception as e:
             summary['errors']['read/'+n]=str(e)
         save(status,summary)
-    summary['terrainComplete']=(not summary['errors'] and len(parts)+len(summary['outside'])==len(jobs) and
+    summary['processed']=(not summary['errors'] and
+        len(parts)+len(summary['outside'])+len(summary['unlocated'])==len(jobs) and
         sum(summary['readBytes'].values())==summary['archiveBytes'] and 'Mesto' in summary['exports'])
+    summary['terrainComplete']=summary['processed'] and not summary['unlocated']
     summary['complete']=summary['terrainComplete'] and not summary['outside']
     save(status,summary)
-    if not summary['terrainComplete']:
+    if not summary['processed']:
         raise RuntimeError(f"Neúplný import, pozri {status}: {summary['errors']}")
     return summary

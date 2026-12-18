@@ -1,3 +1,5 @@
+import {mill64Face,mill64Plan} from './mill64.js';
+import {eastGable64} from './bartok64.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -19,26 +21,12 @@ const door=(l,r,t,n=1)=>[l,r,null,t,n];
 // is obscured at the far end, so carry the visible level across.
 const clinicAxes=[1.44,3.69,5.94,8.18,10.43,12.67,14.92,17.16,19.41];
 const plans={
-  '2570_3':[9.51,[9.4,206.9,9.8,196.7],brown,[
-
-    [null,'dec9a7',[[.76,1.49,2.52,3.66],[1.94,2.62,2.52,3.66],door(2.92,4.20,4.01),
-      [6.24,7.88,2.08,3.7,2,3.22]]]]],
-  '2570_4':[9.51,[9.8,196.7,4.2,196.6],brown,[
+  '2570_3':[5.82,[9.4,206.9,9.8,196.7]],
+  '2570_4':[5.82,[9.8,196.7,4.2,196.6],brown,[
     [1.36,'9b736b',[]],[null,'dac6ac',[[2.32,4.03,2.11,3.83,2,3.37]]]]],
-  '2570_6':[9.51,[4.2,196.8,-6,196.5],brown,[
+  '2570_6':[5.82,[4.2,196.8,-6,196.5],brown,[
     [null,'d7bda0',[[2.08,3.53,1.88,4.09,2,3.32],door(4.79,6.91,3.43,2),
-      [7.39,8.98,1.88,4.09,2,3.32],door(9.14,10.09,3.46),
-      ...row([2.77,4.95,7.75],1.45,6.8,8.74,2,8.22)]]]],
-  '2799_1':[11.92,[120.4,377.5,125.9,368],steel,[
-    [1.43,'9b9993',[]],[null,'e7e5df',[
-      ...row([1.45,3.1],1.01,1.77,3.29,2),...row([1.45,3.1],1.03,5.51,8.34,2,7.51),
-      ...row([1.45,3.1],1.04,9.80,11),[6.55,8.61,2.9,6.10,2,5.05],
-      [6.55,8.61,7.94,11.1,2,10.08]]]]],
-  '2799_2':[11.92,[125.9,368,121.3,365.3],steel,[
-    [1.04,'9b9993',[]],[null,'e7e5df',[[2.44,3.92,1.65,3.9,2,3.24],[2.44,3.92,5.15,7.4,2,6.76]]]]],
-  '2799_6':[11.92,[119,363.9,114.6,361.3],steel,[
-    [null,'e7e5df',[door(2.49,3.76,2.17),[2.49,3.76,3.33,5.38,2,4.83],
-      [2.28,3.55,8.26,10.28,2,8.88]]]]],
+      [7.39,8.98,1.88,4.09,2,3.32],door(9.14,10.09,3.46)]]]],
   // The deep-red lower walls wrap around both street corners.
   '2382_1':[9.26,[-346.5,140,-326.7,123.6],steel,[
     [4.23,'cc1a30',[...row([1.84,4.82,7.82,10.83],2,1.44,3.63,2,3.12),
@@ -303,9 +291,14 @@ function malohontska(f,base,dem,grid){
 }
 
 export function renderCentreFace56(b,i,builder,base,dem,grid){
+  if(mill64Plan(b)&&b.h===8.83)return mill64Face(b,i,builder,base,recess);
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan || b.h!==plan[0] || !matches(b,i,plan[1]) || (b.sectionEave && !(b.i===5069 && b.roof53)))return false;
   const f=localFacade47(b,i,builder,base),{box,face,L}=f;
+  if(key==='2570_3'){
+    eastGable64(f,base,recess);
+    return true;
+  }
   if(key==='2396_6'){
     malohontska(f,base,dem,grid);
     return true;
@@ -330,16 +323,9 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
   }
   if(b.i===2570){
     box(0,L,5.55,5.7,-.02,.16,rgb('b9a593'));
-    const ends=i===3?[[0,2.92],[4.2,L]]:i===6?[[0,4.79],[6.91,9.14],[10.09,L]]:[];
+    const ends=i===6?[[0,4.79],[6.91,9.14],[10.09,L]]:[];
     for(const [l,r] of ends)face(l,r,-2,1.37,.012,rgb('916f65'));
     if(i===6)box(4.79,6.91,3.64,4.08,0,.09,brown);
-  }
-  if(b.i===2799){
-    box(0,L,11.39,11.54,0,.13,steel);
-    if(i===1){
-      for(const u of [.55,10.22])box(u-.18,u+.18,-2,11.92,0,.065,steel);
-    }
-    if(i===2 && !b.ho?.length)box(0,L,7.63,7.78,0,.12,steel);
   }
   if(b.i===2382){
     box(0,L,4.24,4.37,-.014,.18,pale);

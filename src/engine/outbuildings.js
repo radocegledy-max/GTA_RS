@@ -1,3 +1,4 @@
+import {prepareYard64} from './yard64.js';
 import {prepareNorthCourts62} from './northCourts62.js';
 import {prepareWestGable60} from './westGable60.js';
 import {prepareDostojevskeho60} from './dostojevskeho60.js';
@@ -170,6 +171,7 @@ export function addOutbuildings(models, osmBuildings, dem) {
   prepareDostojevskeho60(models,osmBuildings,dem);
   prepareHurbanova60(models,osmBuildings,dem);
   prepareHousesBu60(models,osmBuildings,dem);
+  prepareYard64(models,osmBuildings,dem);
   if(osmBuildings[917])osmBuildings[917]={...osmBuildings[917],p:rybarskaShopOutline()};
   // Search labels for photographed locations, without changing source files.
   for(const [id,n] of Object.entries(places)){

@@ -13,6 +13,7 @@
  *  - Exact 10m x 10m coverage mask so overlapping cartoon buildings/trees hide automatically
  */
 import * as THREE from 'three';
+import {scanOffsets} from './scanRegistration.js';
 
 const MAGIC_SRF1 = 0x31465253; // 'SRF1'
 
@@ -24,7 +25,7 @@ async function gunzipBuffer(arrayBuffer) {
   return await new Response(stream).arrayBuffer();
 }
 
-function decodeSrf1(rawBuf) {
+function decodeSrf1(rawBuf, offsets=null) {
   const dv = new DataView(rawBuf);
   const magic = dv.getUint32(0, true);
   if (magic !== MAGIC_SRF1) {
@@ -62,7 +63,7 @@ function decodeSrf1(rawBuf) {
     az = (az + dz[i]) & 0xffff;
     const p3 = i * 3;
     positions[p3] = minX + ax * sx + .428;
-    positions[p3 + 1] = minY + ay * sy;
+    positions[p3 + 1] = minY + ay * sy - (offsets ? offsets[i]/100 : 0);
     positions[p3 + 2] = minZ + az * sz + .236;
 
     const c4 = i * 4;
@@ -279,7 +280,8 @@ export class ScanSurfelEngine {
       if (!resp.ok) return;
       const gzBuf = await resp.arrayBuffer();
       const rawBuf = await gunzipBuffer(gzBuf);
-      const { geo, voxelSize } = decodeSrf1(rawBuf);
+      const offsets = await scanOffsets(tile.file, rawBuf);
+      const { geo, voxelSize } = decodeSrf1(rawBuf, offsets);
       const mat = createSurfelMaterial(voxelSize, this.scene, false);
       const pts = new THREE.Points(geo, mat);
       pts.frustumCulled = true;

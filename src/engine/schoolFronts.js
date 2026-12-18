@@ -298,11 +298,21 @@ wall('2827_0','dfc28c',[
   [band('aa9072',[0,30.34,.01,.46]),band('c19b66',[0,30.34,3.37,3.88]),
     band('dfd5bb',[0,30.34,7.08,8.0]),band('77746d',[0,30.34,8.01,8.22])]);
 for(const i of [1,34])wall('2827_'+i,'dac89d',[],band('aa9072',[0,18.1,.01,.46]));
-wall('2827_18','ddbd82',[bank([4.91,7.9,10.94],1.97,[6.42,7.99])],
-  band('d59c48',[.06,12.23,1.17,5.42]));
-wall('2827_23','dfc490',[bank([1,6.85,12.6,18.43,24.3],1.17,[1.55,3.33],[5.7,7.56]),
-  bank([3.94,9.86,15.77,21.6,27.4],2.54,[1.55,3.33],[5.7,7.56])],
-  band('d6ae6e',[0,36.16,.63,1.44],[0,36.16,4.03,4.25]));
+// Pass 15. The low ribbon on the return is entirely below the
+// three upper windows. Its vertical bars are estimates.
+wall('2827_18','ddbd82',[
+  bank([4.93,8.03,11.14],1.89,[6.44,8.16]).map(q=>({...q,depth:.29})),
+  {...pane(7.43,3.14,'light',3.43,4.17),depth:.36,mullions:[6.91,7.95]}],
+  [band('d59c48',[.06,12.23,1.17,5.42]),band('8a7b71',[2.89,12.23,5.91,6.17])]);
+// The narrow and broad openings alternate. Below the deep fascia,
+// the piers stand 0.32 m ahead of the spandrels. The upper right
+// bay is visible in both passes 15 and 20, its sill is occluded.
+const levels2827=[[1.45,3.34],[5.42,7.78]];
+wall('2827_23','dfc490',[
+  bank([.96,6.96,12.96,18.96,24.96],1.09,...levels2827).map(q=>({...q,depth:.33})),
+  bank([3.87,9.87,15.87,21.87,27.87],2.82,...levels2827).map(q=>({...q,depth:.33})),
+  {...pane(33.88,2.82,'light',5.42,7.78),depth:.33}],
+  band('d6ae6e',[0,36.16,.63,1.44]));
 
 // Additional civic and commercial premises. Coordinates use the same
 // registered street scan, including the unequal spacings along Daxnerova.
@@ -432,6 +442,13 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       quad('trimWhite',point(l,s,d),point(r,s,d),point(r,s,.12),point(l,s,.12),[0,1,0]);
       face('trimWhite',l-.047,r+.047,s-.048,s,.12);
     }
+  }
+  if(key==='2827_23'){
+    const ochre=tone('d2b37f');
+    for(const u of [1.56,5.34,7.56,11.34,13.56,17.34,19.56,23.34,25.56,29.34,31.85]){
+      bar('plasterClean',u,u+.47,.59,7.78,.141,.35,ochre);
+    }
+    bar('plasterClean',0,len,7.78,b.h-.08,.14,.35,tone('d8c190'));
   }
   if(key==='2910_24'||key==='2910_26'){
     // Bottova. Both returns are blind masonry, with a round-headed

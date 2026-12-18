@@ -45,19 +45,28 @@ for(const b of blocks){
   };
   const builder={addQuad(k,a,b,c,d){collect(k,[a,b,c,d]);},addTri(k,a,b,c){collect(k,[a,b,c]);},addPanel(k,p){collect(k,p);}};
   assert.ok(renderYardSections54(b,base+b.h,builder,b.r,null));
-  const check=()=>{
+  const check=(link=0)=>{
     assert.ok(Math.abs(max-top)<1e-5,b.i+' peak '+max);
-    assert.ok(Math.abs(deck-soffit-surface(b.p))<1e-5,b.i+' projected area '+deck+' minus '+soffit);
+    assert.ok(Math.abs(deck-soffit-link-surface(b.p))<1e-5,b.i+' projected area '+deck+' minus '+soffit);
     if(b.i===5713)assert.ok(low>10&&low<23,b.i+' ends '+low);
-    if(b.i===5835)assert.ok(soffit>17&&soffit<19&&cap>7&&cap<8);
+    if(b.i===5835)assert.ok(soffit>17&&soffit<19&&cap-link>7&&cap-link<8);
     else assert.equal(soffit,0);
   };
   check();
   strict=false;max=deck=soffit=low=cap=0;
-  const scene=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}},scan);
-  assert.equal(collisions,1);
-  check();
+  const extras=[];
+  const scene=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){
+    if(!collisions++)assert.deepEqual(p,b.p);
+    else extras.push(surface(p));
+  }},scan);
+  assert.equal(collisions,b.i===5835 ? 3 : 1);
+  if(b.i===5835){
+    // Separate surveyed link and the enclosed strip under the existing eave.
+    assert.ok(Math.abs(extras[0]-14.54543)<.001);
+    assert.ok(Math.abs(extras[1]-13.81657)<.001);
+  }
+  check(extras[0]??0);
   const gates=scene.children.filter(m=>/^gateSteel/.test(m.material?.name)).reduce((n,m)=>n+m.count,0);
-  assert.equal(gates,{5706:2,5713:0,5835:1}[b.i]);
+  assert.equal(gates,{5706:2,5713:0,5835:0}[b.i]);
   console.log({id:b.i,deck,soffit,low,max,gates});
 }

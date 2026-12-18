@@ -170,7 +170,7 @@ export function apartmentLayout(b,edge,groundAt) {
   columns.sort((a,b)=>a.x-b.x);
   const cells=[];
   if(info.basement){
-    const {head}=info.basement,low=head-1.10;
+    const [low,head]=b.series.serviceBand??[info.basement.head-1.10,info.basement.head];
     for(const [i,[x,w]] of serviceWindows(b,edge,ref,columns).entries()){
       if(low<Math.max(.41,groundAt(x)+.10))continue;
       cells.push({l:x-w/2,r:x+w/2,b:low,t:head,kind:'window',source:'block',

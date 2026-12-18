@@ -12,7 +12,13 @@ const models=read('rs-buildings-3d'),raw=read('rimavska-sobota-osm').buildings;
 const dem=new DemField(read('rimavska-sobota-dem')),scan=read('rs-scan-facades');
 addOutbuildings(models,raw,dem);
 useMeasuredHeights(models,read('rs-bu'),scan.facades,read('rs-height-estimates'));
-const tips={823:11.82,1096:11.72,1128:10.26,1143:10.33,1393:12.29,1646:12.63,
+const extra={
+  1034:[10.09,2],1610:[14.51,2],2527:[25.2,3],3859:[16.16,1],
+  4372:[11.47,1],4635:[12.17,1],4731:[20.44,2],4743:[16.03,1],
+  4747:[20.07,1],4928:[13.02,1],4938:[11.50,3],5071:[14.05,1]
+};
+const tips={...Object.fromEntries(Object.entries(extra).map(([id,[y]])=>[id,y])),
+  823:11.82,1096:11.72,1128:10.26,1143:10.33,1393:12.29,1646:12.63,
   1684:10.78,2147:13.42,2653:10.62,2770:11.61,2913:12.62,2920:12.09,2942:11.99,
   3920:12.63,4486:11.37,4636:13.65,4749:15.42,4751:12.75,4772:13.50,5111:14.23};
 const mats=new Proxy({},{get:(t,k)=>t[k]??=new THREE.MeshStandardMaterial({name:k})});
@@ -67,13 +73,19 @@ for(const [id,tip] of Object.entries(tips)){
     arms.push([left,right]);
   }
   assert.ok(arms.length>0);
+  if(extra[id]){
+    assert.equal(arms.length,extra[id][1],id+' crossbars');
+    const changed=structuredClone(b);
+    changed.p[0][0]+=.01;
+    renderHouseAerials61(changed,nothing,base+b.h);
+  }
   report.push({id:b.i,p:b.p,x,z,base,tip,arms,structure});
   const old=quads.length;
   renderHouseAerials61(b,builder,base+b.h+.8);
   assert.ok(Math.abs(center(quads[old+4])[1]-t-.8)<1e-5);
 }
 const arms=report.reduce((s,r)=>s+r.arms.length,0);
-assert.equal(report.length,20);
-assert.equal(arms,38);
+assert.equal(report.length,32);
+assert.equal(arms,57);
 console.log('Verified',report.length,'roof contacts and',arms,'braced crossbars');
 if(process.argv.includes('--report'))console.log(JSON.stringify(report));

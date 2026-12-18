@@ -7,6 +7,16 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['vansovej-1750','T. Vansovej 1750 · lodžie',927,[-1556.54,11.59,325.21],[-1538.75,10.59,298.15]],
+  ['novomeskeho-1752','L. Novomeského 1752 · vchody',933,[-1614.26,4.45,197.96],[-1598.5,3.55,208.0]],
+  ['bartoka-40','B. Bartóka 40 · štít',2570,[21.22,2.74,203.96],[9.6,1.94,201.8]],
+  ['mlynska-2','Mlynská 2 · štíty',2799,[118.2,5.29,344.5],[116.8,3.09,362.6]],
+  ['solarna-2802','Solárne panely a štít',2802,[123.25,18.32,421.54],[106.05,5.32,402.6]],
+  ['nova-2','Nová 2 · pôvodné okná',2604,[425.98,1.05,511.65],[418.15,-0.28,526.1]],
+  ['bottova-3-vikier','Bottova 3 · vikier',2812,[195.69,8.45,264.23],[188.25,4.95,250.2]],
+  ['gymnazium-piliere','Gymnázium · piliere',2827,[-132.77,1.26,531.08],[-117.0,-0.59,543.5]],
+  ['stanica-pasaz','Pri stanici · presklenie',2477,[434.81,7.18,-129.08],[429.9,6.31,-134.55]],
+  ['kupelna-9-kridlo','Kúpeľná 9 · prístavba',2769,[155.59,5.38,529.4],[145.45,0.28,526.4]],
   ['zeleznicna-29','Železničná 29 · okná a brána',4936,[331.45,9.87,-219.14],[329.8,9.93,-231.8]],
   ['zeleznicna-31-balkon','Železničná 31 · balkón',4929,[342.03,12.35,-218.8],[343.95,11.5,-232.3]],
   ['bottova-2-strecha','Bottova 2 · strešné dvojokná',2141,[182.43,7.24,297.85],[192.6,4.36,289.9]],

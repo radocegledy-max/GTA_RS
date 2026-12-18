@@ -1,3 +1,4 @@
+import {roofBox} from './rimava.js';
 import {Color} from 'three';
 import {schoolFace} from './schoolFronts.js';
 
@@ -22,9 +23,13 @@ add(2409,[0],'d7b275',[row([3.06,5.25,8.4],1.04,[.77,2.2],[3.86,5.34])],
 add(5042,[0,2],'e7e5df',[],[band(-.5,.38,'aaa5a2')]);
 add(5043,[0],'d6d1c9',[
   row([2.84,4.24,5.81],1.16,[2.43,3.54],[5.49,6.73]),
-  row([8.11,10.64,13.07,15.46],1.15,[1.72,2.97],[5.1,6.38])
+  row([8.11,10.64,13.07,15.46],1.15,[1.72,2.97]),
+  row([10.64,13.07,15.46],1.15,[5.1,6.38]),light(8.11,1.15,6.19,6.89)
 ],[band(-.5,.67,'817674'),band(.65,7.85,'b3b0ae',3.54,5.09)]);
 add(5043,[2],'d8d2c9',[row([1.37,3.7,6.08,8.42],1.15,[5.08,6.38])],[band(-.5,.67,'817674')]);
+// The return has one shallow rectangular housing projecting from
+// the plaster, with uninterrupted material behind it.
+add(5043,[3,4,5,6,7,8,9],'d7d4cb',[],[band(-.5,.57,'85817f')]);
 const shell=[band(-.5,.71,'838083')];
 add(5360,[2],'e2e0d9',[row([2.02,5.11,7.92],1.28,[4.32,5.82])],shell);
 add(5360,[5],'d9d4cd',[door(1.59,.88,2.16)],shell);
@@ -60,5 +65,27 @@ export function renderPublicFace51(b,i,builder,base,dem){
   if(!ids.has(b.i))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
-  return schoolFace(b,key,builder,base,dem,null,b.p[i],b.p[(i+1)%b.p.length],plan);
+  const a=b.p[i],c=b.p[(i+1)%b.p.length];
+  if(b.i===5043&&b.publicRoof51&&i>=3&&i<=9){
+    const {low,eave,top}=b.publicRoof51;
+    const h=i===9?b.h:b.h+low-eave;
+    if(!schoolFace({...b,h},key,builder,base,dem,null,a,c,plan))return false;
+    const len=Math.hypot(c[0]-a[0],c[1]-a[1]),dx=(c[0]-a[0])/len,dz=(c[1]-a[1])/len;
+    const frame={x:a[0],z:a[1],dx,dz};
+    const box=(l,r,s,t,d,depth,tint)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,
+      r-l,depth,'plasterClean',color(tint));
+    if(i===7){
+      box(5.58,7.72,2.65,3.54,.18,.39,'a19d94');
+      box(5.73,7.58,2.76,3.42,.38,.04,'605e57');
+    }
+    if(i===9){
+      // Narrow vertical projection from the return, continuing
+      // 1.2 m above the raised roof edge. Purpose unknown.
+      const peak=h+top-eave+1.2;
+      box(.32,1.13,2.49,peak-.08,.42,.89,'96928d');
+      box(.28,1.17,peak-.08,peak,.41,.96,'736e67');
+    }
+    return true;
+  }
+  return schoolFace(b,key,builder,base,dem,null,a,c,plan);
 }

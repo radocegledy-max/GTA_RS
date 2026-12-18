@@ -32,8 +32,14 @@ assert.equal(renderSkolska55({...b,i:2526}),false);
 for(const shift of [0,.45]){
   const panels=new Map(),plates=new Map(),rings=[];
   let glass=0,doors=0,top=-Infinity,covered=0,edge=-1;
-  const point=([x,h,z])=>{assert.ok(Number.isFinite(x+h+z));top=Math.max(top,h-b.yg-.14);};
+  let antenna=false,tip=-Infinity;
+  const point=([x,h,z])=>{
+    assert.ok(Number.isFinite(x+h+z));
+    if(antenna)tip=Math.max(tip,h-b.yg-.14);
+    else top=Math.max(top,h-b.yg-.14);
+  };
   const collector={
+    antennaPass(active){assert.notEqual(active,antenna);antenna=active;},
     addTri(k,a,c,d,...uv){
       [a,c,d].forEach(point);
       assert.ok(uv.slice(0,3).flat().every(Number.isFinite));
@@ -71,6 +77,8 @@ for(const shift of [0,.45]){
   console.log({glass,doors,top,covered,footprint:area(b.p),plates:[...plates].map(([k,v])=>[k,v.length]),panels:panels.size});
   close(covered,area(b.p),'net roof');
   close(top,20.82+shift,'crest');
+  assert.equal(antenna,false);
+  close(tip,25.20+shift,'mast');
   assert.deepEqual(rings,[b.p]);
   assert.equal(panels.size,b.p.length+1);
   assert.deepEqual([...plates.get(70)],[[5.06,4.89],[8.24,4.89],[11.42,4.89]]);

@@ -10,6 +10,9 @@ const empty = new Set();
 const glazedLandings = {
   2201: [13,17],
   855: [6,10,18],
+  // The left stair strip alone is glazed. SRF1 confirms its depth
+  // separately from the solid lift on the right, see estateFacades70.
+  927: [1,5,13,26,35],
   929: [21,33,37,41,45,49,53],
   930: [73],
   931: [15,19],

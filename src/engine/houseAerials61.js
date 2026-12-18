@@ -1,3 +1,4 @@
+import {roofAerial66} from './roofAerials66.js';
 import {roofBox} from './rimava.js';
 
 // Registered SRF1 roof sections. The photos are wall crops and end
@@ -55,8 +56,8 @@ function inside(p,x,z){
 
 const steel=[.42,.45,.50],bracket=[.17,.19,.22];
 export function renderHouseAerials61(b,builder,top){
-  const entry=aerials[b.i];
-  if(!entry||b.c!=='house'||b.ho?.length||b.airborneRoof)return;
+  const entry=(b.c==='house'&&aerials[b.i])||roofAerial66(b);
+  if(!entry||b.ho?.length||b.airborneRoof)return;
   const [x,z,h,tip,arms]=entry;
   if(!inside(b.p,x,z))return;
   // Follow the eave when the building's height is changed in the editor.

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {scanOffsets} from './scanRegistration.js';
 import {fetchAerialIndex, fetchAerialScan, intersectsAerialRegion} from './aerialScan.js';
 
 const MAGIC = 0x31465253; // SRF1
@@ -67,6 +68,7 @@ async function readTile(tile, clip, signal) {
     throw Error('Invalid SRF1 payload');
   }
   const [x0, y0, z0, sx, sy, sz, voxel] = Array.from({length: 7}, (_, i) => view.getFloat32(8 + i * 4, true));
+  const offsets = await scanOffsets(tile.file, buffer, signal);
   const rgb = new Uint8Array(buffer, 36 + 6 * n, 3 * n);
   const positions = [], colors = [];
   let x = 0, y = 0, z = 0;
@@ -76,7 +78,7 @@ async function readTile(tile, clip, signal) {
     y = (y + view.getUint16(offset + 2 * n, true)) & 65535;
     z = (z + view.getUint16(offset + 4 * n, true)) & 65535;
     // Remove the common SRF1 horizontal bias measured on the 64 control footprints.
-    const px=x0+x*sx/65535+.428, py=y0+y*sy/65535, pz=z0+z*sz/65535+.236;
+    const px=x0+x*sx/65535+.428, py=y0+y*sy/65535-(offsets ? offsets[i]/100 : 0), pz=z0+z*sz/65535+.236;
     if (!clip.accepts(px, py, pz)) continue;
     positions.push(px, py, pz);
     // Keep the original measured colours. Ignore the synthetic ambient occlusion channel.

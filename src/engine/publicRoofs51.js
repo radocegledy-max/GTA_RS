@@ -1,4 +1,5 @@
 import {osvetaProfile62} from './osveta62.js';
+import earcut from 'earcut';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs along the indicated surveyed edge. The two axes start at
@@ -25,7 +26,7 @@ const sections={
   // #5042 is a low rectangular pavilion. The isolated blue returns
   // at 10–12 m are not part of the continuous 4.58 m wall edge.
   5042:[4,0,4.16,felt,'dad4c9',[]],
-  5043:[10,0,8.52,white,'d9d4c8',[]],
+  5043:[10,0,7.53,white,'d9d4c8',[]],
   5046:[8,0,8.37,felt,'d4c7b8',[]],
   5048:[4,0,10.21,felt,'d4c7b8',[]],
   // Hospital. The SRF1 returns at 5360 form a continuous horizontal
@@ -104,12 +105,17 @@ export function preparePublicRoofs51(models){
     const wings=b.i===4733 ? planes : planes.map(wing=>wing.map(([s,t,h])=>[s,-t,eave+h-s*u-t*v]));
     // Keep source heights separate from derived wall/crest values.
     if([2402,2421,5041,5043,5360,5362,5042].includes(b.i)){
-      b.estimate=b.i===5041||b.i===5043?{...b.estimate,h:eave}:{h:eave,source:'scan'};
+      b.estimate=b.i===5041?{...b.estimate,h:eave}:{h:eave,source:'scan'};
       b.calibrated=false;
     }
     b.h=eave;
     b.r=material;
-    if(planes.length){
+    if(b.i===5043){
+      b.rf={m:'flat'};
+      b.publicRoof51={edge,eave,low:4.34,top:8.23};
+      b.surveyRidge=8.23;
+      b.rise=.7;
+    }else if(planes.length){
       b.publicRoof51=squareMesh(b,b.i===4733 ? {...osvetaProfile62,edge,eave} : {edge,eave,wings});
       // Three pre-existing survey rings retain the same eave and
       // crest. Keep them available as source data in the inspector.
@@ -123,7 +129,37 @@ export function preparePublicRoofs51(models){
     }
   }
 }
+// Pass 47. Side 7 and return 9 share a lateral offset of 1.6 m.
+// Keep the cadastral ring. The low roof is followed along the return
+// to the step at vertex 3, then up to the narrow raised edge of the
+// taller range. Tall points in front of wall 0 are tree canopy.
+function hospital5043(b,builder,yTop,key,color){
+  const [A,B,C,D,E,F,G,H,I,J]=b.p,{low,eave,top}=b.publicRoof51;
+  const mix=(p,q,t)=>p.map((x,j)=>x+(q[j]-x)*t);
+  const K=mix(A,J,Math.hypot(C[0]-B[0],C[1]-B[1])/Math.hypot(J[0]-A[0],J[1]-A[1]));
+  const P=mix(A,B,.023),Q=mix(K,D,.054);
+  const at=(p,h)=>[p[0],yTop+h-eave,p[1]];
+  const tex=p=>p.map(x=>x/3.2);
+  const slab=(ring,h)=>{
+    const idx=earcut(ring.flat());
+    for(let i=0;i<idx.length;i+=3){
+      const [a,c,d]=idx.slice(i,i+3).map(j=>ring[j]);
+      builder.addTri(key,at(a,h),at(c,h),at(d,h),tex(a),tex(c),tex(d),[0,1,0],color,true);
+    }
+  };
+  const wall=(a,c,s,t)=>{
+    const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);
+    builder.addQuad('plasterClean',at(a,s),at(c,s),at(c,t),at(a,t),
+      [0,0],[L/3,0],[L/3,(t-s)/3],[0,(t-s)/3],[-dz/L,0,dx/L],[.69,.67,.64]);
+  };
+  slab([P,B,C,D,Q],eave);
+  slab([A,P,Q,K,J],top);
+  slab([D,E,F,G,H,I,J,K],low);
+  wall(D,Q,low,eave);wall(Q,K,low,top);wall(K,J,low,top);
+  wall(A,P,eave,top);wall(P,Q,eave,top);wall(J,A,eave,top);
+}
 export function renderPublicRoof51(b,builder,yTop,key,color){
+  if(b.i===5043)return hospital5043(b,builder,yTop,key,color);
   const profile=b.publicRoof51,square={color:'#'+sections[b.i][4]};
   if(b.i===1621){
     // Separate the two slopes of the glazed monitor. Reuse the same

@@ -1,3 +1,4 @@
+import {novomeskehoStair71} from './estateFacades71.js';
 import {renderRimavaCovers} from './rimavaCovers.js';
 import {renderStairs} from './blockStairs.js';
 
@@ -56,10 +57,11 @@ function profile(orange,courtyard){
 
 export function renderRimavaAccess(b,dem,builder,grid,addDoor,trim,frame,iron){
   if(!b.rimavaFlights)return;
-  for(const {x,z,tx,tz,span,courtyard} of b.rimavaFlights){
+  for(const flight of b.rimavaFlights){
+    const {x,z,tx,tz,span,courtyard,profile71}=flight;
     const nx=-tz,nz=tx,angle=Math.atan2(nx,nz);
-    const [rise,count,lip,run]=profile(b.i===2350,courtyard);
-    const foot=lip+(count-1)*run,half=courtyard?Math.min(1.46,span*.45):.86;
+    const [rise,count,lip,run]=profile71??profile(b.i===2350,courtyard);
+    const foot=lip+(count-1)*run,half=profile71?.[4]??(courtyard?Math.min(1.46,span*.45):.86);
     const at=(u,d)=>dem.surfaceAt(x+tx*u+nx*d,z+tz*u+nz*d);
     const ground=at(0,foot),base=ground+rise;
     const bottom=Math.min(ground,at(0,0),at(-half,foot),at(half,foot),at(-half,lip),at(half,lip))-.18;
@@ -67,6 +69,7 @@ export function renderRimavaAccess(b,dem,builder,grid,addDoor,trim,frame,iron){
     const box=(pool,u,y,d,w,h,depth)=>pool.pushBox(x+tx*u+nx*d,y,z+tz*u+nz*d,w,h,depth,angle);
     renderStairs(stairs,0,box,trim,frame,iron,builder,grid,[x,z],[tx,tz],0);
     renderRimavaCovers(b,builder,stairs,x,z,tx,tz,courtyard);
+    if(profile71)novomeskehoStair71(flight,builder,b,box,trim);
     addDoor(x,base,z,nx,nz,tx,tz,angle,1.04,2.16);
   }
 }

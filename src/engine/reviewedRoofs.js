@@ -1,3 +1,5 @@
+import {mill64Plan} from './mill64.js';
+import {bartok64Plan} from './bartok64.js';
 import {roofBox} from './rimava.js';
 import {civicPanels58} from './civicPanels58.js';
 
@@ -19,7 +21,6 @@ const hips={
   4735:[8.47,12.08,[[-43.604,-299.018],[-52.786,-307.705],[-52.869,-307.618],[-43.687,-298.931]]],
   2605:[7.21,10.05,[[350.613,528.679],[342.928,541.316],[343.031,541.378],[350.715,528.741]]],
   1409:[9.06,12.16,[[-1106.709,800.95],[-1098.924,807.694],[-1098.845,807.603],[-1106.631,800.859]]],
-  2799:[11.92,15.03,[[120.257,364.833],[115.352,373.306],[115.248,373.246],[120.153,364.773]]],
 };
 
 // [origin X, origin Z, direction X, direction Z] for each survey frame.
@@ -42,7 +43,6 @@ const frames={
   2414:[316.109,-122.093,-0.801185,-0.598416],
   1409:[-1113.252,802.241,0.755865,0.654728],
   2800:[93.735,331.741,-0.507847,0.861448],
-  2570:[-6.133,195.299,-0.087574,0.996158],
 };
 
 // Main flat plate to parapet. The post office, school and hospital
@@ -50,7 +50,7 @@ const frames={
 const rims={
   2383:8.48,
   2203:18.54,4885:17.65,1593:4.05,4926:10.4,5266:13.12,
-  2414:9.78,3665:9.38,2570:9.93,4053:7.13,1220:5.34,1229:4.68
+  2414:9.78,3665:9.38,4053:7.13,1220:5.34,1229:4.68
 };
 
 // [left, right, near, far, top, upper window rows, optional bottom].
@@ -84,7 +84,6 @@ const sections={
   1145:[35.92,45.36,[[.74,9.43],[5.66,10.76],[10.78,9.43]],'roofSlate'],
   2795:[47.55,101.86,[[.8,18.48],[8.66,22.76],[16.65,18.51]],'roofBrownTile'],
   2800:[16.11,41.02,[[.52,8.81],[9.94,12.36]],'roofFlatWhite'],
-  2570:[.47,15.88,[[1.16,10.32],[6.68,14.77],[10.61,10.81]],'roofSlate',true],
   1220:[.21,30.92,[[.17,5.41],[8.66,7.54]],'roofFlatWhite'],
   1229:[.33,10.48,[[2.54,5.36],[9.54,7.31],[11.03,5.97]],'roofTerra',true],
   4053:[8.54,25.94,[[.56,7.36],[5.39,9.27]],'roofSlate'],
@@ -93,6 +92,26 @@ const sections={
 
 export function prepareReviewedRoofs(models){
   for(const b of models){
+    if(mill64Plan(b)){
+      b.h=b.reviewedEave=8.83;
+      b.estimate={source:'scan',h:b.h};
+      b.calibrated=false;
+      b.rf={m:'gable',e:[b.p[0],b.p[1],b.p[2],b.p[7]]};
+      b.surveyRidge=13.89;
+      b.rise=5.06;
+      delete b.ringHeights;
+      continue;
+    }
+    if(bartok64Plan(b)){
+      b.h=b.reviewedEave=5.82;
+      b.estimate={source:'scan',h:b.h};
+      b.calibrated=false;
+      b.rf={m:'gable',e:b.p};
+      b.surveyRidge=9.51;
+      b.rise=3.69;
+      delete b.ringHeights;
+      continue;
+    }
     const hip=hips[b.i], rim=rims[b.i];
     if(!hip&&!rim&&!frames[b.i])continue;
     if(b.zbgis||b.square||b.ho?.length)continue;

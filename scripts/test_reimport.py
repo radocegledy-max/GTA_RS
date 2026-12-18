@@ -130,6 +130,41 @@ class ImportTest(unittest.TestCase):
                     with patch.object(city,'compile_scan',side_effect=ValueError(reason)), self.assertRaises(ValueError):
                         city.compile_or_preserve(read,job,out/'parts'/'invalid.zip')
 
+    def test_indoor_capture_stays_local_until_georeferenced(self):
+        las = laspy.create(point_format=3, file_version='1.2')
+        i = np.arange(93)
+        las.x,las.y,las.z = i/10, i/100, 4-i/32
+        las.intensity = i*19
+        with tempfile.TemporaryDirectory() as tmp:
+            src,out=Path(tmp)/'sources',Path(tmp)/'work'
+            root=src/'survey'/'indoor'
+            side=root/'project_data'
+            side.mkdir(parents=True)
+            (side/'poses.csv').write_text('1700000000,1,1,1\n1700000001,2,2,2\n')
+            (side/'gnss.csv').write_text('1700000001,0,0,0,0,0,0\n')
+            las.write(root/'map.las')
+            _,raw=wall_fixture()
+            west=src/'RS_zapad'
+            west.mkdir()
+            (west/'west.las').write_bytes(raw)
+            for _ in range(2):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    result=city.run(src,out,{})
+                self.assertTrue(result['processed'])
+                self.assertFalse(result['terrainComplete'])
+                self.assertFalse(result['complete'])
+                self.assertEqual(len(result['scans']),1)
+                self.assertEqual(len(result['unlocated']),1)
+                token,record=next(iter(result['unlocated'].items()))
+                self.assertIsNone(record['rawBounds'])
+                self.assertEqual(record['coordinates'],'scanner-local')
+                where=out/'Bez_polohy'/token
+                self.assertEqual(laspy.read(where/'points.laz').points.array.tobytes(),
+                                 las.points.array.tobytes())
+                self.assertFalse((out/'parts'/(token+'.zip')).exists())
+                for f in ('poses.csv','gnss.csv'):
+                    self.assertEqual((side/f).read_bytes(),(where/f).read_bytes())
+
     def test_roundtrip(self):
         wall, raw = wall_fixture()
         with tempfile.TemporaryDirectory() as tmp:

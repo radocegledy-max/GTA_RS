@@ -1,4 +1,8 @@
+import {renderBottova65} from './bottova65.js';
+import {renderYard64} from './yard64.js';
 import {renderHouseFront62} from './houseFronts62.js';
+import {renderKupelna64} from './kupelna64.js';
+import {renderService64} from './service64.js';
 import {renderYardFace63,renderYardRoof63} from './yard63.js';
 import {renderDelivery63,lockerCollider63} from './delivery63.js';
 import {renderKupelna61b} from './kupelna61b.js';
@@ -105,6 +109,7 @@ import {renderCentreFace57,renderCentreRoof57} from './centreFaces57.js';
 import {renderRimavaRoof2350} from './rimavaCovers.js';
 import {renderTompu47} from './tompu47.js';
 import {renderCountyHouse46} from './countyHouse46.js';
+import {novomeskehoShell71} from './estateFacades71.js';
 import {rimavaShell,renderRimavaAccess} from './rimavaAccess.js';
 import {renderEstateCanopy} from './estateEntrances.js';
 import {renderBartok46Face,renderBartok46Roof} from './bartok46.js';
@@ -119,6 +124,8 @@ import {renderCampus47} from './campus47.js';
 import {renderPublicAnnex46,renderPublicRoof46} from './publicRoofs46.js';
 import {renderPublicRoof45} from './publicRoofs45.js';
 import {renderWestHomeGates,westHomeBays} from './westHomeFronts.js';
+import {renderMill64} from './mill64.js';
+import {renderBartok64} from './bartok64.js';
 import {renderBartok} from './bartok.js';
 import {renderHouseRoof44} from './houseRoofs44.js';
 import {renderStreetHouse} from './streetHouses.js';
@@ -156,6 +163,7 @@ import {buildWestRestaurant} from './westRestaurant.js';
 import {renderStairs,stairOpening} from './blockStairs.js';
 import {renderSlabDetails} from './slabDetails.js';
 import {renderBlockRoof} from './blockRoofs.js';
+import {renderNova63,fullHeightNova63} from './nova63.js';
 import {industrialRoof} from './industrialRoofs.js';
 import {renderCityFront42,renderCityProfile42} from './cityProfiles42.js';
 import {renderBodona} from './bodona.js';
@@ -397,7 +405,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   for (const model of buildings3d) for (const source of model.surveyWings ?? [model]) {
     // Družstevná keeps distinct eaves on a single editable footprint.
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
-    const b=rimavaShell(delta?{...source,h:source.h+delta}:source);
+    const b=novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -406,6 +414,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderOpenLot56(b,bldBuilder,dem,colliderGrid))continue;
     if(renderEnclosure54(b,bldBuilder,colliderGrid))continue;
     if(renderPlant56b(b,bldBuilder,colliderGrid))continue;
+    if(renderYard64(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(renderUtility48(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(renderShelter51(b,bldBuilder,dem,colliderGrid))continue;
     if(renderUtility49(b,bldBuilder,dem,colliderGrid))continue;
@@ -466,6 +475,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
     if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
     if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
+    if(idx===2799 && renderMill64(b,bldBuilder,renderCentreFace56))continue;
+    if(idx===2570 && renderBartok64(b,bldBuilder,dem,renderCentreFace56,colliderGrid))continue;
     if(b.bartokProfile && renderBartok(b,bldBuilder,dem)) continue;
     if(b.centreMall && renderCentreMall(b,bldBuilder,dem,colliderGrid))continue;
     if(b.countyHouse46 && renderCountyHouse46(b,bldBuilder,dem)) continue;
@@ -509,6 +520,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);
       continue;
     }
+    if(renderKupelna64(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
+    if(renderService64(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(renderMarkusa58(b,yStreet,bldBuilder,dem,roofKey,roofRgb))continue;
     if(renderDostojevskeho60(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(renderHurbanova60(b,bldBuilder,yStreet,roofKey,roofRgb,dem))continue;
@@ -640,6 +653,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderIndustrialFace57(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderIndustrialFace58(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderIndustrialFace54(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderNova63(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderWorkshop53(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop55(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderCentreFace54(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
@@ -946,7 +960,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.office4516 && renderRoof4516(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderCentreRoof58(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(renderSmallRoofs49(b,bldBuilder,yTop,roofKey,roofRgb))continue;
-    if(idx===2812)renderBottovaDormer50(b,yTop,bldBuilder,roofKey,roofRgb);
+    if(idx===2812&&renderBottovaDormer50(b,yTop,bldBuilder,roofKey,roofRgb)&&
+       renderBottova65(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(renderSmallRoofs50(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderSmallRoofs51(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderCentreRoof55(b,bldBuilder,yStreet,pitchTriangle,sectionWalls))continue;
@@ -990,7 +1005,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderRetailRoof47(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderSurveyRoof46(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCommercialRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
-               industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb)) {
+               industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb,fullHeightNova63(b))) {
       // The measured section replaces the roof only. Keep the apron below.
     } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {

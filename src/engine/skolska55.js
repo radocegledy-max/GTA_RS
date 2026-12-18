@@ -1,3 +1,4 @@
+import {renderHouseAerials61} from './houseAerials61.js';
 import {Color} from 'three';
 import {roofBox} from './rimava.js';
 import {schoolFace} from './schoolFronts.js';
@@ -201,6 +202,7 @@ export function renderSkolska55(b,builder,dem,collider){
       front(b,i,h,builder,base,dem,link);
     }
   }
+  renderHouseAerials61(b,builder,base+b.h);
   collider.addPolygon(b.p);
   return true;
 }

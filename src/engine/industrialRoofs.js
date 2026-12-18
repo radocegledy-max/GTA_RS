@@ -38,7 +38,7 @@ const roofs={
   2568:flat(8.35),
   // Nová 886/2. End sections at v=0 and 31.5 m both reach 8.15 m
   // before the local ground correction. Higher returns are two flues.
-  2604:profile(-54.187,[[0,3.8],[3,4.24],[3,5.25],[13,7.61],[17.22,6.65]],'roofTerra'),
+  2604:profile(-54.187,[[0,3.8],[3,4.24],[3,5.25],[13,7.61],[17.22,7.12]],'roofTerra'),
   3140:flat(8.5),
   3837:raised(-45.075,8.46,[51,52.5,11.3,13.7,8.46,13.38]),
   3843:profile(-45.113,[[0,3.4],[2.2,3.4],[8.18,5.86],[14.19,3.4]]),
@@ -103,9 +103,10 @@ export function prepareIndustrialRoofs(models){
   }
 }
 
-export function industrialRoof(b,builder,yTop,roofKey,roofRgb){
+export function industrialRoof(b,builder,yTop,roofKey,roofRgb,fullHeightFaces){
   if(!b.industrialRoof)return false;
-  return drawSection(b,builder,yTop,roofKey,roofRgb,roofs[b.i]);
+  const s=roofs[b.i];
+  return drawSection(b,builder,yTop,roofKey,roofRgb,fullHeightFaces ? {...s,fullHeightFaces} : s);
 }
 
 // Clip each convex Earcut triangle separately. Intersecting a concave
