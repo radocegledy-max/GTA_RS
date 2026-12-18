@@ -182,9 +182,7 @@ export async function openEditor(embedded) {
     });
     el('#origin').textContent = id===2182 ? 'Hekschov roh · rímsy, hrebene a veža podľa LiDAR. Členenie okien a ozdoby sú rekonštrukciou.' : church ? 'Poloha a strecha podľa LiDAR. Koniec veže je odhadnutý. ZBGIS môže uvádzať výšku inej časti stavby.' : id===2351 ? 'Teátrium · model podľa obrysu ZBGIS' : b.zbgis ? 'ZBGIS · úradný pôdorys a výška, typový vzhľad' : !items.has(id) ? 'Zjednodušený pôdorys OSM · iba náhľad' :
       b.p.some((_,i)=>photos.has(id+'_'+i)) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
-    if (id===5783) {
-      el('#origin').textContent='Tri časti pôdorysu ZBGIS na parcele 833/70. Farby a neviditeľné detaily sú odvodené zo skenov.';
-    }else if (civicTops[id]){
+    if (civicTops[id]){
       el('#origin').textContent='Samostatný model podľa dostupných podkladov. Členenie fasád a doplnky sú odhadnuté.';
     }else if (id===OROL_ID){
       el('#origin').textContent='Čierny orol · uličné priečelia podľa LiDAR. Nádvorie a zadné krídlo sú rekonštrukciou.';
@@ -210,7 +208,10 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Chýba záber fasády. Vstup a presklenie sú odhadnuté podľa pôdorysu a okolia.';
     } else if(items.has(id) && (b.c==='cinziak'||b.c==='tower')) {
       const info=blockInfo(b);
-      const n=info.edges.filter(e=>e.ref && !e.party && !e.blind).length;
+      if (id===5783) {
+        el('#origin').textContent='Tri časti pôdorysu ZBGIS na parcele 833/70. Farby a neviditeľné detaily sú odhadnuté.';
+      }
+      const n=info.edges.filter(e=>e.ref?.windows?.length && !e.party && !e.blind).length;
       const label=info.floors===1?'podlažie':info.floors<5?'podlažia':'podlaží';
       el('#origin').textContent+=' · '+info.family+' · '+info.floors+' '+label+
         (n?' · Raster podľa skenov a zhodných fasád.':' · Raster je čiastočne odhadnutý.')+
