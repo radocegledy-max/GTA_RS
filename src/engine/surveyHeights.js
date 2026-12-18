@@ -1,3 +1,4 @@
+import {prepareYard63} from './yard63.js';
 import {prepareGaragePairs63} from './garagePairs63.js';
 import {preparePlant62} from './plant62.js';
 import {preparePlant62b} from './plant62b.js';
@@ -446,6 +447,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareWestGarages54(models);
   prepareGarageBanks56(models);
   prepareGaragePairs63(models);
+  prepareYard63(models);
   finishHurbanova60(models);
   prepareCourtGates59(models);
   prepareSmallProfiles47(models);

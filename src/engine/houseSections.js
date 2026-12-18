@@ -1,7 +1,7 @@
 import {houseUpper49} from './houseSections49.js';
 import {houseUpper48} from './houseSections48.js';
 import {Color} from 'three';
-import sections from '../data/house-sections.json' with {type:'json'};
+import {houseSections63 as sections,bottovaDetails63} from './bottova63.js';
 
 // Local [left,sill,right,head] in metres, read along each wall in the
 // registered SRF1 cloud. Null means no visible doorway on that edge.
@@ -135,7 +135,10 @@ export function renderHouseSection(b,yTop,builder,key,rgb,walls,ironPool) {
   if (!s || !b.sectionEave || b.c!=='house') return false;
   const vertices=s.v.map(([x,z,y])=>[x,yTop+(y-s.h),z]);
   for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c],b.i===828||b.i===1155||b.i===1703);
+  if(b.i===2141)bottovaDetails63(b,builder,yTop-b.h,vertices,walls);
   closeGables(b,yTop,builder,vertices,walls,ironPool);
   if(b.i===5473)dormers(b,yTop,builder,key,rgb);
   return true;
 }
+
+export {triangle as housePitch62};

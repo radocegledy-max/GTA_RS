@@ -110,12 +110,27 @@ export function renderServices49(b,builder,dem,grid){
   grid.addPolygon(p);
   const peach=paint('d5b9ab'),sand=paint('ead8c7'),stone=paint('afa094');
   const upper=[2.09,4.43,8.26,10.95,14.95,17.26];
+  // The two portals are opaque. The red cast in both recesses is
+  // present at every sampled height, stronger on the left than the
+  // right. SRF1 places the faces .19 m and .22 m behind the plaster.
+  const entries=[[4.41,1.49,.19,'813b33'],[14.98,1.55,.22,'503030']];
   wall(p[7],p[0],peach,[
     ...bays(upper,1.26,[[3.47,5.45]]),
     ...bays([2.21,8.28,11.02,17.32],.91,[[.79,1.91]]),
-    panel(4.41,1.49,0,2.13,'door'),panel(14.98,1.55,0,2.13,'door')
+    ...entries.map(([x,w,depth])=>({...panel(x,w,0,2.13,'recess'),depth:depth+.055}))
   ],[{l:0,r:20,b:-.6,t:.69,color:stone}]);
   const f=frame(p[7],p[0]);
+  const dark=paint('352b2b');
+  for(const [u,w,depth,color] of entries){
+    const foot=dem.surfaceAt(...offset(f,u,0))-base-.047;
+    box(f,u,-depth-.022,foot,2.13,w,.044,paint(color));
+    box(f,u,-depth+.006,foot,2.12,.021,.022,dark);
+    box(f,u,.028,2.13,2.21,w+.13,.088,stone);
+    for(const dir of [-1,1])box(f,u+dir*(w+.068)/2,.022,foot,2.13,.068,.071,stone);
+  }
+  // The small orange cabinet between the first door and window
+  // occupies U=6.68..7.07 in the coloured section. Keep its face blank.
+  box(f,6.875,.043,1.17,1.58,.49,.104,paint('be7547'));
   for(const [lo,hi,d] of [[2.52,2.6,.09],[7.54,7.69,.2],[7.85,8.11,.29]]){
     box(f,f.len/2,d*.4,lo,hi,f.len,d,sand);
   }

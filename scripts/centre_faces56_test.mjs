@@ -26,7 +26,7 @@ const cases=[
   [2485,8.21,[[2,7]]],
   [4736,11.75,[[4,0]]],
   [5069,11.41,[[1,6]]],
-  [5361,12.16,[[2,3],[4,3]]],
+  [5361,12.16,[[1,27],[2,3],[4,3]]],
 ];
 const area=(a,b,c)=>new THREE.Triangle(...[a,b,c].map(q=>new THREE.Vector3(...q))).getArea();
 for(const [id,h,walls] of cases){

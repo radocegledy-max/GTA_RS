@@ -144,7 +144,9 @@ const faces={
   // narrower pair on the stair axis. Vents are small squared groups.
   '2876_0':[...bank([2.69,6.24,9.84,13.43],2.14,[3.43,4.98],[6.46,8.02]),
     ...bank([25.48],1.29,[3.43,4.98],[6.46,8.02]),...windows([17.03],2.14,6.46,8.02),
-    ...windows([2.69,...[6.24,9.84,13.43].flatMap(x=>[x-.54,x,x+.54])],.249,1.22,1.49)],
+    // Pass 15 retains the bright vent blocks centred at Y=1.95,
+    // between the low fence in the photo and the lower window sills.
+    ...windows([2.88,...[6.42,9.97,13.60].flatMap(x=>[x-.49,x,x+.49])],.249,1.82,2.08)],
   '2876_9':[],
   '3322_0':[...windows([2.56,5.47,7.61],.92,3.97,4.63),door(10.47,1.07,3.27)],
   '3322_4':windows([1.18,3.11,5.04,6.97,8.9,10.83,12.76,14.69,16.62],1.83,5.81,7.7),

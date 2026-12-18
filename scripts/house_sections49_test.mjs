@@ -88,8 +88,20 @@ for(const [id,s] of Object.entries(sections)){
         roof.push([a,c,d]);
       }
     },
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collisions++;}});
-  assert.equal(collisions,1,id);
+  },{addPolygon(outline){
+    if(b.i===2653&&collisions===1){
+      assert.ok(Math.abs(area(outline)-40.994)<.002,'Nová 4 wing collider');
+    }else assert.deepEqual(outline,b.p);
+    collisions++;
+  }});
+  assert.equal(collisions,b.i===2653?2:1,id);
+  if(b.i===2653){
+    // Isolate the attached roof. Keep all original section assertions below.
+    const wing=roof.splice(0,13);
+    const extra=wing.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
+    assert.ok(Math.abs(extra-40.994)<.002,'Nová 4 wing coverage');
+    assert.ok(Math.max(...wing.flat().map(q=>q[1]))<=b.yg+.14+s.crest+.001);
+  }
   if([4772,1698].includes(b.i))assert.equal(glazing,1,id+' upper windows');
   assert.equal(roof.length,s.t.length,id);
   const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);

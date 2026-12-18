@@ -195,7 +195,16 @@ wall('2528_15',lemon,[bank([7.76,10.79,13.85,16.91,19.92,22.94,25.9,28.93,31.98,
 // 2087_7, green bands and eighteen axes. The dark entrance interrupts
 // only the first tier. The slab extends 5.96 m; posts lie 3.4 m out.
 const police=seq(.74,2.099,18);
-wall('2087_7','e6e3da',[bank(police,1.31,[5.76,7.34],[9.02,10.62],[12.35,13.96]),
+// SRF1 pass 16. Recesses in the plinth come in triples, omitting
+// the group under the stair. The first light beside it is partly hidden.
+const plinth2087=[.54,1.66,2.77,4.71,5.86,7.05,9.01,10.15,11.22,17.45,18.64,19.74,
+  21.72,22.86,24.01,25.89,27.04,28.19,30.01,31.16,32.33,34.26,35.42,36.57];
+wall('2087_0','e6e3da',[
+  bank([5.15,8.52],1.34,[2.52,4.11],[5.76,7.34],[9.02,10.62],[12.35,13.96])
+    .map(q=>({...q,depth:.28}))],
+  [band('706f71',[0,10.64,12.31,15.18],[4.32,6.01,0,12.31],[7.69,9.39,0,12.31]),
+   band('138b55',[0,4.32,10.66,12.31])]);
+wall('2087_7','e6e3da',[bank(plinth2087,.79,[.38,.88]).map(q=>({...q,depth:.35})),bank(police,1.31,[5.76,7.34],[9.02,10.62],[12.35,13.96]),
   bank(police.filter((_,j)=>j!==6&&j!==7),1.31,[2.52,4.11]),pane(14.43,3.44,'door',1.38,3.96)],
   [band('706f71',[0,37.66,12.31,15.18],[9.99,19.05,0,12.31],[35.12,37.66,0,12.31]),
    band('138b55',[0,9.99,10.66,12.31],[19.05,35.12,10.66,12.31],
@@ -214,17 +223,41 @@ export const dobsinskeho1281=[[1.38,3.35],[4.74,6.68],[8.02,10.01]];
 const [first,second,third]=dobsinskeho1280;
 for(const i of [0,13,21])wall('1280_'+i,oat,[],band('b9ad90',[.03,10.9,.45,1.25]));
 wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
-wall('1280_5',oat,[bank([1.34,3.98,6.59,9.55,12.11,14.86,17.83,20.52,23.07,...seq(25.93,2.66,7)],
-  2.26,first,second,third)]);
-for(const i of [14,22])wall('1280_'+i,oat,[bank([2.15,4.94,7.27,9.92,12.49,14.93,17.61,20.16,
-  22.71,25.26,27.82,30.38,32.93,35.42,37.98],2.06,first,second,third)]);
+// SRF1: at each of the three heights the deep returns on edge 5
+// cluster around U=6.93,14.20,21.35. Inside each 7.2 m classroom
+// module the five mullions are ~0.90 m apart, with wider end lights.
+// The first two piers on 14 and 22 fall 0.9 and 1.1 m further along.
+// Keep one cut per bay. First/last obscured jambs are interpolated.
+const ribbon=(l,r,mullions,levels)=>levels.map(([b,t])=>({
+  ...pane((l+r)/2,r-l,'light',b,t),mullions
+}));
+for(const [i,start,end] of [[5,3.50,43.04],[14,4.35,39.86],[22,4.58,39.88]]){
+  const blocks=seq(start,7.2,5).map(u=>ribbon(u-3.23,u+3.23,seq(u-1.8,.90,5),dobsinskeho1280));
+  const tail=i===5?[37.70,39.00,40.15,41.33]:i===14?[38.58,39.50]:[38.68,39.61];
+  blocks.push(ribbon(start+32.77,end,tail,dobsinskeho1280));
+  wall('1280_'+i,oat,blocks);
+}
 for(const i of [20,28])wall('1280_'+i,'ede2cb',[bank(seq(1.47,2.54,14),2.13,first,second,third)]);
 for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
-for(const [id,i,axes] of [[1281,3,[1.44,4.11,6.71,9.43]],[1282,0,[1.59,4.18,6.76,9.46]],
-    [1282,5,[1.41,4.01,6.68,9.32]]]){
-  // Both short walls of 1282 have shorter lights above the links.
-  const rows=id===1282?[[5.26,6.68],[8.51,10.04]]:[[5.04,6.95],[8.02,9.96]];
-  wall(id+'_'+i,'e1d8c8',[bank(axes,2.15,...rows)]);
+wall('1281_3','e1d8c8',[bank([1.44,4.11,6.71,9.43],2.15,[5.04,6.95],[8.02,9.96])]);
+// Above the links at 1282 the deep partitions run at 2.08/5.62
+// on one return and 4.80/6.48 on the other. The last two openings
+// on edge 0 have limited coverage, so retain their previous estimate.
+const shortRows=[[5.26,6.68],[8.51,10.04]];
+wall('1282_0','e1d8c8',[ribbon(.24,1.94,[.68],shortRows),
+  ribbon(2.19,5.51,[3.2,4.33],shortRows),bank([6.76,9.46],2.15,...shortRows)]);
+wall('1282_5','e1d8c8',[ribbon(.19,4.68,[.65,1.93,3.12],shortRows),
+  ribbon(4.99,6.29,[],shortRows),ribbon(6.56,10.76,[7.7,8.83,10.38],shortRows)]);
+// The low covered walk around the courtyard has a continuous sill
+// and 1 m uprights that are visible all the way to Y=3.22 on wall 16.
+// The visible run of 0 ends near 18.3 m. Continue the same cadence
+// over the obscured end and through gaps behind the trees on 16.
+for(const [i,count,end] of [[0,4,27.08],[16,2,14.96]]){
+  const lights=[[1.09,3.2]];
+  const spans=seq(.29,6,count).map(u=>ribbon(u+.076,u+5.924,seq(u+1,1,5),lights));
+  const tail=.29+6*count;
+  spans.push(ribbon(tail+.076,end,[tail+1,tail+2],lights));
+  wall('1286_'+i,'d8cfb9',spans,band('afa895',[0,end,-.26,1.04]));
 }
 wall('1281_8','e1d8c8',[bank(seq(1.38,2.74,6),2.08,[2,3.78],[5.04,6.95],[8.02,9.96])]);
 wall('2596_21','cbb7a4',[bank(seq(4.62,1.66,9),1.31,[.96,2.57]),door(20.37,2.27,2.81)]);
@@ -253,6 +286,18 @@ wall('1795_5',chalk,[bank(west.slice(0,-1),2.39,[2,3.84],[5.74,7.69]),
 wall('1795_19',chalk,[[5.4,8.5,11.4,14.37,17.38,20.46].map(u=>pane(u,2.52,'gym',2.35,8.39))]);
 wall('909_17','e2d7cd',[bank(seq(1.63,2.96,10),2.42,[5.87,7.8],[9.1,11])],
   band('b1a294',[.03,29.8,4.45,5.11],[.03,29.8,8.24,8.51]));
+// Gymnázium Ivana Kraska, sports hall. Two SRF1 swaths overlap on
+// wall 0. The near swath ends at 15.10 and the far one at 13.60 m.
+// In the far swath, pavement is at 4.65 and the spandrel between the
+// two recessed ribbons is at 8.03–8.49. Jambs spaced at 3.0 m recur
+// on both levels. Widths at the end returns and frame details are
+// estimates. The end walls have continuous returns in both passes.
+const hall2827=[1.57,4.49,7.49,10.52,13.50,16.49,19.46,22.43,25.39,28.27];
+wall('2827_0','dfc28c',[
+  bank(hall2827,2.52,[2.42,3.37],[3.88,6.91]).map(q=>({...q,depth:.34,mullions:[q.x]}))],
+  [band('aa9072',[0,30.34,.01,.46]),band('c19b66',[0,30.34,3.37,3.88]),
+    band('dfd5bb',[0,30.34,7.08,8.0]),band('77746d',[0,30.34,8.01,8.22])]);
+for(const i of [1,34])wall('2827_'+i,'dac89d',[],band('aa9072',[0,18.1,.01,.46]));
 wall('2827_18','ddbd82',[bank([4.91,7.9,10.94],1.97,[6.42,7.99])],
   band('d59c48',[.06,12.23,1.17,5.42]));
 wall('2827_23','dfc490',[bank([1,6.85,12.6,18.43,24.3],1.17,[1.55,3.33],[5.7,7.56]),
@@ -333,7 +378,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     return true;
   }
   const openings=plan.cells.map(q=>({
-    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,depth:q.depth,
+    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,depth:q.depth,mullions:q.mullions,
     b:q.b===0?ground(q.x)-.047:Math.max(q.b,ground(q.x)+.1),t:Math.min(b.h-.09,q.t)
   }));
   if(openings.some(q=>q.l<.02||q.r>len-.02||q.t<q.b+.23))return false;
@@ -347,7 +392,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     for(const q of openings)parts=parts.flatMap(rect=>subtract(rect,q));
     for(const [l,r,s,t] of parts)if(r>l&&t>s)face('plasterClean',l,r,s,t,.012+j*.006,patch.color);
   }
-  for(const {l,r,b:s,t,type,depth} of openings){
+  for(const {l,r,b:s,t,type,depth,mullions} of openings){
     const w=r-l,h=t-s,isDoor=type==='door',isGate=type==='gate',gym=type==='gym',screen=type==='screen';
     const gallery=type==='gallery';
     const d=depth!==undefined?-depth:gallery?-2.04:type==='classroom'?-.43:type==='recess'?-2.45:
@@ -372,8 +417,8 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     else face(isGate?'garageWall':isDoor?'shopGlass':'winGlassModern',l,r,s,t,d);
     const trim=isGate||screen?'anthraciteMetal':'trimWhite';
     const divisions=red||gym?2:isGate?1:screen?7:isDoor?Math.max(2,Math.round(w/.9)):Math.max(1,Math.round(w/1.03));
-    for(let j=0;j<=divisions;j++){
-      const u=l+.03+j*(w-.06)/divisions;
+    const posts=mullions?[l+.03,...mullions,r-.03]:seq(l+.03,(w-.06)/divisions,divisions+1);
+    for(const u of posts){
       face(trim,u-.03,u+.03,s,t,d+.032);
     }
     const rails=[s,t-.06];
@@ -435,6 +480,52 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
         const [[d0,y0],[d1,y1]]=top;
         quad('anthraciteMetal',point(r,y0,d0),point(r,y1,d1),point(r,y1+.065,d1),point(r,y0+.065,d0),[dx*side,0,dz*side]);
       }
+    }
+  }
+  if(key==='2087_7'){
+    // Frame 2087_7 shows the handrails. The two flights run in
+    // opposite directions at distances 0.4–1.95 and 2.1–3.56.
+    // Measured rail tops fall from 2.38 to 1.71 on the upper
+    // flight, rising from 1.05 to 1.71 on the lower. Thicknesses
+    // and spacing of individual supports are estimated.
+    const steel=tone('9ca0a0'),deck=tone('b5b2ab'),neg=n.map(c=>-c);
+    const slope=(l,r,s,t,d,w,h,color)=>{
+      const lo=d-w/2,hi=d+w/2;
+      const A=point(l,s,lo),B=point(r,t,lo),C=point(r,t,hi),D=point(l,s,hi);
+      const E=point(l,s-h,lo),F=point(r,t-h,lo),G=point(r,t-h,hi),H=point(l,s-h,hi);
+      const k=(s-t)/(r-l),a=1/Math.hypot(k,1),up=[k*dx*a,a,k*dz*a];
+      const surface=(A,B,C,D,N)=>quad('plasterClean',A,B,C,D,N,color);
+      surface(A,D,C,B,up);surface(E,F,G,H,up.map(v=>-v));
+      surface(H,G,C,D,n);surface(F,E,A,B,neg);
+      surface(E,H,D,A,[-dx,0,-dz]);surface(G,F,B,C,[dx,0,dz]);
+    };
+    const flight=(l,r,s,t,front,back)=>{
+      slope(l,r,s,t,(front+back)/2,back-front,.125,deck);
+      for(const d of [front,back]){
+        for(const y of [.72,.97])slope(l,r,s+y,t+y,d,.048,.048,steel);
+        const count=Math.ceil((r-l)/1.44);
+        for(let i=0;i<=count;i++){
+          const u=l+(r-l)*i/count,level=s+(t-s)*i/count;
+          bar('plasterClean',u-.027,u+.027,i%2?level-.1:-.12,level+.95,d,.055,steel);
+        }
+      }
+    };
+    flight(16.49,18.24,1.38,1.38,.39,1.94);
+    flight(18.24,25.69,1.38,.74,.39,1.94);
+    flight(18.18,25.69,.09,.74,2.12,3.55);
+    bar('plasterClean',25.69,27.19,.615,.74,1.97,3.16,deck);
+    for(const d of [.39,3.55])for(const y of [1.46,1.71])
+      bar('plasterClean',25.69,27.19,y-.048,y,d,.048,steel);
+    for(const y of [1.46,1.71])bar('plasterClean',27.16,27.22,y-.048,y,1.97,3.16,steel);
+    for(const d of [.39,1.97,3.55])bar('plasterClean',27.16,27.22,-.12,1.7,d,.055,steel);
+    const block=(l,r,front,back)=>collision?.addPolygon([[l,front],[l,back],[r,back],[r,front]]
+      .map(([u,d])=>[x+u*dx-d*dz,z+u*dz+d*dx]));
+    block(16.49,27.22,.36,1.97);
+    block(18.15,27.22,1.97,3.58);
+    // Masts on either side of the entrance, sampled to 7.5 and 7.9 m.
+    for(const [u,h] of [[8.09,7.54],[20.79,7.91]]){
+      bar('plasterClean',u-.057,u+.057,-.22,h,3.54,.114,steel);
+      block(u-.065,u+.065,3.475,3.605);
     }
   }
   if(plan.canopy){

@@ -74,7 +74,10 @@ test('Plaster remains continuous around service lights, the public entrance and 
   assert.ok(atlas.photoKeys.includes('2383_3'));
   const long=paint(find(2383),3);
   assert.equal(long.filter(q=>q.b===.52&&q.t===3.72&&q.kind!=='shop').length,6);
-  assert.equal(long.filter(q=>q.row===1).length,12);
+  // Photo 2383_3 and SRF1 agree on eleven openings at 3 m intervals.
+  const upper=long.filter(q=>q.row===1);
+  assert.equal(upper.length,11);
+  upper.forEach((q,index)=>assert.ok(Math.abs((q.l+q.r)/2-4.96-index*3)<.001));
 });
 
 test('Dobšinského: each mounted deck coincides with a distinct projected SRF1 cluster',()=>{

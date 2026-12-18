@@ -73,7 +73,8 @@ for(const id of [2774,2876,1628,2528,2529,5138]){
     }
   }
   if(id===2876){
-    const vents=inRange(0,'sashPane',(_,y)=>y<1.6);
+    const vents=inRange(0,'sashPane',(_,y)=>y>1.819&&y<2.081);
+    assert.equal(inRange(0,'sashPane',(_,y)=>y<1.6).length,0);
     assert.equal(vents.length,20);
     const wide=inRange(0,'sashPane',(_,y)=>y>3);
     assert.equal(wide.length,22);

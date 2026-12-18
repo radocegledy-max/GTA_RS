@@ -1,3 +1,4 @@
+import {prepareFacades69,paintFacades69} from './estateFacades69.js';
 import {gables67} from './estateFacades67.js';
 import {prepareSvobodu66,svobodu66} from './estateFacades66.js';
 import {malohontska65} from './estateFacades65.js';
@@ -40,6 +41,7 @@ export function prepareEstateFacades50(models){
   prepareMladeze59(models);
   prepareWest64(models);
   prepareSvobodu66(models);
+  prepareFacades69(models);
   for(const b of models){
     if(b.c!=='cinziak'||!survey.has(b.i))continue;
     const series={...b.series,edges:{...b.series?.edges}};
@@ -145,19 +147,6 @@ function wallCourses(width,low,top,cells,patches,base,quad){
   }
 }
 
-function serviceFront(i,bays){
-  // Registered 2383_1/_2/_3/_5. High strip lights on the rear,
-  // taller glass to the left on the public side, ordinary windows
-  // on the right. Reuse the opening axes and the existing side door.
-  return bays.map(q=>{
-    if(q.row===1)return {...q,b:5.38,t:7.39};
-    if(q.row!==0)return q;
-    if(i===1||i===2)return {...q,b:2.53,t:3.65};
-    if(i===3&&q.axis<6)return {...q,b:.52,t:3.72};
-    return {...q,b:1.15,t:3.16};
-  });
-}
-
 // Replaces paintBlock at its call site and returns the same cells that
 // the renderer must glaze. The unreviewed walls use the original path.
 export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bottom,bays,tint,opening){
@@ -183,7 +172,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
-  const update=gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
+  const update=paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     wallCourses(L,bottom,H,update.bays,patches,update.paint,quad);
     return update.bays;
@@ -219,17 +208,6 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       stripe(0,L,0,.92,grey);
       break;
     }
-    case 2383:
-      if(![1,2,3,5].includes(i))return normal();
-      bays=serviceFront(i,bays);
-      stripe(0,L,0,4.18,stone);
-      stripe(0,L,0,.50,[.49,.303,.242]);
-      for(const q of bays)if(q.t-q.b>1.8){
-        const x=(q.l+q.r)*.5;
-        quad(x-.026,x+.026,q.b+.05,q.t-.05,-.060,eggshell);
-        quad(q.l+.05,q.r-.05,q.t-.64,q.t-.57,-.055,eggshell);
-      }
-      break;
     case 3333:
       if(i!==10)return normal();
       stripe(4.79,7.56,1.81,H,rose);

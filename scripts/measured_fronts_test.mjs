@@ -1,3 +1,4 @@
+import {renderDelivery63} from '../src/engine/delivery63.js';
 import {renderWorkshop53} from '../src/engine/workshop53.js';
 import {renderServices48} from '../src/engine/services48.js';
 import * as THREE from 'three';
@@ -36,6 +37,31 @@ for(const key of measuredFrontKeys){
         checked=true;
       }},b.yg+.14,dem));
       assert.ok(checked);
+    }else if(key==='4206_6'){
+      // Re-register the front against both observed corners. The last
+      // four-light window was outside the previous wall-relative crop.
+      let checked=false,lights=0;
+      assert.ok(renderDelivery63(b,i,{
+        addQuad(k){if(k==='winGlassModern')lights++;},
+        addPanel(k,pts){
+          assert.equal(p.length,28);
+          assert.equal(pts.length,p.length+4);
+          const u=([x,,z])=>Math.hypot(x-pts[0][0],z-pts[0][2]);
+          const oldCentre=(u(p[24])+u(p[26]))/2;
+          const centre=(u(pts[28])+u(pts[30]))/2;
+          assert.ok(Math.abs(oldCentre-9.23)<.001);
+          assert.ok(Math.abs(centre-6.553)<.005);
+          assert.ok(Math.abs(pts[30][1]-b.yg-.14-3.85)<.001);
+          for(let j=4;j<28;j+=4){
+            assert.ok(u(pts[j+2])-u(pts[j])>2.95);
+            if(j>4)assert.ok(u(pts[j])-u(pts[j-2])>.8);
+          }
+          expectedPanels.add(JSON.stringify(pts));
+          checked=true;
+        }
+      },b.yg+.14,dem));
+      assert.ok(checked);
+      assert.equal(lights,24);
     }else if(key!=='3036_4')expectedPanels.add(JSON.stringify(p));
     else {
       // The new loading shelter adds a door below the two original windows.

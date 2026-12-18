@@ -32,7 +32,9 @@ const roofs={
   2024:{...step(209.657,14.9,10.87,5.17),boxes:[[5.84,9.7,11.64,14.55,10.87,13.43]]},
   2078:raised(29.71,7.93,[46.9,58.9,8.5,31.9,7.93,10.47]),
   2558:flat(10.72),
-  2562:raised(-176.876,12.5,[17.9,48.95,4.65,21.42,12.5,22.35]),
+  // SRF1, four independent facade strips. Leave 1.04 m from the
+  // front of the upper hall to the pipe centre (measuredStacks63).
+  2562:raised(-176.876,12.5,[17.99,48.32,5.64,21.53,12.5,22.35]),
   2568:flat(8.35),
   // Nová 886/2. End sections at v=0 and 31.5 m both reach 8.15 m
   // before the local ground correction. Higher returns are two flues.

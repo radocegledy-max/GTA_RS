@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import sections from '../src/data/house-sections.json' with {type:'json'};
+import {houseSections63 as sections} from '../src/engine/bottova63.js';
 import old from '../src/data/house-roof-review.json' with {type:'json'};
 import {DemField} from '../src/engine/dem.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';

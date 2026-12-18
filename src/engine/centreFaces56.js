@@ -12,6 +12,12 @@ const row=(centres,w,y,t,n=1,rail)=>centres.map(x=>[x-w/2,x+w/2,y,t,n,rail]);
 const door=(l,r,t,n=1)=>[l,r,null,t,n];
 // Colours above shaded shopfronts are taken from the adjacent sunlit
 // returns. Only panes seen in the registered view or section are included.
+// 5361_1. Nine recesses on each of three levels in the colour section.
+// A lateral offset of 1.43 m affects the entire masonry plane, unlike
+// the quarter-metre difference between the piers and the glass. Retain
+// the cadastral footprint shared with the side walls. The bottom sill
+// is obscured at the far end, so carry the visible level across.
+const clinicAxes=[1.44,3.69,5.94,8.18,10.43,12.67,14.92,17.16,19.41];
 const plans={
   '2570_3':[9.51,[9.4,206.9,9.8,196.7],brown,[
 
@@ -79,6 +85,10 @@ const plans={
     [4.02,'b99887',[[2.34,4.16,1.4,3.8,3,2.5],door(7.21,9.11,3.82,2)]],
     [null,'c6a9a2',[...row([3.25],1.82,5.68,7.54,3,6.58),...row([3.25],1.82,9.26,11.21,3,10.19),
       [5.66,9.06,5.86,7.98],[5.66,9.06,9.46,11.33]]]]],
+  '5361_1':[12.16,[239.1,-196.1,223.1,-209],pale,[
+    [4.37,'8f817c',row(clinicAxes,1.43,1.68,3.94,1,2.25)],
+    [null,'aaa29f',[...row(clinicAxes,1.43,5.54,7.89,1,6.25),
+      ...row(clinicAxes,1.43,9.61,11.94,1,10.21)]]]],
   '5361_2':[12.16,[223.1,-209,219.5,-204.6],pale,[
     [4.37,'8f817c',[[4.53,5.57,2.48,3.82,2]]],
     [null,'aaa29f',[[4.48,5.58,5.37,7.46,2,6.87],[4.48,5.58,9.68,11.79,2,11.2]]]]],
@@ -114,13 +124,13 @@ export function prepareCentreFaces56(models){
 }
 const up=[0,1,0],down=[0,-1,0];
 const reveal=rgb('867e77'),wood=rgb('9e6243');
-function recess(f,q,trim,solid){
+function recess(f,q,trim,solid,back=-.16){
   const {l,r,b,t,n,rail,cover,entry}=q;
-  f.side(l,b,t,-.16,0,1,reveal);
-  f.side(r,b,t,-.16,0,-1,reveal);
-  f.slab(l,r,t,-.16,0,down,reveal);
-  f.slab(l,r,b,-.16,0,up,reveal);
-  f.face(l,r,b,t,-.16,trim);
+  f.side(l,b,t,back,0,1,reveal);
+  f.side(r,b,t,back,0,-1,reveal);
+  f.slab(l,r,t,back,0,down,reveal);
+  f.slab(l,r,b,back,0,up,reveal);
+  f.face(l,r,b,t,back,trim);
   const a=b+(entry ? .18 : .08),c=t-.08;
   const levels=rail?[a,rail-.035,rail+.035,c]:[a,c];
   const step=(r-l-.09)/n;
@@ -128,12 +138,12 @@ function recess(f,q,trim,solid){
     const u=l+.045+step*k;
     for(let j=0;j<levels.length;j+=2){
       const tint=cover || (solid?wood:null);
-      f.face(u+.035,u+step-.035,levels[j],levels[j+1],-.15,tint??undefined,tint?'plasterClean':'winGlassModern');
+      f.face(u+.035,u+step-.035,levels[j],levels[j+1],back+.01,tint??undefined,tint?'plasterClean':'winGlassModern');
     }
   }
   if(entry){
     const u=l+.045+step;
-    f.box(u-.18,u-.14,b+.96,b+1.23,-.15,-.07,steel);
+    f.box(u-.18,u-.14,b+.96,b+1.23,back+.01,-.07,steel);
   }else{
     f.box(l-.036,r+.036,b-.065,b,-.04,.092,trim);
   }
@@ -315,7 +325,7 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
       l,r,b:y??(dem.surfaceAt(...f.at((l+r)/2,0))-base-.04),t,n,rail,cover,entry:y==null,
     }));
     perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,bottom,top,bays,rgb(col));
-    for(const q of bays)recess(f,q,plan[2],q.entry && b.i===2570);
+    for(const q of bays)recess(f,q,plan[2],q.entry && b.i===2570,key==='5361_1'?-.26:undefined);
     bottom=top;
   }
   if(b.i===2570){
@@ -374,7 +384,7 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
     box(4.92,5.77,4.22,4.93,0,.33,slate);
     for(let k=0;k<6;k++)face(4.98,5.71,4.28+k*.10,4.33+k*.10,.341,reveal);
   }
-  if(b.i===5361)box(0,L,4.11,4.29,0,.17,slate);
+  if(b.i===5361 && i!==1)box(0,L,4.11,4.29,0,.17,slate);
   return true;
 }
 

@@ -135,8 +135,43 @@ function hospital(f,cells){
   f.box(24.22,31.02,3.86,4.13,-.02,1.10,slate);
 }
 
-export function renderCentreFace54(b,edge,builder,base,dem){
+// 2405_2, rear courtyard. Registered sections through the two corners
+// place the returns 1.44 m past their plan vertices along this wall.
+// Remove the common shift when locating the axes. The central 3.08 m
+// bay stands proud of both flanks on all four levels.
+function clinicWing(b,builder,base,grid){
+  if(b.c!=='historic'||b.p.length!==26||b.zbgis||b.airborneRoof||b.h!==15.93||
+     b.p[2][0]!==238.3||b.p[2][1]!==-177||b.p[3][0]!==231.2||b.p[3][1]!==-168.1)return false;
+  const f=localFacade47(b,2,builder,base),l=4.02,r=7.1,projection=.76;
+  const wall=tone('dcdad4'),shade=tone('868284');
+  for(const [a,c,v,centre] of [[0,l,0,1.9],[l,r,projection,5.51],[r,f.L,0,9.24]]){
+    const mid=centre-a;
+    const g=localFacade47({p:[f.at(a,v),f.at(c,v)]},0,builder,base);
+    const cells=[[2.97,4.36],[6.76,8.29],[10.61,12.19],[14.49,15.77]]
+      .map(([b,t])=>({l:mid-1,r:mid+1,b,t}));
+    perforatedWall(builder,[g.x,g.z],[g.a,g.c],g.n,g.L,base,-3,b.h,cells,wall);
+    for(const {l,r,b:s,t} of cells){
+      const back=s>14?-.1:-.19;
+      g.side(l,s,t,back,0,1,shade);
+      g.side(r,s,t,back,0,-1,shade);
+      g.slab(l,r,s,back,0,[0,1,0],shade);
+      g.slab(l,r,t,back,0,[0,-1,0],shade);
+      g.face(l,r,s,t,back,chalk);
+      for(const [u,w] of [[l+.08,mid-.036],[mid+.036,r-.08]])
+        g.face(u,w,s+.08,t-.08,back+.01,undefined,'winGlassModern');
+      g.box(l-.03,r+.03,s-.06,s,back,.077,chalk);
+    }
+  }
+  f.side(l,-3,b.h,0,projection,-1,wall);
+  f.side(r,-3,b.h,0,projection,1,wall);
+  f.slab(l,r,b.h,0,projection,[0,1,0],shade);
+  grid?.addOrientedBox?.(...f.at((l+r)/2,projection/2),(r-l)/2,projection/2,Math.atan2(-f.c,f.a));
+  return true;
+}
+
+export function renderCentreFace54(b,edge,builder,base,dem,grid){
   if(!b.roof54 || (b.f?.[edge]&1))return false;
+  if(b.i===2405 && edge===2)return clinicWing(b,builder,base,grid);
   const clinic=b.i===2405 && edge===22;
   if(!clinic && !(b.i===2564 && [0,9,11].includes(edge)))return false;
   const f=localFacade47(b,edge,builder,base),raw=[];

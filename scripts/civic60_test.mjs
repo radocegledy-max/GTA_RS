@@ -13,7 +13,7 @@ const models=read('rs-buildings-3d'),bu=read('rs-bu'),survey=read('rs-scan-facad
 const dem=new DemField(read('rimavska-sobota-dem'));
 const mats=new Proxy({},{get:(cache,k)=>cache[k]??=new THREE.MeshStandardMaterial({name:k})});
 const [bx,bz]=read('rs-wall-alignment').registration.bias;
-const ids=[4501,610,1280,1281,1282],plans=new Map(ids.map(i=>[i,structuredClone(models.find(b=>b.i===i).p)]));
+const ids=[4501,610,1280,1281,1282,1286],plans=new Map(ids.map(i=>[i,structuredClone(models.find(b=>b.i===i).p)]));
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 
 const close=(a,b,tol=.001)=>assert.ok(Math.abs(a-b)<tol,a+' vs '+b);
@@ -71,7 +71,7 @@ for(const i of ids){
       assert.ok(rows.length>=min,[i,edge,l,r,s,t,rows.length].join('/'));
       return median(rows.map(p=>p[1]));
     };
-    return {hit,depth};
+    return {hit,depth,points};
   }
 
   if(i===4501){
@@ -93,6 +93,23 @@ for(const i of ids){
         hit(x,y,'winGlassModern',.43);
       }
     }
+  }else if(i===1286){
+    for(const j of [0,16]){
+      const {hit,points}=wall(j);
+      const posts=j===0?[1,2,3,5,7,8,10,13,14,15,16,17]:[8,11,13,14];
+      for(const post of posts){
+        const mid=post+.29;
+        const returns=points.filter(([u,v,y])=>Math.abs(u-mid)<.21&&v>-.48&&v<.05&&y>1.17&&y<3.21);
+        assert.ok(returns.length>=2,[j,post,returns.length]);
+        hit(mid,2.42,'trimWhite',.118);
+        for(const x of [mid-.42,mid+.42])hit(x,2.84,'winGlassModern',.15);
+      }
+      const sill=points.filter(([,v,y])=>v>-.48&&v<.05&&y>.69&&y<1.10);
+      assert.ok(sill.length>30);
+      assert.ok(points.some(([u,v,y])=>u>12&&u<15.9&&v>-.48&&v<.05&&y>3.18&&y<3.29));
+      hit(13.71,.89,'plasterClean',-.012);
+      hit(12.29,1.88,'plasterClean',0);
+    }
   }else if(i===610){
     const {hit,depth}=wall(27);
     for(const [l,r] of [[.85,2.2],[4.18,6.13],[8.65,9.54],[11.9,13.3]]){
@@ -108,7 +125,7 @@ for(const i of ids){
     // the classroom bands. Sample wall depth either side of the sill.
     const edges=i===1280?[5,14,22]:i===1281?[0,4]:[0,5];
     for(const j of edges){
-      const {hit,depth}=wall(j);
+      const {hit,depth,points}=wall(j);
       const sill=i===1280?7.94:i===1281?8.02:8.51;
       const local=sill+(i===1280?0:i===1281?.32:.23);
       const [l,r]=i===1282?[.5,8.35]:[1,16];
@@ -118,6 +135,27 @@ for(const i of ids){
       const u=i===1280?(j===5?1.03:2.44):i===1281?1.14:1.04;
       hit(u,sill-.19,'plasterClean',0);
       hit(u,sill+.23,'winGlassModern',.15);
+      // The deep returns between classrooms must coincide with the
+      // solid piers. Check each of the visible rows at the same U.
+      if(i===1281)continue;
+      const levels=i===1280?[2.36,5.86,9.05]:[6.1,9.48];
+      const piers=i===1280?({5:[6.93,14.20,21.35],14:[15,22.15,29.4,36.62],22:[7.98,15.18]})[j]:
+        j===0?[2.08,5.62]:[4.8,6.48];
+      for(const mid of piers){
+        const samples=points.filter(([u,v,y])=>Math.abs(u-mid)<.16&&v<-.68&&levels.some(t=>Math.abs(y-t)<.53));
+        assert.ok(samples.length>=3,[i,j,mid,samples.length]);
+        for(const y of levels)hit(mid,y,'plasterClean',0);
+      }
+      const posts=i===1280?({5:[1.70,2.60,3.50,4.40,5.30],14:[9.75,10.65,11.55,12.45,13.35],
+        22:[2.78,3.68,4.58,5.48,6.38]})[j]:j===0?[3.20,4.33]:[1.93,3.12,7.7,8.83];
+      for(const mid of posts){
+        const samples=points.filter(([u,v,y])=>Math.abs(u-mid)<.16&&v>-.67&&v<.12&&levels.some(t=>Math.abs(y-t)<.53));
+        assert.ok(samples.length>=4,[i,j,mid,samples.length]);
+        for(const y of levels){
+          hit(mid,y,'trimWhite',.118);
+          for(const d of [-.32,.32])hit(mid+d,y,'winGlassModern',.15);
+        }
+      }
     }
   }
   console.log(i,'SRF1 and facade visibility OK');

@@ -168,18 +168,28 @@ export function reformedChurch(dem,m,height) {
     emit(tile,g);
   }
   for(const s of [-1,1]){
-    const f=[s*3.03,20.86,2.71],a=[s*6.92,16.29,2.71],b=[s*6.92,16.29,38.78],
-      c=[s*10.08,13.39,2.71],d=[s*10.08,13.39,41.49];
+    const f=[s*3.03,20.86,3.10],a=[s*6.92,16.29,3.10],b=[s*6.92,16.29,38.78],
+      c=[s*10.08,13.39,3.10],d=[s*10.08,13.39,41.49];
     face([f,ridge,hip,b,a]);
     face([a,b,d,c]);
-    beam(white,a,f,.15);beam(white,c,a,.15);
     beam(tile,hip,b,.12);beam(tile,b,d,.12);
     beam(metal,c,d,.088);
-    extrusion(plaster,[[0,13.2],[s*9.97,13.2],[a[0],16.2],[f[0],20.77],[0,20.77]],0,0,2.84,0,.26);
+    // The raised front parapet follows its own straight line on both
+    // sides of the tower (LAZ and street SRF1, local z=2.74..3.56).
+    // It overlaps the lower neighbouring flower shop in plan only.
+    // The visible trim thickness and colour are estimates.
+    extrusion(plaster,[[0,13.2],[s*9.97,13.2],[s*9.97,13.52],
+      [s*4.24,20.81],[0,20.81]],0,0,2.975,0,.46);
+    const coping=(mat,z,depth,lo,hi)=>extrusion(mat,[
+      [s*2.89,20.90+lo],[s*4.24,20.90+lo],[s*10.08,13.47+lo],
+      [s*10.08,13.47+hi],[s*4.24,20.90+hi],[s*2.89,20.90+hi]
+    ],0,0,z,0,depth);
+    coping(white,2.835,.63,-.26,-.1);
+    coping(red,2.74,.82,-.1,0);
     // Inner solid gable closes the underside of the overhanging hips.
     extrusion(plaster,[[0,13.22],[s*9.38,13.22],[s*6.75,16],[0,23.86]],0,0,6.92,0,26.63);
   }
-  face([[-3.03,20.86,2.71],ridge,[3.03,20.86,2.71]],true);
+  face([[-3.03,20.86,3.10],ridge,[3.03,20.86,3.10]],true);
   face([[-6.92,16.29,38.78],hip,[6.92,16.29,38.78]],true);
   face([[-6.92,16.29,38.78],[6.92,16.29,38.78],[10.08,13.39,41.49],[-10.08,13.39,41.49]],true);
   beam(tile,ridge,hip,.127);

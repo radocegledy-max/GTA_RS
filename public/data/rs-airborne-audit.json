@@ -44,10 +44,10 @@
     "supportPct": 96.2,
     "points": 13576,
     "cells": 692,
-    "medianCm": 9.0,
-    "p90Cm": 20.0,
+    "medianCm": 8.8,
+    "p90Cm": 19.6,
     "biasCm": 1.8,
-    "within50Pct": 98.7
+    "within50Pct": 99.4
   },
   "2132": {
     "coveragePct": 41.2,

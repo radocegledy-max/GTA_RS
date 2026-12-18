@@ -29,13 +29,14 @@ for(const b of blocks){
   prepareWestSections55([modified]);
   assert.ok(!modified.okruzna55);
   const base=b.yg+.14;
-  let max=0,deck=0,low=0,collisions=0,upper=0;
+  let max=0,roofMax=0,structure=0,aerial=false,deck=0,low=0,collisions=0,upper=0;
   const collect=(name,p)=>{
     assert.ok(p.flat().every(Number.isFinite));
     const a=area(p.map(([x,,z])=>[x,z]));
     const peak=Math.max(...p.map(v=>v[1]-base));
     if(/^(rs_)?roof/.test(name) && p.length===3){
       assert.ok(a>.00001,b.i+' degenerate roof triangle');
+      roofMax=Math.max(roofMax,peak);
       deck+=a;
       if(peak<5)low+=a;
     }
@@ -44,11 +45,15 @@ for(const b of blocks){
       assert.ok(peak>=6.6 && peak<=6.73);
     }
     max=Math.max(max,peak);
+    if(!aerial)structure=Math.max(structure,peak);
   };
-  const builder={addQuad(k,a,b,c,d){collect(k,[a,b,c,d]);},addTri(k,a,b,c){collect(k,[a,b,c]);},addPanel(k,p){collect(k,p);}};
+  const builder={antennaPass(active){aerial=active;},addQuad(k,a,b,c,d){collect(k,[a,b,c,d]);},addTri(k,a,b,c){collect(k,[a,b,c]);},addPanel(k,p){collect(k,p);}};
   buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}},scan);
   assert.equal(collisions,1);
-  assert.ok(Math.abs(max-b.surveyRidge)<1e-5,b.i+' peak '+max);
+  assert.equal(aerial,false);
+  assert.ok(Math.abs(roofMax-b.surveyRidge)<1e-5,b.i+' ridge '+roofMax);
+  assert.ok(Math.abs(structure-(b.i===1156?9.25:b.surveyRidge))<1e-5,b.i+' structure '+structure);
+  assert.ok(Math.abs(max-(b.i===1156?13.65:b.surveyRidge))<1e-5,b.i+' peak '+max);
   assert.ok(Math.abs(deck-area(b.p))<1e-5,b.i+' projected area '+deck+' vs '+area(b.p));
   if(b.i===1156){
     assert.equal(b.h,3.8);

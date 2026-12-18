@@ -81,6 +81,6 @@ for(const [id,peaks] of heights){
     assert.ok(recess>180&&recess<240);
     assert.equal(b.campus47.collision.length,16);
   }
-  assert.equal(glass,({1280:379,1281:110,1282:118,1283:1,1284:0,3082:51,2596:49})[id]);
+  assert.equal(glass,({1280:295,1281:110,1282:116,1283:1,1284:0,3082:51,2596:49})[id]);
   console.log({id,levels,doors,glass,recess});
 }

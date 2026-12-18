@@ -8,15 +8,18 @@ import {perforatedWall} from './facadePlan.js';
 // Widths of frames, mouldings, unseen joinery and exact colours estimated.
 const windows=(xs,w,b,t,d,r=0)=>xs.map(x=>[x,w,b,t,d,'window',r]);
 const streets={
+  // Železničná 31. SRF1 places the two party walls at -1.4
+  // and 12.5 m from the BU corner. Register the whole front, including
+  // its gate and balcony below, to those walls, not the scan origin.
   4929:{edge:0,h:11.47,L:13.91,wall:'#c16a62',trim:'#f0dab7',frame:'#eee4d3',
     cells:[
-      ...windows([.59,3.08,5.60,8.19],.54,.48,.86,.14,.27).map(c=>[...c.slice(0,5),'vent',c[6]]),
-      ...windows([.59],.91,1.98,4.01,.24,.17),
-      ...windows([3.08,5.60,8.19],1.16,1.98,4.01,.24,.17),
-      [10.71,2.13,0,4.04,.34,'gate',.19],
-      ...windows([.59],.91,5.92,7.99,.27,.15),
-      ...windows([3.08,8.19,10.76],1.19,5.92,7.99,.27,.15),
-      [5.60,1.22,5.04,7.99,.28,'balcony',.16]
+      ...windows([1.99,4.48,7.00,9.59],.54,.48,.86,.14,.27).map(c=>[...c.slice(0,5),'vent',c[6]]),
+      ...windows([1.99],.91,1.98,4.01,.24,.17),
+      ...windows([4.48,7.00,9.59],1.16,1.98,4.01,.24,.17),
+      [12.11,2.13,0,4.04,.34,'gate',.19],
+      ...windows([1.99],.91,5.92,7.99,.27,.15),
+      ...windows([4.48,9.59,12.16],1.19,5.92,7.99,.27,.15),
+      [7.00,1.22,5.04,7.99,.28,'balcony',.16]
     ]},
   // Daxnerova. No central entrance on this wall. The two small horizontal
   // basement lights below the four upright pairs are partly obscured by shrubs.
@@ -144,27 +147,27 @@ export function renderStreetShops47(b,i,builder,base,dem){
     course(tint('#974f57'),-.22,1.21,.009);
     course(trim,1.21,1.33,.072);
     for(let i=0;i<21;i++)course(tint('#904a47'),1.47+.335*i,1.496+.335*i,.006);
-    for(const u of [.59,3.08,5.6,8.19])for(const x of [u-.478,u+.478]){
+    for(const u of [1.99,4.48,7.0,9.59])for(const x of [u-.478,u+.478]){
       box(trim,x-.056,x+.056,1.33,1.88,.078);
     }
     box(trim,0,len,4.74,4.88,.17);
     box(trim,0,len,4.88,4.95,.25);
     box(trim,0,len,8.45,8.61,.14);
     for(let i=0;i<20;i++)box(trim,.21+i*.646,.39+i*.646,8.61,8.92,.133);
-    // Balcony measured x=4.10..7.14, slab 4.77..5.04 m, rail at 6 m.
-    for(const u of [4.43,5.61,6.8])for(let j=0;j<4;j++){
+    // Balcony measured x=5.50..8.54, slab 4.77..5.04 m, rail at 6 m.
+    for(const u of [5.83,7.01,8.2])for(let j=0;j<4;j++){
       box(trim,u-.098,u+.098,4.32+j*.118,4.44+j*.118,.39+j*.28);
     }
-    box(trim,4.1,7.14,4.79,5.04,1.44);
+    box(trim,5.5,8.54,4.79,5.04,1.44);
     for(const y of [5.14,5.87,6.01]){
-      box(metal,4.15,7.09,y,y+.043,1.4,1.35);
-      for(const u of [4.15,7.05])box(metal,u,u+.044,y,y+.043,1.35);
+      box(metal,5.55,8.49,y,y+.043,1.4,1.35);
+      for(const u of [5.55,8.45])box(metal,u,u+.044,y,y+.043,1.35);
     }
     for(let j=0;j<20;j++){
-      const u=4.15+j*.1525;
+      const u=5.55+j*.1525;
       box(metal,u,u+.027,5.04,6.025,1.39,1.36);
     }
-    for(const u of [4.15,7.05])for(let j=1;j<=8;j++)box(metal,u,u+.03,5.04,6.025,j*.15+.031,j*.15);
+    for(const u of [5.55,8.45])for(let j=1;j<=8;j++)box(metal,u,u+.03,5.04,6.025,j*.15+.031,j*.15);
   }else if(b.i===4744){
     course(tint('#515866'),-.14,.75,.007);
     box(shadow,.72,.81,.82,10.89,.12);

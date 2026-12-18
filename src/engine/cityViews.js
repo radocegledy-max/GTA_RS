@@ -7,6 +7,17 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['zeleznicna-29','Železničná 29 · okná a brána',4936,[331.45,9.87,-219.14],[329.8,9.93,-231.8]],
+  ['zeleznicna-31-balkon','Železničná 31 · balkón',4929,[342.03,12.35,-218.8],[343.95,11.5,-232.3]],
+  ['bottova-2-strecha','Bottova 2 · strešné dvojokná',2141,[182.43,7.24,297.85],[192.6,4.36,289.9]],
+  ['nova-4-kridlo','Nová 4 · krídlo',2653,[414.6,5.32,581.89],[410.5,-0.38,595.85]],
+  ['srobarova-39','Šrobárova 39 · brány',2811,[51.09,0.18,143.56],[61.75,0.98,146.35]],
+  ['policia-rampa','Polícia · rampa',2087,[-6.82,2.48,274.16],[-20.6,-0.04,265.15]],
+  ['dobsinskeho-triedy','P. Dobšinského · triedy',1280,[-816.66,2.78,317.29],[-795.3,1.38,323.45]],
+  ['druzstevna-8','Družstevná 8 · pivnice',3341,[525.75,5.16,-13.9],[515.95,5.4,-19.35]],
+  ['nemocnica-trakt','Nemocnica · vysunutý trakt',2405,[221.73,12.16,-179.48],[234.75,11.02,-172.55]],
+  ['fasada-2383','Presklenie · horný rad',2383,[-397.09,16.95,113.32],[-380.45,2.84,99.45]],
+  ['reformovany-stity','Reformovaný kostol · štíty',2099,[-336.6,20.2,-43.1],[-355.2,16.5,-24.3]],
   ['janosikova-panely','Jánošíkova · reklamné plochy',2202,[-576.11,3.27,7.62],[-559.85,2.67,-1.4]],
   ['malohontska-panel','Malohontská · reklamná plocha',2381,[-254.93,5.69,157.03],[-269.65,5.26,145.85]],
   ['kupelna-brana','Kúpeľná · zelená brána',2757,[148.25,-1.09,446.49],[152.7,-0.31,449.2]],

@@ -1,3 +1,6 @@
+import {renderHouseFront62} from './houseFronts62.js';
+import {renderYardFace63,renderYardRoof63} from './yard63.js';
+import {renderDelivery63,lockerCollider63} from './delivery63.js';
 import {renderKupelna61b} from './kupelna61b.js';
 import {renderNorthCourts62} from './northCourts62.js';
 import {renderPlantFace62,renderPlantRoof62} from './plant62.js';
@@ -5,6 +8,8 @@ import {renderPlantFace62b,renderPlantRoof62b} from './plant62b.js';
 import {renderLink62} from './link62.js';
 import {renderHouseFront61} from './houseFronts61.js';
 import {renderHouseAerials61} from './houseAerials61.js';
+import {renderMeasuredStacks63} from './measuredStacks63.js';
+import {renderZeleznicna65} from './zeleznicna65.js';
 import {renderPlantFace61,renderPlantRoof61} from './plant61.js';
 import {renderDostojevskeho60} from './dostojevskeho60.js';
 import {renderHurbanova60} from './hurbanova60.js';
@@ -456,7 +461,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.campus47&&renderCampus47(b,bldBuilder,dem,colliderGrid))continue;
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid)
       : idx===2774 ? civicPassage56(b,bldBuilder,colliderGrid) : null;
-    if(!portal&&!retailCollider47(b,colliderGrid))colliderGrid.addPolygon(pts);
+    if(!portal&&!lockerCollider63(b,colliderGrid)&&!retailCollider47(b,colliderGrid))colliderGrid.addPolygon(pts);
     if(idx===1874 && renderTower1874(b,bldBuilder))continue;
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
     if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
@@ -495,6 +500,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
     renderHouseAerials61(b,bldBuilder,yTop);
+    renderMeasuredStacks63(b,bldBuilder,yTop);
     if(idx===610 && renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
     if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
@@ -613,6 +619,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
       if(renderCentreFace57(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderZeleznicna65(b,i,bldBuilder,yStreet,dem,sectionWalls)) continue;
       if (!isParty && renderStreetShops47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderServices48(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderPlantFace58b(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
@@ -621,6 +628,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderPlantFace61(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPlantFace62(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPlantFace62b(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
+      if (!isParty && renderDelivery63(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderYardFace63(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
@@ -633,7 +642,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderIndustrialFace54(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop53(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop55(b,i,bldBuilder,yStreet,dem)) continue;
-      if (!isParty && renderCentreFace54(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCentreFace54(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderPremises51(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderYard50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop48(b,i,bldBuilder,yStreet,dem)) continue;
@@ -646,6 +655,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderPublicFace51(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderSchoolFront(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderKupelna61b(b,i,bldBuilder,yStreet,sectionWalls,colliderGrid)) continue;
+      if (!isParty && renderHouseFront62(b,i,bldBuilder,yStreet,sectionWalls,colliderGrid,roofKey,roofRgb)) continue;
       if (!isParty && renderHouseFront61(b,i,bldBuilder,yStreet,sectionWalls,mats)) continue;
       if (!isParty && renderHouseFront58(b,i,bldBuilder,yStreet,sectionWalls)) continue;
       const rectified=b.sectionWindows?.[i]?.[3]!=='pano+SRF1' && !isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
@@ -718,15 +728,16 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           const defaultWidth=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
           for(let j=0;j<n;j++){
-            const [along,width]=b.photoGateSpans?.[i]?.[j]??[(j+.5)*seg/n,defaultWidth];
+            const measured=b.surveyGates?.[i]?.[j];
+            const [along,width]=measured?.span??b.photoGateSpans?.[i]?.[j]??[(j+.5)*seg/n,defaultWidth];
             const x=x0+tx*along, z=z0+tz*along;
             // Long garage rows can cross several metres of relief.
             const base=dem.surfaceAt(x+.038*nx,z+.038*nz);
-            const height=Math.min(2.42,yTop-base-.18);
+            const height=Math.min(measured?.height??2.42,yTop-base-.18);
             if (height<1.5) continue;
             const y=base+height*.5;
             const palette=[0,0,1,2,3,3,4,4,5];
-            const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : b.photoGates?.[i]?.[j];
+            const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : measured?.rgb??b.photoGates?.[i]?.[j];
             if(rgb)gateTints.push(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace));
             const paint=rgb?6:palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
             gateVariants[paint].pushBox(x+.038*nx,y,z+.038*nz,width,height,.085,angle);
@@ -914,6 +925,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===1||idx===2774||idx===3301)civicAerials57(b,bldBuilder,yTop);
     if(idx===939)renderPlantRoof58b(b,bldBuilder,yTop);
     if(idx===2602&&mladezeRoof59(b,bldBuilder,yStreet,pitchTriangle))continue;
+    if(renderYardRoof63(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(renderPlantRoof59(b,bldBuilder,yTop,pitchTriangle))continue;
     if(renderPlantRoof60(b,bldBuilder,yTop,pitchTriangle,roofKey,roofRgb))continue;
     renderRoofLights60(b,bldBuilder,yStreet);

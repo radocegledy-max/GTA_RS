@@ -2,7 +2,8 @@
 
 Run python3 -B scripts/house_aerials61_check.py from the project root.
 The original roof is checked separately from the receiver equipment.
-The script does not read or modify the city review.
+The production audit compares returns to structureTop. The comparison
+with each tip is hypothetical only. The city review is not modified.
 """
 from pathlib import Path
 import sys
@@ -53,7 +54,7 @@ def check(row):
     extra=(samples[:,1]>base+roof+5)&(samples[:,1]<=base+tip+5)
     extra_hits=sh.contains_xy(boundary,samples[extra,0],samples[extra,2]).sum()
     assert after[0]-before[0]==extra_hits, (row['id'],before,after,extra_hits)
-    print('%4d mast n=%3d span=%.2f gap=%.2f tipError=%.2f arms=%s cells=%d->%d'%
+    print('%4d mast n=%3d span=%.2f gap=%.2f tipError=%.2f arms=%s structural cells=%d hypothetical tip cells=%d'%
           (row['id'],mast.sum(),span,gap,err,arm_counts,before[1],after[1]),flush=True)
     return int(mast.sum()),sum(arm_counts),before[0],before[1],after[1],int(before[1]>=5>after[1])
 
@@ -62,4 +63,4 @@ if __name__=='__main__':
     out=subprocess.check_output(['node','scripts/house_aerials61_test.mjs','--report'],text=True)
     report=json.loads(out.splitlines()[-1])
     totals=np.sum([check(r) for r in report],axis=0)
-    print('Mast hits, arm hits, returns, cells before, cells after, below five:',*totals)
+    print('Mast hits, arm hits, structural returns, structural cells, hypothetical tip cells, contrast:',*totals)

@@ -10,7 +10,7 @@ const dem=new DemField(read('rimavska-sobota-dem'));
 useMeasuredHeights(models,read('rs-bu'),scan.facades,read('rs-height-estimates'));
 assert.equal(renderStreetShops47({i:0},0),false);
 const checks=[
-  [4929,0,9,14,1.44,[10.71]],
+  [4929,0,9,14,1.44,[12.11]],
   [4781,2,10,10,.135,[]],
   [4744,2,6,6,2.1,[1.39,3.56]],
   [4933,3,4,5,.135,[2.67]]
