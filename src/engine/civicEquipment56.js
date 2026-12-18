@@ -2,7 +2,7 @@ import {roofBox} from './rimava.js';
 
 // U is parallel to the longest building wall, V points to its left.
 // Locations in metres from the minima of the two projections.
-function frame(b,i){
+export function equipmentFrame56(b,i){
   const [x,z]=b.p[i],[a,c]=b.p[i+1],len=Math.hypot(a-x,c-z);
   const dx=(a-x)/len,dz=(c-z)/len;
   const u=Math.min(...b.p.map(([x,z])=>x*dx+z*dz));
@@ -51,7 +51,7 @@ export function civicEquipment56(b,builder,top){
   if(b.i===2774&&b.p.length===16){
     // Rear wing. Two SRF1 returns at U=12.8 and U=15.4 extend ~2.1 m
     // above the parapet. The pale square lid is visible on the ortho.
-    const f=frame(b,14);
+    const f=equipmentFrame56(b,14);
     roofBox(builder,f,14.1,25.53,top+.08,top+2.42,2.56,2.51,'plasterClean',[.66,.59,.56]);
     roofBox(builder,f,14.1,25.53,top+2.42,top+2.55,2.70,2.63,'plasterClean',[.83,.84,.79]);
     // Only the very thin return at U=13.3, V=24.2 continues up to 14 m.
@@ -59,6 +59,6 @@ export function civicEquipment56(b,builder,top){
     roofBox(builder,f,13.32,24.3,top+2.55,top+5.54,.095,.095,'anthraciteMetal');
     builder.antennaPass?.(false);
   }else if(b.i===3668&&b.p.length===8){
-    panels(builder,frame(b,0),top);
+    panels(builder,equipmentFrame56(b,0),top);
   }
 }

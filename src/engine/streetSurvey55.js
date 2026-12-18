@@ -92,8 +92,12 @@ export function prepareStreetSurvey55(models){
       }
       continue;
     }
-    if(b.sectionEave||b.airborneRoof||b.roof46||Math.abs(b.h-s.old)>.005)continue;
-    const roof=profile(b,s);
+    // On Mládeže 19 the measured roof and the side wall from the second
+    // panorama supplement the original street windows. Share one mesh.
+    const measured=b.i===2675 && b.sectionEave===s.h && b.roof46?.h===s.h &&
+      b.surveyRidge===b.roof46.crest && b.rf?.m==='hip';
+    if((!measured && (b.sectionEave||b.roof46)) || b.airborneRoof || Math.abs(b.h-s.old)>.005)continue;
+    const roof=measured?b.roof46:profile(b,s);
     b.streetSurvey55={frame:s.frame,points:s.points,roof,previous:{h:b.h,rf:b.rf,rise:b.rise,surveyRidge:b.surveyRidge}};
     if(b.h!==s.h){
       b.h=s.h;

@@ -65,12 +65,18 @@ export function prepareBodonaRows(models){
       // 918_32, 921_45, 922_35. A separate service level, with no decks.
       const cellar=[];
       for(const [j,[c]] of ref.windows.entries()){
-        const count=front?(b.i===916?1:3):2;
+        // 916_6, _10, _14, _16 and _28 have two 46 cm wide
+        // vents per 3.58 m bay. Keep the same pitch behind the trees.
+        const paired=front&&b.i===916;
+        const count=front&&!paired?3:2;
         for(let k=0;k<count;k++){
-          const a=c+(k-(count-1)/2)*.79;
+          const a=c+(k-(count-1)/2)*(paired?1.79:.79);
           if(a>.47&&a<L-.47)cellar.push(a);
         }
       }
+      // Short return 916_14 only has three vents centred on the
+      // partial bay (photo 916_14). Do not clip both outer ones.
+      if(b.i===916&&i===14)cellar.splice(0,cellar.length,L/2-1.79,L/2,L/2+1.79);
       series.edges[i]={...ref,cellar};
     }
     for(const i of t.cores) {

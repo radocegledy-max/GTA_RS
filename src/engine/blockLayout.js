@@ -15,7 +15,7 @@ const close=(a,b,tol)=>Math.abs(a-b)<tol;
 const surveyedFloors={
   602:8,603:6,604:6,607:6,2201:5,2203:5,2381:4,2384:4,2542:6,
   3328:5,3331:5,3334:5,
-  4529:6
+  4529:5
 };
 const families=[
   ['Rožňavská · 70 m',[3328,3331,3334]],
@@ -70,7 +70,7 @@ function model(b) {
   const measured=edges.find(e=>e.ref?.floors)?.ref;
   const series=b.series;
   const requested=series?.floors??measured?.floors??surveyedFloors[b.i];
-  const available=b.h-(series?.basement?series.sill-1:0);
+  const available=b.h-(series?.basement?series.sill-1:(series?.raisedPlinth??0));
   const floors=requested&&available/requested>2.42&&available/requested<4.2 ? requested :
     Math.max(1,Math.round((b.h-.75)/2.91));
   const module=series?.floors===floors ? series : null;

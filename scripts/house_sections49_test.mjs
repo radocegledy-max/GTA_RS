@@ -27,6 +27,16 @@ for(const [id,s] of Object.entries(sections)){
   assert.ok(b.c==='house' && b.h===s.h && b.surveyRidge===s.crest,id);
   assert.deepEqual(b.p,p.get(+id));
   assert.deepEqual(b.roof46,s);
+  // Kúpeľná 2 has uninterrupted gutters in all three street views.
+  if(b.i===2757)for(const edge of [4,5,6]){
+    const [x,z]=b.p[edge],[a,c]=b.p[(edge+1)%b.p.length];
+    const dx=a-x,dz=c-z,L=Math.hypot(dx,dz);
+    const line=s.v.filter(([u,v])=>{
+      const t=((u-x)*dx+(v-z)*dz)/L;
+      return t>=-.00002 && t<=L+.00002 && Math.abs((u-x)*dz-(v-z)*dx)<L*.00002;
+    });
+    assert.ok(line.length>=2 && line.every(q=>Math.abs(q[2]-3.71)<.002),'Kúpeľná 2 edge '+edge);
+  }
   assert.ok(s.photo.length && s.photo.every(k=>k.startsWith(id+'_') && photo.has(k)),id);
   assert.ok(s.cells>=120 && s.after<s.before && s.inliers>.60 && s.within>s.prior && s.rawAfter>s.rawBefore,id);
   if(['wall','photo'].includes(s.previous[2]))assert.equal(s.h,s.previous[0]);

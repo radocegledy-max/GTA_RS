@@ -68,11 +68,23 @@ export function renderCampusRoof(b,builder,base,roofKey,roofRgb) {
     // The absolute cloud top is 16.4 m, but nearby paving in that same
     // pass is at 4.5–5.7 m. The existing 9.91 m BU reference describes
     // the lower section. Preserve the step over the continuous roof strip.
-    const spine=frame(61.1,47.84,.065);
+    // The highest band is behind the intermediate 14.45 m return.
+    // Its front follows V=31.4 in the frame used by gymnasium58.
+    const spine=frame(62.46,40.78,.075);
     tier(spine,64.16,6.51,1.71,cool);
-    row(spine,grid(21,2.94),-3.255,.53,1.34,2.61);
+    row(spine,grid(21,2.94),3.255,.53,1.34,2.61);
     const hall=frame(46.3,25.9,.065);
-    tier(hall,28.08,15.77,.68,warm);
+    // HRES shows two equal white slopes over the hall. Preserve
+    // the existing short fascia. The shallow rise is an estimate.
+    solid(hall,0,0,.035,.68,28.08,15.77,'plasterClean',warm);
+    const at=(u,v,h)=>[hall.x+u*hall.dx-v*hall.dz,eave+h,hall.z+u*hall.dz+v*hall.dx];
+    for(const s of [-1,1]){
+      const edge=s*7.885,x=s*14.04;
+      builder.addQuad('roofFlatWhite',at(-14.04,edge,.68),at(14.04,edge,.68),
+        at(14.04,0,1.52),at(-14.04,0,1.52),[0,0],[6,0],[6,2],[0,2],[0,1,0],undefined,true);
+      builder.addTri('plasterClean',at(x,-7.885,.68),at(x,7.885,.68),at(x,0,1.52),
+        [0,0],[3,0],[1.5,.2],[s*hall.dx,0,s*hall.dz],warm);
+    }
     const strip=frame(72.19,22.53,Math.PI/2+.065);
     solid(strip,0,0,.12,.43,34.8,2.91,'anthraciteMetal');
     for(const u of grid(17,2.02)) solid(strip,u,0,.42,.49,1.88,2.65,'winGlassModern');

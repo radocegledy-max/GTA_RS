@@ -8,6 +8,7 @@ import oldReviews from '../src/data/house-roof-review.json' with {type:'json'};
 import albedo from '../src/data/roof-albedo.json' with {type:'json'};
 import {prepareHouseRoofs44,renderHouseRoof44} from '../src/engine/houseRoofs44.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {renderHouseSection} from '../src/engine/houseSections.js';
 import {DemField} from '../src/engine/dem.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 
@@ -27,18 +28,75 @@ function area(pts){
     return a+x*v-z*u;
   },0)/2);
 }
+// A later survey can replace the roof while retaining its fitted colour.
+// Exercise both the v44 topology on its source ring and the live section.
+function checkSection(b) {
+  const section=b.roof46;
+  assert.equal(section.crest,b.surveyRidge,b.i);
+  assert.equal(section.h,b.sectionEave,b.i);
+  assert.ok(Math.abs(section.crest-audit.get(b.i).top)<.006,b.i+' surveyed crest');
+  const shifted=[];
+  assert.ok(renderHouseSection(b,19.5,{
+    addQuad(){},addTri(key,...values){if(key==='roof')shifted.push(...values.slice(0,3));}
+  },'roof'),b.i+' active section');
+  assert.equal(shifted.length,3*section.t.length,b.i+' shifted faces');
+  assert.ok(Math.abs(Math.max(...shifted.map(p=>p[1]))-19.5-(section.crest-section.h))<.012,b.i+' shifted crest');
+  const faces=[];
+  let collisions=0;
+  buildLoD3Buildings([b],dem,mats,{
+    addPanel(){},addQuad(){},
+    addTri(key,a,c,d,u,v,w){
+      if(!key.toLowerCase().includes('roof') || key==='roofSoffit')return;
+      assert.ok([a,c,d,u,v,w].flat().every(Number.isFinite));
+      faces.push([a,c,d]);
+    }
+  },{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}});
+  assert.equal(collisions,1,b.i);
+  assert.equal(faces.length,section.t.length,b.i+' section faces');
+  const coverage=faces.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
+  assert.ok(Math.abs(coverage-area(b.p))<.002,b.i+' section coverage');
+  const top=Math.max(...faces.flat().map(p=>p[1]));
+  assert.ok(Math.abs(top-b.yg-.14-section.crest)<.012,b.i+' section height');
+  // Breaklines subdivide edges. Count each interior edge twice and compare
+  // the remaining boundary length with the original footprint.
+  const edges=new Map();
+  for(const t of faces)for(let j=0;j<3;j++){
+    const [x,y,z]=t[j],[u,v,w]=t[(j+1)%3];
+    const k=[[x,y,z].join(','),[u,v,w].join(',')].sort().join('|');
+    const edge=edges.get(k)??{count:0,length:Math.hypot(u-x,w-z)};
+    edge.count++;
+    edges.set(k,edge);
+  }
+  let boundary=0;
+  for(const edge of edges.values()){
+    assert.ok(edge.count===1 || edge.count===2,b.i+' section topology');
+    if(edge.count===1)boundary+=edge.length;
+  }
+  const perimeter=b.p.reduce((sum,[x,z],i)=>{
+    const [u,v]=b.p[(i+1)%b.p.length];
+    return sum+Math.hypot(u-x,v-z);
+  },0);
+  assert.ok(Math.abs(boundary-perimeter)<.002,b.i+' section perimeter');
+}
+let replacements=0;
 let changed=0, finishes=0, meshes=0, gables=0, cells=0, oldLoss=0,newLoss=0;
 for(const current of models) {
-  // Keep the original mesh topology test on all source rings. The new
-  // section surfaces are checked in house_fronts55 and street_survey55.
   let b=current;
   if(current.i===2758 && current.streetSurvey55)
     b={...current,...current.streetSurvey55.previous,streetSurvey55:null,sectionEave:null};
-  if([1128,1503,2571,2806,2913,2920,4636,4943].includes(current.i)){
-    assert.equal(current.roof46.crest,current.surveyRidge,current.i);
-    assert.ok(Math.abs(current.roof46.crest-audit.get(current.i).top)<.006,current.i);
-    b={...current,rf:originalRoofs.get(current.i),roof46:null,sectionEave:null};
+  const section=current.roof46;
+  if(section && current.sectionEave && records[current.i]){
+    assert.equal(section.crest,current.surveyRidge,current.i);
+    assert.ok(Math.abs(section.crest-audit.get(current.i).top)<.006,current.i+' section audit');
+    if(records[current.i].mesh){
+      checkSection(current);
+      replacements++;
+      const [h,top]=section.previous??[current.h,section.crest];
+      b={...current,h,rise:top-h,surveyRidge:top,rf:originalRoofs.get(current.i),
+        roof46:null,sectionEave:null};
+    }
   }
+  const target=b!==current && section ? {h:b.h,top:b.surveyRidge} : audit.get(b.i);
   const ref=records[b.i];
   if(!ref){
     assert.ok(!b.roofFinish44 && !b.roofMesh44);
@@ -77,7 +135,7 @@ for(const current of models) {
     assert.ok(renderHouseRoof44(b,19.5,{
       addQuad(){},addTri(k,a,c,d){if(k==='roof')shifted.push(a,c,d);}
     },'roof'));
-    const rise=audit.get(b.i).top-audit.get(b.i).h;
+    const rise=target.top-target.h;
     assert.ok(Math.abs(Math.max(...shifted.map(p=>p[1]))-19.5-rise)<.012,b.i+' edit');
     assert.equal(renderHouseRoof44({...b,rf:{m:'flat'}}),false);
   }
@@ -103,7 +161,7 @@ for(const current of models) {
     assert.ok(Math.abs(coverage-area(b.rf.e))<.002,b.i+' roof coverage');
     assert.equal(gable.length,mesh.ends.length,b.i+' end walls');
     const top=Math.max(...roof.flat().map(p=>p[1]));
-    assert.ok(Math.abs(top-b.yg-.14-audit.get(b.i).top)<.012,b.i+' height');
+    assert.ok(Math.abs(top-b.yg-.14-target.top)<.012,b.i+' height');
     // Every interior edge has a mate. A single edge is allowed only on
     // the outer outline or on the two open ends of an actual gable.
     const edges=new Map();
@@ -118,4 +176,4 @@ for(const current of models) {
 }
 assert.equal(changed,Object.keys(records).length);
 assert.ok(finishes>=190 && meshes>=75);
-console.log({changed,finishes,meshes,gables,cells,oldCm:oldLoss/cells,newCm:newLoss/cells});
+console.log({changed,replacements,finishes,meshes,gables,cells,oldCm:oldLoss/cells,newCm:newLoss/cells});

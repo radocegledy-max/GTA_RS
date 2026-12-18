@@ -1,3 +1,4 @@
+import {terminal58} from './industrial58.js';
 import {civicSurveyTops,hostinskehoShop,zaboj51,evanjelicky51} from './civicSurvey51.js';
 import {bankRoof50,bankTop,pavilionRoof50,pavilionTop} from './landmarkCivic50.js';
 import {createMuseum46,museumTop} from './museum46.js';
@@ -1133,18 +1134,13 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     const sadBlue = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.38, metalness: 0.16 });
     const amberStrip = new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35, emissive: 0x92400e, emissiveIntensity: 0.35 });
     const tireMat = new THREE.MeshStandardMaterial({ color: 0x181a1f, roughness: 0.85 });
-    const platRot = -0.607;
-
-    for (const [px, pz, pw, pd] of [
-      [513.0, -123.1, 58.0, 5.2],
-      [495.1, -105.2, 58.0, 5.2],
-    ]) {
+    for (const [px, pz, pw, pd, platRot] of terminal58.islands) {
       const py = dem.heightAt(px, pz) + 0.13;
       const pGrp = new THREE.Group();
       pGrp.position.set(px, py, pz);
       pGrp.rotation.y = platRot;
-      addBox(pGrp, mats.sidewalk, 0, 0.13, 0, pw, 0.26, pd);
-      addBox(pGrp, mats.stonePlinth, 0, 0.04, 0, pw + 0.25, 0.12, pd + 0.25, false);
+      addBox(pGrp, mats.sidewalk, 0, 0.08, 0, pw, 0.16, pd);
+      addBox(pGrp, mats.stonePlinth, 0, -0.17, 0, pw + 0.1, 0.43, pd + 0.1, false);
       root.add(pGrp);
     }
 
@@ -1180,9 +1176,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       root.add(bus);
       colliders.push({ type: 'obox', cx: bx, cz: bz, hw: 5.6, hd: 1.35, rotY });
     };
-    addSADBus(502.0, -124.9, platRot, sadBlue);
-    addSADBus(518.5, -113.5, platRot, sadBlue);
-    addSADBus(502.5, -97.5, platRot, mats.roofChurchTerra);
+    terminal58.buses.forEach(([x,z,rot],i)=>addSADBus(x,z,rot,i===2?mats.roofChurchTerra:sadBlue));
   }
 
   scene.add(root);

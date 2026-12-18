@@ -1,3 +1,9 @@
+import {renderMarkusa58} from './markusa58.js';
+import {renderMarkusaFace58} from './markusaRoofs58.js';
+import {renderPlatforms58,renderIndustrialFace58,renderIndustrialRoof58} from './industrial58.js';
+import {renderHouseFront57} from './houseFronts57.js';
+import {renderIndustrialFace57,renderIndustrialRoof57} from './industrial57.js';
+import {renderWestDetails57} from './westSections57.js';
 import {renderHouseDetails56} from './houseFronts56.js';
 import {renderCentreFace56,renderCentreDeck56} from './centreFaces56.js';
 import {renderOpenLot56} from './garageBanks56.js';
@@ -23,7 +29,11 @@ import {renderWorkshop53,renderWorkshopRoof53} from './workshop53.js';
 import {renderCivicRoof54} from './civicRoofs54.js';
 import {renderCivicRoof53} from './civicRoofs53.js';
 import {renderPublicRoof52} from './publicRoofs52.js';
+import {renderCivicRoof58} from './civicRoofs58.js';
+import {gymnasiumEdge58,gymnasiumRoof58} from './gymnasium58.js';
 import {civicEquipment56} from './civicEquipment56.js';
+import {civicAerials57} from './civicAerials57.js';
+import {depotRecesses57} from './civicDepot57.js';
 import {renderCivicFace54} from './civicFaces54.js';
 import {renderCivicFace53} from './civicFaces53.js';
 import {renderPublicFace52} from './publicFaces52.js';
@@ -33,6 +43,7 @@ import {renderPublicRoof51} from './publicRoofs51.js';
 import {renderPublicFace51} from './publicFaces51.js';
 import {renderShelter51,renderPremises51} from './premises51.js';
 import {renderSmallRoofs51} from './smallRoofs51.js';
+import {renderEstateRoof57,renderEstateLoggia57} from './estateFacades57.js';
 import {renderEstateBay56,renderEstateDeck56} from './estateFacades56.js';
 import {paintEstateFacades50} from './estateFacades50.js';
 import {renderBottovaDormer50} from './houseFronts50.js';
@@ -54,6 +65,7 @@ import {renderCoveredLink47} from './smallProfiles47.js';
 import {renderWorkshop47} from './workshopFronts47.js';
 import {renderStreetShops47} from './streetShops47.js';
 import {renderRetail47,renderRetailRoof47,retailCollider47} from './retail47.js';
+import {renderCentreFace57,renderCentreRoof57} from './centreFaces57.js';
 import {renderRimavaRoof2350} from './rimavaCovers.js';
 import {renderTompu47} from './tompu47.js';
 import {renderCountyHouse46} from './countyHouse46.js';
@@ -362,6 +374,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     // 1. Open architectural canopies (Autobusová stanica, gas stations)
     if (b.c === 'canopy') {
       if (renderCoveredLink47(b,bldBuilder,dem,colliderGrid)) continue;
+      if (renderPlatforms58(b,bldBuilder,dem,colliderGrid)) continue;
       if (renderStation(b,bldBuilder,dem,colliderGrid)) continue;
       const yDeck = b.y0 + (b.h || 4.3);
       const deckThick = 0.42;
@@ -452,6 +465,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);
       continue;
     }
+    if(renderMarkusa58(b,yStreet,bldBuilder,dem,roofKey,roofRgb))continue;
     const sectionWalls=b.sectionEave ? [] : null;
     const measuredTones=pts.map((_,edge)=>measuredPaint(idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
@@ -509,9 +523,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(renderMarkusaFace58(b,i,bldBuilder,yStreet,dem))continue;
       if(renderStreetFace55(b,i,bldBuilder,yStreet,sectionWalls))continue;
       if(renderCentreWall55(b,i,bldBuilder,yStreet)) continue;
       if(!isParty && renderCentreFace56(b,i,bldBuilder,yStreet,dem)) continue;
+      if(idx===2827&&gymnasiumEdge58(b,i))continue;
       if(renderPublicAnnex46(b,i,bldBuilder,yStreet)) continue;
       if(idx===5138 && renderCivicEnd56(b,i,bldBuilder,yStreet,dem)) continue;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem)) continue;
@@ -544,6 +560,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
+      if(renderCentreFace57(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderStreetShops47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderServices48(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
@@ -553,6 +570,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderMlynskaFace55(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderWorkshopFace56(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderWorksFace56b(b,i,bldBuilder,yStreet)) continue;
+      if (!isParty && renderIndustrialFace57(b,i,bldBuilder,yStreet)) continue;
+      if (!isParty && renderIndustrialFace58(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderIndustrialFace54(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop53(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop55(b,i,bldBuilder,yStreet,dem)) continue;
@@ -580,6 +599,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
+      if (!isParty && renderHouseFront57(b,i,bldBuilder,yStreet,dem,sectionWalls)) continue;
       if (!isParty && renderWestHomeGates(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderMeasuredFront(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && b.c==='house' && renderStreetHouse(b,i,bldBuilder,yStreet,dem)) continue;
@@ -624,6 +644,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       if (cat==='house') renderHouseDetails53(b,i,bldBuilder,yStreet,groundAt,bays,access);
       if (cat==='house') renderHouseDetails54(b,i,bldBuilder,yStreet,bays);
+      if (cat==='house') renderWestDetails57(b,i,bldBuilder,yStreet,bays);
       if (cat==='house') renderHouseDetails55(b,i,bldBuilder,yStreet,groundAt,bays,access);
       if (cat==='house') renderHouseDetails56(b,i,bldBuilder,yStreet,groundAt,bays,access);
       if (cat==='house') renderCentreDetails55(b,i,bldBuilder,yStreet,bays);
@@ -685,6 +706,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       for (let j=0;j<bays.length;j++){
         const cell=bays[j], w=cell.r-cell.l,h=cell.t-cell.b;
         const u=(cell.l+cell.r)/2, y=(cell.b+cell.t)/2;
+        if(cell.inset57&&renderEstateLoggia57(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool,glassModPool))continue;
         if(cell.detail56&&renderEstateBay56(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool,glassModPool))continue;
         if(idx===2147 && renderHouseLoggia48(b,i,cell,box,trimPool,glassModPool,ironPool,balconyPools.balconyPanelRed))continue;
         if(cell.kind==='gate'){
@@ -789,6 +811,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       renderRoznavska(b,bldBuilder,yStreet);
       if(!renderEstateRoofs48(b,bldBuilder,yStreet))renderBlockRoof(b,bldBuilder,yStreet);
       renderApartmentRoofDetails(b,bldBuilder,yStreet);
+      renderEstateRoof57(b,bldBuilder,yStreet);
       renderSlabDetails(b,bldBuilder,yStreet);
       renderBodona(b,bldBuilder,yStreet);
     }
@@ -819,11 +842,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(idx===1||idx===2774||idx===3301)civicAerials57(b,bldBuilder,yTop);
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof54){renderCivicRoof54(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof53){renderCivicRoof53(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.civicRoof58){renderCivicRoof58(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof52){renderPublicRoof52(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.publicRoof51){renderPublicRoof51(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof48){renderCentreRoof48(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
@@ -835,6 +860,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderSmallRoofs50(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderSmallRoofs51(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderCentreRoof55(b,bldBuilder,yStreet,pitchTriangle,sectionWalls))continue;
+    if(renderCentreRoof57(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(renderSmallRoofs52(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderSmallRoofs53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderStreetRoof55(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
@@ -851,7 +877,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
     if (b.airborneRoof) {
       renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
-    } else if (renderPublicRoof46(b,bldBuilder,yTop,pitchTriangle) ||
+    } else if (gymnasiumRoof58(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderIndustrialRoof58(b,bldBuilder,yTop,pitchTriangle) ||
+               renderPublicRoof46(b,bldBuilder,yTop,pitchTriangle) ||
                renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCityProfile42(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderServicesRoof48(b,bldBuilder,yTop,roofKey,roofRgb) ||
@@ -860,6 +888,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderMlynskaRoof55(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorkshopRoof56(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorksRoof56b(b,bldBuilder,yTop,roofKey,roofRgb) ||
+               renderIndustrialRoof57(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderIndustrialRoof54(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderWorkshopRoof53(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderBlueHalls53(b,bldBuilder,yTop,roofKey,roofRgb) ||
@@ -980,7 +1009,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         }
       }
       if(idx===2774||idx===3668)civicEquipment56(b,bldBuilder,yTop);
-      const cap = triangulateEarcut(pts, holes);
+      const cap = triangulateEarcut(pts, idx===1?depotRecesses57(b,bldBuilder,yTop):holes);
       for (let t = 0; t < cap.indices.length; t += 3) {
         const a = cap.allPts[cap.indices[t]], bb = cap.allPts[cap.indices[t + 1]], c = cap.allPts[cap.indices[t + 2]];
         bldBuilder.addTri(roofKey, [a[0], yTop + 0.08, a[1]], [bb[0], yTop + 0.08, bb[1]], [c[0], yTop + 0.08, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0], roofRgb);

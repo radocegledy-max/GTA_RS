@@ -44,7 +44,7 @@ for(const [id,top] of tops){
     addPanel(k,p){collect(k,...p);}
   };
   const cut=renderPublicRoof45(b,geometry,deck,b.r);
-  const expect=()=>assert.ok(Math.abs(Math.max(...ys)-top)<.001,id+' '+Math.max(...ys)+' / '+top);
+  const expect=(limit=top)=>assert.ok(Math.abs(Math.max(...ys)-limit)<.001,id+' '+Math.max(...ys)+' / '+limit);
   expect();
   if(cut){
     const footprint=Math.abs(b.p.reduce((s,[x,z],i)=>{
@@ -59,7 +59,8 @@ for(const [id,top] of tops){
   roofOnly=false;
   ys.length=0;
   buildLoD3Buildings([b],dem,mats,geometry,{addPolygon(p){if(p===b.p)collision=true;}},survey);
-  expect();
+  // The original ridge stays at 6.48 m. The three upper stacks on 2803 reach 7.91 m.
+  expect(id===2803?7.91:top);
   assert.ok(collision,id);
   console.log(id,top,ys.length);
 }

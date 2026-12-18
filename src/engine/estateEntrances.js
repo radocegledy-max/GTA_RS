@@ -1,3 +1,4 @@
+import {renderEstateCanopy57} from './estateFacades57.js';
 import {roofBox} from './rimava.js';
 
 // Malohontská 1532, 1545 and 1546 and Sídlisko Rimava 1063. Check
@@ -83,6 +84,7 @@ export function prepareEstateEntrances(models){
 // sunshade only where a measured canopy is present. Bay coordinates are
 // independent of street slope. All material keys also exist in Blender.
 export function renderEstateCanopy(b,edge,u,ground,builder){
+  if(renderEstateCanopy57(b,edge,u,ground,builder))return true;
   const pitched=row1532[b.i],flat=walkups[b.i];
   if(!pitched&&!flat&&b.i!==1276)return false;
   if(!b.series?.entrances?.some(d=>d.edge===edge&&Math.abs(d.x-u)<.01))return false;

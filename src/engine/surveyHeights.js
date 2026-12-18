@@ -1,3 +1,9 @@
+import {prepareIndustrial58} from './industrial58.js';
+import {prepareMarkusa58} from './markusa58.js';
+import {prepareMarkusaRoofs58} from './markusaRoofs58.js';
+import {prepareIndustrial57} from './industrial57.js';
+import {prepareHouseFronts57} from './houseFronts57.js';
+import {prepareWestSections57} from './westSections57.js';
 import {prepareWorkshop56} from './workshop56.js';
 import {prepareWorks56b} from './works56b.js';
 import {preparePlant56b} from './plant56b.js';
@@ -24,6 +30,7 @@ import {prepareSmallRoofs52} from './smallRoofs52.js';
 import {prepareCivicRoofs54} from './civicRoofs54.js';
 import {prepareCivicRoofs53} from './civicRoofs53.js';
 import {preparePublicRoofs52} from './publicRoofs52.js';
+import {prepareCivicRoofs58} from './civicRoofs58.js';
 import {prepareShops52} from './shops52.js';
 import {prepareHouseFronts51} from './houseFronts51.js';
 import {prepareSmallRoofs51} from './smallRoofs51.js';
@@ -59,6 +66,7 @@ import {prepareHouseReview45} from './houseReview45.js';
 import {prepareCommercial45} from './commercialSurvey45.js';
 import {prepareServices49} from './services49.js';
 import {prepareCampus47} from './campus47.js';
+import {prepareCentreFaces57} from './centreFaces57.js';
 import {prepareCivicRoofs50} from './civicRoofs50.js';
 import {preparePublicRoofs46} from './publicRoofs46.js';
 import {preparePublicRoofs45} from './publicRoofs45.js';
@@ -389,8 +397,10 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareCivicRoofs54(models);
   prepareCivicRoofs53(models);
   preparePublicRoofs52(models);
+  prepareCivicRoofs58(models);
   prepareCivicRoofs50(models);
   prepareCampus47(models);
+  prepareCentreFaces57(models);
   prepareServices49(models);
   preparePavilions48(models);
   prepareServices48(models);
@@ -400,6 +410,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareShops52(models);
   prepareWorkshop53(models);
   prepareIndustrial54(models);
+  prepareIndustrial57(models);
+  prepareIndustrial58(models);
   prepareWorkshop56(models);
   prepareWorks56b(models);
   preparePlant56b(models);
@@ -445,7 +457,11 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseFronts54(models);
   prepareHouseFronts55(models);
   prepareHouseFronts56(models);
+  prepareHouseFronts57(models);
   prepareWestSections55(models);
+  prepareWestSections57(models);
+  prepareMarkusa58(models);
+  prepareMarkusaRoofs58(models);
   prepareStreetSurvey55(models);
   prepareCentreFronts55(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.

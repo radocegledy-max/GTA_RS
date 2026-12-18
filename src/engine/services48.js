@@ -1,3 +1,4 @@
+import {renderDepotFront57} from './civicDepot57.js';
 import {Color} from 'three';
 import {localFacade47 as local,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -10,8 +11,8 @@ const row=(xs,w,b,t)=>xs.map(x=>[x-w/2,x+w/2,b,t]);
 const seq=(x,d,n)=>Array.from({length:n},(_,i)=>x+i*d);
 const door=(x,w,t)=>[x-w/2,x+w/2,null,t,'shop'];
 const wallPlans={
-  // 1_9, panorama: six adjacent sectional doors. Upper windows belong
-  // to the short red span. The wings on either side are grey.
+  // 1_9. Door positions and the two central windows. Side bays and
+  // upper returns of the projecting wings are in civicDepot57.
   '1_9':['898e92',[...seq(2.6,4.87,6).map(x=>[x-2.05,x+2.05,null,4.13,'gate']),
     ...row([13.14,17.59],2.65,5.84,7.37)]],
   '1_10':['a2a3a5',[[3.32,5.95,2.52,4.14],[3.6,5.85,5.93,7.46]]],
@@ -84,6 +85,7 @@ export function renderServices48(b,i,builder,base,dem,grid){
     const ground=dem.surfaceAt(...f.at((l+r)*.5,0))-base;
     return {l,r,b:bottom??ground-.04,t,kind};
   });
+  if(key==='1_9'&&renderDepotFront57(b,f,base,dem,grid,cells))return true;
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,rgb(tint));
   for(const cell of cells)inset(f,cell,b.i);
   const grey=rgb('979a9f'),red=rgb('bd3935');

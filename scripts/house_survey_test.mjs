@@ -2,6 +2,7 @@ import sections49 from '../src/data/house-sections49.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {houseEntry,houseLayout} from '../src/engine/houseSurvey.js';
+import {prepareMarkusaRoofs58,renderMarkusaFace58} from '../src/engine/markusaRoofs58.js';
 import {layout} from '../src/engine/facadePlan.js';
 import surveyed from '../src/data/house-openings.json' with {type:'json'};
 import reviewed from '../src/data/house-roof-review.json' with {type:'json'};
@@ -17,6 +18,41 @@ const json=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',
 const dem=new DemField(json('rimavska-sobota-dem'));
 const buildings=new Map(json('rs-buildings-3d').map(b=>[b.i,b]));
 const audit=new Map(json('rs-city-audit').buildings.map(b=>[b.id,b]));
+
+// The old atlas contains only the lower strip on 5107_2 and 5112_2.
+// Check the complete elevations in the renderer, then keep checking
+// the original survey rectangles at the datum at which they were read.
+const markusa=[
+  [5107,4.35,7.45,9.69,[[1.04,2.26,null,2.30],[1.03,2.34,3.94,6.65],
+    [3.36,5.42,2.30,3.53],[7.20,9.51,2.24,3.54],
+    [3.36,5.42,5.37,6.66],[7.20,9.51,5.37,6.65]]],
+  [5112,3.8,7.29,9.05,[[.44,4.09,null,2.63],[.48,1.62,4.94,6.19],[2.12,3.36,4.94,6.19]]],
+  [5116,3.8,7.14,8.42,[[.10,1.04,null,2.50],[1.23,3.66,null,2.58]]],
+];
+for(const [id,previous,h,top,holes] of markusa){
+  const b={...buildings.get(id),h:previous},base=b.yg+.14;
+  prepareMarkusaRoofs58([b]);
+  assert.equal(b.h,h);
+  assert.equal(audit.get(id).h,h);
+  assert.equal(audit.get(id).top,top);
+  const [x,z]=b.p[2],[a,c]=b.p[3],L=Math.hypot(a-x,c-z);
+  const dx=(a-x)/L,dz=(c-z)/L;
+  let panels=0;
+  const builder={addQuad(){},addTri(){},addPanel(material,p){
+    panels++;
+    assert.equal(p.length,4+4*holes.length);
+    for(const [j,[l,r,s,t]] of holes.entries()){
+      const u=(l+r)/2,bottom=s??dem.surfaceAt(x+dx*u,z+dz*u)-base-.05;
+      assert.ok(l>=0&&l<r&&r<=L&&bottom<t&&t<h);
+      for(const [k,[along,y]] of [[l,bottom],[l,t],[r,t],[r,bottom]].entries()){
+        const [X,Y,Z]=p[4+4*j+k];
+        assert.ok(Math.hypot(X-x-dx*along,Y-base-y,Z-z-dz*along)<1e-6,id+' opening '+j);
+      }
+    }
+  }};
+  assert.ok(renderMarkusaFace58(b,2,builder,base,dem));
+  assert.equal(panels,1);
+}
 
 const ids=new Set();
 let windows=0,solid=0,doors=0;
@@ -34,6 +70,8 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
   if(i===1484)b.h=6.51;
   if(i===4831)b.h=3.8;
+  const correction=markusa.find(([id])=>id===i);
+  if(correction)b.h=correction[1];
   if(eaves47[i])b.measuredEave47=b.h;
   assert.equal(roofs[i]?.previous[0]??eaves47[i]??b.h,height,key);
   const [x0,z0]=b.p[edge],[x1,z1]=b.p[(edge+1)%b.p.length];
