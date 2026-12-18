@@ -1,6 +1,7 @@
 import {Color} from 'three';
 import {localFacade47,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
+import {retailLayout,retailDoor} from './retailSurvey.js';
 
 const tint=h=>new Color('#'+h).toArray();
 const steel=tint('545a5e'),grey=tint('939695'),cream=tint('deded6'),dark=tint('45484b');
@@ -97,7 +98,28 @@ function skylights(f,h){
   }
 }
 
-export function renderPremises51(b,i,builder,base,dem){
+// Družstevná 832/3: SRF1 edge 0 has horizontal planes at 0.72 m
+// and 3.60 m. Preserve the entrance on the right of the covered
+// landing. The short approach is interpolated to the local terrain.
+function schoolLanding(b,builder,base,dem,grid){
+  const f=localFacade47(b,0,builder,base),{x,z,a,c,n,L}=f;
+  const cells=retailLayout(b,0,L,u=>dem.surfaceAt(...f.at(u,0))-base);
+  const mid=retailDoor(b,0);
+  cells.push({l:mid-1.42,r:mid+1.42,b:.71,t:3.47,kind:'shop'});
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,cream);
+  for(const s of cells)inset(f,s,b.i);
+  const l=18.27,r=24.39;
+  f.box(l,r,3.57,3.79,-.025,2.74,steel);
+  f.box(l,r,-.72,.72,0,2.11,grey);
+  const foot=dem.surfaceAt(...f.at(mid,3.09))-base;
+  for(let j=0;j<3;j++)
+    f.box(l,r,-.72,.72-(j+1)*(.72-foot)/4,2.11+j*.32,2.43+j*.32,grey);
+  grid?.addPolygon([f.at(l,0),f.at(l,3.07),f.at(r,3.07),f.at(r,0)]);
+  return true;
+}
+export function renderPremises51(b,i,builder,base,dem,grid){
+  if(b.i===3668&&i===0&&b.p.length===8&&!(b.f?.[i]&1)&&b.h>=7.48)
+    return schoolLanding(b,builder,base,dem,grid);
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan||(b.f?.[i]&1))return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;

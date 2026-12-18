@@ -62,7 +62,11 @@ test('All six roofs reach the actual renderer, preserving collision rings and pr
     buildLoD3Buildings([b],dem,mats,captureAll,{addPolygon(p){hits++;assert.deepEqual(p,b.p);}},atlas);
     assert.equal(hits,1,i);
     const top=Math.max(...captureAll.faces.map(f=>f.height))-b.yg-.14;
-    assert.ok(Math.abs(top-y)<.01,i+' '+top);
-    if(i===6385)assert.equal(captureAll.faces.filter(f=>f.key==='roofTerra'&&f.p.length===4).length,2);
+    if(i===6385){
+      const roof=Math.max(...captureAll.faces.filter(f=>f.key==='roofTerra').map(f=>f.height))-b.yg-.14;
+      assert.ok(Math.abs(roof-y)<.01,i+' roof '+roof);
+      assert.ok(Math.abs(top-y-.44)<.01,i+' chimney '+top);
+    }else assert.ok(Math.abs(top-y)<.01,i+' '+top);
+    if(i===6385)assert.equal(captureAll.faces.filter(f=>f.key==='roofTerra'&&f.p.length===4).length,4);
   }
 });

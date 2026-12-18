@@ -27,8 +27,10 @@ add(3111,[3],'f0d7b6',[],[band(-.5,2.79,'ad7454'),band(2.82,3.06,'945a42'),
   band(3.06,3.35,'edd8bc'),band(6.81,7.02,'dfb591'),band(11.13,11.39,'d5af8e')]);
 
 // Two solid leaves below the soffit, glazing on the adjacent wall.
-add(3666,[2],'dedce2',[door(4.55,1.24,3.97),door(7.15,1.44,3.97)],[band(-.5,.44,'888085')]);
-add(3666,[3],'dfdcdb',[row([4.47,8.57],2.96,[1.26,3.58])]);
+// 3666_2 shows narrow opaque bays at U=4.26–5.88 and 6.60–8.22.
+// The first pass on 3666_3 puts its two openings 0.5 m behind the pier.
+add(3666,[2],'dedce2',[light(5.07,1.62,0,3.97,'gate'),light(7.41,1.62,0,3.97,'gate')],[band(-.5,.44,'888085')]);
+add(3666,[3],'dfdcdb',row([5.42,9.12],2.63,[1.02,2.93]).map(q=>({...q,depth:.51})));
 
 // The ribbon and the entrance screen have different mullion pitch.
 add(4911,[0],'b2a7a0',[row(seq(2.03,1.55,17),1.39,[5.08,6.32])],
@@ -52,10 +54,11 @@ export function renderPublicFace52(b,i,builder,base,dem){
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   // The red pressed-steel leaves are visible in both 1617_2 and SRF1.
-  const sink=key==='1617_2'?{
+  const steel=key==='1617_2'?'gateSteel0':key==='3666_2'?'gateSteel1':null;
+  const sink=steel?{
     addTri(...args){builder.addTri(...args);},
     addQuad(material,...args){
-      builder.addQuad(material==='garageWall'?'gateSteel0':material,...args);
+      builder.addQuad(material==='garageWall'?steel:material,...args);
     }
   }:builder;
   return schoolFace(b,key,sink,base,dem,null,b.p[i],b.p[(i+1)%b.p.length],plan);

@@ -104,8 +104,10 @@ add(2184,1,9.59,'#dcdbe0','#bcbec4','classic',[
   row(6.09,8.47,run([2.1,6.12,10.72],1.19)),
 ]);
 const longBlue=[1.99,4.09,6.95,9.94,12.88,14.95,16.86,18.86];
-add(2184,2,9.59,'#c7c9d0','#adafb4','classic',[
-  row(2.54,4.59,run(longBlue.filter(x=>x!==14.95),1.01),portal(14.95,1.43,3.4)),
+// Tall gate only on the short front. The door under the sign on
+// the longer return has a rectangular head below the first row.
+add(2184,2,9.59,'#a5bdd6','#acbfd4','classic',[
+  row(2.54,4.59,run(longBlue.filter(x=>x!==14.95),1.01),door(14.95,1.43,2.38)),
   row(6.23,8.54,run(longBlue,1.06)),
 ]);
 add(4542,2,7,'#ebd4c3','#dfc8b7','classic',[

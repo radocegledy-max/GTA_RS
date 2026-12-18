@@ -164,13 +164,23 @@ for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.0
     band('905752',[u-1.63,u+1.63,2.06,2.49]),[u-1.78,u+1.78,2.37,i===5?.94:.83]);
 }
 wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper)]);
+// The long classroom elevation at 19 has 11 axes. SRF1 returns at
+// all three levels give a 3.00 m pitch. Interpolate through the trees
+// at U=20–24, following the three levels visible on 7 and 12.
+wall('2529_19',lemon,[bank(seq(2.11,2.99,11),2.21,stair,middle,upper)]);
 wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper)]);
 for(const i of [6,8,10])wall('2529_'+i,pistachio);
 // The smaller Družstevná wing is two storeys. The 2528_9 atlas ends
 // just above the entrance. The upper openings and bays in the courtyard
 // follow the recesses in the cloud. The far end of 2528_15 is obscured.
+// The opposite end has its own stairwell on the right, recessed about
+// 0.8 m from the wall on both sides. 2528_9 shows the door and narrow
+// lights. The upper course of 5 is inferred from 9 above scan coverage.
+wall('2528_5',lemon,[bank([1.94,3.35,4.91,6.16],.79,[1.79,2.99],[5.48,6.69]),
+  {...pane(9.08,2.52,'screen',2.91,7.77),depth:.79},{...door(9.08,2.21,2.68),depth:.84}],
+  band('bf9652',[7.68,10.48,2.65,2.9]));
 wall('2528_9',lemon,[bank([5.06,6.71,8.48,10.04],.79,[1.43,2.65],[5.16,6.38]),
-  pane(1.92,2.42,'screen',2.67,7.53),door(1.92,2.1,2.43)],
+  {...pane(1.92,2.42,'screen',2.67,7.53),depth:.78},{...door(1.92,2.1,2.43),depth:.84}],
   band('bf9652',[.62,3.25,2.4,2.66]));
 const lower2528=[1.17,3.01],upper2528=[4.91,6.85];
 wall('2528_7',lemon,[bank([2.57,5.63,8.65,11.67,14.7],2.22,lower2528,upper2528)]);
@@ -318,7 +328,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     return true;
   }
   const openings=plan.cells.map(q=>({
-    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,
+    l:q.x-q.w/2,r:q.x+q.w/2,type:q.type,depth:q.depth,
     b:q.b===0?ground(q.x)-.047:Math.max(q.b,ground(q.x)+.1),t:Math.min(b.h-.09,q.t)
   }));
   if(openings.some(q=>q.l<.02||q.r>len-.02||q.t<q.b+.23))return false;
@@ -332,10 +342,10 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     for(const q of openings)parts=parts.flatMap(rect=>subtract(rect,q));
     for(const [l,r,s,t] of parts)if(r>l&&t>s)face('plasterClean',l,r,s,t,.012+j*.006,patch.color);
   }
-  for(const {l,r,b:s,t,type} of openings){
+  for(const {l,r,b:s,t,type,depth} of openings){
     const w=r-l,h=t-s,isDoor=type==='door',isGate=type==='gate',gym=type==='gym',screen=type==='screen';
     const gallery=type==='gallery';
-    const d=gallery?-2.04:type==='classroom'?-.43:type==='recess'?-2.45:
+    const d=depth!==undefined?-depth:gallery?-2.04:type==='classroom'?-.43:type==='recess'?-2.45:
       type==='deepRibbon'?-1.42:isDoor||isGate?-.24:-.15;
     const p=[[l,s],[r,s],[r,t],[l,t]];
     for(let j=0;j<4;j++){

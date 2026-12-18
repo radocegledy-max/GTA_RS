@@ -33,7 +33,7 @@ for(const id of targets){
   const point=([x,y,z])=>{assert.ok(Number.isFinite(x+y+z));high=Math.max(high,y-b.yg-.14);};
   const collector={
     addOrientedBox(){},addPanel(k,p){p.forEach(point);},
-    addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass'||k==='gateSteel0');},
+    addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k===(id===3666?'gateSteel1':id===1617?'gateSteel0':'shopGlass'));},
     addTri(k,a,c,d){[a,c,d].forEach(point);}
   };
   buildLoD3Buildings([b],dem,mats,collector,{addPolygon(p){rings.push(p);}},survey);

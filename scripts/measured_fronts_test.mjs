@@ -63,7 +63,7 @@ for(const key of measuredFrontKeys){
   assert.deepEqual(b,before);
 }
 console.log({buildings:ids.size,walls:measuredFrontKeys.length,panes,doors,gates});
-assert.deepEqual([ids.size,measuredFrontKeys.length,panes,doors,gates],[44,63,758,18,26]);
+assert.deepEqual([ids.size,measuredFrontKeys.length,panes,doors,gates],[44,63,766,21,26]);
 
 // Check the production branch too. A custom landmark, a registered image
 // or a survey override must not silently bypass a previously tested facade.

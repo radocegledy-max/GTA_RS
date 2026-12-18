@@ -91,7 +91,8 @@ buildLoD3Buildings([west],dem,mats,{
   addQuad(key,...points){if(key==='roofTerra')rooms.push(points.slice(0,4));},
   addTri(key,...points){if(key.toLowerCase().includes('roof') && key!=='roofSoffit')slopes.push(points.slice(0,3));},
 },{addPolygon(){}});
-assert.equal(rooms.length,2);
+// Each of the two dormers now has two pitched sides.
+assert.equal(rooms.length,4);
 assert.ok(slopes.length>=2);
 const peak=Math.max(...slopes.flat().map(p=>p[1]));
 assert.ok(Math.abs(peak-west.yg-.14-7.4)<.005);

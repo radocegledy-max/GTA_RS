@@ -79,15 +79,19 @@ for(const current of models) {
     assert.equal(renderHouseGable(b),false);
     // Keep the original gable fixture and its editor translation checks.
     const [h,top]=b.roof46.previous;
-    row={...row,h,top};
+    row={h,top};
     b={...b,h,rise:top-h,surveyRidge:top,rf:originalRoofs.get(b.i),
        sectionEave:null,roof46:null};
   }
   assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
   const roof=[],gable=[];
-  let collisions=0;
+  let collisions=0,antenna=false,mast=-Infinity;
   buildLoD3Buildings([b],dem,mats,{
-    addPanel(){},addQuad(){},
+    addPanel(){},
+    antennaPass(value){assert.notEqual(antenna,value);antenna=value;},
+    addQuad(key,...args){
+      if(antenna)mast=Math.max(mast,...args.slice(0,4).map(p=>p[1]));
+    },
     addTri(key,a,c,d,u,v,w){
       if(key.toLowerCase().includes('roof') && key!=='roofSoffit'){
         assert.ok([a,c,d,u,v,w].flat().every(Number.isFinite));
@@ -100,7 +104,13 @@ for(const current of models) {
   const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
   assert.ok(Math.abs(coverage-area(b.rf.e))<.0001,b.i);
   const top=Math.max(...roof.flat().map(p=>p[1]));
-  assert.ok(Math.abs(top-b.yg-.14-row.top)<.012,b.i+' peak mismatch');
+  assert.equal(antenna,false);
+  // A mast above a ridge has its own bound in the city report.
+  assert.ok(Math.abs(top-b.yg-.14-(row.structureTop??row.top))<.012,b.i+' peak mismatch');
+  if(row.structureTop!=null){
+    assert.ok(mast>top,b.i+' roof below aerial');
+    assert.ok(Math.abs(mast-b.yg-.14-row.top)<.006,b.i+' aerial tip');
+  }
   for(const j of [edge+1,(edge+3)%4]){
     const [x,z]=b.rf.e[j],[u,v]=b.rf.e[(j+1)%4];
     assert.ok(roof.flat().some(p=>Math.abs(p[1]-top)<.001 &&

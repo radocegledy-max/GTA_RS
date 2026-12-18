@@ -1,3 +1,4 @@
+import {dormers61,chimneys61,terraceDeck61} from './housesWest61.js';
 import {roofBox} from './rimava.js';
 
 // Registered SRF1 roof sections, checked against the GKÚ/NLC 2024
@@ -184,27 +185,6 @@ function twins(b,builder,top){
   }
 }
 
-function dormers(b,builder,top){
-  // #6385. Two raised returns in the front pitch, 56 and 53 points
-  // around u=5.86 and 11.02. Retain the registered roof envelope and
-  // interpolate the short faces within it. No invented skylight grid.
-  const {wall,face,box}=local(b,builder,top,.12176,-.99256);
-  const rise=b.rise??Math.min(3.2,Math.max(1.45,7.9*.24));
-  for(const u of [5.86,11.02]){
-    const x=u-.84,r=u+.84,front=7.21,back=4.37;
-    const h=rise*.73,tip=rise*.97;
-    const A=[x,back,tip],B=[r,back,tip],C=[r,front,h],D=[x,front,h];
-    face('roofTerra',[A,B,C,D]);
-    wall([[r,front,0],[x,front,0],D,C]);
-    wall([[x,front,0],[x,back,0],A,D]);
-    wall([[r,back,0],[r,front,0],C,B]);
-    wall([[x,back,0],[r,back,0],B,A]);
-    box(u,front+.04,1.15,.095,.47,h-.08,'plasterClean',[.80,.76,.69]);
-    box(u,front+.09,1,.04,.55,h-.16,'glassCurtain');
-    box(u,front+.115,.06,.05,.54,h-.15,'plasterClean',neutral);
-  }
-}
-
 // Six terraced units of 6185 have one short vent each, plus a small
 // dark pair of collectors on the last unit. Locate them relative to
 // each roof edge in the orthophoto so that parallax of the upper roof
@@ -226,12 +206,13 @@ function terraces(b,builder,top){
 export function renderSobotkaSurvey49(b,builder,top){
   if(!b.west)return false;
   switch(b.i){
-    case 6185:terraces(b,builder,top);break;
+    case 6064:chimneys61(b,builder,top,local);break;
+    case 6185:terraces(b,builder,top);return terraceDeck61(b,builder,top);
     case 6333:hall(b,builder,top);return true;
     case 6353:yard(b,builder,top);return true;
     case 6437:mill(b,builder,top);return true;
     case 6364:twins(b,builder,top);return true;
-    case 6385:dormers(b,builder,top);break;
+    case 6385:dormers61(b,builder,top,local);break;
   }
   return false;
 }

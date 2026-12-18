@@ -71,8 +71,15 @@ front('2075_4','bf382b');
 
 // Cross-streets and the less exposed returns. Short rows under shallow
 // roofs are kept separate from upper office windows.
-front('3301_2','c4b8aa',bank([1.62,4.52,7.77,10.76,13.7,16.98,19.74,22.94,25.89,28.92],
-  2.44,[1.34,2.95],[4.26,5.75]));
+// Školská 872/17. Scan 3301_2 ends at the second row. The same
+// ten axes are recessed between 7.4 and 9.0 m in the raw cloud.
+// Three distinct floor-level openings interrupt the grey base.
+front('3301_2','a8a6a4',
+  bank([1.59,4.58,7.66,10.65,13.62,16.63,19.64,22.64,25.65,28.67],
+    2.23,[4.17,5.76],[7.43,9.01]),
+  row([.65],.81,.91,2.68),door([3.92],2.96,2.61),row([7.24],2.18,.92,2.73),
+  row([9.77],1.09,.92,2.73),door([10.95],.92,2.73),
+  row([13.37,16.4,19.54,22.59,25.53],2.26,.91,2.73),door([28.31],2.19,2.75));
 front('1217_0','b78263',row(seq(2.84,4.01,11),2.13,5.91,8.48));
 front('1217_13','ad715d',row([4.99,13.48,23.91],7.59,5.12,8.68));
 front('1612_6','ae9582',gate([30],3.64,3.98));
@@ -106,6 +113,10 @@ front('4224_3','bba491',bank(seq(8.44,2.6,9),1.68,[1.09,3.62],[4.85,7.54]),gate(
 // panels only on the unbroken wall between openings, with no invented text.
 // [start, end, lower, upper, sRGB]
 const accents={
+  '3301_2':[[0,30.45,3.54,4.14,'e2bcaa'],[0,30.45,5.77,7.42,'dfa28c'],
+    [0,30.45,9.02,10.63,'de9e85'],[0,30.45,3.19,3.39,'6e6c6d'],
+    ...seq(3.09,3.01,9).flatMap(u=>[[u-.34,u+.34,4.14,5.77,'e1a694'],
+      [u-.34,u+.34,7.42,9.02,'df9f88']])],
   '4107_5':[[9.46,11.38,4.14,6.6,'b42e2e'],[12.61,14.58,4.14,6.6,'bf3029']],
   '4097_4':[[.14,22.53,4.75,4.94,'dfdfce']],
   '4239_1':[[.03,34.21,3.24,4.56,'6183a0']],

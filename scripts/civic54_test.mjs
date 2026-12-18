@@ -21,7 +21,7 @@ assert.deepEqual(civicRoofIds,Object.keys(expected).map(Number));
 assert.equal(targets.size,14);
 const close=(a,c,id)=>assert.ok(Math.abs(a-c)<.00001,id+' '+a+' vs '+c);
 const layouts={4656:[3,0],3716:[4,2],4271:[30,1],4753:[12,0],1145:[6,0],
-  4926:[5,0],5266:[18,0],1812:[8,0],5054:[0,0],1593:[1,1],1607:[0,0],1608:[0,0],3301:[0,0],2910:[0,0]};
+  4926:[5,0],5266:[18,0],1812:[8,0],5054:[0,0],1593:[1,1],1607:[0,0],1608:[0,0],3301:[14,0],2910:[0,0]};
 let openings=0;
 const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
@@ -111,6 +111,6 @@ for(const id of targets){
   assert.deepEqual([glass,doors],layouts[id],id);
   openings+=glass+doors;
 }
-assert.equal(civicFaceKeys.length,22);
-assert.equal(openings,91);
+assert.equal(civicFaceKeys.length,23);
+assert.equal(openings,105);
 console.log({buildings:targets.size,roofs:civicRoofIds.length,faces:civicFaceKeys.length,openings});

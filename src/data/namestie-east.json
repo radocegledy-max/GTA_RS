@@ -221,7 +221,7 @@
     "trim": "#f6e8d8",
     "ground": "#d6b49e",
     "style": "baroque",
-    "balcony": {"x": 5.99, "w": 7.2, "y": 4.59},
+    "balcony": {"x": 5.99, "w": 7.45, "y": 4.59, "depth": 1.22},
     "pediment": {"x": 5.99, "w": 7.55, "h": 3.41},
     "floors": [
       {"bottom": 0.49, "top": 3.37, "openings": [{"x": 1.31, "w": 1.43, "type": "door", "b": 0.04}, {"x": 3.62, "w": 1.42, "type": "shop"}, {"x": 5.96, "w": 1.47, "type": "shop"}, {"x": 8.42, "w": 1.44, "type": "shop"}, {"x": 10.61, "w": 1.37, "type": "shop"}]},
@@ -237,10 +237,10 @@
     "ground": "#d6b49e",
     "style": "baroque",
     "floors": [
-      {"bottom": 0.39, "top": 3.31, "openings": [{"x": 2.57, "w": 1.26, "type": "shop"}, {"x": 5.24, "w": 1.24, "type": "shop"}, {"x": 8.83, "w": 1.21, "type": "window"}, {"x": 13.28, "w": 1.33, "type": "window"}, {"x": 16.76, "w": 1.38, "type": "window"}, {"x": 21.08, "w": 1.42, "type": "door", "b": 0.09}, {"x": 24.47, "w": 1.36, "type": "window"}]},
+      {"bottom": 0.39, "top": 3.31, "openings": [{"x": 2.57, "w": 1.26, "type": "shop"}, {"x": 5.24, "w": 1.24, "type": "shop"}, {"x": 8.83, "w": 1.21, "type": "shop"}, {"x": 13.28, "w": 1.33, "type": "shop"}, {"x": 16.76, "w": 1.38, "type": "shop"}, {"x": 21.08, "w": 1.42, "type": "door", "b": 0.09}, {"x": 24.47, "w": 1.36, "type": "shop"}]},
       {"bottom": 5.56, "top": 7.48, "openings": [{"x": 2.57, "w": 1.1, "type": "window"}, {"x": 5.24, "w": 1.1, "type": "window"}, {"x": 8.83, "w": 1.1, "type": "window"}, {"x": 10.94, "w": 1.1, "type": "window"}, {"x": 13.28, "w": 1.1, "type": "window"}, {"x": 16.76, "w": 1.1, "type": "window"}, {"x": 21.08, "w": 1.1, "type": "window"}, {"x": 24.47, "w": 1.1, "type": "window"}]}
     ],
-    "notes": "B. Bartóka 1505/1. Bočné priečelie nárožného domu. Osem horných otvorov podľa hĺbkového profilu skenu. Spodný rad pri vzdialenejšom konci je čiastočne zakrytý."
+    "notes": "B. Bartóka 1505/1. Bočné priečelie nárožného domu. Osem horných otvorov podľa hĺbkového profilu skenu. Sedem polí v prízemí má hnedé rámy, oblúkové výplne nad prekladmi a pásy nad sklom. Nápisy sú nejasné."
   },
   "2174_4": {
     "eave": 9.72,

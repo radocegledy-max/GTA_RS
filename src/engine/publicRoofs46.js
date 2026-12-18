@@ -1,4 +1,5 @@
 import {roofBox} from './rimava.js';
+import {schoolFace} from './schoolFronts.js';
 
 // U,V are metres from the minimum projected coordinates, rotated by angle.
 // Nodes are [u,v,height above yg+.14]. Triangle indices refer to the current
@@ -36,6 +37,14 @@ const profiles={
       42,51,50,42,50,52,42,52,54,42,54,43,42,43,53,42,53,51]},
 };
 const annexTop=4.03;
+// 2529_2. The five 2.2 m recesses in the one-storey wing end at
+// U=16.8. The next 5.3 m return to a darker plane at V=-1.71,
+// above a step about 0.16 m high. Screen divisions are inferred.
+const annexWall={
+  color:[.54,.56,.27],bands:[],
+  cells:[...[1.94,5.09,8.24,11.39,14.54].map(x=>({x,w:2.2,b:1.39,t:3.11,type:'light',depth:.22})),
+    {x:19.47,w:5.24,b:.16,t:3.31,type:'door',depth:1.71}]
+};
 
 export function preparePublicRoofs46(models){
   for(const b of models){
@@ -77,13 +86,14 @@ function panel(builder,a,c,y0,y1,color){
 // At 2529, the L-shaped strip wrapping the end of the wing ends at the lower
 // grey metal deck. The return at U=42.28 carries the upper classroom floors.
 // The collision ring stays at street level. No cuts assumed on the blind return.
-export function renderPublicAnnex46(b,i,builder,base){
+export function renderPublicAnnex46(b,i,builder,base,dem){
   if(b.publicRoof46&&b.i===3111&&i===38){
     tompaCrown(b,builder,base,vertices(b,base));
     return false; // The entrance and both storeys below still use the school frontage.
   }
   if(!b.publicRoof46||b.i!==2529||i>3)return false;
   const a=b.p[i],c=b.p[i+1];
+  if(i===2 && !(b.f?.[i]&1) && schoolFace({...b,h:annexTop},'2529_2',builder,base,dem,null,a,c,annexWall))return true;
   panel(builder,[a[0],0,a[1]],[c[0],0,c[1]],base-3,base+annexTop,[.54,.56,.27]);
   if(i===0){
     const v=vertices(b,base);

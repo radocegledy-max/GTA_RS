@@ -71,13 +71,17 @@ add(1812,[7],'ede3ce',[light(4.35,2.14,5.42,6.54),light(4.38,1.36,2.01,3.45),
 add(1593,[2],'94bec1',[door(4.79,1.77,2.77)],stone);
 add(1593,[3],'94bec1',[light(4,1.43,1.36,2.77)],stone);
 
-// Solid end walls. The two sides of the Školská building are
-// different colours, but neither shows the regular office grid.
+// Solid end walls and the two different ends on Školská.
 add(1608,[1],'dfb8ad',[],stone);
 add(5054,[1],'eabda4',[],stone);
 add(1607,[2],'d3d5cc',[],stone);
 add(3301,[1],'d99869',[],stone);
-add(3301,[3],'deded5',[],stone);
+// The short white end in 3301_3 has five transoms and one stair
+// axis above. Only the first 12 m of the rear are clearly resolved.
+add(3301,[3],'deded5',[row([1.53,4.04,6.54,9.02,11.52],1.43,[2.39,3.29]),
+  row([6.56],1.34,[4.79,6.28],[8.46,9.88])],stone);
+add(3301,[4],'e0dfd6',[row([1.73,4.78,7.89,10.91],2.12,[4.83,6.48]),
+  row([1.73,4.78,7.89],2.12,[8.13,9.77])],stone);
 add(2910,[18],'ede3c9',[],[band(2.57,2.78,'dac69d'),band(6.76,6.94,'dac69d'),band(11.25,11.48,'dac69d')]);
 
 export const civicFaceKeys=Object.freeze([...plans.keys()]);
@@ -108,6 +112,24 @@ export function renderCivicFace54(b,i,builder,base,dem){
     const q=plan.cells[0],l=q.x-q.w/2,r=q.x+q.w/2;
     face('plasterClean',l,r,.05,q.t-.57,-.15,color('60443c'));
     face('plasterClean',q.x-.026,q.x+.026,.05,q.t-.57,-.13,color('392825'));
+  }
+  if(key==='3301_3'){
+    // The vertical steel access ladder at U=10.2. The protective
+    // cage projects just over a metre. Stop at the roof in this LOD.
+    const steel=(u,d,y,t,w,l)=>roofBox(builder,{x,z,dx,dz},u,d,base+y,base+t,w,l,'anthraciteMetal');
+    for(const u of [9.97,10.46]){
+      steel(u,.32,1.14,b.h,.049,.048);
+      for(let y=1.34;y<b.h-.12;y+=1.69)steel(u,.16,y,y+.044,.049,.36);
+    }
+    for(let y=1.3;y<b.h;y+=.29)steel(10.215,.32,y,y+.031,.51,.04);
+    for(const u of [9.79,10.64])steel(u,1.07,2.22,b.h,.03,.03);
+    for(let y=2.23;y<b.h-.04;y+=.92){
+      steel(10.215,1.07,y,y+.031,.88,.031);
+      for(const u of [9.79,10.64]){
+        steel(u,.69,y,y+.031,.031,.78);
+        steel(u<10?9.88:10.55,.32,y,y+.031,.21,.031);
+      }
+    }
   }
   if(key==='1145_7'){
     const shift=b.h-7.55;

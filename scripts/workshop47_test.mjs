@@ -38,11 +38,27 @@ test('Tompu 609/1 has five blind recesses, two light wells and a timber portal',
   assert.equal(bays(12).filter(q=>q.type==='niche').length,5);
   assert.equal(bays(5).filter(q=>q.entry&&q.type==='portal').length,1);
   assert.equal(bays(7).length,5);
+  const plans=[0,1,3,5,7,9,10,12,14,15,26,28];
+  for(const i of plans){
+    assert.ok(survey.facades['4709_'+i]);
+    const [x,z]=b.p[i],[u,v]=b.p[i+1],len=Math.hypot(u-x,v-z);
+    const list=squareBays(tompuFront47(i),b.h,len,()=>0);
+    assert.ok(list.every(o=>o.l>.1&&o.r<len-.1));
+    if(i===5){
+      const upper=list.filter(o=>o.floor===1);
+      assert.deepEqual(upper.map(o=>Math.round((o.l+o.r)*50)),[215,520,824]);
+      assert.ok(upper.every(o=>o.t>8.8&&o.r-o.l>1.44));
+      assert.ok(Math.abs(upper[1].l+upper[1].r-10.4)<.001);
+    }
+  }
   const f=inspect();
   assert.ok(renderTompu47(b,f,dem));
   assert.ok(f.area>1360&&f.area<1420,f.area);
   for(const glazing of f.lightWells)assert.ok(Math.abs(glazing-57.07)<.2,glazing);
-  assert.ok(f.count>58);
+  const expected=b.p.flatMap((_,i)=>tompuFront47(i).floors).flatMap(row=>row.openings)
+    .filter(o=>o.type!=='niche').length;
+  assert.ok(expected>58);
+  assert.equal(f.count,expected);
   const peak=Math.max(...f.points.map(p=>p[1]))-b.yg-.14;
   assert.ok(peak>16&&peak<16.45,peak);
 });

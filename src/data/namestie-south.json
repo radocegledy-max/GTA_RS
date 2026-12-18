@@ -623,22 +623,19 @@
     "style": "plain",
     "floors": [
       {
-        "bottom": 0.65,
-        "top": 3.07,
+        "bottom": 0.58,
+        "top": 3.06,
         "openings": [
           {
-            "x": 1.46,
-            "w": 1.72,
+            "x": 1.96,
+            "w": 1.43,
             "type": "door",
-            "b": 0.28,
-            "t": 3.1
+            "b": 0
           },
           {
-            "x": 4.36,
-            "w": 3.32,
-            "type": "shop",
-            "b": 0.72,
-            "t": 2.86
+            "x": 4.76,
+            "w": 3.12,
+            "type": "shop"
           }
         ]
       },
@@ -664,7 +661,7 @@
         ]
       }
     ],
-    "notes": "Úzky dom s tromi osami. Stredné horné okno má slabé odrazy, jeho rozmery sú odvodené zo susedných okien."
+    "notes": "B. Bartóka 2. Rám dverí vľavo a dve tabule výkladu vpravo podľa 3117_0. Dve krajné horné okná sú jasne viditeľné. Stredný otvor zostáva odhadom zo susedných osí, v tejto časti chýbajú odrazy."
   },
   "2392_5": {
     "eave": 9.06,

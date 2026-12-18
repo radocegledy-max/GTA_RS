@@ -1,5 +1,6 @@
 import {squareMesh, drawSquareRoof} from './squareRoofMesh.js';
 import {historicElevation} from './historicFronts.js';
+import {countyRelief61} from './countyRelief61.js';
 import {buildElevation} from './squareMasonry.js';
 
 // Župný dom, RS_2408. Three local survey frames, U along the street and V
@@ -83,6 +84,20 @@ function drawShell(b,builder,base,scale,frames){
 // Exterior glazing kept on the registered image axes. A side doorway is
 // almost two metres below the front entrance in the same SRF1 pass.
 const sideRows=[[.44,2.67],[4.67,6.91],[8.93,11.04]];
+// The two returns are at opposite ends of the sloping street. The
+// window recesses in the registered points are 25–45 cm deep. The
+// three rows on 2408_2 sit over two metres higher than on 2408_21.
+const streetRows={
+  2:[[3.51,5.54],[7.89,10.06],[12.52,13.98]],
+  21:[[1.03,3.18],[5.41,7.52],[9.83,11.84]],
+};
+// Centres in metres along the cadastral edge. The final axis on 44
+// is clipped by the end return in SRF1. Fit the photographed rhythm
+// between both masonry jambs instead of cutting through the corner.
+const streetAxes={
+  2:[3.19,6.34,9.37],21:[1.18,4.21,7.27,10.31],
+  28:[1.39,4.38,7.39,10.39,13.39],44:[1.03,3.91,6.79,9.67,12.55],
+};
 const northRows=[[2.41,4.74],[7.28,9.73],[11.74,13.95]];
 const sideCourses=new Set([26,28,30,32,36,40,42,44,46]);
 const stone=[.69,.526,.349],bright=[.904,.801,.644],shade=[.28,.182,.12];
@@ -94,6 +109,11 @@ function openingPlan(b,i){
   if(!original)return;
   const bay=(x,w,type='window')=>({x,w,type});
   function openings(row,j){
+    if(streetAxes[i])return streetAxes[i].map(x=>({...row.openings[0],x}));
+    if(i===36){
+      if(!j)return [{...row.openings[0],x:2.48,w:2.69}];
+      return [1.17,4.01].map(x=>({...row.openings[0],x,w:j===1?1.13:1.04}));
+    }
     if(i===86)return [1.43,4,6.69].map(x=>({...row.openings[0],x}));
     if(i===94)return j===0?[{...bay(1.54,2.38,'portal'),t:5.52}]
       :[bay(.78,1.08),bay(2.24,1.08)];
@@ -109,11 +129,16 @@ function openingPlan(b,i){
   return {...original,floors:original.floors.map((row,j)=>({...row,openings:openings(row,j)}))};
 }
 function front(b,builder,i,base,h,scale,dem){
-  const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],L=Math.hypot(a-x,c-z);
+  // 2408_36. The short jogs 33–39 trace the portal pilasters only.
+  // Above them the SRF1 section across 26–47 resolves four lights on
+  // each floor at 29.5, 32.1, 34.9, 37.5 m. The outer two are on 32
+  // and 40. Span the two inner ones with the continuous upper wall.
+  if(i>=33&&i<=39&&i!==36)return;
+  const [x,z]=b.p[i===36?33:i],[a,c]=b.p[i===36?40:(i+1)%b.p.length],L=Math.hypot(a-x,c-z);
   const dx=(a-x)/L,dz=(c-z)/L,n=[-dz,0,dx];
   const ground=u=>dem.surfaceAt(x+u*dx,z+u*dz)-base;
   const side=sideCourses.has(i),source=openingPlan(b,i);
-  const target=side?sideRows:i>=86||i===0?northRows:null;
+  const target=streetRows[i]??(side?sideRows:i>=86||i===0?northRows:null);
   if(!source){
     const lo=Math.min(-2.8,ground(0)-.12,ground(L)-.12);
     builder.addQuad('plasterClean',[x,base+lo,z],[a,base+lo,c],[a,base+h*scale,c],[x,base+h*scale,z],
@@ -123,7 +148,7 @@ function front(b,builder,i,base,h,scale,dem){
   const floors=target?source.floors.map((row,j)=>({...row,bottom:target[j][0],top:target[j][1],
     openings:row.openings.map(o=>side&&o.type==='portal'?{...o,t:2.22,b:0}:o)
   })):source.floors;
-  const plan={...source,eave:h,floors};
+  const plan={...source,eave:h,floors,casement:'#5c3a31'};
   buildElevation(builder,plan,b.i,[x,z],[dx,dz],n,L,base,h*scale,ground);
   const at=(u,y,v)=>[x+u*dx-v*dz,base+y*scale,z+u*dz+v*dx];
   const band=(l,r,b,t,d,color,key='plasterClean')=>
@@ -142,7 +167,7 @@ function front(b,builder,i,base,h,scale,dem){
   // Narrow brick-red rainwater pipes on the returns and cellar grilles
   // below the measured rows. Stop them at the actual pavement.
   if(side){
-    if([28,30,32,42,44,46].includes(i))band(.062,.155,ground(.12)/scale,h-.05,.38,[.22,.058,.044]);
+
     for(const bay of floors[0].openings){
       const u=bay.x,lo=Math.max(ground(u)/scale+.16,-1.47);
       if(bay.type==='portal'||lo>-.85)continue;
@@ -151,12 +176,9 @@ function front(b,builder,i,base,h,scale,dem){
       for(const s of [-.22,0,.22])band(u+s-.022,u+s+.022,lo,-.53,.145,stone);
       band(u-.55,u+.55,-.49,-.38,.159,bright);
     }
-    band(0,L,7.77,7.85,.137,stone);
-    band(0,L,7.85,7.96,.144,bright);
   }
-  // Triangular lintels in the middle register (particularly clear in
-  // 2408_21). Avoid the paired bays and the two portal heads.
-  if([2,21,28,44,86].includes(i)){
+  countyRelief61({builder,i,L,h,scale,floors,n,at,band,ground});
+  if(i===86){
     for(const bay of floors[1].openings){
       const u=bay.x,y=floors[1].top+.3;
       if(u<1||u>L-1)continue;

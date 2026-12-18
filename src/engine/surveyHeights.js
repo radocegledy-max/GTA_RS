@@ -1,3 +1,4 @@
+import {prepareHouseFronts61} from './houseFronts61.js';
 import {finishHurbanova60} from './hurbanova60.js';
 import {preparePlant60} from './plant60.js';
 import {prepareFoldedRoofs60} from './foldedRoofs60.js';
@@ -471,6 +472,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHouseFronts55(models);
   prepareHouseFronts56(models);
   prepareHouseFronts57(models);
+  prepareHouseFronts61(models);
   prepareHouseFronts58(models);
   prepareWestSections55(models);
   prepareFoldedRoofs60(models);

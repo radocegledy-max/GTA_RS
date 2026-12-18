@@ -1,0 +1,100 @@
+import assert from 'node:assert/strict';
+import {readFileSync as file} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
+import * as THREE from 'three';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
+import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+
+const asset=k=>file(new URL('../public/'+k,import.meta.url));
+const read=k=>JSON.parse(asset('data/'+k+'.json'));
+const models=read('rs-buildings-3d'),bu=read('rs-bu'),survey=read('rs-scan-facades');
+const dem=new DemField(read('rimavska-sobota-dem'));
+const mats=new Proxy({},{get:(cache,k)=>cache[k]??=new THREE.MeshStandardMaterial({name:k})});
+const [bx,bz]=read('rs-wall-alignment').registration.bias;
+useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
+const V=THREE.Vector3;
+for(const [id,tiles,edges] of [
+  [3301,['8_8'],[2,3,4]], [3668,['6_-1','7_-1'],[0]]
+]){
+  const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
+  const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
+  buildLoD3Buildings([b],dem,mats,bucket,grid,survey);
+  assert.deepEqual(b,before);
+  for(const [key,q] of bucket.buckets){
+    assert.ok(q.pos.every(Number.isFinite));
+    for(let k=0;k<q.idx.length;k+=3)
+      tris.push({key,t:[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]))});
+  }
+  const xs=b.p.map(q=>q[0]),zs=b.p.map(q=>q[1]);
+  const x0=Math.min(...xs)-2,x1=Math.max(...xs)+2,z0=Math.min(...zs)-2,z1=Math.max(...zs)+2;
+  for(const name of tiles){
+    const data=gunzipSync(asset('scan-tiles/t_'+name+'.srf.gz'));
+    assert.equal(data.toString('ascii',0,4),'SRF1');
+    const size=data.readUInt32LE(4);
+    const [X,Y,Z]=[0,1,2].map(j=>{
+      const lo=data.readFloatLE(8+j*4),step=data.readFloatLE(20+j*4)/65535;
+      let val=0;
+      return k=>lo+((val=(val+data.readUInt16LE(36+2*(j*size+k)))&65535)*step);
+    });
+    for(let k=0;k<size;k++){
+      const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
+      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<11)cloud.push([x,z,y,data[36+6*size+k]]);
+    }
+  }
+  for(const j of edges){
+    const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
+    const dx=(a-x)/len,dz=(c-z)/len,edge=id+'_'+j;
+    const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
+      .filter(([u,v])=>u>0&&u<len&&v> -2&&v<3);
+    const check=(u,y,material,depth)=>{
+      const ray=new THREE.Ray(new V(x+dx*u-dz*1.35,base+y,z+dz*u+dx*1.35),new V(dz,0,-dx));
+      let distance=Infinity,key=null;
+      for(const {t,key:k} of tris){
+        const hit=ray.intersectTriangle(...t,true,new V());
+        if(hit&&ray.origin.distanceTo(hit)<distance){distance=ray.origin.distanceTo(hit);key=k;}
+      }
+      const message=[edge,u,y,key,distance].join(' ');
+      assert.equal(key,material,message);
+      if(depth!==undefined)assert.ok(Math.abs(distance-1.35-depth)<.002,message);
+    };
+    if(edge==='3301_2'){
+      for(const u of [1.59,4.58,7.66,10.65,13.62,16.63,19.64,22.64,25.65,28.67]){
+        check(u+.28,8.52,'winGlassModern',.14);
+        check(u+.28,5.08,'winGlassModern',.14);
+        check(u+.28,6.14,'plasterClean');
+        assert.ok(wall.filter(([t,v,y])=>Math.abs(t-u)<1.07&&v<-.1&&v>-.7&&y>7.72&&y<9.01).length>=8);
+      }
+      for(const u of [3.92,10.95,28.31])check(u+.2,1.31,'shopGlass',.21);
+    }else if(edge==='3301_3'){
+      for(const u of [1.53,4.04,6.54,9.02,11.52])check(u+.19,2.77,'winGlassModern',.15);
+      for(const y of [5.47,9.02]){
+        check(6.76,y,'winGlassModern',.15);
+        check(4.2,y,'plasterClean');
+      }
+      check(10.215,3.055,'anthraciteMetal');
+      assert.ok(wall.filter(([u,v,y])=>u>9.68&&u<10.77&&v>.25&&v<1.38&&y>2.42&&y<10.4).length>175);
+    }else if(edge==='3301_4'){
+      for(const u of [1.73,4.78,7.89,10.91])check(u+.2,5.63,'winGlassModern',.15);
+      for(const u of [1.73,4.78,7.89])check(u+.2,9.07,'winGlassModern',.15);
+      check(10.99,9.07,'plasterClean');
+    }else if(edge==='3668_0'){
+      for(const [a,c,count,y] of [[.008,.392,12,2.69],[.536,.992,14,2.69],[.008,.992,30,6.3]])
+        for(let i=0;i<count;i++)check(len*(a+(i+.5)*(c-a)/count),y,'winGlassModern',.124);
+      check(21.42,1.92,'shopGlass',.124);
+      const inside=(u,d)=>grid.contains(x+u*dx-d*dz,z+u*dz+d*dx);
+      assert.ok(inside(21.91,2.86)&&!inside(21.91,3.33));
+      assert.ok(!inside(17.92,2.86)&&!inside(24.77,2.86));
+      for(const y of [.72,3.6]){
+        const plane=wall.filter(([u,v,t])=>u>18.3&&u<24.3&&v>.81&&v<2.77&&Math.abs(t-y)<.09);
+        assert.ok(plane.length>75);
+      }
+      for(const [a,c] of [[1.94,3.37],[5.6,7.11]]){
+        const pane=wall.filter(([,v,t])=>t>a&&t<c&&v>.1&&v<.55);
+        assert.ok(pane.length>500);
+      }
+    }
+    console.log(edge,wall.length,'returns');
+  }
+}

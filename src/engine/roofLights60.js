@@ -49,6 +49,16 @@ function solar(b,builder,base){
 export function renderRoofLights60(b,builder,base){
   if(b.zbgis||b.ho?.length||b.airborneRoof||!b.p?.length)return;
   const [x,z]=b.p[0];
+  if(b.i===2670&&b.p.length===4&&x===224&&z===724.6&&b.h===4.29&&b.roof46?.crest===8.8668){
+    // Mládeže 27, camera 1776946316.888062. Intersect the rays through
+    // the glazing with the actual east pitch, not the vertical facade.
+    // The central pair shares an opening. The last light is smaller.
+    const f=localFacade47(b,1,builder,base);
+    const at=(u,v,h)=>f.p(u,4.21704-.01465137*u-.80986590*v+h,v);
+    for(const [u,v,w,h] of [[2.03,-2.30,.79,1.27],[5.09,-2.32,.90,1.21],
+                           [6.06,-2.35,.90,1.21],[9.51,-2.30,.82,.81]])
+      light(builder,at,u,v,w,h);
+  }
   if(b.i===4928&&b.roof52&&b.h===5.15&&b.p.length===11&&x===387.1&&z===-233.7)
     solar(b,builder,base);
   if(b.i===1225&&b.retail47&&b.h===4.65&&b.p.length===7&&x===-1594.5&&z===146.8){

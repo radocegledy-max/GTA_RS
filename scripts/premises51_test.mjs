@@ -15,7 +15,7 @@ addOutbuildings(all,raw,dem);
 useMeasuredHeights(all,get('rs-bu'),scan.facades,get('rs-height-estimates'));
 const blocks=new Map(all.map(b=>[b.i,b]));
 const mats=new Proxy({},{get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
-const keys=['934_18','934_22','934_23','1608_2','2115_0','3208_0','3208_1','3208_2','3668_1','3668_7',
+const keys=['934_18','934_22','934_23','1608_2','2115_0','3208_0','3208_1','3208_2','3668_0','3668_1','3668_7',
   '3836_1','4322_1','4502_2','4731_11','4731_20','4911_2','5069_0','5071_1'];
 let glass=0,panels=0;
 const builder={

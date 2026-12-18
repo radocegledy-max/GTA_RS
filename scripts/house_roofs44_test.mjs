@@ -22,6 +22,31 @@ const before=JSON.stringify(models.map(b=>[b.i,b.h,b.rise,b.yg,b.p,b.rf]));
 prepareHouseRoofs44(models);
 assert.equal(before,JSON.stringify(models.map(b=>[b.i,b.h,b.rise,b.yg,b.p,b.rf])));
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
+// The public mesh report keeps both bounds. Compare the roof planes to
+// masonry and the equipment to the complete rendered tip. Do this on
+// the live survey before exercising the earlier editor fixtures below.
+const roofPeak=row=>row.structureTop??row.top;
+function checkAerial(b){
+  const row=audit.get(b.i);
+  if(row.structureTop==null)return;
+  const base=b.yg+.14;
+  let active=false,peak=-Infinity,masonry=-Infinity;
+  const collect=pts=>{
+    const height=Math.max(...pts.map(v=>v[1]-base));
+    if(active)peak=Math.max(peak,height);
+    else masonry=Math.max(masonry,height);
+  };
+  buildLoD3Buildings([b],dem,mats,{
+    antennaPass(value){assert.notEqual(active,value);active=value;},
+    addQuad(key,a,c,d,e){collect([a,c,d,e]);},
+    addTri(key,a,c,d){collect([a,c,d]);},
+    addPanel(key,p){collect(p);},
+  },{addPolygon(){}});
+  assert.equal(active,false);
+  assert.ok(masonry<peak,b.i+' roof below aerial');
+  assert.ok(Math.abs(peak-row.top)<.006,b.i+' aerial tip');
+  assert.ok(Math.abs(masonry-row.structureTop)<.006,b.i+' structure height');
+}
 function area(pts){
   return Math.abs(pts.reduce((a,[x,z],i)=>{
     const [u,v]=pts[(i+1)%pts.length];
@@ -34,7 +59,7 @@ function checkSection(b) {
   const section=b.roof46;
   assert.equal(section.crest,b.surveyRidge,b.i);
   assert.equal(section.h,b.sectionEave,b.i);
-  assert.ok(Math.abs(section.crest-audit.get(b.i).top)<.006,b.i+' surveyed crest');
+  assert.ok(Math.abs(section.crest-roofPeak(audit.get(b.i)))<.006,b.i+' surveyed crest');
   const shifted=[];
   assert.ok(renderHouseSection(b,19.5,{
     addQuad(){},addTri(key,...values){if(key==='roof')shifted.push(...values.slice(0,3));}
@@ -82,12 +107,13 @@ let replacements=0;
 let changed=0, finishes=0, meshes=0, gables=0, cells=0, oldLoss=0,newLoss=0;
 for(const current of models) {
   let b=current;
+  if(records[current.i])checkAerial(current);
   if(current.i===2758 && current.streetSurvey55)
     b={...current,...current.streetSurvey55.previous,streetSurvey55:null,sectionEave:null};
   const section=current.roof46;
   if(section && current.sectionEave && records[current.i]){
     assert.equal(section.crest,current.surveyRidge,current.i);
-    assert.ok(Math.abs(section.crest-audit.get(current.i).top)<.006,current.i+' section audit');
+    assert.ok(Math.abs(section.crest-roofPeak(audit.get(current.i)))<.006,current.i+' section audit');
     if(records[current.i].mesh){
       checkSection(current);
       replacements++;
@@ -99,17 +125,25 @@ for(const current of models) {
   const target=b!==current && section ? {h:b.h,top:b.surveyRidge} : audit.get(b.i);
   const ref=records[b.i];
   if(!ref){
-    assert.ok(!b.roofFinish44 && !b.roofMesh44);
+    assert.ok(!b.roofMesh44,b.i);
+    if(b.i===2670){
+      // Both Mládeže 27 panoramas in houseFronts58 supersede the
+      // generic finish. Keep checking the exact active roof material.
+      assert.equal(b.r,'roofBrownTile');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[1.32,1.62,2.25]});
+      assert.equal(b.roof46.crest,b.surveyRidge);
+    }else assert.ok(!b.roofFinish44,b.i);
     continue;
   }
   assert.equal(b.c,'house');
   assert.ok(!oldGables[b.i] && !oldReviews[b.i] && !oldSections[b.i]);
   const {mesh,finish}=ref;
   if(finish){
-    // The later SRF1 pass found flat parapets on two houses. Keep the
-    // earlier measured colour reference for the editor.
-    assert.equal(b.r,[2147,4332].includes(b.i)?'roofFlatWhite':finish.key,b.i);
-    if([2147,4332].includes(b.i)){
+    // The later SRF1 pass found flat parapets. Preserve each earlier
+    // measured colour reference when switching to the new material.
+    const flat={2147:'roofFlatWhite',4332:'roofFlatWhite',2618:'roofBitumen'};
+    assert.equal(b.r,flat[b.i]??finish.key,b.i);
+    if(flat[b.i]){
       assert.deepEqual(b.roofFinish44.refs,finish.refs);
       assert.equal(b.roofFinish44.key,b.r);
     }else assert.deepEqual(b.roofFinish44,finish);
@@ -135,7 +169,7 @@ for(const current of models) {
     assert.ok(renderHouseRoof44(b,19.5,{
       addQuad(){},addTri(k,a,c,d){if(k==='roof')shifted.push(a,c,d);}
     },'roof'));
-    const rise=target.top-target.h;
+    const rise=roofPeak(target)-target.h;
     assert.ok(Math.abs(Math.max(...shifted.map(p=>p[1]))-19.5-rise)<.012,b.i+' edit');
     assert.equal(renderHouseRoof44({...b,rf:{m:'flat'}}),false);
   }
@@ -161,7 +195,7 @@ for(const current of models) {
     assert.ok(Math.abs(coverage-area(b.rf.e))<.002,b.i+' roof coverage');
     assert.equal(gable.length,mesh.ends.length,b.i+' end walls');
     const top=Math.max(...roof.flat().map(p=>p[1]));
-    assert.ok(Math.abs(top-b.yg-.14-target.top)<.012,b.i+' height');
+    assert.ok(Math.abs(top-b.yg-.14-roofPeak(target))<.012,b.i+' height');
     // Every interior edge has a mate. A single edge is allowed only on
     // the outer outline or on the two open ends of an actual gable.
     const edges=new Map();

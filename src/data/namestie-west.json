@@ -238,28 +238,30 @@
     "ground": "#db926e",
     "floors": [
       {
-        "bottom": 0.61,
-        "top": 3.95,
+        "bottom": 0.44,
+        "top": 2.46,
         "openings": [
           {
-            "x": 1.52,
-            "w": 1.8,
-            "type": "shop"
+            "x": 1.59,
+            "w": 2.09,
+            "type": "shop",
+            "b": 0.66
           },
           {
-            "x": 4.44,
-            "w": 2.0,
-            "type": "shop"
-          },
-          {
-            "x": 6.83,
-            "w": 1.29,
+            "x": 5.06,
+            "w": 1.21,
             "type": "door",
-            "b": 0.02
+            "b": 0,
+            "t": 2.57
           },
           {
-            "x": 8.96,
-            "w": 1.68,
+            "x": 6.64,
+            "w": 1.69,
+            "type": "shop"
+          },
+          {
+            "x": 8.81,
+            "w": 1.28,
             "type": "shop"
           }
         ]
@@ -296,7 +298,7 @@
         ]
       }
     ],
-    "notes": "Hlavné námestie 45/26. Svetlá fasáda s piatimi osami a kontrastným parterom. Polohy vychádzajú zo zmeny hustoty a farby bodov na priečelí. Rozdelenie dverí a výkladov je odhad."
+    "notes": "Hlavné námestie 45/26. Snímka 2185_7 a zvislé rezy SRF1 ukazujú nízky široký výklad, vysoký otvor v druhej osi prízemia a dva užšie výklady. Rozmery sú približné pre čiastočné prekrytie."
   },
   "2186_7": {
     "eave": 10.05,

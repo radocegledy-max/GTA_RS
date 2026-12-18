@@ -70,7 +70,7 @@ const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMa
 for(const id of ids){
   const b=blocks.get(id), walls=streetHouseKeys.filter(k=>k.startsWith(id+'_')).map(k=>+k.split('_')[1]);
   const seen=new Set();
-  let actual=0,expected=0;
+  let actual=0,expected=0,modern=0;
   for(const i of walls)renderStreetHouse(b,i,{
     addPanel(){},addQuad(key){if(key==='sashPane')expected++;},
   },b.yg+.14,dem);
@@ -84,7 +84,7 @@ for(const id of ids){
         seen.add(i);
       }
     },
-    addQuad(key){if(key==='sashPane')actual++;},addTri(){},
+    addQuad(key){if(key==='sashPane')actual++;if(key==='winGlassModern')modern++;},addTri(){},
   },{addPolygon(){}});
   // At 3046 the new gate on edge 8 has its own separate window.
   if(+id===3046){
@@ -95,6 +95,15 @@ for(const id of ids){
   if(+id===2702){
     assert.equal(expected,1);
     assert.ok(seen.has(4));
+    expected=0;
+  }
+  if(+id===2884){
+    // Frame 1776946060.447690 resolves two windows and a glazed door,
+    // all cut by the newer measured facade rather than separate sashes.
+    assert.deepEqual(walls,[2]);
+    assert.ok(seen.has(2));
+    assert.equal(expected,2);
+    assert.equal(modern,3);
     expected=0;
   }
   assert.equal(actual,expected,String(id));

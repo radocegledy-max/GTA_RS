@@ -73,7 +73,11 @@ wall(3108,4,.314,glass(.373,.534,2),glass(.581,.965,6));
 wall(3108,6,.488,glass(.061,.289),glass(.689,.917));
 wall(3108,8,.353,glass(.013,.099,2,3.21),glass(.172,.261,2,3.21),glass(.454,.546,2,3.21),
   glass(.597,.684,2,3.21),glass(.729,.851,3,3.21),glass(.889,.955,1,3.21));
-wall(3668,0,.501,windows(.022,.388,11,1.06,2.89,.12),windows(.544,.988,14,1.06,2.89,.12));
+// Two continuous strips. 3668_0 shows 12 and 14 bays either side
+// of the landing. The SRF1 depth changes at 5.4 and 7.2 m show a
+// second uninterrupted strip. Its subdivisions follow the lower pitch.
+wall(3668,0,.485,windows(.008,.392,12,1.83,3.56,.105),windows(.536,.992,14,1.83,3.56,.105),
+  windows(.008,.992,30,5.41,7.18,.105));
 wall(4053,0,.433,glass(.063,.143,1,3.24,1.12),glass(.192,.268,1,3.24,1.12),
   glass(.321,.372,1,3.24,1.12),glass(.494,.545,1,3.24,1.12),glass(.591,.81,4,3.24,1.12),glass(.859,.946,1,3.24,1.12));
 wall(4226,3,null,gate(.091,.28),gate(.322,.51));

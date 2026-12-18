@@ -35,6 +35,12 @@ export function prepareHouseFronts58(models){
     b.surveyRidge=s.crest;
     b.rise=s.crest-b.h;
     b.roof46=s;
+    if(b.i===2670){
+      // Warm red tiles on both panoramas 1776946316.888062 and
+      // 1776946332.978048. The shadowed side looks darker at street level.
+      b.r='roofBrownTile';
+      b.roofFinish44={key:b.r,rgb:[1.32,1.62,2.25]};
+    }
   }
 }
 
