@@ -27,11 +27,16 @@ for(const [id,peaks] of heights){
   assert.deepEqual(b,old);
   const levels=new Map(),collisions=[],soffits=[];
   let glass=0,doors=0,holes=0,peak=-Infinity;
+  let mast=false,tip=-Infinity,masts=0;
   const collect=vs=>{
     assert.ok(vs.flat().every(Number.isFinite),id);
-    for(const p of vs)peak=Math.max(peak,p[1]-base);
+    for(const p of vs){
+      if(mast)tip=Math.max(tip,p[1]-base);
+      else peak=Math.max(peak,p[1]-base);
+    }
   };
   buildLoD3Buildings([b],dem,mats,{
+    antennaPass(on){assert.notEqual(mast,on);mast=on;if(on)masts++;},
     addPanel(k,p){collect(p);holes+=p.length/4-1;},
     addQuad(k,a,c,d,e){collect([a,c,d,e]);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');},
     addTri(k,a,c,d){
@@ -48,6 +53,9 @@ for(const [id,peaks] of heights){
   assert.deepEqual(b.p,rings.get(id));
   assert.deepEqual([...levels.keys()].sort((a,b)=>a-b),peaks);
   assert.ok(Math.abs(peak-peaks.at(-1))<.001);
+  assert.equal(mast,false);
+  assert.equal(masts,id===1280?3:id===1282?1:0);
+  if(masts)assert.ok(Math.abs(tip-(id===1280?12.80:12.74))<.001);
   assert.equal(holes,glass+doors);
   assert.deepEqual(collisions[0],b.campus47.collision);
   const roof=[...levels.values()].reduce((s,n)=>s+n,0);
@@ -73,12 +81,14 @@ for(const [id,peaks] of heights){
   }
   if(id===1283)assert.ok(recess>17&&recess<19);
   if(id===3082){
-    assert.ok(Math.abs(recess+(18.23-12.16)*1.84+(7.64-1.48)*1.98)<.0001);
-    assert.equal(collisions.length,3);
-    assert.equal(soffits.length,2);
-    assert.ok(soffits.every(h=>Math.abs(h-3.19)<.001));
-    assert.ok(levels.get(8.32)>535);
-    assert.ok(levels.get(4.32)>209);
+    // Footprint after fitting the three exposed wings independently.
+    assert.ok(Math.abs(recess-71.634845)<.0001);
+    for(const [h,m2] of [[4.64,201.2749],[4.32,227.179],[8.32,463.399455]])
+      assert.ok(Math.abs(levels.get(h)-m2)<.0001,[h,levels.get(h)]);
+    assert.equal(collisions.filter(p=>Math.abs(area(p)-.0081)<.0001).length,2);
+    assert.equal(collisions.length,5);
+    assert.deepEqual(soffits.map(h=>+h.toFixed(2)).sort(),[2.88,3.19,3.19]);
+    assert.equal(doors,1);
   }
   if(id===2596){
     assert.equal(doors,2);
@@ -88,6 +98,6 @@ for(const [id,peaks] of heights){
     assert.equal(b.campus47.collision.length,16);
   }
   // Four connector faces each have two continuous ribbons instead of six cuts.
-  assert.equal(glass,({1280:198,1281:63,1282:50,1283:1,1284:0,3082:49,2596:52})[id]);
+  assert.equal(glass,({1280:198,1281:63,1282:50,1283:1,1284:0,3082:53,2596:52})[id]);
   console.log({id,levels,doors,glass,recess});
 }

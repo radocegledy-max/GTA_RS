@@ -11,6 +11,7 @@ const scan=read('rs-scan-facades'),dem=new DemField(read('rimavska-sobota-dem'))
 const measure=()=>useMeasuredHeights(all,read('rs-bu'),scan.facades,read('rs-height-estimates'));
 measure();
 assert.equal(b.c,'retail');
+assert.equal(b.r,'roofStanding85');
 assert.equal(b.h,4.5);
 assert.equal(b.surveyRidge,8.502);
 assert.deepEqual(p,b.p);
@@ -40,10 +41,10 @@ buildLoD3Buildings([b],dem,mats,builder,{addPolygon(q){polygons.push(q);}},scan)
 assert.deepEqual(polygons,[p]);
 assert.equal(logo.length,4);
 for(const [u,v]of logo)assert.ok(u*455>=63.9&&u*455<=231.1&&(1-v)*290>=136.9&&(1-v)*290<=186.1);
-function first(origin,dir){
+function first(origin,dir,all=faces){
   const ray=new THREE.Ray(new THREE.Vector3(...origin),new THREE.Vector3(...dir));
   const hits=[];
-  for(const [m,{a,b,c}] of faces){
+  for(const [m,{a,b,c}] of all){
     const q=ray.intersectTriangle(a,b,c,false,new THREE.Vector3());
     if(q)hits.push({m,q,d:q.distanceTo(ray.origin)});
   }
@@ -66,6 +67,8 @@ for(const [u,v]of [[3.9,-4.73],[5.12,-6.9],[1.23,-4.81],[5.6,-1.3],[6.68,-2.16],
   [5.06,-11.67],[9.67,-4.19],[8.02,-4.51],[6.86,-2.71],[9.47,-2.05]]){
   const h=4.5+.725*Math.min(u+.4,10.64-u,v+12.42,Math.max(-1.38-v,Math.min(.4-v,8.2-u)));
   const hit=first([u,15,v],[0,-1,0]);
-  assert.ok(Math.abs(hit.q.y-h)<.001,'roof '+[u,v,hit.q.y,h]);
+  const slope=first([u,15,v],[0,-1,0],faces.filter(([k])=>k==='rs_roofStanding85'));
+  assert.ok(Math.abs(slope.q.y-h)<.001,'roof '+[u,v,slope.q.y,h]);
+  assert.ok(hit.q.y-h<.028,'seam '+[u,v,hit.q.y,h]);
 }
 console.log({storefront:4,recess:1,hips:2,triangles:faces.length});

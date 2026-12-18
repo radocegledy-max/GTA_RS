@@ -1,3 +1,6 @@
+import {paintDobs88} from './estateApproaches88.js';
+import {prepareHostinskeho87,frontage87} from './estateApproaches87.js';
+import {prepareDobsinskeho86,openings86} from './estateApproaches86.js';
 import {pair85,openings85} from './estateApproaches85.js';
 import {dobsinskeho80} from './estateApproaches80.js';
 import {surveyedEntries} from './blockStairs.js';
@@ -77,6 +80,7 @@ export function prepareEstateFacades51(models){
         series.entrances=stepped??[door(front,start+7.2),door(front,start+25.2)];
       }
       pair85(b,series);
+      prepareDobsinskeho86(b,series);
       if(id===2356)hip(b,18.64,20.84);
       if(id===2363)hip(b,18.88,20.64);
       if(id===2379)hip(b,18.86,19.82);
@@ -86,6 +90,7 @@ export function prepareEstateFacades51(models){
       // fascia surrounds the upper windows, it is not an extra floor.
       Object.assign(series,{floors:6,sill:3.94,pitch:2.86,
         entrances:[door(3,9.95),door(4,1.67),door(4,16.18)]});
+      prepareHostinskeho87(b,series);
       e[3]=panel([2.15,5.75,9.35,12.95,16.55,20.15],[1,3,5]);
       e[4]=panel([.95,4.55,8.15,11.75,15.35,18.95,22.55],[1,3,5]);
       plant(b,series,20.08,22.75,[-342.16,747.32,.910509,.413488],[9.55,23.93,38.39],3.39);
@@ -141,7 +146,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
       if(id===2356||id===2363)for(const x of [start,start+14.4,start+18,start+32.4])panel(x,3.6,low,crown,accent);
       for(const q of bays)if(q.balcony){
         const color=id===2356&&q.row===0?orange:id===2354||id===2358||id===2380?accent:cream;
-        if(!b.series?.paired85)stack(q,color);
+        if(!b.series?.paired85&&!b.series?.dobs86)stack(q,color);
       }
     }else if(i===rear||(id===2354&&i===4)){
       const landing=q=>!q.cellar&&q.r-q.l<1.6;
@@ -175,6 +180,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
     }
     stripe(0,L,0,low,rows[id]);
     if(b.series?.paired85)bays=openings85(b,i,bays,L,stripe);
+    if(b.series?.dobs86)bays=openings86(b,i,bays);
   }else if(id===2378){
     paint=putty;
     if(i===2||i===5){
@@ -205,7 +211,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
         if(q.balcony){
           const x=(q.l+q.r)*.5;
           if(q.row===1)panel(x,3.44,2.92,H,q.axis===3?green:[.363,.247,.233]);
-          stack(q,green);
+          if(!b.series?.host87)stack(q,green);
         }else if(!q.cellar&&[1,2,4].includes(q.row)){
           panel((q.l+q.r)*.5,2.20,q.b-1.10,q.b-.13,green);
         }
@@ -213,6 +219,7 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
       stripe(0,L,2.74,3.08,[.415,.178,.14]);
     }else return;
     stripe(0,L,0,1.05,grey);
+    if(i===3||i===4)bays=frontage87(b,i,bays,L,stripe);
   }else if(id===2376||id===3081){
     const tall=id===2376,rear=tall?2:4,sides=tall?[1,3]:[3,5];
     const accent=tall?rose:blue;
@@ -233,10 +240,11 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
           panel(x,3.50,2.72,H-.23,accent);
           if(!tall)panel(x,3.50,8.34,14.01,[.772,.415,.143]);
         }
-        stack(q,tall?rose:(![2,3].includes(q.row)?cream:yellow));
+        if(!b.dobs88)stack(q,tall?rose:(![2,3].includes(q.row)?cream:yellow));
       }
     }
     stripe(0,L,0,2.77,grey);
+    if(b.dobs88)bays=paintDobs88(b,i,bays,L,stripe);
   }else if(id===2384){
     // Registered #10 and #30 and matching #1, #7 and #33 show a
     // vermilion band between stacked panes and below the eaves.

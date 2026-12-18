@@ -20,7 +20,18 @@ const panels={
 };
 
 export function garageSide53(b,i,builder,yStreet) {
-  if(b.i===4874 && i===3 && b.p.length===4) {
+  if(b.i===2057 && b.garageSlope && b.p.length===6 && (i===0||i===5)) {
+    const {box,face}=localFacade47(b,i,builder,yStreet);
+    if(i===0){
+      box(1.005,1.275,1.59,1.73,0,.03,paint('422f2c'));
+      face(1.045,1.235,1.62,1.70,.032,milk);
+    }else{
+      // 2057_5. The fence hides the sill and bottom of the window.
+      box(6.57,7.99,1.29,1.89,-.01,.026,slate);
+      face(6.635,7.925,1.35,1.835,.028,paint('28292a'));
+      box(7.245,7.315,1.33,1.86,.025,.048,charcoal);
+    }
+  } else if(b.i===4874 && i===3 && b.p.length===4) {
     // At the exposed end, two high dark openings separated by masonry.
     // The first has a vertical grille. Foliage hides the rest of the wall.
     const {box,face,L}=localFacade47(b,i,builder,yStreet);
@@ -104,6 +115,18 @@ const localGates={
 
 export function prepareLocalGates70(models){
   for(const b of models){
+    if(b.i===2057 && b.c==='garage' && !b.west && !b.zbgis &&
+       b.p?.length===6 && b.p[0][0]===200.4 && b.p[5][1]===482.6 &&
+       b.rf?.m==='flat' && b.h===2.9 && !(b.f[0]&1) && !b.garageSlope) {
+      // Two roof patches projected on 2057_5. Clearance at each corner
+      // is relative to the common wall top, not to the local terrain.
+      const h=1.97;
+      Object.assign(b,{h,garageSlope:[2.31,3.91,3.42,2.32,2.39,2.03].map(y=>y-h),
+        surveyRidge:3.91,rise:3.91-h,rf:{m:'shed'},r:'roofTerra',
+        calibrated:false,estimate:{source:'scan',h},garageEntry:0,gateCounts:{0:1},
+        surveyGates:{0:[{span:[2.64,2.31],height:1.75,rgb:[69,61,55]}]}});
+      continue;
+    }
     const row=localGates[b.i];
     if(!row||b.c!=='garage'||b.west||b.garageEntries)continue;
     const [i,x,z,u,w,t,rgb]=row;

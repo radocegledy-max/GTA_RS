@@ -109,6 +109,22 @@ for(const [id,tiles,edges] of [
         assert.ok(wall.filter(([a,v,y])=>Math.abs(a-mid)<.69&&v<-.04&&v>-.3&&y>2.25&&y<4.05).length>19);
       }
     }else{
+      // Colour changes cut through both window rows. The three
+      // panes are unequal and the centre must be unobstructed.
+      for(const [u,y] of [[2.69,4.3],[6.24,4.3],[9.84,4.3],[13.43,4.3],
+        [2.69,7.13],[6.24,7.13],[9.84,7.13],[13.43,7.13],[17.03,7.13]]){
+        const back=wall.filter(([x,v,h])=>Math.abs(x-u)<.83&&Math.abs(h-y)<.54&&v<-.24&&v>-.64);
+        assert.ok(back.length>=7,back.length+' recessed returns at '+u+','+y);
+        for(const d of [-.81,0,.81])check(u+d,y,'sashPane',.33);
+        for(const d of [-.535,.535])check(u+d,y,'trimWhite',.2605);
+      }
+      for(const y of [4.1,7.4]){
+        check(25.36,y,'plasterClean',.223);
+        check(25.77,y,'sashPane',.29);
+      }
+      for(const [y,color] of [[3,'7789a1'],[4,'9aa8bb'],[5.6,'beb7aa'],[7.5,'9aa8bb'],[8.6,'7789a1']]){
+        assert.equal(check(4.55,y,'plasterClean',0),color);
+      }
       // Bright vent glass in 2876_0. The fence does not mark the sill.
       const row=wall.filter(([u,v,y,r])=>u>2&&u<14.5&&v>-.39&&v<.05&&y>1.85&&y<2.14&&r>80);
       assert.ok(row.length>=10,row.length);

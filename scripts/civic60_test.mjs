@@ -75,6 +75,31 @@ for(const i of ids){
     return {hit,depth,points};
   }
 
+  if(i===1281){
+    const {hit,depth}=wall(9);
+    const panel=depth(5.85,7.77,4.5,10.5),side=depth(5.85,7.77,1.4,3.8);
+    assert.ok(panel-side>.032&&panel-side<.12,[panel,side]);
+    hit(5.27,6.11,'plasterClean',0);
+    hit(6.88,6.11,'plasterClean',-.045);
+    hit(8.27,6.11,'plasterClean',0);
+    hit(1.04,6.11,'plasterClean',-.013);
+  }
+  if(i===1280||i===1282){
+    for(const [j,u,d,top,raised] of i===1280?
+      [[0,5.50,.45,12.60,3.1],[13,5.14,.98,12.28,5.63],[21,5.01,.61,12.44,null]]:
+      [[3,5.06,.76,12.97,5.58]]){
+      const {hit,points}=wall(j);
+      const above=points.filter(([x,v,y])=>Math.abs(x-u)<.14&&Math.abs(v+d)<.14&&y>11.26&&y<top+.12);
+      assert.ok(above.length>=(j===13?2:6),[i,j,above.length]);
+      const tip=top+(i===1280?.20:-.23);
+      hit(u,tip-.10,'anthraciteMetal',d-.035);
+      hit(1.04,6.52,'plasterClean',-.013);
+      hit(1.52,6.52,'plasterClean',0);
+      if(raised!==null)hit(raised+1.32,9.23,'plasterClean',-.065);
+      else hit(6.84,9.23,'plasterClean',0);
+    }
+  }
+
   if(i===2577){
     const {hit,points}=wall(21,24);
     const step=(mid,y)=>points.filter(([u,v,h])=>u>.32&&u<3.86&&Math.abs(v-mid)<.23&&Math.abs(h-y)<.12).length;

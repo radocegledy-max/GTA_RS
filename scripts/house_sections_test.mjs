@@ -90,6 +90,7 @@ for(const [id,s] of Object.entries(sections)) {
     }
   }
 }
-assert.equal(manual,5);
+assert.equal(manual,6);
+assert.ok(sections[3023].manual && sections[3023].after<.36*sections[3023].before);
 assert.ok(cells>0 && after<before*.5);
 console.log({houses:Object.keys(sections).length,triangles,manual,cells,before:before/cells,after:after/cells});

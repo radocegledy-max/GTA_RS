@@ -1,0 +1,64 @@
+"""Recompute the crowns from per-pass SRF1 inputs without modifying them.
+
+Run python3 scripts/court_trees67_check.py /path/to/units.
+Each tree axis comes from the registered colour cloud and GKÚ/NLC
+orthophoto. The estimated axes are not property or land survey points.
+The two visible trunk locations at 3079 can be checked in three passes.
+"""
+import json
+from pathlib import Path
+import sys
+import numpy as np
+
+
+source = Path(sys.argv[1])
+data = Path(__file__).resolve().parents[1] / 'public/data'
+models = {b['i']: b for b in json.loads((data/'rs-buildings-3d.json').read_text())}
+bias = np.asarray(json.loads((data/'rs-wall-alignment.json').read_text())['registration']['bias'])
+
+# x, z, search radius, observed P99 above the building datum
+crowns = {
+    (2151,20): [(-62.8,269.8,6,20.01),(-65.6,276.8,5.5,19.79),(-69.4,282.7,5.1,17.6)],
+    (2070,20): [(-67.45,296.55,5.5,14.74)],
+    (3079,16): [(-10.1,169.7,6.6,17.08),(-4.95,174.89,3.8,14.43),(2.96,175.02,3.8,11.48)],
+    (3174,20): [(148.3,24.8,3.7,12.3),(146.6,29,2.1,17.98)],
+    (5053,30): [(135.5,-255,3.6,20.77)],
+    (2473,17): [(392.25,-136.1,4.6,14.99),(390.45,-128.6,4.3,14.03),(384.5,-126.25,3.6,14.03)],
+    (5434,30): [(369.7,-252.55,5.9,11.98)]
+}
+
+
+def samples(unit, row, datum):
+    limits = np.array([[x-r,z-r,x+r,z+r] for x,z,r,_ in row])
+    low = np.floor((limits[:,:2].min(axis=0)+bias)/80).astype(int)
+    high = np.floor((limits[:,2:].max(axis=0)+bias)/80).astype(int)
+    points = []
+    for i in range(low[0],high[0]+1):
+        for j in range(low[1],high[1]+1):
+            path = source/str(unit)/f't_{i}_{j}.npz'
+            if path.exists():
+                with np.load(path,allow_pickle=False) as t:
+                    points.append(t['p'].astype(float))
+    x,h,z = np.concatenate(points).T
+    return x,z,h-datum
+
+
+total = 0
+for (id_,unit), row in crowns.items():
+    for run in ([16,20,26] if id_==3079 else [unit]):
+        x,z,h = samples(run,row,models[id_]['yg']+.14)
+        # Disjoint catchments inside each site. A neighbouring taller
+        # crown does not determine the height of its shorter companion.
+        nearest = np.argmin([(x-a)**2+(z-b)**2 for a,b,_,_ in row],axis=0)
+        for k,(a,b,r,target) in enumerate(row):
+            d = np.hypot(x-a,z-b)
+            cover = (nearest==k)&(d<r)&(h>8.5)
+            top = np.percentile(h[cover],99)
+            assert cover.sum()>1100 and abs(top-target)<(.36 if id_==3079 else .10)
+            assert np.ptp(h[cover])>2.65 and np.ptp(x[cover])>2.4 and np.ptp(z[cover])>2.4
+            if id_==3079 and k:
+                stem = (d<.48)&(h>1.3)&(h<3.2)
+                assert stem.sum()>50 and np.ptp(h[stem])>1.45
+            print(id_,run,k,'samples',cover.sum(),'P99',round(top,2))
+            total+=int(cover.sum())
+print('Total elevated samples',total)

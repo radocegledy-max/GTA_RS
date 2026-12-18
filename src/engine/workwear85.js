@@ -10,6 +10,7 @@ export function prepareWorkwear85(b){
   // Use changes the scene only. Keep the cadastral footprint and source
   // category in the input data. Pass 26 has the local pavement at -0.10.
   b.c='retail';
+  b.r='roofStanding85';
   b.h=4.5;
   b.surveyRidge=8.502;
   b.rise=4.002;
@@ -63,8 +64,8 @@ function store(f,mats,ground,wall,shop,box,label){
   // The text immediately right of the mark is fully legible. Narrow
   // capitals keep the measured line height and width independently.
   const tall={...f,p:(x,y,d)=>f.p(x,3.65+(y-3.65)*1.88,d)};
-  label(tall,'PRACOVNÉ',5.04,3.65,.046,black,.139);
-  label(tall,'ODEVY',6.855,3.65,.046,black,.139);
+  label(tall,'PRACOVNÉ',4.97,3.65,.044,black,.139);
+  label(tall,'ODEVY',6.83,3.65,.044,black,.139);
   f.box(0,f.L,4.31,4.49,-.01,.41,metal);
 }
 
@@ -99,6 +100,36 @@ export function workwearFace85(f,i,mats,ground,wall,shop,box,label){
   return true;
 }
 
+// The standing seams run up the slopes, not across the hips. The
+// photographed spacing is about half a metre on the street face.
+function seams(f,ring){
+  const [a,b]=ring,len=Math.hypot(b[0]-a[0],b[2]-a[2]);
+  const dx=(b[0]-a[0])/len,dz=(b[2]-a[2])/len;
+  const along=p=>(p[0]-a[0])*dx+(p[2]-a[2])*dz;
+  const at=(p,w,h)=>[p[0]+w*dx,p[1]+h,p[2]+w*dz];
+  const count=Math.round(len/.55);
+  for(let n=1;n<count;n++){
+    const u=n*len/count;
+    const point=(p,q,t)=>p.map((x,j)=>x+(q[j]-x)*t);
+    // Find the opposite point on the edge, valley or ridge line.
+    let stop;
+    for(let j=1;j<ring.length;j++){
+      const p=ring[j],q=ring[(j+1)%ring.length],l=along(p),r=along(q);
+      if(l<=u||r>u)continue;
+      stop=point(p,q,(u-l)/(r-l));
+      break;
+    }
+    if(!stop)continue;
+    const start=point(a,b,u/len);
+    const end=point(start,stop,.977);
+    for(const sign of [-1,1]){
+      const normal=[sign*.8*dx,.6,sign*.8*dz];
+      f.builder.addQuad('plasterClean',at(start,sign*.014,.002),at(end,sign*.014,.002),
+        at(end,0,.026),at(start,0,.026),[0,0],[1,0],[1,1],[0,1],normal,slate);
+    }
+  }
+}
+
 // The same 0.725 pitch in both hips is independently visible on runs
 // 26, 45 and 47. The short valley terminates where the two left planes
 // merge. Coordinates are tangential and normal to facade 3, in metres.
@@ -108,8 +139,10 @@ export function workwearRoof85(b,builder,base,pitch){
   const a=p(-.4,-12.42),d=p(-.4,.4),e=p(8.2,.4),g=p(8.2,-1.38);
   const k=p(10.64,-1.38),r=p(10.64,-12.42);
   const s=p(3.9,-3.9,7.6175),t=p(3.9,-5.68,7.6175),m=p(5.12,-6.9,b.surveyRidge);
-  for(const ring of [[a,d,s,t,m],[d,e,s],[e,g,t,s],[g,k,m,t],[k,r,m],[r,a,m]])
+  for(const ring of [[a,d,s,t,m],[d,e,s],[e,g,t,s],[g,k,m,t],[k,r,m],[r,a,m]]){
     for(let i=1;i<ring.length-1;i++)pitch(ring[0],ring[i],ring[i+1]);
+    seams(f,ring);
+  }
   // Down-facing underside at both overhangs.
   f.slab(-.4,10.64,4.49,-12.42,-1.38,[0,-1,0],undefined,'roofSoffit');
   f.slab(-.4,8.2,4.49,-1.38,.4,[0,-1,0],undefined,'roofSoffit');

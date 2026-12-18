@@ -35,7 +35,18 @@ def rectify(key, w, spec, panorama, pose, datum):
     left, right, base, top = [spec[k] for k in ('left','right','base','top')]
     if not (0 <= left < right <= 1 and top > base):
         raise ValueError(f'Invalid geometry for {key}')
-    slope, offset, _, n = sv.surface(w)
+    if 'modelPlane' in spec:
+        # Locate a street wing outside the rear cadastral footprint.
+        # Refit on the original raw tiles, independently of model geometry.
+        _, shift = spec['modelPlane']
+        dx, dz = w['nx'] * shift, w['nz'] * shift
+        street = dict(w, x0=w['x0']+dx, z0=w['z0']+dz,
+                      minx=w['minx']+dx, maxx=w['maxx']+dx,
+                      minz=w['minz']+dz, maxz=w['maxz']+dz)
+        slope, residual, _, n = sv.surface(street)
+        offset = residual + shift
+    else:
+        slope, offset, _, n = sv.surface(w)
     if n < 50 or abs(slope) > .16 or abs(slope-spec['slope']) > .015 or abs(offset-spec['offset']) > .07:
         raise ValueError(f'Check plane fit for {key}')
     # The source height is in Bpv, while the reference rectangle starts

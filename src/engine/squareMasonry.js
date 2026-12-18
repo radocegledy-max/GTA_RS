@@ -67,7 +67,20 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
   const firstSill=Math.min(h,...upper.map(q=>q.b));
   const belt=plan.cladding?.height ?? (firstSill>endGround+.2?endGround+(firstSill-endGround)*.48:h);
   const foundation=Math.min(-2.6,...bays.map(q=>q.b-.2));
-  if(plan.cladding){
+  if(plan.paintCourses){
+    // Colour breaks can pass through an aperture. Draw just the
+    // exposed strips of wall at depth zero between every pair of
+    // consecutive sills, lintels or paint changes.
+    const levels=[...new Set([foundation,h,...bays.flatMap(q=>[q.b,q.t]),
+      ...plan.paintCourses.map(([y])=>y).filter(y=>y>foundation&&y<h)])].sort((a,b)=>a-b);
+    let cursor=0,color=lower;
+    for(let i=1;i<levels.length;i++){
+      const lo=levels[i-1],hi=levels[i];
+      while(cursor<plan.paintCourses.length&&plan.paintCourses[cursor][0]<=lo)
+        color=tint(plan.paintCourses[cursor++][1]);
+      run(color,lo,hi,0);
+    }
+  }else if(plan.cladding){
     perforatedWall(builder,origin,tangent,n,len,base,foundation,belt,floor0,lower);
     perforatedWall(builder,origin,tangent,n,len,base,belt,h,upper,front);
     for(const y of plan.cladding.joints)run(tone(lower,.52),y-.014,y+.014,.008);
@@ -220,6 +233,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
       band(trim,mid-.25,mid+.25,h-.598,h-.384,.155);
     }
   }
+  if(plan.flushCap)return;
   run(shadow,h-.285,h-.21,.092);
   run(trim,h-.21,h-.108,.178);
   run(trim,h-.108,h,.295);

@@ -15,15 +15,16 @@ const mats=new Proxy({},{get:(t,k)=>t[k]??=new THREE.MeshStandardMaterial({name:
 const area=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))*.5;
 const close=(a,b)=>assert.ok(Math.abs(a-b)<.001,a+' vs '+b);
 function render(b){
-  let high=-Infinity,total=0,collisions=0;
+  let high=-Infinity,utility=-Infinity,separate=false,total=0,collisions=0;
   const levels=new Set(),holes=[],gates=[];
   const base=b.yg+.14;
   const inspect=points=>{
     assert.ok(points.flat().every(Number.isFinite));
-    high=Math.max(high,...points.map(p=>p[1]-base));
+    if(separate)utility=Math.max(utility,...points.map(p=>p[1]-base));
+    else high=Math.max(high,...points.map(p=>p[1]-base));
   };
   const root=buildLoD3Buildings([b],dem,mats,{
-    antennaPass(){},
+    antennaPass(value){separate=value;},
     addTri(k,a,c,d){
       inspect([a,c,d]);
       if(!k.includes('roof'))return;
@@ -56,6 +57,9 @@ function render(b){
       gates.push([+size.x.toFixed(2),+size.y.toFixed(2),colour.convertLinearToSRGB().toArray().map(c=>Math.round(c*255))]);
     }
   }
+  assert.equal(separate,false);
+  if(b.i===2621&&b.yard63)assert.ok(Math.abs(utility-5.78)<1e-5);
+  else assert.equal(utility,-Infinity);
   return {high,total,levels,gates,holes};
 }
 useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));

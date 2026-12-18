@@ -239,7 +239,7 @@ const oat='d7ccae';
 export const dobsinskeho1280=[[1.24,3.16],[4.58,6.52],[7.94,9.72]];
 export const dobsinskeho1281=[[1.38,3.35],[4.74,6.68],[8.02,10.01]];
 const [first,second,third]=dobsinskeho1280;
-for(const i of [0,13,21])wall('1280_'+i,oat,[],band('b9ad90',[.03,10.9,.45,1.25]));
+for(const i of [0,13,21])wall('1280_'+i,'d5d2c8');
 wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
 // SRF1: at each of the three heights the deep returns on edge 5
 // cluster around U=6.93,14.20,21.35. Inside each 7.2 m classroom
@@ -270,7 +270,8 @@ for(const [key,start,end,count] of [
     ribbon(Math.max(.23,u-3.23),n===count-1?end:u+3.23,seq(u-1.8,.90,5),
       early?dobsinskeho1280:laterRows).map(q=>({...q,depth:.21}))));
 }
-for(const [id,i] of [[1281,9],[1282,3]])wall(id+'_'+i,'dacdb8');
+wall('1281_9','d8d5ca');
+wall('1282_3','d8d5ca');
 // The fourth pavilion is not a copy of the E-shaped school.
 // In run 48 the five mullions repeat at 0.9 m on the long classroom
 // front, with partition returns at 7.73, 14.88 and 22.18. Keep the

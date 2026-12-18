@@ -1,3 +1,4 @@
+import {bakulinyho67} from './bakulinyho67.js';
 import {CanvasTexture,Color,TextureLoader,MeshStandardMaterial,SRGBColorSpace} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -308,6 +309,7 @@ function fanlight(f){
 }
 
 export function renderHouseFront61(b,i,builder,base,walls,mats){
+  if(b.i===3023)return bakulinyho67(b,i,builder,base,walls);
   const key=b.i+'_'+i,w=houseFronts61[key];
   if(!same(b,i,w)||Math.abs(b.h-w.h)>.001||
      (w.attic&&(!walls||b.roof46?.crest!==8.06))||

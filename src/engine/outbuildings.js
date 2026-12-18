@@ -1,4 +1,5 @@
 import {prepareAmfiGate70} from './amfiGate70.js';
+import {prepareWestCourt76} from './westCourt76.js';
 import {prepareYardWing66} from './yardWing66.js';
 import {prepareYard64} from './yard64.js';
 import {prepareNorthCourts62} from './northCourts62.js';
@@ -175,6 +176,7 @@ export function addOutbuildings(models, osmBuildings, dem) {
   prepareHousesBu60(models,osmBuildings,dem);
   prepareYard64(models,osmBuildings,dem);
   prepareYardWing66(models,osmBuildings,dem);
+  prepareWestCourt76(models,osmBuildings);
   prepareAmfiGate70(models,osmBuildings,dem);
   if(osmBuildings[917])osmBuildings[917]={...osmBuildings[917],p:rybarskaShopOutline()};
   // Search labels for photographed locations, without changing source files.

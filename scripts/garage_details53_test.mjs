@@ -4,7 +4,9 @@ import {garageGate53,garageSide53} from '../src/engine/garageDetails53.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
-const photos=new Set(read('rs-scan-facades').photoKeys);
+const reviews=JSON.parse(readFileSync(new URL('../src/data/wall-reviews.json',import.meta.url)));
+const photos=new Set([...read('rs-scan-facades').photoKeys,...Object.keys(reviews)]);
+for(const key of ['2057_0','2057_5'])assert.equal(reviews[key].eye.length,3);
 const models=read('rs-buildings-3d').filter(b=>b.c==='garage');
 useMeasuredHeights(models,read('rs-bu'),read('rs-scan-facades').facades,read('rs-height-estimates'));
 let origin=0;

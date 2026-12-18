@@ -1,4 +1,4 @@
-"""Reproduce the two inspected exterior panorama/SRF composites from Colab's photo-cache.
+"""Reproduce inspected exterior panorama/SRF composites from Colab's photo-cache.
 Each key is a specific projection, not permission to import other frames from its batch.
 """
 from pathlib import Path
@@ -12,6 +12,9 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 # batch digest, decoded RGB checksum, measured image height in metres
 ACCEPTED = {
+    '5872_3': ('808677f17aad3977dcbf56a8', '3d374aee20d227f9bf15edf9d881f500902ea0f766734ee341669160ce0e343f', 28.979),
+    '2937_0': ('43484e1c7e102af1b4740daa', 'ec399c17d62e5873a3e4f8bf72f4a16fee585b92210c001af003438e99cea2a1', 3.8),
+    '2924_10': ('43484e1c7e102af1b4740daa', 'b81fadab5d04283ea3ac8c9f0dc1892ab20dfdf6443934fe180e976c1c44acb2', 3.8),
     '6258_2': ('ef7a978c41e6e3903ff831dc', '415df71462facbf590abd80ed97ca6fbb60619d34166dbd2d6b4ca7f33d3c15b', 6.1),
     '5778_0': ('171a5fdaf9d2dbce6e6ee3f6', '34a582e36a9c370097c5d07cf15b38e0b78f09e94b76019f13a1cc0a4fd0766c', 11.31)
 }

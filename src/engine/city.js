@@ -1,3 +1,4 @@
+import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
 import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
@@ -1057,7 +1058,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     // orthophoto and the high returns from passes 20 and 30.
     const kuzmanyhoCourt=[[8,-133.19,15.4,.604]];
     const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
-      bartokCourtyardTrees,kuzmanyhoCourt);
+      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,courtSpires67);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1068,7 +1069,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     trunkInst.receiveShadow = true;
 
     const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
-    const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, maxTrees * CARDS_PER_TREE);
+    const firstSpire=maxTrees-courtSpires67.length;
+    const cards=firstSpire*CARDS_PER_TREE+courtSpires67.length*spireCards67;
+    const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, cards);
     leafInst.castShadow = true;
     leafInst.receiveShadow = true;
 
@@ -1114,6 +1117,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       shInst.setMatrixAt(i, dummy.matrix);
 
       // 8 crisscrossing sunlit real linden leaf-branch cards tilted organically (zero flat edge-on paper slivers!)
+      if(i>=firstSpire){
+        cardIdx=emitSpire67(leafInst,dummy,leafColor,cardIdx,tx,ty,tz,th,width);
+        continue;
+      }
       const crownY = ty + trunkH + th * 0.24;
       const crownR = th * 0.38 * width;
       for (let c = 0; c < CARDS_PER_TREE; c++) {
@@ -1138,6 +1145,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
+      if(i>=firstSpire-courtCrowns67.length)
+        fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th);
     }
     trunkInst.instanceMatrix.needsUpdate = true;
     shInst.instanceMatrix.needsUpdate = true;

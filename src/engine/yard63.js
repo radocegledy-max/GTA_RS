@@ -1,3 +1,4 @@
+import {courtyardLine89} from './courtyardLine89.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -68,6 +69,7 @@ function porch(f){
   f.box(4.96,7.06,2.25,2.33,.79,.84,red);
 }
 export function renderYardFace63(b,i,builder,base,dem){
+  if(b.yard63&&b.i===2621&&i===2)return courtyardLine89(b,builder,base,dem);
   if(!b.yard63||i!==sites[b.i]?.[2])return false;
   const f=localFacade47(b,i,builder,base),ground=u=>dem.surfaceAt(...f.at(u,.03))-base-.025;
   if(b.i===2621){

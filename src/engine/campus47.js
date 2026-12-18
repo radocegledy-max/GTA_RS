@@ -78,6 +78,56 @@ const strips={
   '1280_11':bays([1.56,4.14,6.73,9.37,12.05],2.11,early.slice(1)),
 };
 
+// P. Dobšinského. The panel seams and the narrow raised panel are
+// visible in photos 1280_13, 1282_3 and scan 1281_9. Pass 48 puts the panel
+// .05–.08 m ahead of adjacent plaster. The other ends only have a scan.
+// U, inward distance, raw mast tip and start of the decorative strip.
+const schoolEnds={
+  '1280_0':[5.50,.45,12.60,3.10],
+  '1280_13':[5.14,.98,12.28,5.63],
+  '1280_21':[5.01,.61,12.44,null],
+  '1282_3':[5.06,.76,12.97,5.58],
+  '1281_9':[null,null,null,5.58],
+};
+function panelEnd(b,i,builder,base){
+  const [u,d,tip,relief]=schoolEnds[b.i+'_'+i];
+  const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],L=Math.hypot(a-x,c-z);
+  const dx=(a-x)/L,dz=(c-z)/L,frame={x,z,dx,dz};
+  const joint=paint('716e67'),skirt=paint('a39f94');
+  const bar=(l,r,s,t,v,y,color)=>roofBox(builder,frame,(l+r)/2,(v+y)/2,
+    base+s,base+t,r-l,y-v,'plasterClean',color);
+  // Four horizontal courses below the full-height upright slabs.
+  const first=b.i===1280?3.73:3.85;
+  bar(.012,L-.012,-.52,first-2.67,-.008,.022,skirt);
+  for(const yy of [first-2.66,first-1.19,first])
+    bar(.012,L-.012,yy-.014,yy+.014,-.002,.013,joint);
+  for(const m of [3.39,5.66])bar(m-.014,m+.014,first-2.65,first-.014,-.002,.013,joint);
+  for(let n=0;n<9;n++){
+    const m=1.04+1.15*n;
+    if(relief!==null&&m>relief+.10&&m<relief+2.28)continue;
+    bar(m-.012,m+.012,first+.014,b.h,-.002,.013,joint);
+  }
+  if(relief!==null){
+    bar(relief,relief+2.39,first+.025,b.h,-.006,b.i===1281?.045:.065,paint('b9b1a6'));
+    // Only the main strokes of the relief are legible. Keep them on
+    // the photographed faces. The opposite scan cannot resolve them.
+    const marks=i===3?[[.82,2.13,1.14],[1.14,1.97,1.31],[.82,1.68,1.45],
+      [.56,1.79,2.17],[.15,2.10,3.09],[.12,1.72,3.26],[1.05,2.14,3.42]]:
+      i===13?[[.62,1.79,1.06],[.35,1.87,1.21],[.32,1.91,2.16]]:[];
+    for(const [l,r,y] of marks)
+      bar(relief+l,relief+r,first+y,first+y+.032,.058,.081,joint);
+  }
+  // The neighbouring end at 1281_9 also has the panel but no mast.
+  if(tip===null)return;
+  // Narrow continuous returns in pass 48 above each parapet.
+  // Local pavement is -.20 on the E-shaped school and +.23 on 1282.
+  // Pass 24 is ~4 m higher throughout. Its duplicated walls are excluded.
+  const peak=tip+(b.i===1280?.20:-.23);
+  builder.antennaPass?.(true);
+  roofBox(builder,frame,u,-d,base+b.h+.40,base+peak,.07,.07,'anthraciteMetal');
+  builder.antennaPass?.(false);
+}
+
 export function renderCampus47(b,builder,dem,grid){
   if(!b.campus47)return false;
   const p=b.p,base=b.yg+.14,h=b.h;
@@ -97,6 +147,7 @@ export function renderCampus47(b,builder,dem,grid){
   };
   const standard=(i,j=(i+1)%p.length)=>{
     if(!renderSchoolFront(b,i,builder,base,dem,grid))face(p[i],p[j],h,strips[b.i+'_'+i],b.i===1280?cream:pale);
+    if(schoolEnds[b.i+'_'+i])panelEnd(b,i,builder,base);
   };
   function deck(points,level,dark=false,soffit=false,thickness=.42){
     const indices=earcut(points.flat()),color=dark?[.64,.63,.61]:[.86,.86,.84];
@@ -114,6 +165,7 @@ export function renderCampus47(b,builder,dem,grid){
 
   if(b.i===3082||b.i===2596){
     schoolWings48(b,{face,solid,standard,deck,bays,regular,paint,
+      box:(frame,u,v,lo,hi,w,d,k,color)=>roofBox(builder,frame,u,v,base+lo,base+hi,w,d,k,color),
       ceiling:(ring,y)=>grid.addCeiling?.(ring,base+y),column:ring=>grid.addPolygon(ring)});
     return true;
   }

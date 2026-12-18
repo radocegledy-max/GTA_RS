@@ -4,6 +4,25 @@
 // (V), translated so min(U)=min(V)=0. All edge numbers remain those of b.p.
 const mix=([x,z],[a,c],t)=>[x+(a-x)*t,z+(c-z)*t];
 
+// The low western annex in runs 39/40 is at z=682.72..698.3.
+// The rear corner of the far classroom is at x=-315.3, z=704.5,
+// and the low entrance faces the street at z=679.3. Keep the
+// survey frame for both covered walks and all original edge IDs.
+// Carry the observed end offsets across the hidden rear jogs.
+function outline3082(src){
+  const p=src.slice();
+  p[0]=[src[0][0],679.20];
+  p[3]=[-363.50,682.72];
+  p[4]=[-375.98,682.72];
+  for(let i=6;i<=14;i++)p[i]=[src[i][0],src[i][1]-1.9];
+  p[5]=[-376.13,698.30];
+  p[15]=[-333.1,704.20];
+  p[16]=[-315.30,704.56];
+  p[17]=mix(src[17],src[18],1.45/Math.hypot(src[18][0]-src[17][0],src[18][1]-src[17][1]));
+  p[19]=[-332.90,679.4];
+  return p;
+}
+
 // Run 39 resolves two different wall planes on each classroom wing.
 // Above raw Y=4.0, the parapets are at V=1.84 and 1.98. Below, the
 // masonry returns to V=0 until U=12.16 on 1, after U=7.64 on 17.
@@ -25,9 +44,9 @@ function classroom3082(p,j){
 
 export function schoolRing48(b){
   if(b.i===3082){
-    const p=b.p;
-    return [...p.slice(0,2),...classroom3082(p,1).lower,
-      ...p.slice(2,18),...classroom3082(p,17).lower,...p.slice(18)];
+    const p=outline3082(b.p);
+    return [...p.slice(0,2),...classroom3082(b.p,1).lower,
+      ...p.slice(2,18),...classroom3082(b.p,17).lower,p[18],[-333.09,p[18][1]],p[19]];
   }
   if(b.i!==2596)return b.p;
   const p=b.p;
@@ -41,17 +60,52 @@ export function schoolRing48(b){
 
 export function schoolWings48(b,parts){
   const {face,solid,standard,deck,bays,regular,paint}=parts;
-  const p=b.p,h=b.h;
+  const p=b.i===3082?outline3082(b.p):b.p,h=b.h;
   if(b.i===3082){
     // Median pavement +.79 m. West, link and both classrooms end at
     // raw y=5.43, 5.11 and 9.11. Ignore high foliage behind the school.
     const delta=h-7.9,west=4.22+delta,link=3.9+delta;
     const light=paint('e1d8cc'),warm=paint('d5b9ab');
     const wall=(i,top,cells=[],tint=light)=>face(p[i],p[(i+1)%p.length],top,cells,tint);
-    wall(3,west);
-    wall(4,west,bays([4.77,7.4,10.58],2.08,[[1.01,3.01]]));
-    for(const i of [2,5,6,7,8,9])wall(i,west);
-    for(const i of [0,13,18,19])wall(i,link,[],warm);
+    // The four paired lights are on the short front, not the
+    // uninterrupted west return. The small lower lights end at
+    // raw y=2.55 on the front and both pairs on the east wall.
+    const windows=(centres,w)=>bays(centres,w,[[1.10,3.16]]).map(q=>({
+      ...q,mullions:[q.x],depth:.21,rail:.30
+    }));
+    wall(2,west,windows([3.84,7.48],2.28));
+    wall(3,west,windows([1.62,4.78,7.79,10.88],2.20));
+    for(const i of [4,5,6,7,8,9])wall(i,west);
+    for(const i of [0,13])wall(i,link,[],warm);
+    const corner=[-333.09,p[18][1]];
+    solid(p[18],corner,-3,link,warm);
+    solid(corner,p[19],-3,link,warm);
+
+    // Low link, edge 19. Run 39 resolves two slender posts in
+    // front of the door, an adjacent square reveal and the two
+    // raised rails above the parapet. Rung spacing is inferred.
+    wall(19,link,[
+      {x:7.14,w:.93,b:0,t:2.16,type:'door',depth:.12,mullions:[]},
+      {x:8.93,w:.98,b:1.28,t:2.33,depth:.29,mullions:[]}
+    ],warm);
+    const [x,z]=p[19],[a,c]=p[0],length=Math.hypot(a-x,c-z);
+    const dx=(a-x)/length,dz=(c-z)/length,frame={x,z,dx,dz};
+    const rect=(l,r,s,t)=>[[l,s],[l,t],[r,t],[r,s]].map(([u,v])=>[x+u*dx-v*dz,z+u*dz+v*dx]);
+    const box=(u,v,b,t,w,d)=>parts.box(frame,u,v,b,t,w,d,'anthraciteMetal');
+    // Kerb at raw y=5.59 above the link roof at 5.11.
+    parts.box(frame,length/2,-.08,link+.41,link+.90,length,.19,'plasterClean',warm);
+    box(6.81,.53,2.88,3.08,2.22,1.10);
+    parts.ceiling(rect(5.70,7.92,0,1.08),2.88);
+    for(const u of [5.96,7.72]){
+      box(u,.89,-.30,2.88,.09,.09);
+      parts.column(rect(u-.045,u+.045,.845,.935));
+    }
+    for(const u of [1.00,1.64]){
+      box(u,.21,1.44,5.91,.042,.054);
+      box(u,-.04,5.86,5.91,.042,.54);
+      for(const level of [1.62,2.86,4.02])box(u,.095,level,level+.039,.045,.22);
+    }
+    for(let n=0;n<11;n++)box(1.32,.21,1.56+n*.29,1.595+n*.29,.63,.039);
 
     // Outer classrooms have a covered walk behind the piers. The
     // ground floor and the upper story use separate window axes. The
@@ -60,7 +114,7 @@ export function schoolWings48(b,parts){
     const lights=(xs,start,w,row)=>bays(xs.map(u=>u-start),w,[row]).map(q=>({...q,
       mullions:[q.x],rail:.31,depth:.17}));
     const classroom=j=>{
-      const {lo,split,hi,pt,west,roof,cover,lower}=classroom3082(p,j);
+      const {lo,split,hi,pt,west,roof,cover,lower}=classroom3082(b.p,j);
       const [L,A,B,R]=roof,[l,a,c,r]=lower;
       solid(p[j],L,-3,h,light);
       solid(R,p[j+1],-3,h,light);
@@ -87,14 +141,23 @@ export function schoolWings48(b,parts){
     const westRoof=classroom(1),eastRoof=classroom(17);
     const rows=[[1.16,3.17],[4.96,6.79]];
     wall(11,h,bays(regular(1.54,3.01,6),2.13,rows));
-    wall(15,h,bays(regular(1.85,3.09,6),2.13,rows));
+    // Rear of the east wing. The upper course ends in a
+    // narrow single pane and a 2.2 m pair. Only the upper
+    // openings resolve here. Keep the lower modules aligned
+    // with the opposite class wing within the observed span.
+    const back=[1.49,4.43,7.37,10.31,13.25,16.19];
+    wall(15,h,[
+      ...bays(back,2.13,[rows[0]]),
+      ...bays([1.49,4.43,7.73,10.15,16.11],2.14,[rows[1]]),
+      ...bays([13.37],.94,[rows[1]])
+    ]);
     for(const i of [10,12,14,16])wall(i,h);
     solid(p[2],p[10],west+.42,h,light);
     solid(p[13],p[1],link+.42,h,light);
     solid(p[18],p[14],link+.42,h,light);
 
     deck(p.slice(2,11),west+.42);
-    deck([p[0],p[1],p[13],p[14],p[18],p[19]],link+.42);
+    deck([p[0],p[1],p[13],p[14],p[18],corner,p[19]],link+.42);
     deck([p[1],...westRoof,p[2],p[10],p[11],p[12],p[13]],h+.42);
     deck([...p.slice(14,18),...eastRoof,p[18]],h+.42);
     return;

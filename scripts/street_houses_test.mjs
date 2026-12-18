@@ -97,6 +97,13 @@ for(const id of ids){
     assert.ok(seen.has(4));
     expected=0;
   }
+  if(+id===2772){
+    // Kúpeľná 16 uses the surveyed recessed windows with roller shutters.
+    assert.ok(seen.has(1));
+    assert.equal(expected,3);
+    assert.equal(modern,3);
+    expected=0;
+  }
   if(+id===2884){
     // Frame 1776946060.447690 resolves two windows and a glazed door,
     // all cut by the newer measured facade rather than separate sashes.

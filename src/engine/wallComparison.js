@@ -3,7 +3,16 @@ import * as THREE from 'three';
 // An atlas was baked against the original plan. Editing the height of the
 // model must not move the camera or change the extent of the reference.
 export function wallCamera(source,edge,crop){
-  const [x,z]=source.p[edge], [u,v]=source.p[(edge+1)%source.p.length];
+  let [x,z]=source.p[edge], [u,v]=source.p[(edge+1)%source.p.length];
+  // An extension can sit in front of the cadastral wall. Keep the
+  // measured camera relative to that face, even after a plan correction.
+  const [slope,offset]=crop?.modelPlane??[0,0];
+  if(![slope,offset].every(Number.isFinite))return null;
+  const span=Math.hypot(u-x,v-z);
+  if(!span)return null;
+  const nx=(z-v)/span,nz=(u-x)/span;
+  x+=offset*nx;z+=offset*nz;
+  u+=(offset+slope*span)*nx;v+=(offset+slope*span)*nz;
   const {left=0,right=1,base=0,top=source.h}=crop??{};
   const length=Math.hypot(u-x,v-z),width=length*(right-left),height=top-base;
   if(!(left>=0 && right<=1 && width>0 && height>0 &&
@@ -12,7 +21,8 @@ export function wallCamera(source,edge,crop){
   // the measured camera centre. An off-axis frustum keeps the reference
   // rectangle fixed while projecting objects in front of or behind it.
   if(Array.isArray(crop?.eye)){
-    const [along,level,depth]=crop.eye;
+    const [axis,level,depth]=crop.eye;
+    const along=axis*length/span;
     if(![along,level,depth].every(Number.isFinite)||depth<=.1)return null;
     const c=new THREE.PerspectiveCamera(60,width/height,.035,depth+80);
     const tx=(u-x)/length,tz=(v-z)/length;

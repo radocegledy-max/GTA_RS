@@ -143,8 +143,11 @@ const faces={
     ...windows([1.38,6.79,9.94,13.07],2.3,.51,2.64),...windows([4.09],1.54,.75,2.64),door(16.29,2.34,2.65)],
   // Photo 2876_0. Four broad windows below, five above and a
   // narrower pair on the stair axis. Vents are small squared groups.
-  '2876_0':[...bank([2.69,6.24,9.84,13.43],2.14,[3.43,4.98],[6.46,8.02]),
-    ...bank([25.48],1.29,[3.43,4.98],[6.46,8.02]),...windows([17.03],2.14,6.46,8.02),
+  '2876_0':[...[
+      ...bank([2.69,6.24,9.84,13.43],2.14,[3.43,5.08],[6.38,8.02]),
+      ...windows([17.03],2.14,6.38,8.02),
+    ].map(q=>({...q,recess:.33,divisions:1})),
+    ...bank([25.36],1.29,[3.43,5.01],[6.38,7.99]).map(q=>({...q,recess:.29})),
     // Pass 15 retains the bright vent blocks centred at Y=1.95,
     // between the low fence in the photo and the lower window sills.
     ...windows([2.88,...[6.42,9.97,13.60].flatMap(x=>[x-.49,x,x+.49])],.249,1.82,2.08)],
@@ -203,9 +206,19 @@ export function renderCommercial45(b,i,builder,base,dem){
     druzstevnaCanopy(localFacade47(b,i,builder,base),true);
   }
   if(b.i===2876){
+    // Pass 15. The same blue-grey courses wrap around the solid end
+    // at 2876_9. Both transitions at 4.30 and 7.13 cut the glazing.
     plan.color='#beb7aa';
     plan.ground='#7789a1';
-    plan.cladding={height:3.26,joints:[]};
+    plan.paintCourses=[[3.26,'#9aa8bb'],[4.30,plan.color],[7.13,'#9aa8bb'],[8.12,plan.ground]];
+    plan.flushCap=true;
+    if(i===0){
+      // 2876_0. A double-width central pane and two narrow sidelights.
+      // The stair lights remain paired and vents have no vertical bars.
+      for(const q of openings)if(q.w>2)for(const d of [-.535,.535]){
+        roofBox(builder,{x,z,dx,dz},q.x+d,.034-q.recess,base+q.b,base+q.t,.088,.071,'trimWhite');
+      }
+    }
     plan.transoms=false;
     plan.floors=[{openings:openings.filter(o=>o.t<2.79)},{openings:openings.filter(o=>o.t>=2.79)}];
   }

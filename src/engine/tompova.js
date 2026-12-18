@@ -1,3 +1,6 @@
+import {Color} from 'three';
+import {localFacade47} from './retail47.js';
+
 // Tompova 657/8. SRF1 window bands in wall coordinates. The two street
 // fronts have no entrance. The garden entrance is an approximation.
 export function tompovaElevation(edge) {
@@ -52,4 +55,33 @@ export function tompovaRoof(b,builder,pitch) {
     prism(u,v,w+.14,d+.14,h+t-.09,h+t,[.19,.15,.13]);
   }
   prism(2.42,3.76,.22,.21,h+.62,h+1.11,[.25,.21,.19]);
+}
+
+// Colab photo-cache-v3, 421699b7d22c8eba/43484e1c7e102af1b4740daa.npz,
+// 2924_10. The crop stops at 3.8 m. SRF1 shows the two upper blinds.
+// Keep the lower openings partly open between the darker slats. The
+// width of each slat and the colour of the guides are approximations.
+const slat=new Color('#d6c6b8').toArray(),shade=new Color('#a7978a').toArray();
+const red=new Color('#913c41').toArray(),plinth=new Color('#d8bdb0').toArray();
+export function tompovaShutters(b,i,builder,base,plan){
+  if(i!==10||b.i!==2924||b.h!==8.18||b.c!=='house'||b.zbgis||b.square||
+    b.p.length!==12||b.p[10][0]!==228.098||b.p[10][1]!==39.797||
+    b.p[11][0]!==234.298||b.p[11][1]!==31.497)return;
+  const {box,face,L}=localFacade47(b,i,builder,base);
+  for(const [floor,row] of plan.floors.entries())for(const {x,w} of row.openings){
+    const l=x-w/2+.033,r=x+w/2-.033;
+    const d=-.049,step=(row.top-row.bottom)/23;
+    for(const a of [l,r])box(a-.026,a+.026,row.bottom,row.top,-.089,.004,shade);
+    for(let j=0;j<23;j++){
+      const y=row.bottom+j*step;
+      const gap=floor ? .005 : (j<5||j===11||j===16 ? .033 : .013);
+      face(l,r,y+gap,y+step-.006,d,slat);
+      face(l,r,y+step-.006,y+step,d+.005,shade);
+    }
+    box(l,r,row.top-.064,row.top,-.076,.016,slat);
+  }
+  face(.32,L-.32,.593,1.017,.009,plinth);
+  box(.003,L-.003,.992,1.043,.045,.089,plinth);
+  box(L-.356,L-.238,-.126,8.05,.036,.16,red);
+  box(.142,.259,.601,8.05,.036,.16,red);
 }

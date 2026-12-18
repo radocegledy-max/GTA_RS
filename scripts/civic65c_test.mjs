@@ -43,8 +43,19 @@ for(const [id,tiles,edges] of [
       if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<14.5)cloud.push([x,z,y,data[36+6*size+k]]);
     }
   }
-  for(const j of edges){
-    const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
+  const adjusted={
+    2:[b.p[2],[-363.50,682.72]],
+    3:[[-363.50,682.72],[-375.98,682.72]],
+    4:[[-375.98,682.72],[-376.13,698.30]],
+    15:[[-333.1,704.20],[-315.30,704.56]],
+    19:[[-332.90,679.4],[-344.7,679.20]]
+  };
+  assert.ok(grid.contains(-368,683.17));      // old edge 3 was two metres behind
+  assert.ok(!grid.contains(-314.30,701.12));  // old east corner reached too far
+  assert.ok(grid.contains(-315.7,701.12));
+  assert.ok(!grid.contains(-375.2,699.48));
+  for(const j of [...edges,2,3,4,15,19]){
+    const [[x,z],[a,c]]=adjusted[j]??[b.p[j],b.p[(j+1)%b.p.length]],len=Math.hypot(a-x,c-z);
     const dx=(a-x)/len,dz=(c-z)/len,edge=id+'_'+j;
     const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
       .filter(([u,v])=>u>0&&u<len&&v> -2.55&&v<4.2);
@@ -60,6 +71,50 @@ for(const [id,tiles,edges] of [
       if(depth!==undefined)assert.ok(Math.abs(distance-3.2-depth)<.002,message);
       return color;
     };
+    if(adjusted[j]){
+      const near=(l,r,s,t,d,f)=>wall.filter(([u,v,y])=>u>l&&u<r&&y>s&&y<t&&v>d&&v<f).length;
+      const supported=near(.02,len-.02,4,5.51,-.22,.19);
+      assert.ok(supported>=20,[j,supported]);
+      if(j===2||j===3){
+        const mids=j===2?[3.84,7.48]:[1.62,4.78,7.79,10.88];
+        for(const u of mids){
+          assert.ok(near(u-1.22,u+1.22,1.90,3.98,-.53,-.075)>=6,[j,u]);
+          for(const d of [-.57,.57]){
+            check(u+d,1.36,'winGlassModern',.21);
+            check(u+d,1.75,'trimWhite',.157);
+            check(u+d,2.24,'winGlassModern',.21);
+          }
+          check(u,2.24,'trimWhite',.178);
+          check(u,.80,'plasterClean',0);
+          check(u,3.54,'plasterClean',0);
+        }
+      }else if(j===4){
+        for(const u of [4.77,7.40,10.58])check(u,2.14,'plasterClean',0);
+      }else if(j===15){
+        assert.ok(near(15.04,17.14,5.9,7.68,-.46,-.08)>=12);
+        for(const u of [7.28,10.75,13.43,15.62,16.56])check(u,6.12,'winGlassModern',.15);
+        for(const u of [11.77,12.42,14.68])check(u,6.12,'plasterClean',0);
+      }else{
+        const at=(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d];
+        for(const u of [5.96,7.72]){
+          assert.ok(near(u-.17,u+.17,1.16,3.57,.68,1.05)>=5,[u]);
+          check(u,1.02,'anthraciteMetal',-.935);
+          assert.ok(grid.contains(...at(u,.89)));
+        }
+        assert.ok(!grid.contains(...at(7.14,.89)));
+        check(7.14,1.12,'shopGlass',.12);
+        check(7.14,3.01,'anthraciteMetal',-1.08);
+        check(8.93,1.82,'winGlassModern',.29);
+        assert.ok(near(8.45,9.41,2.07,3.12,-.42,-.17)>=5);
+        assert.ok(near(8.45,9.41,2.07,3.12,-.42,-.07)>=10);
+        for(const u of [1,1.64]){
+          check(u,5.1,'anthraciteMetal',-.237);
+          assert.ok(near(u-.18,u+.18,5.72,6.77,.01,.47)>=6);
+          assert.ok(near(u-.17,u+.17,6.50,6.78,-.32,-.24)>=1);
+        }
+      }
+      continue;
+    }
     // The full-length high strip in SRF1 sits in front of the
     // footprint, but only one end continues down to grade.
     const west=j===1,front=west?1.84:1.98;

@@ -107,7 +107,43 @@ function windowFrame(f,s,id){
   }
 }
 
+// Mlynská 1B, short return. The registered image shows two differently
+// proportioned white frames and a continuous dark downpipe. SRF1 places
+// the recesses at 0.8–1.8 and 3.6–4.9 m. The left sill is partly hidden.
+function mlynskaReturn(f,b,base){
+  const {x,z,a,c,n,L,face,box,slab,side,builder}=f;
+  const white=paint('edeae7'),dark=paint('302c32');
+  const cells=[pane(1.31,1.02,1.23,3.2),pane(4.09,1.24,.43,3.15)];
+  if(L<9.9||L>10.32||b.h<3.86)return false;
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-2,b.h,cells,white);
+  face(0,L,-2,.42,.009,dark);
+  for(const [j,{l,r,b:bottom,t}] of cells.entries()){
+    const depth=j?-.21:-.16,mid=(l+r)/2;
+    side(l,bottom,t,depth,0,1,ash);
+    side(r,bottom,t,depth,0,-1,ash);
+    slab(l,r,t,depth,0,[0,-1,0],ash);
+    slab(l,r,bottom,depth,0,[0,1,0],ash);
+    face(l,r,bottom,t,depth,chalk);
+    for(const [start,end] of [[l+.075,mid-.036],[mid+.036,r-.075]]){
+      for(const [lo,hi] of [[1.285,2.4],[2.5,t-.075]]){
+        face(start,end,lo,hi,depth+.011,undefined,'winGlassModern');
+      }
+    }
+    if(!j)box(l-.046,r+.046,bottom-.062,bottom,depth,.065,ash);
+    else box(l-.045,r+.045,.364,.43,depth,.133,slate);
+  }
+  box(3.19,3.255,1.46,1.59,0,.043,slate);
+  box(2.51,2.79,1.11,1.58,0,.068,dark);
+  face(2.55,2.75,1.42,1.455,.069,ash);
+  box(0,L,3.49,b.h,.003,.085,dark);
+  box(5.56,5.67,-.23,3.56,.014,.134,dark);
+  for(const y of [.57,2.62])box(5.545,5.685,y,y+.044,.008,.148,slate);
+  return true;
+}
+
 export function renderMlynskaFace55(b,i,builder,base){
+  if(b.i===3129&&i===3&&b.mlynska55&&!(b.f?.[i]&1))
+    return mlynskaReturn(localFacade47(b,i,builder,base),b,base);
   const row=fronts[b.i+'_'+i];
   if(!row||b.f?.[i]&1)return false;
   if(b.i===2024){

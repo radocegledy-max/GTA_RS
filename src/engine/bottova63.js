@@ -1,6 +1,7 @@
 import {Color} from 'three';
 import sections from '../data/house-sections.json' with {type:'json'};
 import bottova from '../data/bottova63.json' with {type:'json'};
+import bakulinyho from '../data/bakulinyho67.json' with {type:'json'};
 import {localFacade47} from './retail47.js';
 
 // Bottova 816/2. Keep the original survey product intact. Runs 15 and
@@ -8,7 +9,7 @@ import {localFacade47} from './retail47.js';
 // The pavement at the door was +.38 / −.74, the game surface is −.06.
 // Bring both sections to a common street plane before fitting the roof.
 // XGRIDS 1778490524.737317, 1778490548.522504, 1776946896.527303.
-export const houseSections63={...sections,2141:bottova};
+export const houseSections63={...sections,2141:bottova,3023:bakulinyho};
 const colour=x=>new Color('#'+x).toArray();
 const orange=colour('e7a65a'),cream=colour('f0ebe1'),iron=colour('623b34');
 const brown=colour('844a38'),grey=colour('46434b');

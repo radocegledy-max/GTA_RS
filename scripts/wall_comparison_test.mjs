@@ -33,6 +33,12 @@ addOutbuildings(surveyPlans,data('rimavska-sobota-osm').buildings,new DemField(d
 const plans=captureWallPlans(surveyPlans, new Map(originals));
 const blends=JSON.parse(readFileSync(new URL('../src/data/wall-blends.json',import.meta.url)));
 const report=new Map(data('rs-city-audit').buildings.map(r=>[r.id,r]));
+function pointOnPhotoPlane(p,x,z,u,v,t,crop){
+  if(!crop.modelPlane)return p;
+  const [slope,offset]=crop.modelPlane,L=Math.hypot(u-x,v-z);
+  const normal=new THREE.Vector3(z-v,0,u-x).normalize();
+  return p.addScaledVector(normal,offset+t*L*slope);
+}
 assert.ok(Object.keys(reviews).length>=16);
 for(const [key,crop] of Object.entries({...reviews,...blends})){
   const [id,edge]=key.split('_').map(Number),b=plans.get(id);
@@ -57,7 +63,8 @@ for(const [key,crop] of Object.entries({...reviews,...blends})){
   assert.ok(w>50 && h>50 && Math.abs(view.aspect*h-w)<(1+view.aspect)*.501,key);
   for(const [xu,t] of [[-1,left],[1,right]]) for(const [yv,h] of [[-1,base],[1,top]]){
     const location=t+(crop.shiftAlong??0)/Math.hypot(u-x,v-z);
-    const p=new THREE.Vector3(x+(u-x)*location,b.yg+.14+h,z+(v-z)*location).project(view.camera);
+    const pt=new THREE.Vector3(x+(u-x)*location,b.yg+.14+h,z+(v-z)*location);
+    const p=pointOnPhotoPlane(pt,x,z,u,v,location,crop).project(view.camera);
     assert.ok(Math.abs(p.x-xu)<1e-6 && Math.abs(p.y-yv)<1e-6 && Math.abs(p.z)<1,key);
   }
   assert.equal(wallCamera(b,edge,{...crop,base:top}),null);
@@ -94,6 +101,7 @@ for(const [key,crop] of Object.entries(reviews)){
   assert.ok(camera.isPerspectiveCamera,key);
   const mid=(crop.left+crop.right)/2;
   const p=new THREE.Vector3(x+(u-x)*mid,b.yg+.14+(crop.base+crop.top)/2,z+(v-z)*mid);
+  pointOnPhotoPlane(p,x,z,u,v,mid,crop);
   const direction=p.clone().sub(camera.position).normalize();
   for(const d of [-.4,0,1.85]){
     const q=p.clone().addScaledVector(direction,d);

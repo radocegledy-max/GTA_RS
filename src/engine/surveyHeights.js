@@ -1,3 +1,8 @@
+import {prepareKupelna84} from './kupelna84.js';
+import {prepareCornerHip83} from './cornerHips83.js';
+import {prepareCourt82} from './courtyards82.js';
+import {prepareHousePitches81} from './housePitches81.js';
+import {prepareNova87} from './nova87.js';
 import {prepareFresh80} from './fresh80.js';
 import {prepareGarageEnds86} from './garageEnds86.js';
 import {prepareMeasured73} from './roofDetails73.js';
@@ -8,6 +13,7 @@ import {prepareHostinskeho65} from './hostinskeho65.js';
 import {prepareInstitute71} from './institute71.js';
 import {prepareNova74} from './nova74.js';
 import {prepareService64} from './service64.js';
+import {prepareWestYard75} from './westYard75.js';
 import {prepareYards68} from './yards68.js';
 import {prepareYard63} from './yard63.js';
 import {prepareGaragePairs63} from './garagePairs63.js';
@@ -302,7 +308,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
     if (b.roof46 && b.sectionEave!=null) continue;
-    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73)) continue;
+    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73 || b.courtyard82)) continue;
     if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     if (b.zbgis) continue;
     const profile = scannedProfiles[b.i];
@@ -355,7 +361,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   for(const b of models) {
     // Keep an explicitly fitted roof, including individual outbuildings.
     if (b.roof46 && b.sectionEave!=null) continue;
-    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73)) continue;
+    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73 || b.courtyard82)) continue;
     if (b.estimate?.source === 'scan' && b.surveyRidge) continue;
     const top=ridges[b.i];
     if(!top || b.zbgis || !['hip','mansard'].includes(b.rf?.m))continue;
@@ -369,7 +375,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareCivic(models);
   for(const b of models) {
     if (b.roof46 && b.sectionEave!=null) continue;
-    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73)) continue;
+    if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73 || b.courtyard82)) continue;
     const roof=houseRoofs[b.i];
     if(!roof || b.c!=='house'||b.zbgis||b.square)continue;
     b.h=roof.h;
@@ -471,6 +477,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareGaragePairs63(models);
   prepareYard63(models);
   prepareYards68(models);
+  prepareWestYard75(models);
   prepareLocalGates70(models);
   prepareService64(models);
   prepareNova74(models);
@@ -525,8 +532,13 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareStreetSurvey55(models);
   prepareCentreFronts55(models);
   prepareMeasured73(models);
+  prepareKupelna84(models);
+  prepareCornerHip83(models);
+  prepareCourt82(models);
+  prepareHousePitches81(models);
   prepareGarageEnds86(models);
   prepareFresh80(models);
+  prepareNova87(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

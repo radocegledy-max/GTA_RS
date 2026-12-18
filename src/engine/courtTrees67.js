@@ -1,0 +1,75 @@
+import {Matrix4} from 'three';
+
+// Orthophoto GKÚ/NLC, 10 cm/pixel, intersected with individual SRF1
+// passes (scripts/court_trees67_check.py). Render crown envelopes as
+// vegetation. No adjustment of building contours, heights or audit flags.
+// Where fences or roofs hide a trunk, set its axis under the visible crown
+// in the free yard. Stem positions and species are estimates, except for
+// the two trees along the front fence at 3079 measured in three passes.
+export const courtCrowns67=[
+  // 2151 and the return around 2070 / 2095, pass 20
+  [-62.8,269.8,20.14,.718],[-65.6,276.8,19.96,.77],[-69.4,282.7,17.73,.715],
+  [-67.45,296.55,15.18,.789],
+  // 3079, passes 16, 20, 26. The rendered footprint is in yard64.
+  [-10.1,169.7,17.35,.839],[-4.95,174.89,14.74,.613],[2.96,175.02,11.77,.65],
+  // 3174, pass 20
+  [148.3,24.8,12.71,.681],
+  // 2473, pass 17
+  [392.25,-136.1,15.12,.744],[390.45,-128.6,14.52,.671],[384.5,-126.25,14.76,.64],
+  // 5434, pass 30
+  [369.7,-252.55,12.17,.943]
+];
+
+// Narrow, tapering crowns at 3174 and 5053. The heights include a
+// correction for the depth of the stem base below the terrain.
+export const courtSpires67=[
+  [146.6,29,18.48,.414],[135.5,-255,21.35,.476]
+];
+export const spireCards67=27;
+
+// Reuse the city's leaf instances, trunk material and contact shadow.
+// Six decreasing tiers follow the cross sections of these two trees.
+// All broadleaf trees keep their original, stable instance numbers.
+export function emitSpire67(mesh,dummy,tint,start,x,y,z,h,w){
+  const radius=.38*h*w;
+  let index=start;
+  for(let tier=0;tier<7;tier++){
+    const s=tier/6,top=tier===6;
+    const r=radius*(1-.82*s);
+    const count=top?3:4;
+    for(let j=0;j<count;j++){
+      const angle=Math.PI*2*j/count+tier*1.12;
+      const d=top?0:r*.36;
+      const v=top ? .952 : .26+.123*tier;
+      dummy.position.set(x+Math.cos(angle)*d,y+h*v,z+Math.sin(angle)*d);
+      dummy.rotation.set(top ? .08 : .36+.06*(j%2),Math.PI*.5-angle,.034*(j-1));
+      dummy.scale.set(top ? .39*radius : r*1.78,h*(top ? .096 : .313-.121*s),1);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(index,dummy.matrix);
+      tint.setHex(j%2?0x527949:0x61815a).multiplyScalar(.82+s*.29);
+      mesh.setColorAt(index++,tint);
+    }
+  }
+  return index;
+}
+
+// The top corner of a rotated leaf card may overshoot the measured
+// canopy by several metres. Fit the Y envelope of only the surveyed
+// crowns to their measured top, keeping a clear trunk below the branches.
+export function fitCourtCrown67(mesh,first,end,y,h){
+  const matrix=new Matrix4();
+  let bottom=Infinity,top=-Infinity;
+  for(let i=first;i<end;i++){
+    mesh.getMatrixAt(i,matrix);
+    const m=matrix.elements;
+    const half=(Math.abs(m[1])+Math.abs(m[5]))*.5;
+    bottom=Math.min(bottom,m[13]-half);
+    top=Math.max(top,m[13]+half);
+  }
+  const span=.55*h/(top-bottom);
+  const fit=new Matrix4().makeScale(1,span,1).setPosition(0,y+h-span*top,0);
+  for(let i=first;i<end;i++){
+    mesh.getMatrixAt(i,matrix);
+    mesh.setMatrixAt(i,matrix.premultiply(fit));
+  }
+}

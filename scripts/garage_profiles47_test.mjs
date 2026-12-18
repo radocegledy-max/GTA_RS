@@ -31,13 +31,14 @@ assert.deepEqual(revised,snapshot);
 const mats=new Proxy({},{get:(t,k)=>t[k]??=new THREE.MeshStandardMaterial({name:k,map:new THREE.Texture()})});
 const area=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))*.5;
 function render(b){
-  let high=-Infinity,total=0,collisions=0;
+  let high=-Infinity,utility=-Infinity,separate=false,total=0,collisions=0;
   const collect=(...vertices)=>{
     assert(vertices.flat().every(Number.isFinite));
-    high=Math.max(high,...vertices.map(p=>p[1]));
+    if(separate)utility=Math.max(utility,...vertices.map(p=>p[1]));
+    else high=Math.max(high,...vertices.map(p=>p[1]));
   };
   const builder={
-    antennaPass(){},
+    antennaPass(value){separate=value;},
     addTri(k,a,c,d){collect(a,c,d);if(k.includes('roof'))total+=area(a,c,d);},
     addQuad(k,a,c,d,e){collect(a,c,d,e);},
     addPanel(k,vs){collect(...vs);}
@@ -55,6 +56,9 @@ function render(b){
     }
   }
   assert.equal(collisions,1,b.i+' collision polygon');
+  assert.equal(separate,false);
+  if(b.i===2621&&b.yard63)assert.ok(Math.abs(utility-(b.yg+.14+5.78))<1e-5);
+  else assert.equal(utility,-Infinity);
   return {high,total,gates};
 }
 

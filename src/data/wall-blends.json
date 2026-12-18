@@ -1,4 +1,31 @@
 {
+  "5872_3": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 28.979,
+    "composite": true,
+    "batch": "808677f17aad3977dcbf56a8",
+    "correlation": 0.78945
+  },
+  "2937_0": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 3.8,
+    "composite": true,
+    "batch": "43484e1c7e102af1b4740daa",
+    "correlation": 0.73135
+  },
+  "2924_10": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 3.8,
+    "composite": true,
+    "batch": "43484e1c7e102af1b4740daa",
+    "correlation": 0.54285
+  },
   "6258_2": {
     "left": 0,
     "right": 1,

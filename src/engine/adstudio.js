@@ -291,6 +291,13 @@ const DEFAULT_SLOTS = [
     builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',
     bg:'#231b32',fg:'#ffffff',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
   ...novaBoards74.map(slot => ({...slot, ...defaultScheduleFields('B')})),
+  // Súp. č. 2847, dark sign over the glass frontage. Passes 5 and 6
+  // locate the frame. The wording is not legible in the colour samples.
+  {id:'rs_5847_12_1',label:'Západ · súp. č. 2847 · nad vstupom',
+    x:-1809.170065,z:-145.972466,rotY:2.409550575,yOff:3.582404,w:2.69,h:.6,
+    viewX:-1803.338,viewZ:-152.462,builtin:true,enabled:true,gable:true,
+    bg:'#292638',fg:'#eeeae5',mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false,
+    ...defaultScheduleFields('B')},
   {...amfiBoard70, ...defaultScheduleFields('B')},
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),

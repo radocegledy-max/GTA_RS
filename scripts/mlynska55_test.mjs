@@ -18,7 +18,7 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
 
 for(const [id,h,ridge,peak,faces] of [
   [2864,5.28,9.56,10.44,[[0,2,3],[7,2,4]]],
-  [3129,3.92,4.24,4.24,[[2,3,18]]],
+  [3129,3.92,4.24,4.24,[[2,3,18],[3,2,8]]],
   [3186,2.88,4.02,6.38,[[1,1,3]]],
   [2024,5.17,13.43,13.43,[[2,6,6]]]
 ]){
@@ -62,4 +62,4 @@ for(const [id,h,ridge,peak,faces] of [
   assert.ok(glass>=faces.reduce((s,f)=>s+f[2],0));
   assert.equal(collisions,1,id+' collider');
 }
-console.log('Mlynská area: 3 roof profiles, 5 facades, 14 openings, 34 panes, 4 colliders checked.');
+console.log('Mlynská area: 3 roof profiles, 6 facades, 16 openings, 42 panes, 4 colliders checked.');

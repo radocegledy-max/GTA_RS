@@ -534,6 +534,7 @@ export function createMaterialLibrary(renderer) {
     roofTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0xf4ece6, nScale: 0.90, mirrored: true }),
     roofChurchTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.68, color: 0xf8dcd0, nScale: 0.88, mirrored: true }),
     roofBrownTile: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x9e786a, nScale: 0.85, mirrored: true }),
+    roofStanding85: new THREE.MeshStandardMaterial({color:0x3d4856,roughness:.55,metalness:.26}),
     roofSlate: makeStd('T_HF_Roof_Slate.jpg', 'T_HF_Roof_Slate_N.jpg', { roughness: 0.66, color: 0xd6dce4, nScale: 0.85, mirrored: true }),
     roofBitumen: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.90, color: 0x626872, nScale: 0.45 }),
     roofFlatWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.86, color: 0xdcdedf, nScale: 0.28 }),
