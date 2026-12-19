@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.43, Dúžavská cesta 6 panelákov v štýle Sídlisko Západ/Rybárska s balkónmi a vchodmi, MŠ Sídlisko Rimava 3113)
-const CACHE_NAME = 'gta-rs-3d-v42.51';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.52: photo-verified Hlavné námestie, Alej dejateľov OSM busts, Francisciho ochre complex, photo-verified block entrances & Auto-jazda [P])
+const CACHE_NAME = 'gta-rs-3d-v42.52';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

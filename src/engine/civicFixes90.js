@@ -95,19 +95,21 @@ function renderPavilion2008(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2424: Kino Orbis (Francisciho 752) — light sandstone modern cinema facade,
-// projecting dark-anthracite entrance canopy, wide glazed foyer & clean poster vitrines.
+// #2424: Kino Orbis (Francisciho 752) — verified 1:1 against real photo
+// (wm_Rimavská_Sobota_-_Francisciho_9_-a.jpg): 2-storey yellow-ochre ceramic tile
+// cladding (#c8b37e), solid auditorium side walls (no invented windows), flat ochre
+// entrance canopy, glazed lobby doors & vertical steel poster frame.
 function renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
   const h = b.h || 7.85;
   const yTop = base + h;
-  const SANDSTONE = col('#e4dfd4');
-  const BAND = col('#cfc8ba');
-  const PLINTH = col('#52565c');
-  const CANOPY = col('#2f343c');
-  const SOFFIT = col('#c8c4bc');
-  const FRAME = col('#2b3038');
-  const POSTERS = [col('#1f4e8c'), col('#b5382e'), col('#d49a2a'), col('#2d6b52')];
+  const OCHRE_TILE = col('#c8b37e');
+  const OCHRE_BAND = col('#b8a16d');
+  const PLINTH = col('#6c6354');
+  const COPING = col('#4a4640');
+  const FRAME = col('#e8eaec');
+  const STEEL_POST = col('#633a2c');
+  const POSTER_GOLD = col('#c48b2a');
 
   for (let i = 0; i < pts.length; i++) {
     const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
@@ -115,53 +117,44 @@ function renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut) {
     if (len < 0.25) continue;
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
-    const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+    const mz = (z0 + z1) * 0.5;
     const isFront = mz > -44.5 && len >= 3.0;
-    const ySplit = base + 3.65;
+    const ySplit = base + 3.45;
 
-    // Upper cinema volume: crisp light sandstone panels + subtle architectural horizontal band
-    f.quad('plasterClean', 0, len, ySplit, yTop, 0, SANDSTONE);
-    f.quad('plasterClean', 0, len, ySplit + 0.12, ySplit + 0.42, 0.03, BAND);
-    f.quad('plasterClean', 0, len, yTop - 0.24, yTop, 0.04, CANOPY);
+    // Unified yellow-ochre ceramic tile cladding matching Francisciho 9 complex
+    f.quad('plasterClean', 0, len, g0, base + 0.35, 0, PLINTH);
+    f.quad('plasterClean', 0, len, base + 0.35, yTop, 0, OCHRE_TILE);
+    f.quad('plasterClean', 0, len, yTop - 0.20, yTop, 0.04, COPING);
+    // Subtle vertical ceramic-panel joints
+    const seams = Math.min(30, Math.floor(len / 2.4));
+    for (let s = 1; s < seams; s++) {
+      const u = (len * s) / seams;
+      f.quad('plasterClean', u - 0.02, u + 0.02, base + 0.35, yTop - 0.20, 0.012, OCHRE_BAND);
+    }
 
     if (isFront) {
-      // Wide projecting dark-anthracite entrance marquee canopy (1.4 m deep)
-      f.quad('plasterClean', 0, len, ySplit - 0.14, ySplit + 0.22, 1.35, CANOPY);
-      // Canopy underside
+      // Flat projecting ochre-clad cinema entrance canopy + glazed lobby beneath
+      f.quad('plasterClean', 0, len, ySplit - 0.12, ySplit + 0.38, 1.30, OCHRE_TILE);
+      f.quad('plasterClean', 0, len, ySplit + 0.34, ySplit + 0.42, 1.32, COPING);
       builder.addQuad(
         'plasterClean',
-        f.at(0, ySplit - 0.14, 0), f.at(len, ySplit - 0.14, 0),
-        f.at(len, ySplit - 0.14, 1.35), f.at(0, ySplit - 0.14, 1.35),
-        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], SOFFIT
+        f.at(0, ySplit - 0.12, 0), f.at(len, ySplit - 0.12, 0),
+        f.at(len, ySplit - 0.12, 1.30), f.at(0, ySplit - 0.12, 1.30),
+        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], OCHRE_BAND
       );
-      // Full-width dark-framed glazed cinema lobby underneath
-      f.quad('plasterClean', 0, len, g0, base + 0.16, 0, PLINTH);
-      f.quad('shopGlass', 0.30, len - 0.30, base + 0.16, ySplit - 0.14, 0.012);
-      f.quad('plasterClean', 0, 0.30, base + 0.16, ySplit - 0.14, 0.02, PLINTH);
-      f.quad('plasterClean', len - 0.30, len, base + 0.16, ySplit - 0.14, 0.02, PLINTH);
-
-      const doors = Math.max(3, Math.round((len - 0.6) / 1.55));
+      f.quad('shopGlass', 0.45, len - 0.45, base + 0.22, ySplit - 0.12, 0.015);
+      const doors = Math.max(3, Math.round((len - 0.9) / 1.45));
       for (let k = 0; k <= doors; k++) {
-        const u = 0.30 + ((len - 0.6) * k) / doors;
-        f.quad('plasterClean', u - 0.055, u + 0.055, base + 0.16, ySplit - 0.14, 0.03, FRAME);
+        const u = 0.45 + ((len - 0.9) * k) / doors;
+        f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.22, ySplit - 0.12, 0.032, FRAME);
       }
-      f.quad('plasterClean', 0.30, len - 0.30, base + 2.58, base + 2.68, 0.03, FRAME);
-      for (let k = 0; k < Math.min(doors, 4); k++) {
-        const u0 = 0.30 + ((len - 0.6) * (k + 0.20)) / doors;
-        const u1 = 0.30 + ((len - 0.6) * (k + 0.80)) / doors;
-        f.quad('plasterClean', u0, u1, base + 0.90, base + 2.18, 0.022, POSTERS[(i + k) % POSTERS.length]);
-      }
-    } else {
-      f.quad('plasterClean', 0, len, g0, base + 0.72, 0, PLINTH);
-      f.quad('plasterClean', 0, len, base + 0.72, ySplit, 0, SANDSTONE);
-      if (len >= 12 && mx < -10) {
-        const nWin = Math.max(3, Math.floor((len - 2) / 3.4));
-        for (let k = 0; k < nWin; k++) {
-          const uc = 1.8 + k * ((len - 3.6) / Math.max(1, nWin - 1));
-          f.quad('shopGlass', uc - 0.88, uc + 0.88, base + 1.35, base + 2.85, 0.012);
-          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 2.82, base + 2.90, 0.028, FRAME);
-          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 1.30, base + 1.38, 0.028, FRAME);
-        }
+      f.quad('trimWhite', 0.45, len - 0.45, base + 2.45, base + 2.53, 0.032, FRAME);
+      // Iconic rust-brown vertical steel cinema banner posts + poster panel (left of entrance)
+      if (len >= 5.0) {
+        const pu = 1.65;
+        f.quad('plasterClean', pu - 0.68, pu - 0.56, base + 0.10, base + 5.65, 1.45, STEEL_POST);
+        f.quad('plasterClean', pu + 0.56, pu + 0.68, base + 0.10, base + 5.65, 1.45, STEEL_POST);
+        f.quad('plasterClean', pu - 0.56, pu + 0.56, base + 1.85, base + 4.45, 1.46, POSTER_GOLD);
       }
     }
   }
@@ -169,23 +162,23 @@ function renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2423: Všeobecná zdravotná poisťovňa (Francisciho 11)
-// SRF1 (1,396 pts): p50=13.65, p90=14.87, p98=15.12 m, wall=#8f8d7e, roof=#6f797d
+// #2423: Všeobecná zdravotná poisťovňa (Francisciho 11) — right wing of the
+// unified Francisciho yellow-ochre ceramic-tiled civic complex (wm_Francisciho_9_-a.jpg).
 function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
   const h = b.h || 14.65;
   const yTop = base + h;
-  const WALL = col('#a2a094');
-  const SPANDREL = col('#767b7e');
-  const PLINTH = col('#52565c');
-  const COPING = col('#3c434a');
-  const MULLION = col('#d3d8de');
-  const ACCENT_BLUE = col('#1a6699');
+  const OCHRE_TILE = col('#c8b37e');
+  const DARK_PIER = col('#584739');
+  const PLINTH = col('#6c6354');
+  const COPING = col('#4a4640');
+  const WHITE_FRAME = col('#f2f4f6');
+  const VSZP_GREEN = col('#2d8a56');
 
   const floors = [
-    [3.85, 5.65],
-    [7.25, 9.05],
-    [10.65, 12.45],
+    [3.85, 5.60],
+    [7.25, 9.00],
+    [10.65, 12.40],
   ];
 
   for (let i = 0; i < pts.length; i++) {
@@ -196,30 +189,42 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
 
     f.quad('plasterClean', 0, len, g0, base + 0.45, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 0.45, yTop, 0, WALL);
-    f.quad('plasterClean', 0, len, yTop - 0.26, yTop, 0.04, COPING);
+    f.quad('plasterClean', 0, len, base + 0.45, yTop, 0, OCHRE_TILE);
+    f.quad('plasterClean', 0, len, yTop - 0.24, yTop, 0.04, COPING);
 
     const isWindowWall = len >= 4.2 && !(b.f?.[i] & 1);
     if (!isWindowWall) continue;
 
-    const pad = Math.min(0.9, len * 0.08);
-    f.quad('shopGlass', pad, len - pad, base + 0.45, base + 2.95, 0.012);
-    f.quad('plasterClean', pad, len - pad, base + 2.95, base + 3.25, 0.04, ACCENT_BLUE);
-    const gBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
+    const pad = Math.min(0.85, len * 0.07);
+    // Ground-floor recessed ochre/white bank/insurance front + green-accented white fascia
+    f.quad('shopGlass', pad, len - pad, base + 0.55, base + 2.85, 0.012);
+    f.quad('trimWhite', pad, len - pad, base + 2.85, base + 3.22, 0.04, WHITE_FRAME);
+    f.quad('plasterClean', pad, len - pad, base + 3.22, base + 3.30, 0.045, VSZP_GREEN);
+    const gBays = Math.max(2, Math.round((len - 2 * pad) / 1.9));
     for (let k = 0; k <= gBays; k++) {
       const u = pad + ((len - 2 * pad) * k) / gBays;
-      f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.45, base + 2.95, 0.028, MULLION);
+      f.quad('trimWhite', u - 0.055, u + 0.055, base + 0.55, base + 2.85, 0.028, WHITE_FRAME);
     }
 
-    const uBays = Math.max(2, Math.round((len - 2 * pad) / 1.85));
+    // Continuous white-framed ribbon windows separated by dark brown inter-window piers
+    const uBays = Math.max(2, Math.round((len - 2 * pad) / 1.75));
     for (const [ya, yb] of floors) {
-      f.quad('plasterClean', 0, len, base + ya - 0.42, base + ya, 0.015, SPANDREL);
+      if (base + yb > yTop - 0.45) continue;
       f.quad('shopGlass', pad, len - pad, base + ya, base + yb, 0.012);
-      f.quad('trimWhite', pad, len - pad, base + ya, base + ya + 0.07, 0.028, MULLION);
-      f.quad('trimWhite', pad, len - pad, base + yb - 0.07, base + yb, 0.028, MULLION);
+      f.quad('trimWhite', pad, len - pad, base + ya, base + ya + 0.08, 0.028, WHITE_FRAME);
+      f.quad('trimWhite', pad, len - pad, base + yb - 0.08, base + yb, 0.028, WHITE_FRAME);
       for (let k = 0; k <= uBays; k++) {
         const u = pad + ((len - 2 * pad) * k) / uBays;
-        f.quad('trimWhite', u - 0.045, u + 0.045, base + ya, base + yb, 0.028, MULLION);
+        const isDarkPier = k > 0 && k < uBays;
+        f.quad(
+          isDarkPier ? 'plasterClean' : 'trimWhite',
+          u - (isDarkPier ? 0.11 : 0.06),
+          u + (isDarkPier ? 0.11 : 0.06),
+          base + ya,
+          base + yb,
+          0.026,
+          isDarkPier ? DARK_PIER : WHITE_FRAME
+        );
       }
     }
   }
@@ -227,21 +232,24 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2425: Daňový úrad (Francisciho 9) — 3-storey warm cream-sandstone civic building (10.6 m)
+// #2425: Daňový úrad (Francisciho 9) — verified 1:1 against real photo
+// (wm_Rimavská_Sobota_-_Francisciho_9_-a.jpg): 3-storey yellow-ochre ceramic tile
+// building (10.6 m), 2 continuous upper bands of paired white windows separated by
+// dark-brown piers, flat projecting ochre canopy, wide terracotta-pink entrance steps.
 function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
   const h = b.h || 10.6;
   const yTop = base + h;
-  const CREAM = col('#e4dccb');
-  const PLINTH = col('#6a665f');
-  const BAND = col('#cdc3b0');
-  const COPING = col('#3f4349');
-  const FRAME = col('#f2f3f5');
-  const CANOPY = col('#363b42');
+  const OCHRE_TILE = col('#c8b37e');
+  const OCHRE_SHADE = col('#b29b67');
+  const DARK_PIER = col('#584739');
+  const STEP_TERRACOTTA = col('#bd8476');
+  const COPING = col('#4a4640');
+  const WHITE_FRAME = col('#f2f4f6');
 
   const upperRows = [
-    [4.15, 5.85],
-    [7.35, 9.05],
+    [4.20, 5.85],
+    [7.25, 8.95],
   ];
 
   for (let i = 0; i < pts.length; i++) {
@@ -251,36 +259,60 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
 
-    f.quad('plasterClean', 0, len, g0, base + 0.65, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 0.65, yTop, 0, CREAM);
-    f.quad('plasterClean', 0, len, base + 3.45, base + 3.72, 0.025, BAND);
-    f.quad('plasterClean', 0, len, base + 6.70, base + 6.92, 0.025, BAND);
-    f.quad('plasterClean', 0, len, yTop - 0.26, yTop, 0.04, COPING);
+    // Unified yellow-ochre ceramic tile facade
+    f.quad('plasterClean', 0, len, g0, base + 0.55, 0, STEP_TERRACOTTA);
+    f.quad('plasterClean', 0, len, base + 0.55, yTop, 0, OCHRE_TILE);
+    f.quad('plasterClean', 0, len, yTop - 0.22, yTop, 0.04, COPING);
 
     if (len < 4.5 || (b.f?.[i] & 1)) continue;
-    const pad = 1.25;
-    const count = Math.max(2, Math.round((len - 2 * pad) / 2.9));
-    const step = (len - 2 * pad) / count;
-    for (let k = 0; k < count; k++) {
-      const uc = pad + (k + 0.5) * step;
-      const hw = Math.min(0.76, step * 0.30);
-      const isDoor = len > 20 && k === Math.floor(count / 2);
-      if (isDoor) {
-        f.quad('shopGlass', uc - 1.25, uc + 1.25, base + 0.12, base + 2.85, 0.015);
-        f.quad('plasterClean', uc - 1.65, uc + 1.65, base + 2.85, base + 3.18, 0.65, CANOPY);
-        f.quad('trimWhite', uc - 0.05, uc + 0.05, base + 0.12, base + 2.85, 0.03, FRAME);
-      } else {
-        f.quad('shopGlass', uc - hw, uc + hw, base + 1.15, base + 2.78, 0.012);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 1.09, base + 1.16, 0.028, FRAME);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 2.77, base + 2.84, 0.028, FRAME);
-        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + 1.15, base + 2.78, 0.028, FRAME);
+    const pad = 0.85;
+    // Continuous upper ribbon windows with white frames & dark-brown piers
+    const bays = Math.max(3, Math.round((len - 2 * pad) / 1.85));
+    const step = (len - 2 * pad) / bays;
+    for (const [ya, yb] of upperRows) {
+      f.quad('shopGlass', pad, len - pad, base + ya, base + yb, 0.012);
+      f.quad('trimWhite', pad, len - pad, base + ya, base + ya + 0.08, 0.028, WHITE_FRAME);
+      f.quad('trimWhite', pad, len - pad, base + yb - 0.08, base + yb, 0.028, WHITE_FRAME);
+      for (let k = 0; k <= bays; k++) {
+        const u = pad + k * step;
+        if (k > 0 && k < bays) {
+          f.quad('plasterClean', u - 0.12, u + 0.12, base + ya, base + yb, 0.025, DARK_PIER);
+          f.quad('trimWhite', u - 0.16, u - 0.12, base + ya, base + yb, 0.028, WHITE_FRAME);
+          f.quad('trimWhite', u + 0.12, u + 0.16, base + ya, base + yb, 0.028, WHITE_FRAME);
+        } else {
+          f.quad('trimWhite', u - 0.06, u + 0.06, base + ya, base + yb, 0.028, WHITE_FRAME);
+        }
+        if (k < bays) {
+          const mid = u + step * 0.5;
+          f.quad('trimWhite', mid - 0.032, mid + 0.032, base + ya, base + yb, 0.028, WHITE_FRAME);
+        }
       }
-      for (const [ya, yb] of upperRows) {
-        f.quad('shopGlass', uc - hw, uc + hw, base + ya, base + yb, 0.012);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + ya - 0.06, base + ya + 0.01, 0.028, FRAME);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + yb - 0.01, base + yb + 0.06, 0.028, FRAME);
-        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + ya, base + yb, 0.028, FRAME);
+    }
+
+    // Ground floor: projecting flat ochre entrance canopy, wide terracotta steps & white-framed glass lobby
+    if (len > 14) {
+      const c0 = pad + 1.2, c1 = len - pad - 1.2;
+      f.quad('plasterClean', c0, c1, base + 2.95, base + 3.55, 1.35, OCHRE_TILE);
+      f.quad('plasterClean', c0, c1, base + 3.50, base + 3.58, 1.37, COPING);
+      builder.addQuad(
+        'plasterClean',
+        f.at(c0, base + 2.95, 0), f.at(c1, base + 2.95, 0),
+        f.at(c1, base + 2.95, 1.35), f.at(c0, base + 2.95, 1.35),
+        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], OCHRE_SHADE
+      );
+      // Wide terracotta-pink concrete entrance steps
+      f.quad('plasterClean', c0, c1, g0, base + 0.45, 0.95, STEP_TERRACOTTA);
+      f.quad('plasterClean', c0, c1, g0, base + 0.24, 1.55, STEP_TERRACOTTA);
+      // Glazed left lobby doors & right ground-floor window bay
+      const mid = (c0 + c1) * 0.5;
+      f.quad('shopGlass', c0 + 0.4, mid - 1.4, base + 0.45, base + 2.92, 0.015);
+      for (let d = 0; d <= 4; d++) {
+        const u = c0 + 0.4 + ((mid - 1.8 - c0) * d) / 4;
+        f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.45, base + 2.92, 0.03, WHITE_FRAME);
       }
+      f.quad('shopGlass', mid + 1.4, c1 - 0.4, base + 0.95, base + 2.85, 0.015);
+      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 0.95, base + 1.03, 0.03, WHITE_FRAME);
+      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 2.78, base + 2.86, 0.03, WHITE_FRAME);
     }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');

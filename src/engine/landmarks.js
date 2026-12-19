@@ -932,238 +932,315 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
   }
 
   // =========================================================================
-  // 5. HLAVNÉ NÁMESTIE CIVIC STAGE PODIUM (-303.0, -84.0) + SPHERE FOUNTAIN
-  //    ("fontána s guľou") TO ITS LEFT (-321.5, -88.5)
+  // 5. HLAVNÉ NÁMESTIE OPEN STONE PLATFORM + REAL SQUARE SPHERE FOUNTAIN
+  //    ("guľová fontána"), REAL OSM ALEJ DEJATEĽOV (24 BUSTS) & DAXNEROVO
+  //    NÁMESTIE COBBLESTONE-WAVE STAINLESS FOUNTAIN (100% photo & OSM grounded)
   // =========================================================================
   {
-    const darkGranite = new THREE.MeshStandardMaterial({ color: 0x4b515a, roughness: 0.42, metalness: 0.14 });
-    const lightGranite = new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.50, metalness: 0.08 });
-    const timberStage = new THREE.MeshStandardMaterial({ color: 0x7c593c, roughness: 0.72, metalness: 0.04 });
-    const stageSteel = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.36, metalness: 0.65 });
-    const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x1aa6c4, roughness: 0.06, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45 });
-    const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f8ff, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.78 });
+    const darkGranite = new THREE.MeshStandardMaterial({ color: 0x565c64, roughness: 0.46, metalness: 0.10 });
+    const lightGranite = new THREE.MeshStandardMaterial({ color: 0xb2b6ba, roughness: 0.52, metalness: 0.06 });
+    const travertineA = new THREE.MeshStandardMaterial({ color: 0xc2beb3, roughness: 0.64, metalness: 0.04 });
+    const travertineB = new THREE.MeshStandardMaterial({ color: 0xb2ada2, roughness: 0.68, metalness: 0.04 });
+    const rustColumn = new THREE.MeshStandardMaterial({ color: 0x9f6b3a, roughness: 0.72, metalness: 0.08 });
+    const dishStone = new THREE.MeshStandardMaterial({ color: 0xc9b998, roughness: 0.62, metalness: 0.05 });
+    const stoneSphereMat = new THREE.MeshStandardMaterial({ color: 0xc8c5bc, roughness: 0.48, metalness: 0.05 });
+    const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x163844, roughness: 0.08, metalness: 0.12, clearcoat: 1.0, envMapIntensity: 1.35 });
+    const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f8ff, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.72 });
 
-    // 5A. Civic Stage Podium on Hlavné námestie (-303.0, -84.0)
+    // 5A. Hlavné námestie low open stone event pad (-303.0, -84.0) — NO roofed booth!
+    //     Verified directly in Wikimedia ground photos (real_hlavne_2.jpg, nám._Hlavné.jpg):
+    //     Hlavné námestie has only a flush/low stepped light-granite platform (portable
+    //     stage is erected only during Dni mesta).
     const sx = -303.0, sz = -84.0;
     const sy = dem.heightAt(sx, sz) + 0.14;
     const stage = new THREE.Group();
     stage.position.set(sx, sy, sz);
     stage.rotation.y = 0.28;
-    // Granite plinth base + warm timber stage deck (8.4 x 5.2 m, height 0.72 m)
-    addBox(stage, darkGranite, 0, 0.30, 0, 8.6, 0.60, 5.4);
-    addBox(stage, timberStage, 0, 0.66, 0, 8.2, 0.12, 5.0);
-    // Stepped granite access stairs on front & sides
-    addBox(stage, lightGranite, 0, 0.12, 3.05, 4.6, 0.24, 0.72);
-    addBox(stage, lightGranite, 0, 0.36, 2.78, 4.4, 0.24, 0.44);
-    // Sleek dark-steel rear acoustic frame & slender corner columns + light canopy pergola
-    for (const px of [-3.9, 0, 3.9]) {
-      addBox(stage, stageSteel, px, 2.45, -2.35, 0.18, 3.6, 0.18);
-    }
-    for (const px of [-3.9, 3.9]) {
-      addBox(stage, stageSteel, px, 2.45, 2.15, 0.16, 3.6, 0.16);
-    }
-    addBox(stage, stageSteel, 0, 4.28, -0.1, 8.3, 0.18, 4.9);
-    // Warm timber acoustic back backdrop slats & side handrails
-    addBox(stage, timberStage, 0, 2.35, -2.32, 7.6, 2.95, 0.12);
-    addBox(stage, stageSteel, -4.05, 1.18, -0.1, 0.08, 0.95, 4.7);
-    addBox(stage, stageSteel, 4.05, 1.18, -0.1, 0.08, 0.95, 4.7);
+    addBox(stage, darkGranite, 0, 0.06, 0, 7.6, 0.12, 4.8);
+    addBox(stage, lightGranite, 0, 0.14, 0, 7.3, 0.06, 4.5);
     root.add(stage);
-    colliders.push({ type: 'obox', cx: sx, cz: sz, hw: 4.4, hd: 2.8, rotY: 0.28 });
 
-    // 5B. Iconic Sphere Fountain ("fontána s guľou") to the left of the podium (-321.5, -88.5)
+    // 5B. Real Square 3-Tier Sphere Fountain ("guľová fontána", -321.5, -88.5)
+    //     Verified 1:1 against real_hlavne_fontana.jpg & wm_nám._Hlavné.jpg:
+    //     square light-granite basin (3.4 x 3.4 x 0.48 m), ochre-stained central
+    //     cylinder with 3 scalloped stone overflow dishes, topped by light stone sphere.
     const fx = -321.5, fz = -88.5;
     const fy = dem.heightAt(fx, fz) + 0.14;
     const sfGrp = new THREE.Group();
     sfGrp.position.set(fx, fy, fz);
+    sfGrp.rotation.y = -0.68; // Aligned with Hlavné námestie paving grid
 
-    const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.55, 0.18, 32), lightGranite);
-    stepBase.position.y = 0.09;
-    stepBase.receiveShadow = true;
-    sfGrp.add(stepBase);
+    // Square granite basin walls (3.40 x 3.40 m, wall thickness 0.36 m, height 0.48 m)
+    const bw = 3.40, bt = 0.36, bh = 0.48;
+    addBox(sfGrp, lightGranite, 0, bh * 0.5, -(bw - bt) * 0.5, bw, bh, bt);
+    addBox(sfGrp, lightGranite, 0, bh * 0.5,  (bw - bt) * 0.5, bw, bh, bt);
+    addBox(sfGrp, lightGranite, -(bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
+    addBox(sfGrp, lightGranite,  (bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
+    // Coping slabs on rim + dark water surface inside square basin
+    addBox(sfGrp, travertineA, 0, bh + 0.03, -(bw - bt) * 0.5, bw + 0.06, 0.06, bt + 0.04);
+    addBox(sfGrp, travertineA, 0, bh + 0.03,  (bw - bt) * 0.5, bw + 0.06, 0.06, bt + 0.04);
+    addBox(sfGrp, travertineA, -(bw - bt) * 0.5, bh + 0.03, 0, bt + 0.04, 0.06, bw - 2 * bt);
+    addBox(sfGrp, travertineA,  (bw - bt) * 0.5, bh + 0.03, 0, bt + 0.04, 0.06, bw - 2 * bt);
+    addBox(sfGrp, waterMat, 0, bh - 0.12, 0, bw - 2 * bt + 0.02, 0.08, bw - 2 * bt + 0.02, false);
 
-    const basinWall = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.18, 0.56, 32), darkGranite);
-    basinWall.position.y = 0.42;
-    basinWall.castShadow = true;
-    basinWall.receiveShadow = true;
-    sfGrp.add(basinWall);
-
-    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.96, 0.15, 10, 32), lightGranite);
-    rim.rotation.x = Math.PI * 0.5;
-    rim.position.y = 0.70;
-    sfGrp.add(rim);
-
-    const poolWater = new THREE.Mesh(new THREE.CylinderGeometry(2.82, 2.82, 0.12, 32), waterMat);
-    poolWater.position.y = 0.62;
-    sfGrp.add(poolWater);
-
-    // Granite cradle pedestal holding the floating polished wet granite sphere (kugel ball!)
-    const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, 0.62, 24), darkGranite);
-    cradle.position.y = 0.85;
-    cradle.castShadow = true;
-    sfGrp.add(cradle);
-
-    const wetGraniteSphere = new THREE.MeshPhysicalMaterial({
-      color: 0x3b4048,
-      roughness: 0.08,
-      metalness: 0.18,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
-      envMapIntensity: 1.6,
-    });
-    const sphereBall = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 24), wetGraniteSphere);
-    sphereBall.position.y = 1.64;
+    // Central ochre-stained tiered column with 3 scalloped stone overflow dishes
+    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.32, 24), dishStone);
+    colBase.position.y = 0.46;
+    sfGrp.add(colBase);
+    const dish1 = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.13, 24), dishStone);
+    dish1.position.y = 0.68;
+    dish1.castShadow = true;
+    sfGrp.add(dish1);
+    const colMid = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.58, 24), rustColumn);
+    colMid.position.y = 1.02;
+    colMid.castShadow = true;
+    sfGrp.add(colMid);
+    const dish2 = new THREE.Mesh(new THREE.CylinderGeometry(0.74, 0.68, 0.12, 24), dishStone);
+    dish2.position.y = 1.36;
+    dish2.castShadow = true;
+    sfGrp.add(dish2);
+    const colTop = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.40, 0.54, 24), rustColumn);
+    colTop.position.y = 1.68;
+    colTop.castShadow = true;
+    sfGrp.add(colTop);
+    const dish3 = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.11, 24), dishStone);
+    dish3.position.y = 2.00;
+    dish3.castShadow = true;
+    sfGrp.add(dish3);
+    // Light grey granite sphere seated directly on top scalloped dish
+    const sphereBall = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 20), stoneSphereMat);
+    sphereBall.position.y = 2.46;
     sphereBall.castShadow = true;
     sfGrp.add(sphereBall);
 
-    // Shimmering water-film halo & ring of gentle jets around the granite sphere
-    for (let i = 0; i < 8; i++) {
-      const a = (i / 8) * Math.PI * 2;
-      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.055, 0.95, 8), jetMat);
-      jet.position.set(Math.cos(a) * 1.12, 1.02, Math.sin(a) * 1.12);
-      jet.rotation.z = Math.cos(a) * 0.48;
-      jet.rotation.x = -Math.sin(a) * 0.48;
-      sfGrp.add(jet);
-      animatedFountainJets.push({ mesh: jet, phase: i * 0.78 });
-    }
     root.add(sfGrp);
-    colliders.push({ type: 'circle', x: fx, z: fz, r: 3.45 });
+    colliders.push({ type: 'obox', cx: fx, cz: fz, hw: 1.80, hd: 1.80, rotY: -0.68 });
 
-    // 5C. ALEJ DEJATEĽOV (Námestie Š. M. Daxnera promenade: pink sakura avenue + bronze busts on pedestals)
+    // 5C. REAL ALEJ DEJATEĽOV (Námestie Š. M. Daxnera) — 100% FROM EXACT OSM POIS
+    //     + real_busty.jpg (slender 6-block stacked stone pillars in park lawn,
+    //     bronze portrait busts, real info plaques, and real foliage spherical trees).
     {
-      const barkMat = new THREE.MeshStandardMaterial({ color: 0x47332a, roughness: 0.90 });
-      const sakuraA = new THREE.MeshStandardMaterial({ color: 0xf5b6ca, roughness: 0.78 });
-      const sakuraB = new THREE.MeshStandardMaterial({ color: 0xfad7e3, roughness: 0.76 });
-      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4b4232, roughness: 0.34, metalness: 0.72 });
-      const plaqueMat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.38, metalness: 0.65 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x453d30, roughness: 0.36, metalness: 0.72 });
+      const plaqueBg = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.48, metalness: 0.25 });
+      const plaqueFace = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.65 });
+      const shrubMat = mats.treeLeafCard
+        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.35, side: THREE.DoubleSide, color: 0x3b602e, roughness: 0.85 })
+        : new THREE.MeshStandardMaterial({ color: 0x3a5c2c, roughness: 0.88 });
+      const sakuraMat = mats.treeLeafCard
+        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.35, side: THREE.DoubleSide, color: 0xf4c2d4, roughness: 0.82 })
+        : new THREE.MeshStandardMaterial({ color: 0xf0bdd0, roughness: 0.84 });
 
-      const ax0 = -216.2, az0 = -39.7, ax1 = -169.4, az1 = 18.2;
-      const alen = Math.hypot(ax1 - ax0, az1 - az0);
-      const tx = (ax1 - ax0) / alen, tz = (az1 - az0) / alen;
-      const px = -tz, pz = tx;
-      const count = 6;
+      // All 24 real OSM memorial bust coordinates in Alej dejateľov (rimavska-sobota-osm.json)
+      const REAL_OSM_BUSTS = [
+        [-183.1, 4.5],  // Bohuslav Nosák-Nezabudov
+        [-180.9, 7.2],  // Samo Vozár
+        [-179.0, 9.5],  // Daniel Gabriel Lichard
+        [-177.6, 11.2], // Juraj Palkovič
+        [-175.7, 13.5], // Pavel Šramko
+        [-174.1, 15.3], // Ladislav Bartolomeides
+        [-161.1, 31.9], // Izabela Textorisová
+        [-158.9, 34.9], // Terézia Vansová
+        [-154.9, 36.0], // Pavol Jozefi
+        [-148.8, 55.7], // August Horislav Škultéty
+        [-146.9, 57.9], // Jonatán Dobroslav Čipka
+        [-143.3, 45.1], // Štefan Marko Daxner
+        [-141.7, 31.4], // Peter Kellner-Hostinský
+        [-135.8, 37.6], // Ľudovít Kubáni
+        [-132.0, 41.6], // Ján Botto
+        [-129.7, 60.7], // Michal Miloslav Bakulíny
+        [-129.0, 59.9], // Ján Francisci Rimavský
+        [-126.8, 47.0], // Jozef Škultéty
+        [-123.2, 50.7], // Ivan Krasko
+        [-109.2, 82.4], // Vladimír Mináč
+        [-106.1, 80.7], // Július Bolfík
+        [-103.3, 78.2], // Vladimír Clementis
+        [-101.0, 75.3], // Janko Jesenský
+        [-109.8, 98.6], // Pavol Emanuel Dobšinský
+      ];
 
-      for (let k = 0; k < count; k++) {
-        const s = 6.5 + (k / (count - 1)) * (alen - 13.0);
-        const cx = ax0 + tx * s, cz = az0 + tz * s;
-        for (const side of [-1, 1]) {
-          // Blooming pink Japanese sakura tree at ±4.1 m
-          const sxp = cx + px * side * 4.1, szp = cz + pz * side * 4.1;
-          const syp = dem.heightAt(sxp, szp) + 0.14;
-          const tree = new THREE.Group();
-          tree.position.set(sxp, syp, szp);
-          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 2.35, 8), barkMat);
-          trunk.position.y = 1.18;
-          trunk.castShadow = true;
-          tree.add(trunk);
-          const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), k % 2 === 0 ? sakuraA : sakuraB);
-          crown1.scale.set(1.18, 0.72, 1.12);
-          crown1.position.set(0, 3.15, 0);
-          crown1.castShadow = true;
-          tree.add(crown1);
-          const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.28, 1), k % 2 === 0 ? sakuraB : sakuraA);
-          crown2.scale.set(1.1, 0.68, 1.1);
-          crown2.position.set(0.65 * side, 2.85, -0.45);
-          tree.add(crown2);
-          const crown3 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), sakuraA);
-          crown3.scale.set(1.05, 0.65, 1.05);
-          crown3.position.set(-0.55 * side, 2.95, 0.55);
-          tree.add(crown3);
-          root.add(tree);
+      // Centerline axis of Alej dejateľov for natural bust facing direction
+      const ax0 = -182.0, az0 = 6.0, ax1 = -108.0, az1 = 88.0;
+      const alx = ax1 - ax0, alz = az1 - az0, alen = Math.hypot(alx, alz) || 1;
+      const utx = alx / alen, utz = alz / alen;
 
-          // Dressed granite pedestal + bronze portrait bust at ±2.15 m facing center promenade
-          const bxp = cx + px * side * 2.15, bzp = cz + pz * side * 2.15;
-          const byp = dem.heightAt(bxp, bzp) + 0.14;
-          const bust = new THREE.Group();
-          bust.position.set(bxp, byp, bzp);
-          bust.rotation.y = Math.atan2(-px * side, -pz * side);
-          addBox(bust, darkGranite, 0, 0.12, 0, 0.86, 0.24, 0.86);
-          addBox(bust, lightGranite, 0, 0.88, 0, 0.54, 1.28, 0.54);
-          addBox(bust, darkGranite, 0, 1.56, 0, 0.62, 0.10, 0.62);
-          addBox(bust, plaqueMat, 0, 1.12, 0.28, 0.34, 0.18, 0.03);
-          const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.30, 0.26), bronzeMat);
-          shoulders.position.y = 1.76;
-          shoulders.castShadow = true;
-          bust.add(shoulders);
-          const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bronzeMat);
-          head.scale.set(0.88, 1.15, 0.95);
-          head.position.y = 2.06;
-          head.castShadow = true;
-          bust.add(head);
-          root.add(bust);
-          colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.55 });
+      for (const [bxp, bzp] of REAL_OSM_BUSTS) {
+        const byp = dem.heightAt(bxp, bzp) + 0.14;
+        // Project onto centerline to orient bust toward promenade walkway
+        const t = ((bxp - ax0) * utx + (bzp - az0) * utz);
+        const cx = ax0 + utx * t, cz = az0 + utz * t;
+        const faceYaw = Math.atan2(cx - bxp, cz - bzp);
+
+        const bust = new THREE.Group();
+        bust.position.set(bxp, byp, bzp);
+        bust.rotation.y = faceYaw;
+        // Low square base slab + 6 stacked travertine stone blocks (matches real_busty.jpg!)
+        addBox(bust, darkGranite, 0, 0.04, 0, 0.56, 0.08, 0.56);
+        for (let blk = 0; blk < 6; blk++) {
+          addBox(bust, blk % 2 === 0 ? travertineA : travertineB, 0, 0.19 + blk * 0.22, 0, 0.34, 0.212, 0.34);
         }
+        // Sculpted bronze bust (pedestal collar, shoulders, neck, portrait head)
+        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 10), bronzeMat);
+        collar.position.y = 1.44;
+        bust.add(collar);
+        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.20), bronzeMat);
+        shoulders.position.y = 1.58;
+        shoulders.castShadow = true;
+        bust.add(shoulders);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), bronzeMat);
+        head.scale.set(0.86, 1.15, 0.94);
+        head.position.y = 1.83;
+        head.castShadow = true;
+        bust.add(head);
+        root.add(bust);
+        colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.38 });
       }
+
+      // Real OSM information plaques in Alej dejateľov (rimavska-sobota-osm.json)
+      const REAL_OSM_INFO = [
+        [-199.8, -4.2],  // Vitajte v aleji dejateľov
+        [-159.9, 33.5],  // Izabela Textorisová; Terézia Vansová
+        [-154.3, 35.1],  // Pavol Jozefi
+        [-138.6, 34.7],  // Peter Kellner-Hostinský; Ľudovít Kubáni; Ján Botto
+        [-124.9, 49.0],  // Jozef Škultéty; Ivan Krasko
+        [-107.7, 81.6],  // Július Bolfík; Vladimír Mináč
+        [-102.2, 76.9],  // Janko Jesenský; Vladimír Clementis
+        [-108.7, 99.9],  // Pavol Emanuel Dobšinský
+      ];
+      for (const [ix, iz] of REAL_OSM_INFO) {
+        const iy = dem.heightAt(ix, iz) + 0.14;
+        const stand = new THREE.Group();
+        stand.position.set(ix, iy, iz);
+        stand.rotation.y = Math.atan2(utx, utz);
+        addBox(stand, plaqueBg, 0, 0.52, 0, 0.08, 1.04, 0.08);
+        const board = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.42, 0.05), plaqueBg);
+        board.position.set(0, 1.05, 0.04);
+        board.rotation.x = -0.52;
+        stand.add(board);
+        const face = new THREE.Mesh(new THREE.PlaneGeometry(0.60, 0.34), plaqueFace);
+        face.position.set(0, 1.07, 0.068);
+        face.rotation.x = -0.52;
+        stand.add(face);
+        root.add(stand);
+      }
+
+      // Real spherical avenue trees (ornamental globosa / sakura trees along the
+      // Alej dejateľov park lawn polygon, matching real_busty.jpg & aerial_daxnera_dk.png)
+      // Built with multi-card alpha-cutout foliage (ZERO icosahedron blobs!).
+      const leafPlane = new THREE.PlaneGeometry(1.9, 1.9);
+      const addParkTree = (txp, tzp, scale = 1.0, isSakura = false) => {
+        const typ = dem.heightAt(txp, tzp) + 0.14;
+        const grp = new THREE.Group();
+        grp.position.set(txp, typ, tzp);
+        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.15 * scale, 2.2 * scale, 8), mats.treeBark);
+        trk.position.y = 1.1 * scale;
+        trk.castShadow = true;
+        grp.add(trk);
+        const mat = isSakura ? sakuraMat : (mats.treeLeafCard || shrubMat);
+        // 7 crossed angled foliage cards forming a lush, authentic spherical tree crown
+        const offsets = [
+          [0, 2.95, 0, 1.35, 0.0, 0.0],
+          [0, 2.95, 0, 1.35, 0.0, Math.PI * 0.5],
+          [0, 2.95, 0, 1.30, 0.0, Math.PI * 0.25],
+          [0, 2.95, 0, 1.30, 0.0, -Math.PI * 0.25],
+          [0.42, 2.72, 0.35, 0.95, 0.35, 0.8],
+          [-0.42, 2.75, -0.35, 0.95, -0.35, 2.2],
+          [0, 3.35, 0, 1.15, Math.PI * 0.42, 0.5],
+        ];
+        for (const [ox, oy, oz, cs, rx, ry] of offsets) {
+          const card = new THREE.Mesh(leafPlane, mat);
+          card.position.set(ox * scale, oy * scale, oz * scale);
+          card.scale.setScalar(cs * scale);
+          card.rotation.set(rx, ry, 0);
+          card.castShadow = true;
+          grp.add(card);
+        }
+        root.add(grp);
+        colliders.push({ type: 'circle', x: txp, z: tzp, r: 0.35 });
+      };
+      // Trees placed directly inside the Alej dejateľov lawn strip (aerial_daxnera_dk.png)
+      const ALEJ_TREES = [
+        [-187.5, 2.5, 0.95, true],
+        [-178.5, 13.0, 1.0, false],
+        [-169.5, 23.5, 0.95, true],
+        [-159.5, 35.5, 1.05, false],
+        [-149.5, 46.5, 0.95, true],
+        [-139.0, 56.5, 1.05, false],
+        [-127.0, 68.0, 0.95, true],
+        [-115.0, 81.5, 1.0, false],
+        [-105.0, 91.0, 0.95, true],
+      ];
+      for (const [txp, tzp, sc, isSak] of ALEJ_TREES) addParkTree(txp, tzp, sc, isSak);
     }
 
-    // 5D. NÁMESTIE Š. M. DAXNERA STAINLESS-STEEL ORGAN-PIPE FOUNTAIN (-115.5, 67.2)
-    //     Verified directly against Hotel Zlatý býk ground photography: undulating cobblestone
-    //     wave mound + clustered polished stainless-steel cylindrical pipes with arcing jets!
+    // 5D. NÁMESTIE Š. M. DAXNERA COBBLESTONE-WAVE STAINLESS FOUNTAIN (-115.5, 67.2)
+    //     Verified 1:1 against real_fontana_daxnera.jpg:
+    //     red-brick outer ring, light-grey/white cobblestone undulating wave mound
+    //     (flush to plaza, NO raised dark moat wall), 7 thick brushed stainless-steel
+    //     domed cylinders clustered in the center + tall slender central water jet.
     {
       const dfx = -115.5, dfz = 67.2;
       const dfy = dem.heightAt(dfx, dfz) + 0.14;
       const df = new THREE.Group();
       df.position.set(dfx, dfy, dfz);
 
-      const mosaicMat = new THREE.MeshStandardMaterial({ color: 0x676b70, roughness: 0.72, metalness: 0.08 });
-      const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xd8dee6, roughness: 0.14, metalness: 0.92, clearcoat: 0.65 });
+      const brickRingMat = new THREE.MeshStandardMaterial({ color: 0x8f5d52, roughness: 0.84, metalness: 0.04 });
+      const lightCobbleMat = new THREE.MeshStandardMaterial({ color: 0xc9c6bc, roughness: 0.78, metalness: 0.04 });
+      const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xdce2e8, roughness: 0.16, metalness: 0.92, clearcoat: 0.60 });
 
-      // Wide circular stone curbing & shimmering water moat
-      const moatWall = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.1, 0.42, 32), darkGranite);
-      moatWall.position.y = 0.21;
-      df.add(moatWall);
-      const moatWater = new THREE.Mesh(new THREE.CylinderGeometry(5.45, 5.45, 0.10, 32), waterMat);
-      moatWater.position.y = 0.38;
-      df.add(moatWater);
+      // Flush red-brick circular plaza apron & subtle granite curbing ring (real_fontana_daxnera.jpg)
+      const brickApron = new THREE.Mesh(new THREE.CylinderGeometry(6.9, 7.0, 0.06, 40), brickRingMat);
+      brickApron.position.y = 0.03;
+      brickApron.receiveShadow = true;
+      df.add(brickApron);
+      const stonePad = new THREE.Mesh(new THREE.CylinderGeometry(5.85, 5.95, 0.12, 40), lightCobbleMat);
+      stonePad.position.y = 0.08;
+      stonePad.receiveShadow = true;
+      df.add(stonePad);
 
-      // Undulating pebble-mosaic wave hills matching real Daxnerovo námestie fountain
+      // Undulating white/light-grey granite cobblestone wave hills radiating around central pipes
       const waveOffsets = [
-        [0, 0, 2.35, 1.15],
-        [2.2, 0.8, 1.65, 0.82],
-        [-2.1, 1.1, 1.75, 0.88],
-        [0.9, -2.0, 1.55, 0.78],
-        [-1.6, -1.5, 1.60, 0.80],
+        [0, 0, 2.9, 0.85],
+        [2.55, 0.95, 2.35, 1.05],
+        [-2.45, 1.25, 2.40, 1.10],
+        [1.15, -2.45, 2.25, 0.98],
+        [-1.85, -1.95, 2.30, 1.02],
+        [2.35, -1.55, 2.05, 0.90],
+        [-2.55, -0.85, 2.05, 0.92],
+        [0.15, 2.55, 2.20, 0.96],
       ];
       for (const [wx, wz, wr, wh] of waveOffsets) {
-        const mound = new THREE.Mesh(new THREE.SphereGeometry(wr, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), mosaicMat);
+        const mound = new THREE.Mesh(new THREE.SphereGeometry(wr, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.5), lightCobbleMat);
         mound.scale.set(1, wh / wr, 1);
-        mound.position.set(wx, 0.32, wz);
+        mound.position.set(wx, 0.08, wz);
         mound.receiveShadow = true;
         mound.castShadow = true;
         df.add(mound);
       }
 
-      // Clustered stainless-steel vertical organ pipes with domed caps
+      // 7 thick brushed stainless-steel cylindrical columns with domed caps (matches real_fontana_daxnera.jpg)
       const pipes = [
-        [0.0, 0.0, 0.30, 3.65],
-        [-0.58, 0.34, 0.26, 3.15],
-        [0.60, 0.28, 0.26, 3.05],
-        [-0.25, -0.62, 0.25, 2.85],
-        [0.42, -0.52, 0.24, 2.65],
-        [-0.96, -0.18, 0.23, 2.45],
-        [0.98, -0.10, 0.23, 2.38],
-        [-0.55, 0.92, 0.22, 2.25],
-        [0.52, 0.88, 0.22, 2.15],
-        [-1.12, 0.45, 0.20, 1.95],
-        [1.12, 0.48, 0.20, 1.88],
+        [0.0, 0.0, 0.30, 2.55],
+        [-0.56, 0.30, 0.27, 2.35],
+        [0.54, 0.24, 0.27, 2.22],
+        [-0.22, -0.56, 0.26, 2.05],
+        [0.44, -0.48, 0.25, 1.92],
+        [-0.78, -0.26, 0.24, 1.72],
+        [0.82, -0.14, 0.24, 1.58],
       ];
-      for (let pi = 0; pi < pipes.length; pi++) {
-        const [pxp, pzp, pr, ph] = pipes[pi];
-        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, ph, 16), chromeMat);
-        cyl.position.set(pxp, 0.42 + ph * 0.5, pzp);
+      for (const [pxp, pzp, pr, ph] of pipes) {
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, ph, 18), chromeMat);
+        cyl.position.set(pxp, 0.35 + ph * 0.5, pzp);
         cyl.castShadow = true;
         df.add(cyl);
-        const cap = new THREE.Mesh(new THREE.SphereGeometry(pr, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), chromeMat);
-        cap.position.set(pxp, 0.42 + ph, pzp);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(pr, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), chromeMat);
+        cap.position.set(pxp, 0.35 + ph, pzp);
         df.add(cap);
-        if (pi < 7) {
-          const j = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.075, 1.45, 8), jetMat);
-          j.position.set(pxp * 1.15, 0.42 + ph + 0.65, pzp * 1.15);
-          j.rotation.z = -pxp * 0.28;
-          j.rotation.x = pzp * 0.28;
-          df.add(j);
-          animatedFountainJets.push({ mesh: j, phase: pi * 0.61 });
-        }
       }
+      // Tall slender central misting water plume
+      const mainJet = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.085, 2.8, 10), jetMat);
+      mainJet.position.set(0, 0.35 + 2.55 + 1.35, 0);
+      df.add(mainJet);
+      animatedFountainJets.push({ mesh: mainJet, phase: 0 });
       root.add(df);
       colliders.push({ type: 'circle', x: dfx, z: dfz, r: 5.95 });
     }

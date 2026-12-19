@@ -133,6 +133,10 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4c6-5 8 4 15 0v10c-7 4-9-5-15 0"/></svg>
           <span class="tb-title">Itinerár</span> <kbd>I</kbd>
         </button>
+        <button id="tb-autodrive" type="button" class="hud-btn" title="Automatická jazda celým mestom bez opakovania ciest (P)" aria-pressed="false" aria-keyshortcuts="P">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14M6 17l1.5-6h9L18 17M8.5 11l1.2-3.5h4.6L15.5 11M7 17v2M17 17v2"/></svg>
+          <span class="tb-title">Auto-jazda</span> <kbd>P</kbd>
+        </button>
         <button id="tb-map" type="button" class="hud-btn" title="Mapa (M)" aria-keyshortcuts="M">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"/></svg>
           <span class="tb-title">Mapa</span> <kbd>M</kbd>
@@ -212,6 +216,23 @@
         </div>
       </div>
       <div class="autopilot-progress-track"><div id="autopilot-progress-fill" class="autopilot-progress-fill"></div></div>
+    </div>
+
+    <!-- Autonomous Non-Repeating Full-City Car Drive Pill -->
+    <div id="autodrive-banner" class="autopilot-banner autodrive-banner hidden" role="status" aria-live="polite">
+      <div class="autopilot-top">
+        <div class="autodrive-meta">
+          <span id="autodrive-label">🚗 Auto-jazda · Centrum mesta</span>
+          <small id="autodrive-sub">0 / 0 úsekov (0 %) · 0.0 km bez opakovania</small>
+        </div>
+        <div class="autopilot-btns">
+          <button id="autodrive-pause" type="button" class="auto-btn" title="Pozastaviť / Pokračovať">⏸</button>
+          <button id="autodrive-speed" type="button" class="auto-btn" title="Rýchlosť jazdy">1×</button>
+          <button id="autodrive-jump" type="button" class="auto-btn" title="Preskočiť do inej neprejdenej štvrte">⏭ Štvrť</button>
+          <button id="autodrive-take" type="button" class="auto-btn primary">Volant</button>
+        </div>
+      </div>
+      <div class="autopilot-progress-track"><div id="autodrive-progress-fill" class="autopilot-progress-fill autodrive-fill"></div></div>
     </div>
 
     <!-- Interactive Checkpoint Arrival Discovery Card -->

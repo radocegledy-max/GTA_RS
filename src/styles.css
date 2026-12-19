@@ -1979,6 +1979,37 @@ body.touch-ui .splash-touch-note { display: flex; flex-wrap: wrap; gap: 6px 12px
   background: linear-gradient(90deg, #facc15, #38bdf8);
   transition: width 0.15s linear;
 }
+.autodrive-banner {
+  width: min(520px, calc(100vw - 24px));
+  border-color: rgba(56, 189, 248, 0.55);
+}
+.autodrive-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.autodrive-meta span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.autodrive-meta small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #cbd5e1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.autodrive-fill {
+  background: linear-gradient(90deg, #10b981, #38bdf8);
+}
+#tb-autodrive.active {
+  background: rgba(16, 185, 129, 0.28);
+  border-color: rgba(52, 211, 153, 0.65);
+  color: #ecfdf5;
+}
 
 /* 5. Interactive Checkpoint Discovery Popup */
 .itin-stop-popup {

@@ -34,6 +34,8 @@ import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
 import { ScanSurfelEngine, fetchScanManifest } from './engine/scanSurfels.js';
 import { createItineraryEngine } from './engine/itinerary.js';
+import kurinecData from './data/kurinec-osm.json' with { type: 'json' };
+import { createCityAutoDrive90 } from './engine/cityAutoDrive90.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -221,6 +223,7 @@ async function boot() {
   let selectedStart = '1';
   let selectedExp = 'quest';
   let itinerary = null;
+  let autoDrive = null;
   let activeVehicle = null;
   let camMode = 0; // 0 = chase, 1 = hood/first-person, 2 = cinematic
   let camYawOffset = 0;
@@ -331,6 +334,7 @@ async function boot() {
 
   function exitVehicle() {
     if (!activeVehicle) return;
+    autoDrive?.stop();
     const v = activeVehicle;
     const spot = exitSpot(city.colliderGrid,v);
     if (!spot) {
@@ -746,6 +750,85 @@ async function boot() {
     if (adStudio.isOpen()) adStudio.setOpen(false);
     itinerary?.setModalOpen(!itinerary.isModalOpen());
   });
+
+  // Autonomous Non-Repeating Full-City Car Drive (Auto-jazda [P])
+  const tbAutoDriveBtn = document.getElementById('tb-autodrive');
+  const autoDriveBanner = document.getElementById('autodrive-banner');
+  const autoDriveLabel = document.getElementById('autodrive-label');
+  const autoDriveSub = document.getElementById('autodrive-sub');
+  const autoDriveFill = document.getElementById('autodrive-progress-fill');
+  const autoDrivePauseBtn = document.getElementById('autodrive-pause');
+  const autoDriveSpeedBtn = document.getElementById('autodrive-speed');
+  const autoDriveJumpBtn = document.getElementById('autodrive-jump');
+  const autoDriveTakeBtn = document.getElementById('autodrive-take');
+
+  function syncAutoDriveUI(stats) {
+    const on = !!stats?.active;
+    tbAutoDriveBtn?.classList.toggle('active', on);
+    tbAutoDriveBtn?.setAttribute('aria-pressed', String(on));
+    autoDriveBanner?.classList.toggle('hidden', !on);
+    if (!on) return;
+    const prefix = stats.paused ? '⏸ Pozastavené' : stats.isTransit ? '↪ Presun' : '🚗 Auto-jazda';
+    if (autoDriveLabel) {
+      autoDriveLabel.textContent = `${prefix} · ${stats.streetName}${stats.streetName !== stats.district ? ' (' + stats.district + ')' : ''}`;
+    }
+    if (autoDriveSub) {
+      autoDriveSub.textContent = `${stats.visitedEdges} / ${stats.totalEdges} úsekov (${stats.pct.toFixed(1)} %) · ${stats.visitedKm.toFixed(1)} / ${stats.totalKm.toFixed(1)} km bez opakovania`;
+    }
+    if (autoDriveFill) autoDriveFill.style.width = `${Math.min(100, stats.pct).toFixed(1)}%`;
+    if (autoDrivePauseBtn) autoDrivePauseBtn.textContent = stats.paused ? '▶' : '⏸';
+    if (autoDriveSpeedBtn) autoDriveSpeedBtn.textContent = `${stats.speedMult}×`;
+  }
+
+  autoDrive = createCityAutoDrive90(osm.roads, kurinecData.roads, {
+    onStateChange: syncAutoDriveUI,
+    onToast: showToast,
+  });
+
+  function startAutoDriveTour() {
+    if (!started) {
+      selectedExp = 'freeroam';
+      startGame();
+    }
+    if (mapOpen) setMapOpen(false);
+    if (adStudio.isOpen()) adStudio.setOpen(false);
+    itinerary?.closeModal();
+    if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(true);
+    if (!activeVehicle) enterVehicle(vehicles[1] || vehicles[0]);
+    if (!activeVehicle) return false;
+    const ok = autoDrive.start(activeVehicle);
+    if (ok) {
+      const st = autoDrive.getStats();
+      showToast(`🚗 Auto-jazda spustená — prejde všetkých ${st.totalEdges} úsekov (${st.totalKm.toFixed(1)} km) bez opakovania`);
+    }
+    return ok;
+  }
+
+  function stopAutoDriveTour(silent = false) {
+    if (!autoDrive?.isActive()) return;
+    autoDrive.stop();
+    if (!silent) showToast('🚗 Prevzal si volant');
+  }
+
+  function toggleAutoDrive() {
+    if (autoDrive?.isActive()) stopAutoDriveTour(false);
+    else startAutoDriveTour();
+  }
+
+  tbAutoDriveBtn?.addEventListener('click', toggleAutoDrive);
+  autoDrivePauseBtn?.addEventListener('click', () => autoDrive?.togglePause());
+  autoDriveSpeedBtn?.addEventListener('click', () => {
+    const m = autoDrive?.cycleSpeed();
+    if (m) showToast(`Auto-jazda rýchlosť: ${m}×`);
+  });
+  autoDriveJumpBtn?.addEventListener('click', () => {
+    if (activeVehicle) {
+      autoDrive?.jumpToNextDistrict(activeVehicle);
+      snapCamera = true;
+    }
+  });
+  autoDriveTakeBtn?.addEventListener('click', () => stopAutoDriveTour(false));
+
   document.getElementById('tb-map').addEventListener('click', () => setMapOpen(!mapOpen));
   function togglePicker() {
     if (!started || mapOpen || itinerary?.isModalOpen() || adStudio.billing.isModalOpen()) return;
@@ -844,6 +927,7 @@ async function boot() {
       if (!move.startsWith('Shift')) {
         e.preventDefault();
         if (itinerary?.isAutopilotActive()) itinerary.stopAutopilot(false);
+        if (autoDrive?.isActive()) stopAutoDriveTour(false);
       }
       if(!keys[move]){keys[move]=true;recordControls(e.timeStamp);}
       return;
@@ -870,6 +954,8 @@ async function boot() {
       setMapOpen(!mapOpen);
     } else if (itinerary?.isModalOpen() || mapOpen) {
       return;
+    } else if (e.code === 'KeyP') {
+      toggleAutoDrive();
     } else if (e.code === 'KeyJ') {
       if (!document.getElementById('tb-menu').hidden) document.getElementById('tb-more').click();
       togglePicker();
@@ -1137,6 +1223,10 @@ async function boot() {
     renderNow: () => { renderer.render(scene, camera); },
     adStudio,
     itinerary,
+    startAutoDrive: startAutoDriveTour,
+    stopAutoDrive: () => stopAutoDriveTour(true),
+    getAutoDriveStats: () => autoDrive?.getStats() ?? null,
+    jumpAutoDriveDistrict: () => activeVehicle ? autoDrive?.jumpToNextDistrict(activeVehicle) : false,
     getState: () => ({
       started,
       inCar: activeVehicle ? activeVehicle.spec.name : null,
@@ -1146,6 +1236,7 @@ async function boot() {
       hull: activeVehicle ? {...activeVehicle.hull} : null,
       speedKmh: activeVehicle ? Math.abs(activeVehicle.speed) * 3.6 : 0,
       touchUI,
+      autoDrive: autoDrive?.getStats() ?? null,
     }),
   };
 
@@ -1210,9 +1301,18 @@ async function boot() {
         const v = activeVehicle;
         const xBefore = v.pos.x, zBefore = v.pos.z;
         let braking=false;
-        timeline.step(frameTime,dt,readControls(),(state,duration)=>{
-          braking=driveManual(city.colliderGrid,v,state,duration) || braking;
-        });
+        if (autoDrive?.isActive()) {
+          timeline.reset();
+          if (Math.abs(touchInput.gas) > 0.15 || Math.abs(touchInput.brake) > 0.15 || Math.abs(touchInput.steer) > 0.15) {
+            stopAutoDriveTour(false);
+          } else {
+            braking = autoDrive.step(v, dt, city.colliderGrid);
+          }
+        } else {
+          timeline.step(frameTime,dt,readControls(),(state,duration)=>{
+            braking=driveManual(city.colliderGrid,v,state,duration) || braking;
+          });
+        }
 
         const {y, slopePitch, slopeRoll} = vehicleGround.pose(v);
         v.pos.y = y;

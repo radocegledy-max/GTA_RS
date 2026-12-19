@@ -85,7 +85,7 @@ export function installToolbar() {
       const next = items.indexOf(e.target) + (e.key === 'ArrowDown' ? 1 : -1);
       const index = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : (next + items.length) % items.length;
       items[index].focus();
-    } else if (!menu.hidden && /^Key[IBMCNLVGR]$/.test(e.code)) {
+    } else if (!menu.hidden && /^Key[IBMCNLVGRP]$/.test(e.code)) {
       toggle(false);
     }
   });

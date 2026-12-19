@@ -153,26 +153,114 @@ function renderPortalAssembly(builder, dem, x0, z0, tx, tz, nx, nz, uc) {
   }
 }
 
-// Project point (px, pz) along ray (rx, rz) onto any candidate edge on oppSide.
-function projectToOppositeEdge(pts, edges, px, pz, rx, rz, oppSide) {
-  let best = null;
-  for (const e of edges) {
-    if (e.side !== oppSide || e.party || e.len < 2.8) continue;
+// Merge consecutive collinear exposed edges on the same side into continuous
+// wall runs so staircore bays split by a cadastral midpoint vertex (e.g. two
+// ~1.9 m collinear segments on #2203 Jánošíkova, #2201, #604, #2381, #2384)
+// are treated as one ~3.8 m facade span instead of skipped as too narrow.
+function buildMergedRuns(pts, edges) {
+  const n = edges.length;
+  if (!n) return [];
+  const runs = [];
+  for (let i = 0; i < n; i++) {
+    const e = edges[i];
+    if (!e || e.party || !e.side || e.len < 0.15) continue;
     const [x0, z0] = pts[e.i];
     const [x1, z1] = pts[(e.i + 1) % pts.length];
-    const ex = x1 - x0, ez = z1 - z0;
+    const prev = runs[runs.length - 1];
+    if (
+      prev &&
+      prev.endEdge === (e.i - 1 + n) % n &&
+      prev.side === e.side &&
+      prev.tx * e.tx + prev.tz * e.tz > 0.985
+    ) {
+      const dx = x1 - prev.x0;
+      const dz = z1 - prev.z0;
+      const totalLen = Math.hypot(dx, dz);
+      if (totalLen > 1e-4) {
+        prev.x1 = x1;
+        prev.z1 = z1;
+        prev.totalLen = totalLen;
+        prev.tx = dx / totalLen;
+        prev.tz = dz / totalLen;
+        prev.nx = -prev.tz;
+        prev.nz = prev.tx;
+        prev.endEdge = e.i;
+      }
+    } else {
+      runs.push({
+        side: e.side,
+        startEdge: e.i,
+        endEdge: e.i,
+        x0,
+        z0,
+        x1,
+        z1,
+        tx: e.tx,
+        tz: e.tz,
+        nx: -e.tz,
+        nz: e.tx,
+        totalLen: e.len,
+      });
+    }
+  }
+  // Handle wrap-around collinear merge between last and first polygon edge.
+  if (runs.length >= 2) {
+    const first = runs[0];
+    const last = runs[runs.length - 1];
+    if (
+      last.endEdge === n - 1 &&
+      first.startEdge === 0 &&
+      last.side === first.side &&
+      last.tx * first.tx + last.tz * first.tz > 0.985
+    ) {
+      const dx = first.x1 - last.x0;
+      const dz = first.z1 - last.z0;
+      const totalLen = Math.hypot(dx, dz);
+      if (totalLen > 1e-4) {
+        first.x0 = last.x0;
+        first.z0 = last.z0;
+        first.startEdge = last.startEdge;
+        first.totalLen = totalLen;
+        first.tx = dx / totalLen;
+        first.tz = dz / totalLen;
+        first.nx = -first.tz;
+        first.nz = first.tx;
+        runs.pop();
+      }
+    }
+  }
+  return runs;
+}
+
+// Project point (px, pz) along ray (rx, rz) onto any merged wall run on oppSide.
+function projectToOppositeRun(runs, px, pz, rx, rz, oppSide) {
+  let best = null;
+  let nearBest = null;
+  for (const run of runs) {
+    if (run.side !== oppSide || run.totalLen < 2.5) continue;
+    const ex = run.x1 - run.x0;
+    const ez = run.z1 - run.z0;
     // Solve: (px, pz) + t*(rx, rz) = (x0, z0) + s*(ex, ez)
     const denom = rx * ez - rz * ex;
     if (Math.abs(denom) < 1e-5) continue;
-    const dx = x0 - px, dz = z0 - pz;
+    const dx = run.x0 - px;
+    const dz = run.z0 - pz;
     const t = (dx * ez - dz * ex) / denom;
     const s = (dx * rz - dz * rx) / denom;
     if (t < 6.0 || t > 26.0) continue; // realistic apartment block depth 6..26 m
-    const u = s * e.len;
-    if (u < 1.35 || u > e.len - 1.35) continue;
-    if (!best || t < best.t) best = { edge: e.i, u, t };
+    const rawU = s * run.totalLen;
+    if (rawU >= 0.75 && rawU <= run.totalLen - 0.75) {
+      const u = run.totalLen <= 4.8 ? run.totalLen * 0.5 : rawU;
+      if (!best || t < best.t) best = { run, u, t };
+    } else if (rawU >= -1.2 && rawU <= run.totalLen + 1.2) {
+      const u = run.totalLen <= 4.8
+        ? run.totalLen * 0.5
+        : Math.max(1.25, Math.min(run.totalLen - 1.25, rawU));
+      const miss = rawU < 0 ? -rawU : rawU - run.totalLen;
+      if (!nearBest || miss < nearBest.miss) nearBest = { run, u, t, miss };
+    }
   }
-  return best;
+  return best || nearBest;
 }
 
 function pointOnEdge(pts, edge, u) {
@@ -182,32 +270,44 @@ function pointOnEdge(pts, edge, u) {
   return [x0 + ((x1 - x0) / len) * u, z0 + ((z1 - z0) / len) * u];
 }
 
-// Distribute N entrances evenly across all long exposed edges of a given side.
-function distributeAlongSide(pts, edges, side, targetCount) {
-  const sideEdges = edges.filter(e => e.side === side && !e.party && e.len >= 3.2);
-  if (!sideEdges.length) return [];
-  const totalLen = sideEdges.reduce((s, e) => s + e.len, 0);
+// Distribute N entrances evenly across all merged exposed wall runs of a given side.
+function distributeAlongSide(runs, side, targetCount) {
+  const sideRuns = runs.filter(r => r.side === side && r.totalLen >= 3.2);
+  if (!sideRuns.length) return [];
+  const totalLen = sideRuns.reduce((s, r) => s + r.totalLen, 0);
   if (totalLen < 12) return [];
   const out = [];
   for (let k = 0; k < targetCount; k++) {
     let target = ((k + 0.5) / targetCount) * totalLen;
-    for (const e of sideEdges) {
-      if (target <= e.len) {
-        const u = Math.max(1.4, Math.min(e.len - 1.4, target));
-        if (e.len >= 2.8) out.push({ edge: e.i, u });
+    for (const run of sideRuns) {
+      if (target <= run.totalLen) {
+        const u = Math.max(1.4, Math.min(run.totalLen - 1.4, target));
+        if (run.totalLen >= 2.8) out.push({ run, u });
         break;
       }
-      target -= e.len;
+      target -= run.totalLen;
     }
   }
   return out;
 }
+
+// Photo-verified projecting-staircore blocks ("Radový dom so schodiskovými výstupkami")
+// confirmed by SRF1 scan atlases (2201_3/13/17, 2203_12/17/37/40/42, 601_15, 604_24)
+// to have real through-entrances in the narrow staircore bays on BOTH sides.
+// All other blocks keep entrances ONLY on their real entrance elevation (never
+// inventing doors on balcony/cellar walls such as #929, #930, #5872, #5724).
+const STAIRCORE_THROUGH_BLOCKS = new Set([
+  601, 602, 603, 604, 607,
+  2201, 2203,
+  2381, 2384, 2542,
+]);
 
 export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   if (!b.p?.length || !info?.edges?.length) return;
   if (b.h < 9.5) return; // only multi-storey apartment blocks
   const pts = b.p;
   const edges = info.edges;
+  const runs = buildMergedRuns(pts, edges);
 
   // Collect all already-rendered entrances in world XZ so we never double up.
   const placedXZ = [];
@@ -217,16 +317,22 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   }
 
   const toRender = [];
+  const tryAddSpan = (x0, z0, tx, tz, nx, nz, totalLen, u, minSep = 5.2) => {
+    if (totalLen < 2.4) return false;
+    const uc = Math.max(1.25, Math.min(totalLen - 1.25, u));
+    const wx = x0 + tx * uc;
+    const wz = z0 + tz * uc;
+    if (placedXZ.some(([px, pz]) => Math.hypot(wx - px, wz - pz) < minSep)) return false;
+    placedXZ.push([wx, wz]);
+    toRender.push({ x0, z0, tx, tz, nx, nz, u: uc });
+    return true;
+  };
   const tryAdd = (edge, u, minSep = 5.2) => {
     if (edge < 0 || edge >= pts.length) return false;
     const e = edges[edge];
     if (!e || e.party || e.len < 2.4) return false;
-    const uc = Math.max(1.25, Math.min(e.len - 1.25, u));
-    const [wx, wz] = pointOnEdge(pts, edge, uc);
-    if (placedXZ.some(([px, pz]) => Math.hypot(wx - px, wz - pz) < minSep)) return false;
-    placedXZ.push([wx, wz]);
-    toRender.push({ edge, u: uc });
-    return true;
+    const [x0, z0] = pts[edge];
+    return tryAddSpan(x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len, u, minSep);
   };
 
   // 1. Explicit J. Bodona verified rear entrances (#915, #918, #921, #932)
@@ -250,9 +356,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
       }
     }
     for (const r of toRender) {
-      const e = edges[r.edge];
-      const [x0, z0] = pts[r.edge];
-      renderPortalAssembly(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, r.u);
+      renderPortalAssembly(builder, dem, r.x0, r.z0, r.tx, r.tz, r.nx, r.nz, r.u);
     }
     return;
   }
@@ -260,7 +364,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   // Skip Rimava custom flight blocks which already draw custom full-depth access decks
   if (b.rimavaFlights) return;
 
-  // 2. Explicit 2-section L. Svobodu green/ochre block #5783 (verified in 5783_2 & 5783_5)
+  // 2. Explicit 2-section L. Svobodu green/ochre block #5783 (verified 2+2 entrances in 5783_2 & 5783_5)
   if (b.i === 5783) {
     for (const e of edges) {
       if (e.len > 30 && !e.party) {
@@ -270,42 +374,54 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
     }
   }
 
-  // 3. Under-served multi-address apartment blocks: fill missing primary-side
-  //    entrances up to TARGET_SECTIONS[b.i] before mirroring to the far side.
+  // 3. Under-served multi-address apartment blocks: fill missing entrances ONLY
+  //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i].
   const targetN = TARGET_SECTIONS[b.i];
-  const primarySeeds = [...(entries || [])];
+  const primarySeeds = [...(entries || [])].map(d => {
+    const e = edges[d.edge];
+    if (!e) return null;
+    const u = d.x ?? (e.len * 0.5);
+    const [px, pz] = pointOnEdge(pts, d.edge, u);
+    return { side: e.side, px, pz, rx: e.tz, rz: -e.tx };
+  }).filter(Boolean);
+
   if (targetN && primarySeeds.length < targetN) {
-    // Pick the primary long side (prefer existing entries' side, or street-flagged side)
-    const existingSides = primarySeeds.map(d => edges[d.edge]?.side).filter(Boolean);
+    // Pick the real entrance side (prefer already-surveyed entries' side, or street-flagged side)
+    const existingSides = primarySeeds.map(d => d.side).filter(Boolean);
     let primSide = existingSides[0];
     if (!primSide) {
       const s1 = edges.filter(e => e.side === 1 && (b.f?.[e.i] & 2)).reduce((a, e) => a + e.len, 0);
       const sm = edges.filter(e => e.side === -1 && (b.f?.[e.i] & 2)).reduce((a, e) => a + e.len, 0);
       primSide = s1 >= sm ? 1 : -1;
     }
-    const planned = distributeAlongSide(pts, edges, primSide, targetN);
+    const planned = distributeAlongSide(runs, primSide, targetN);
     for (const p of planned) {
-      if (tryAdd(p.edge, p.u, 6.5)) {
-        primarySeeds.push({ edge: p.edge, x: p.u });
+      const { run, u } = p;
+      if (tryAddSpan(run.x0, run.z0, run.tx, run.tz, run.nx, run.nz, run.totalLen, u, 6.5)) {
+        const uc = Math.max(1.25, Math.min(run.totalLen - 1.25, u));
+        primarySeeds.push({
+          side: run.side,
+          px: run.x0 + run.tx * uc,
+          pz: run.z0 + run.tz * uc,
+          rx: -run.nx,
+          rz: -run.nz,
+        });
       }
     }
   }
 
-  // 4. Mirror every long-side entrance through the slab onto the opposite long
-  //    elevation so every slab apartment block has real street + courtyard
-  //    through-entrances (priechodné vchody) instead of blank cellar plinths.
-  if (info.slab || b.h >= 14.0) {
-    const presentSides = new Set(primarySeeds.map(d => edges[d.edge]?.side).filter(Boolean));
+  // 4. Mirror through-entrances ONLY on photo-verified projecting-staircore blocks
+  //    (Jánošíkova #2203, I. Hatvaniho #2201, Malohontská #601/#603/#604, #602, #607,
+  //    #2381, #2384, #2542). Never invent doors on unverified balcony/cellar elevations.
+  if (STAIRCORE_THROUGH_BLOCKS.has(b.i)) {
+    const presentSides = new Set(primarySeeds.map(d => d.side).filter(Boolean));
     if (presentSides.size === 1) {
       for (const d of primarySeeds) {
-        const e = edges[d.edge];
-        if (!e || !e.side) continue;
-        const u = d.x ?? (e.len * 0.5);
-        const [px, pz] = pointOnEdge(pts, d.edge, u);
-        // Outward normal is (-e.tz, e.tx), so inward across slab is (e.tz, -e.tx)
-        const hit = projectToOppositeEdge(pts, edges, px, pz, e.tz, -e.tx, -e.side);
+        if (!d.side) continue;
+        const hit = projectToOppositeRun(runs, d.px, d.pz, d.rx, d.rz, -d.side);
         if (hit) {
-          tryAdd(hit.edge, hit.u, 5.2);
+          const { run, u } = hit;
+          tryAddSpan(run.x0, run.z0, run.tx, run.tz, run.nx, run.nz, run.totalLen, u, 5.2);
         }
       }
     }
@@ -313,8 +429,6 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
 
   // Render all added 3D portal assemblies
   for (const r of toRender) {
-    const e = edges[r.edge];
-    const [x0, z0] = pts[r.edge];
-    renderPortalAssembly(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, r.u);
+    renderPortalAssembly(builder, dem, r.x0, r.z0, r.tx, r.tz, r.nx, r.nz, r.u);
   }
 }
