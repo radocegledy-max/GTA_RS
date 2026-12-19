@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.52: photo-verified Hlavné námestie, Alej dejateľov OSM busts, Francisciho ochre complex, photo-verified block entrances & Auto-jazda [P])
-const CACHE_NAME = 'gta-rs-3d-v42.52';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.53: 1:1 Hotel Zlatý býk sawtooth gables + geraniums + #2008 Euronics/Fortuna, real OSM Nám. M. Tompu Petőfi/Tompa/basalt fountain, Daňový úrad SK+EU flags, #1707 Okružná 4/4 & stepped canopies on 41+ apartment blocks)
+const CACHE_NAME = 'gta-rs-3d-v42.53';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

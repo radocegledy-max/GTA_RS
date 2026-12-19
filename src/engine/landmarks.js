@@ -1245,50 +1245,92 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       colliders.push({ type: 'circle', x: dfx, z: dfz, r: 5.95 });
     }
 
-    // Pomník Sándora Petőfiho — sculpted granite pedestal, cornice & patinated bronze figure on Hlavné námestie!
+    // 5E. NÁMESTIE MIHÁLYA TOMPU — Photo- & OSM-verified monuments & fountain
+    //     (Removed wrongly placed Petőfi statue from Hlavné námestie: verified by OSM
+    //      rimavska-sobota-osm.json & Wikimedia photos that BOTH Sándor Petőfi (-2.5, -227.9)
+    //      and Mihály Tompa (22.0, -227.3) stand on Námestie Mihálya Tompu alongside the
+    //      circular cantilevered concrete fountain with central stacked basalt mound.)
     {
-      const px = -332.0, pz = -72.0;
-      const py = dem.heightAt(px, pz) + 0.16;
-      const mon = new THREE.Group();
-      mon.position.set(px, py, pz);
-      mon.rotation.y = 2.45;
-      // Stepped dressed ashlar granite base + classical pedestal + molded cap
-      addBox(mon, mats.plinthArch, 0, 0.16, 0, 2.55, 0.32, 2.55);
-      addBox(mon, mats.stonePlinth, 0, 0.44, 0, 2.05, 0.26, 2.05);
-      addBox(mon, mats.modernTrav, 0, 0.64, 0, 1.55, 0.16, 1.55);
-      addBox(mon, mats.modernTrav, 0, 1.52, 0, 1.18, 1.60, 1.18);
-      addBox(mon, mats.stonePlinth, 0, 2.38, 0, 1.46, 0.18, 1.46);
-      addBox(mon, mats.plinthArch, 0, 2.54, 0, 1.24, 0.16, 1.24);
-      // Engraved dark bronze memorial plaque on front face
       const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b493f, roughness: 0.34, metalness: 0.78, envMapIntensity: 1.3 });
       const bronzeGold = new THREE.MeshStandardMaterial({ color: 0x8b7346, roughness: 0.36, metalness: 0.72, envMapIntensity: 1.2 });
-      addBox(mon, bronzeGold, 0, 1.54, 0.61, 0.74, 0.82, 0.04, false);
-      // Sculpted bronze plinth & standing Romantic poet figure (draped coat, shoulders, head, raised gesturing arm)
-      const figPts = [
-        new THREE.Vector2(0.42, 0.0), new THREE.Vector2(0.36, 0.12),
-        new THREE.Vector2(0.30, 0.55), new THREE.Vector2(0.24, 0.95),
-        new THREE.Vector2(0.32, 1.34), new THREE.Vector2(0.28, 1.50),
-        new THREE.Vector2(0.11, 1.56), new THREE.Vector2(0.14, 1.66),
-        new THREE.Vector2(0.15, 1.80), new THREE.Vector2(0.08, 1.92),
-        new THREE.Vector2(0.0, 1.95),
+      const whitePedestal = new THREE.MeshStandardMaterial({ color: 0xe6e4de, roughness: 0.72, metalness: 0.04 });
+
+      // 1) Pomník Sándora Petőfiho — exact OSM (-2.5, -227.9), white stepped pedestal + standing bronze poet
+      const addPoetStatue = (sx, sz, rotY, isWhitePed = true) => {
+        const sy = dem.heightAt(sx, sz) + 0.14;
+        const mon = new THREE.Group();
+        mon.position.set(sx, sy, sz);
+        mon.rotation.y = rotY;
+        const pedMat = isWhitePed ? whitePedestal : mats.modernTrav;
+        addBox(mon, mats.plinthArch, 0, 0.14, 0, 2.15, 0.28, 2.15);
+        addBox(mon, pedMat, 0, 0.40, 0, 1.68, 0.24, 1.68);
+        addBox(mon, pedMat, 0, 1.24, 0, 1.05, 1.48, 1.05);
+        addBox(mon, pedMat, 0, 2.04, 0, 1.26, 0.16, 1.26);
+        addBox(mon, bronzeGold, 0, 1.26, 0.54, 0.62, 0.68, 0.04, false);
+        const figPts = [
+          new THREE.Vector2(0.36, 0.0), new THREE.Vector2(0.30, 0.12),
+          new THREE.Vector2(0.25, 0.52), new THREE.Vector2(0.20, 0.88),
+          new THREE.Vector2(0.27, 1.24), new THREE.Vector2(0.24, 1.38),
+          new THREE.Vector2(0.09, 1.44), new THREE.Vector2(0.12, 1.54),
+          new THREE.Vector2(0.13, 1.66), new THREE.Vector2(0.07, 1.76),
+          new THREE.Vector2(0.0, 1.79),
+        ];
+        const figure = new THREE.Mesh(new THREE.LatheGeometry(figPts, 14), bronzeMat);
+        figure.position.y = 2.12;
+        figure.castShadow = true;
+        mon.add(figure);
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.07, 0.58, 8), bronzeMat);
+        arm.position.set(0.20, 3.24, 0.12);
+        arm.rotation.z = -0.62;
+        arm.rotation.x = 0.36;
+        arm.castShadow = true;
+        mon.add(arm);
+        root.add(mon);
+        colliders.push({ type: 'circle', x: sx, z: sz, r: 1.15 });
+      };
+      addPoetStatue(-2.5, -227.9, 2.35, true);  // Sándor Petőfi (exact OSM)
+      addPoetStatue(22.0, -227.3, -2.35, false); // Mihály Tompa (exact OSM)
+
+      // 2) Circular cantilevered concrete fountain with conical basalt-rock mound (28.5, -234.5)
+      //    Verified 1:1 against Wikimedia Námestie Mihálya Tompu (1) & (2) + orthophoto
+      const tfx = 28.5, tfz = -234.5;
+      const tfy = dem.heightAt(tfx, tfz) + 0.14;
+      const tf = new THREE.Group();
+      tf.position.set(tfx, tfy, tfz);
+      const concMat = new THREE.MeshStandardMaterial({ color: 0xbeb9ae, roughness: 0.82, metalness: 0.04 });
+      const basaltMat = new THREE.MeshStandardMaterial({ color: 0x454340, roughness: 0.90, metalness: 0.06 });
+      // Support piers under cantilevered circular rim
+      for (let k = 0; k < 10; k++) {
+        const ang = (k / 10) * Math.PI * 2;
+        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.45), concMat);
+        pier.position.set(Math.cos(ang) * 3.15, 0.21, Math.sin(ang) * 3.15);
+        pier.rotation.y = -ang;
+        tf.add(pier);
+      }
+      // Cantilevered circular concrete basin + inner water disc
+      const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(3.75, 3.55, 0.56, 32), concMat);
+      outerRim.position.y = 0.66;
+      outerRim.castShadow = true;
+      outerRim.receiveShadow = true;
+      tf.add(outerRim);
+      const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(3.38, 3.38, 0.08, 32), waterMat);
+      waterPool.position.y = 0.92;
+      tf.add(waterPool);
+      // Central conical stacked dark volcanic-basalt rock mound
+      const moundTiers = [
+        [1.42, 1.18, 0.42, 1.14],
+        [1.15, 0.90, 0.40, 1.52],
+        [0.88, 0.62, 0.38, 1.88],
+        [0.58, 0.26, 0.36, 2.22],
       ];
-      const figure = new THREE.Mesh(new THREE.LatheGeometry(figPts, 16), bronzeMat);
-      figure.position.y = 2.62;
-      figure.castShadow = true;
-      mon.add(figure);
-      // Sculpted cloak cape & expressive gesturing right arm
-      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.08, 0.68, 10), bronzeMat);
-      arm.position.set(0.24, 3.88, 0.14);
-      arm.rotation.z = -0.68;
-      arm.rotation.x = 0.42;
-      arm.castShadow = true;
-      mon.add(arm);
-      const scroll = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.32, 8), bronzeGold);
-      scroll.position.set(-0.22, 3.72, 0.18);
-      scroll.rotation.z = 0.55;
-      mon.add(scroll);
-      root.add(mon);
-      colliders.push({ type: 'circle', x: px, z: pz, r: 1.35 });
+      for (const [rBot, rTop, th, ty] of moundTiers) {
+        const tier = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, th, 11), basaltMat);
+        tier.position.y = ty;
+        tier.castShadow = true;
+        tf.add(tier);
+      }
+      root.add(tf);
+      colliders.push({ type: 'circle', x: tfx, z: tfz, r: 3.85 });
     }
 
     // Cast-iron benches & historic globe lamps neatly aligned along Hlavné námestie walkways

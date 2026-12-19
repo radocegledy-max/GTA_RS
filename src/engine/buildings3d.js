@@ -231,7 +231,7 @@ import {addPassage,driveBaySupports} from './passage.js';
 import {renderPlavaren90} from './plavaren90.js';
 import {renderGlassPavilion90} from './glassPavilion90.js';
 import {renderCivicFix90} from './civicFixes90.js';
-import {renderCityBlockEntries90} from './cityBlockEntries90.js';
+import {renderCityBlockEntries90,renderBlockThreshold90} from './cityBlockEntries90.js';
 import {renderHouseEntryWalkway90} from './houseWalkways90.js';
 import {civicPassage56} from './civicPassage56.js';
 import {renderCivicEnd56,renderCivicHip56} from './civicEnds56.js';
@@ -1044,12 +1044,20 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
               renderHouseEntryWalkway90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free);
             }
             // The low landing on 2202_0 already serves as a canopy.
-            if(block && (idx===2202&&i===0&&porch!=null&&bays.some(c=>c.landing77)||renderEstateCanopy(b,i,u,yStreet+base,bldBuilder)))continue;
-            if(block && free>2.51 && u>.88 && seg-u>.88 &&
-                bays.every(q=>q.b>base+2.52||q.l>u+.89||q.r<u-.89)){
-              box(framePool,u,base+2.378,.475,1.66,.08,.97);
-              box(trimPool,u,base+2.43,.475,1.70,.037,1.01);
-              box(ironPool,u+.62,base+1.23,.05,.14,.28,.085);
+            const hasCustomCanopy = block && (idx===2202&&i===0&&porch!=null&&bays.some(c=>c.landing77)||renderEstateCanopy(b,i,u,yStreet+base,bldBuilder));
+            if(hasCustomCanopy){
+              renderBlockThreshold90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free,true);
+              continue;
+            }
+            if(block){
+              const stdCanopy = free>2.51 && u>.88 && seg-u>.88 &&
+                bays.every(q=>q.b>base+2.52||q.l>u+.89||q.r<u-.89);
+              if(stdCanopy){
+                box(framePool,u,base+2.378,.475,1.66,.08,.97);
+                box(trimPool,u,base+2.43,.475,1.70,.037,1.01);
+                box(ironPool,u+.62,base+1.23,.05,.14,.28,.085);
+              }
+              renderBlockThreshold90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free,stdCanopy);
             }
           }
         }

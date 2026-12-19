@@ -11,14 +11,15 @@ import { Color } from 'three';
 // - Recessed open hotel loggias on every floor with projecting white concrete slabs,
 //   dark forest-green balcony railings, and pale sage-cream recessed room walls.
 const eave = 33.4, peak = 38.1;
-const C_WHITE = new Color('#eef0f2').toArray();
-const C_CREAM = new Color('#e4e7e8').toArray();
-const C_LOGGIA = new Color('#c5d1bf').toArray();
-const C_RAIL = new Color('#243931').toArray();
-const C_BRONZE = new Color('#473527').toArray();
-const C_GOLD = new Color('#e6b83e').toArray();
+const C_WHITE = new Color('#eef1f3').toArray();
+const C_CREAM = new Color('#e6e8e9').toArray();
+const C_LOGGIA = new Color('#bbd2bc').toArray(); // pale mint/sage-green recessed balcony plaster
+const C_RAIL = new Color('#264538').toArray();   // dark forest-green horizontal balcony railings
+const C_GERANIUM = new Color('#b51a4e').toArray(); // signature magenta-red geranium flower boxes
+const C_BRONZE = new Color('#422e20').toArray();
+const C_GOLD = new Color('#e6b635').toArray();
 const C_PLINTH = new Color('#585d63').toArray();
-const C_DARK = new Color('#2b3036').toArray();
+const C_DARK = new Color('#272c32').toArray();
 
 export function prepareDaxnera(models) {
   for (const b of models) {
@@ -83,7 +84,7 @@ export function renderDaxnera(b, builder) {
     cap(p, hi, key, up, col);
   }
 
-  // 1. Two-storey modernist white podium (7.65 m) with horizontal ribbed fascia bands & colonnade.
+  // 1. Two-storey modernist white podium (7.65 m) with horizontal white-framed ribbon glazing & arcade
   const deck = 7.65;
   walls(b.p, (i, L, face, ribbon) => {
     if (L < 7 || (b.f?.[i] & 1)) {
@@ -91,30 +92,25 @@ export function renderDaxnera(b, builder) {
       return;
     }
     const panes = Math.max(4, Math.round(L / 1.55));
-    // Dark granite base curb
     face(plaster, -3, 0.28, 0, 0, L, C_PLINTH);
-    // Ground-floor recessed shop & hotel lobby arcade with crisp white colonnade pillars
-    face(glass, 0.28, 2.95, -0.35);
-    const cols = Math.max(2, Math.round(L / 4.2));
+    face(glass, 0.28, 3.02, -0.35);
+    const cols = Math.max(2, Math.round(L / 4.4));
     for (let k = 0; k <= cols; k++) {
       const u = (L * k) / cols;
       const hw = (k === 0 || k === cols) ? 0.24 : 0.18;
-      face(plaster, 0.28, 3.05, 0.02, Math.max(0, u - hw), Math.min(L, u + hw), C_WHITE);
+      face(plaster, 0.28, 3.08, 0.02, Math.max(0, u - hw), Math.min(L, u + hw), C_WHITE);
     }
-    // Crisp white ribbed spandrel band between ground & 1st floor
-    face(plaster, 2.95, 4.18, 0.04, 0, L, C_WHITE);
+    face(plaster, 3.02, 4.18, 0.04, 0, L, C_WHITE);
     face(metal, 4.14, 4.20, 0.055);
-    // Continuous 1st-floor restaurant/conference ribbon windows with white frames
-    ribbon(4.18, 6.02, panes, true);
-    // Tall crisp white upper parapet fascia
-    face(plaster, 6.02, deck, 0.04, 0, L, C_WHITE);
+    ribbon(4.18, 6.08, panes, true);
+    face(plaster, 6.08, deck, 0.04, 0, L, C_WHITE);
     face(metal, deck - 0.14, deck, 0.06);
 
-    // Signature dark-bronze projecting entrance canopy along the main front (longest square-facing wall)
-    if (L > 35 && i === 0) {
-      const cl = L * 0.22, cr = L * 0.48;
-      face(plaster, 2.95, 4.15, 1.85, cl, cr, C_BRONZE);
-      face(plaster, 3.32, 3.82, 1.89, cl + 1.1, cr - 1.1, C_GOLD);
+    // Flush dark-brown & gold "HOTEL ZLATÝ BÝK" sign under the soffit on the real square-facing front (edge 6)
+    if (i === 6 && L > 45) {
+      const sl = 4.2, sr = 16.5;
+      face(plaster, 2.38, 3.12, 0.12, sl, sr, C_BRONZE);
+      face(plaster, 2.60, 2.94, 0.15, sl + 0.9, sr - 0.9, C_GOLD);
     }
   });
   cap(b.p, deck);
@@ -129,18 +125,36 @@ export function renderDaxnera(b, builder) {
   });
   cap(west, 12.44, 'roofFlatWhite');
 
-  // 2. Iconic 6-bay sloped tower with recessed open balconies & continuous diagonal roofline
+  // 2. Iconic 6-bay tower verified 1:1 against real_fontana_daxnera.jpg & zoom_zlaty_byk.jpg:
+  //    - Dark recessed mezzanine ribbon window strip (deck..9.52 m) directly under the lowest balcony slab
+  //    - Exact floor counts [2, 3, 4, 5, 6, 6] across bays 0..5 (right -> left)
+  //    - Crisp 6-tooth stepped white sawtooth triangular roof gables rising right-to-left over every bay
+  //    - Pale sage-green recessed walls, dark green railings & magenta-red geranium flower boxes
   const axis = i => -0.59 + 3.625 * i;
-  solid(rect(-0.74, 21.32, -7.77, 8.03), deck, 9.52, plaster, C_WHITE);
+  const mezz = rect(-0.52, 21.10, -7.25, 7.50);
+  walls(mezz, (side, L, face, ribbon) => {
+    if (side === 1 || side === 3) {
+      face(plaster, deck, 7.95, 0, 0, L, C_DARK);
+      ribbon(7.95, 9.28, 14, false);
+      face(plaster, 9.28, 9.52, 0.03, 0, L, C_WHITE);
+    } else {
+      face(plaster, deck, 9.52, 0, 0, L, C_DARK);
+    }
+  });
+  cap(mezz, 9.52, 'roofFlatWhite');
+  // Overhanging crisp white soffit beam supporting the 6-bay balcony tower
+  solid(rect(-0.74, 21.32, -7.77, 8.03), 9.52, 10.14, plaster, C_WHITE);
 
-  // Smooth continuous diagonal crest line across all 6 bays (matches real photo & SRF1 crests)
-  // Low east/right end (i=0) -> sharp triangular peak at west/left end (i=6)
-  const ribTop = i => 18.2 + i * 2.98; // 18.2, 21.18, 24.16, 27.14, 30.12, 33.10, 36.08 m
+  const BAY_FLOORS = [2, 3, 4, 5, 6, 6]; // verified exact count from zoom_zlaty_byk.jpg
+  const bayTopH = i => 10.14 + BAY_FLOORS[i] * 2.83;
+  // Each bay i=0..5 has a stepped white right-triangle sawtooth gable (low on right uL, high on left uR)
+  const gableLo = i => bayTopH(i) + (i === 5 ? 2.55 : 0.72);
+  const gableHi = i => bayTopH(i) + (i === 5 ? 6.45 : 3.72);
 
   for (let i = 0; i < 7; i++) {
     const u = axis(i);
-    const rib = rect(u - 0.145, u + 0.145, -7.76, 8.04);
-    const topH = ribTop(i);
+    const rib = rect(u - 0.14, u + 0.14, -7.76, 8.04);
+    const topH = i === 0 ? gableLo(0) : (i === 6 ? gableHi(5) : Math.max(gableHi(i - 1), gableLo(i)));
     walls(rib, (side, L, face) => {
       if (i === 0 && side === 0) {
         face(plaster, 9.52, topH, 0, 0, 7.36, C_WHITE);
@@ -153,58 +167,49 @@ export function renderDaxnera(b, builder) {
     cap(rib, topH, 'roofFlatWhite');
     if (i === 6) break;
 
-    // Floor count rises smoothly from 3 floors (bay 0) to 7 floors (bays 4 & 5)
-    const floorCount = Math.min(7, 3 + i);
+    const floorCount = BAY_FLOORS[i];
     const uL = u + 0.13, uR = axis(i + 1) - 0.13;
     const outerSlab = rect(uL, uR, -7.22, 7.46);
-    const innerCore = rect(uL, uR, -6.28, 6.52); // 0.94 m recessed open loggia wall!
-    const h = 10.14 + floorCount * 2.83;
+    const innerCore = rect(uL, uR, -6.28, 6.52);
+    const h = bayTopH(i);
 
-    // Recessed sage-cream room walls & crisp white-framed balcony windows/doors
+    // Recessed pale mint/sage-green hotel walls & crisp white-framed twin windows + door
     walls(innerCore, (side, L, face) => {
       if (side === 0 || side === 2) return;
-      face(plaster, 9.52, 10.14, 0, 0, L, C_DARK);
       for (let j = 0; j < floorCount; j++) {
         const st = 10.14 + j * 2.83;
-        // Pale sage-cream recessed room wall
         face(plaster, st, st + 2.83, 0, 0, L, C_LOGGIA);
-        // White-framed balcony door + window opening inside the recessed loggia
-        const pad = 0.28;
+        const pad = 0.26;
         face(glass, st + 0.35, st + 2.42, 0.02, pad, L - pad);
-        face(white, st + 0.32, st + 2.46, 0.035, pad - 0.05, pad + 0.05, C_WHITE);
-        face(white, st + 0.32, st + 2.46, 0.035, L - pad - 0.05, L - pad + 0.05, C_WHITE);
-        face(white, st + 0.32, st + 2.46, 0.035, L * 0.52 - 0.04, L * 0.52 + 0.04, C_WHITE);
-        face(white, st + 2.38, st + 2.46, 0.035, pad, L - pad, C_WHITE);
-        face(white, st + 0.32, st + 0.40, 0.035, pad, L - pad, C_WHITE);
+        face(white, st + 0.32, st + 2.46, 0.036, pad - 0.05, pad + 0.05, C_WHITE);
+        face(white, st + 0.32, st + 2.46, 0.036, L - pad - 0.05, L - pad + 0.05, C_WHITE);
+        face(white, st + 0.32, st + 2.46, 0.036, L * 0.50 - 0.04, L * 0.50 + 0.04, C_WHITE);
+        face(white, st + 2.38, st + 2.46, 0.036, pad, L - pad, C_WHITE);
+        face(white, st + 0.32, st + 0.40, 0.036, pad, L - pad, C_WHITE);
       }
     });
 
-    // Projecting white concrete floor slabs & dark forest-green horizontal balcony railings
+    // Projecting white concrete floor slabs, dark forest-green railings & magenta-red geranium boxes
     walls(outerSlab, (side, L, face) => {
       if (side === 0 || side === 2) return;
-      face(metal, 9.52, 10.14);
       for (let j = 0; j < floorCount; j++) {
         const st = 10.14 + j * 2.83;
-        // Projecting white balcony slab edge
-        face(plaster, st, st + 0.24, 0.02, 0, L, C_WHITE);
-        // Dark forest-green balcony parapet railing (signature look of Hotel Zlatý býk!)
-        face(plaster, st + 0.24, st + 1.06, 0.01, 0, L, C_RAIL);
-        // Top metal handrail
-        face(metal, st + 1.04, st + 1.12, 0.03, 0, L);
-        // Vertical dark railing dividers
+        face(plaster, st, st + 0.22, 0.02, 0, L, C_WHITE);
+        face(plaster, st + 0.22, st + 1.02, 0.01, 0, L, C_RAIL);
+        face(metal, st + 1.00, st + 1.08, 0.03, 0, L);
+        // Signature magenta-red geranium flower troughs hanging along balcony railings (zoom_zlaty_byk.jpg)
+        face(plaster, st + 0.72, st + 1.18, 0.14, 0.18, L - 0.18, C_GERANIUM);
         for (let m = 1; m <= 3; m++) {
           const xm = (L * m) / 4;
-          face(metal, st + 0.24, st + 1.06, 0.03, xm - 0.025, xm + 0.025);
+          face(metal, st + 0.22, st + 1.02, 0.03, xm - 0.024, xm + 0.024);
         }
-        // Soffit beam under next slab
         face(plaster, st + 2.66, st + 2.83, 0.02, 0, L, C_WHITE);
       }
     });
 
-    // Continuous white triangular/diagonal sloped roofline spanning ALL 6 bays (i = 0..5)
-    // Low edge matches ribTop(i), high edge matches ribTop(i + 1)
-    const yLo = Math.max(h + 0.35, ribTop(i));
-    const yHi = Math.max(h + 2.95, ribTop(i + 1));
+    // Stepped white sawtooth triangular roof gable over bay i (low at right uL, high vertical step at left uR)
+    const yLo = gableLo(i);
+    const yHi = gableHi(i);
     const bottom = outerSlab.map(([x, z]) => [x, y(h), z]);
     const roof = outerSlab.map(([x, z], k) => [x, y(k < 2 ? yLo : yHi), z]);
     for (const j of [1, 3]) {
@@ -214,23 +219,31 @@ export function renderDaxnera(b, builder) {
         [0, 0], [1, 0], [1, 1], [0, 1.2], j === 1 ? [s, 0, c] : [-s, 0, -c], C_WHITE, true
       );
     }
+    // Crisp white vertical side-cheeks closing each sawtooth step
+    builder.addQuad(
+      plaster, bottom[2], bottom[3], roof[3], roof[2],
+      [0, 0], [1, 0], [1, 1], [0, 1], [c, 0, -s], C_WHITE, true
+    );
+    builder.addQuad(
+      plaster, bottom[0], bottom[1], roof[1], roof[0],
+      [0, 0], [1, 0], [1, 1], [0, 1], [-c, 0, s], C_WHITE, true
+    );
     builder.addQuad('roofBitumen', ...roof, [0, 0], [0, 4], [1, 4], [1, 0], up, null, true);
   }
 
-  // 3. Rooftop elevator core shaft + iconic HOTEL ZLATÝ BÝK top panel & slender antenna mast
-  const core = rect(13.71, 21.31, -1.34, 8.56);
-  solid(core, 29.89, 37.85, plaster, C_WHITE);
-  cap(core, 29.89, 'roofSoffit', [0, -1, 0]);
-  const coping = rect(13.62, 21.40, -1.43, 8.65);
-  solid(coping, 37.85, peak, 'roofFlatWhite');
-  cap(coping, 37.85, 'roofSoffit', [0, -1, 0]);
-  // Gold hotel crest panel on the south/west face of the rooftop shaft
+  // 3. Recessed white rooftop elevator core behind bays 4–5 (NO giant yellow front square!) + slender antenna mast
+  const core = rect(13.90, 19.85, -1.85, 5.20);
+  solid(core, 28.20, 35.80, plaster, C_WHITE);
+  cap(core, 28.20, 'roofSoffit', [0, -1, 0]);
+  const coping = rect(13.82, 19.93, -1.93, 5.28);
+  solid(coping, 35.80, 36.15, 'roofFlatWhite');
+  // Subtle gold crest ONLY on the east/right side return as in real_fontana_daxnera.jpg
   walls(core, (side, L, face) => {
-    if (side === 1 || side === 3) {
-      face(plaster, 34.4, 36.6, 0.08, L * 0.22, L * 0.78, C_GOLD);
+    if (side === 0) {
+      face(plaster, 33.4, 34.9, 0.05, L * 0.30, L * 0.70, C_GOLD);
     }
   });
-  // Slender rooftop steel communications mast (clearly visible in real photo)
-  const mast = rect(17.38, 17.64, 3.45, 3.71);
-  solid(mast, peak, peak + 5.8, metal);
+  // Slender rooftop steel communications lattice mast (clearly visible in zoom_zlaty_byk.jpg)
+  const mast = rect(16.65, 16.87, 1.65, 1.87);
+  solid(mast, 36.15, 42.2, metal);
 }

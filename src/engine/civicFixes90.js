@@ -40,13 +40,19 @@ function edgeHelper(builder, x0, z0, x1, z1, base, g0) {
   return { len, n, at, quad, g0 };
 }
 
-// #2008: White 2-storey modernist commercial pavilion beside Hotel Zlatý býk
-// (visible on left of real Hotel Zlatý býk photo; ZBGIS h=8.0 trade, SRF1 p90=7.37 m)
+// #2008: 2-storey commercial pavilion beside Hotel Zlatý býk
+// Verified 1:1 against real_busty.jpg & real_fontana_daxnera.jpg:
+// warm cream-white 2-storey commercial facade, medium-blue EURONICS/ELEKTRO vertical
+// corner fascia on plaza edge 4, and bright yellow FORTUNA fascia beside the hotel.
 function renderPavilion2008(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
   const h = b.h || 7.85;
   const yTop = base + h;
-  const WHITE = col('#eff1f3');
+  const CREAM = col('#ebe8df');
+  const WHITE = col('#f1f2f3');
+  const BLUE_ELEKTRO = col('#4f83b5');
+  const FORTUNA_YELLOW = col('#f2cf35');
+  const FORTUNA_DARK = col('#2b2d30');
   const PLINTH = col('#52575e');
   const TRIM = col('#383e47');
 
@@ -57,39 +63,44 @@ function renderPavilion2008(b, builder, base, dem, triangulateEarcut) {
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
 
-    // Base plinth & white spandrel/fascia bands
     f.quad('plasterClean', 0, len, g0, base + 0.35, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 3.0, base + 3.85, 0.02, WHITE);
-    f.quad('plasterClean', 0, len, base + 5.85, yTop, 0.03, WHITE);
+    f.quad('plasterClean', 0, len, base + 3.05, base + 3.92, 0.02, CREAM);
+    f.quad('plasterClean', 0, len, base + 5.90, yTop, 0.03, CREAM);
     f.quad('plasterClean', 0, len, yTop - 0.16, yTop, 0.05, TRIM);
 
     const isGlazed = len >= 6.5 && !(b.f?.[i] & 1);
     if (!isGlazed) {
-      f.quad('plasterClean', 0, len, base + 0.35, base + 3.0, 0, WHITE);
-      f.quad('plasterClean', 0, len, base + 3.85, base + 5.85, 0, WHITE);
+      f.quad('plasterClean', 0, len, base + 0.35, base + 3.05, 0, CREAM);
+      f.quad('plasterClean', 0, len, base + 3.92, base + 5.90, 0, CREAM);
       continue;
     }
 
-    // Continuous glazed ground storefronts & 2nd-floor commercial ribbon windows
     const pad = 0.55;
-    f.quad('plasterClean', 0, pad, base + 0.35, base + 3.0, 0, WHITE);
-    f.quad('plasterClean', len - pad, len, base + 0.35, base + 3.0, 0, WHITE);
-    f.quad('shopGlass', pad, len - pad, base + 0.35, base + 3.0, -0.04);
+    f.quad('plasterClean', 0, pad, base + 0.35, base + 3.05, 0, CREAM);
+    f.quad('plasterClean', len - pad, len, base + 0.35, base + 3.05, 0, CREAM);
+    f.quad('shopGlass', pad, len - pad, base + 0.35, base + 3.05, -0.04);
 
-    f.quad('plasterClean', 0, pad, base + 3.85, base + 5.85, 0, WHITE);
-    f.quad('plasterClean', len - pad, len, base + 3.85, base + 5.85, 0, WHITE);
-    f.quad('shopGlass', pad, len - pad, base + 3.85, base + 5.85, -0.04);
+    f.quad('plasterClean', 0, pad, base + 3.92, base + 5.90, 0, CREAM);
+    f.quad('plasterClean', len - pad, len, base + 3.92, base + 5.90, 0, CREAM);
+    f.quad('shopGlass', pad, len - pad, base + 3.92, base + 5.90, -0.04);
 
-    // Crisp white vertical mullions matching real facade
     const bays = Math.max(3, Math.round((len - 2 * pad) / 1.75));
     for (let k = 0; k <= bays; k++) {
       const u = pad + ((len - 2 * pad) * k) / bays;
-      f.quad('trimWhite', u - 0.045, u + 0.045, base + 0.35, base + 3.0, 0.025, WHITE);
-      f.quad('trimWhite', u - 0.045, u + 0.045, base + 3.85, base + 5.85, 0.025, WHITE);
+      f.quad('trimWhite', u - 0.045, u + 0.045, base + 0.35, base + 3.05, 0.025, WHITE);
+      f.quad('trimWhite', u - 0.045, u + 0.045, base + 3.92, base + 5.90, 0.025, WHITE);
     }
-    // Horizontal transom bars
-    f.quad('trimWhite', pad, len - pad, base + 2.35, base + 2.43, 0.025, WHITE);
-    f.quad('trimWhite', pad, len - pad, base + 5.32, base + 5.40, 0.025, WHITE);
+    f.quad('trimWhite', pad, len - pad, base + 2.38, base + 2.46, 0.025, WHITE);
+    f.quad('trimWhite', pad, len - pad, base + 5.34, base + 5.42, 0.025, WHITE);
+
+    // Signature plaza-facing commercial signage on edge 4 (real_busty.jpg & real_fontana_daxnera.jpg):
+    // medium-blue EURONICS/ELEKTRO vertical fascia pier + yellow FORTUNA band next to Hotel Zlatý býk
+    if (i === 4 && len > 20) {
+      f.quad('plasterClean', 8.2, 13.8, base + 0.35, yTop - 0.16, 0.055, BLUE_ELEKTRO);
+      f.quad('shopGlass', 9.2, 12.8, base + 0.45, base + 2.85, 0.07);
+      f.quad('plasterClean', 18.8, len - 0.35, base + 2.95, base + 3.92, 0.075, FORTUNA_YELLOW);
+      f.quad('plasterClean', 19.6, len - 1.15, base + 3.30, base + 3.58, 0.088, FORTUNA_DARK);
+    }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
   return true;
@@ -313,6 +324,21 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
       f.quad('shopGlass', mid + 1.4, c1 - 0.4, base + 0.95, base + 2.85, 0.015);
       f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 0.95, base + 1.03, 0.03, WHITE_FRAME);
       f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 2.78, base + 2.86, 0.03, WHITE_FRAME);
+      for (let m = 0; m <= 3; m++) {
+        const um = mid + 1.4 + ((c1 - 1.8 - mid) * m) / 3;
+        f.quad('trimWhite', um - 0.04, um + 0.04, base + 0.95, base + 2.85, 0.03, WHITE_FRAME);
+      }
+      // Two official flagpoles mounted above entrance canopy (Slovak tricolor + EU blue, wm_Francisciho_9_-a.jpg)
+      const POLE_METAL = col('#9ca3af');
+      const FLAG_BLUE = col('#1e40af');
+      const FLAG_RED = col('#c81e1e');
+      const uSK = c0 + 1.8, uEU = c0 + 3.2;
+      f.quad('plasterClean', uSK - 0.03, uSK + 0.03, base + 3.55, base + 6.15, 1.32, POLE_METAL);
+      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.75, base + 6.08, 1.34, WHITE_FRAME);
+      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.42, base + 5.75, 1.34, FLAG_BLUE);
+      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.10, base + 5.42, 1.34, FLAG_RED);
+      f.quad('plasterClean', uEU - 0.03, uEU + 0.03, base + 3.55, base + 6.15, 1.32, POLE_METAL);
+      f.quad('plasterClean', uEU + 0.03, uEU + 0.85, base + 5.15, base + 6.05, 1.34, FLAG_BLUE);
     }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');

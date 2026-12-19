@@ -374,6 +374,15 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
     }
   }
 
+  // 2B. Explicit 4-section Okružná 1486/114–116D block #1707 (its longest edge e17 is
+  //     the perpendicular gable party wall, so side=0 on all four stepped street bays e22/e28/e34/e38).
+  if (b.i === 1707) {
+    for (const ei of [22, 28, 34, 38]) {
+      const e = edges[ei];
+      if (e && !e.party && e.len >= 3.5) tryAdd(ei, e.len * 0.5, 4.5);
+    }
+  }
+
   // 3. Under-served multi-address apartment blocks: fill missing entrances ONLY
   //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i].
   const targetN = TARGET_SECTIONS[b.i];
@@ -430,5 +439,55 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   // Render all added 3D portal assemblies
   for (const r of toRender) {
     renderPortalAssembly(builder, dem, r.x0, r.z0, r.tx, r.tz, r.nx, r.nz, r.u);
+  }
+}
+
+// Upgrade verified existing apartment-block fallback doors (e.g. Rožňavská / Šibeničný vrch
+// #2587/#3323..3335, Školská #2597..2629, Malohontská #2229..2233, Dúžavská, Rimava)
+// that previously rendered as bare flat dark rectangles without steps, canopy or walkway.
+// Never invents new door positions — strictly upgrades already-placed verified doors.
+export function renderBlockThreshold90(builder, dem, wx, yBase, wz, nx, nz, tx, tz, doorW, free, hasCanopy) {
+  const halfW = Math.max(0.72, doorW * 0.5 + 0.24);
+  const g0 = dem.heightAt(wx + nx * 0.25, wz + nz * 0.25);
+  const g1 = dem.heightAt(wx + nx * 1.15, wz + nz * 1.15);
+  const yStep = Math.max(yBase, g0 + 0.08);
+  const at = (u, y, d) => [wx + tx * u + nx * d, y, wz + tz * u + nz * d];
+
+  // Concrete landing + descending tread + dark steel side rail
+  addLocalBox(builder, at, tx, tz, nx, nz, -halfW, halfW, g1 - 0.35, yStep + 0.02, -0.02, 0.86, STEP_CONCRETE);
+  addLocalBox(builder, at, tx, tz, nx, nz, -halfW, halfW, g1 - 0.35, Math.min(yStep - 0.08, g1 + 0.14), 0.86, 1.24, STEP_CONCRETE);
+  for (const s of [-1, 1]) {
+    const ru = s * (halfW - 0.06);
+    addLocalBox(builder, at, tx, tz, nx, nz, ru - 0.022, ru + 0.022, yStep, yStep + 0.84, 0.14, 0.20, RAIL_METAL);
+    addLocalBox(builder, at, tx, tz, nx, nz, ru - 0.022, ru + 0.022, g1, yStep + 0.72, 1.12, 1.18, RAIL_METAL);
+    addLocalBox(builder, at, tx, tz, nx, nz, ru - 0.022, ru + 0.022, yStep + 0.78, yStep + 0.83, 0.14, 1.18, RAIL_METAL);
+  }
+  // Intercom panel beside door
+  addLocalBox(builder, at, tx, tz, nx, nz, halfW - 0.20, halfW - 0.05, yBase + 1.05, yBase + 1.34, 0.02, 0.075, INTERCOM_PANEL);
+
+  // Projecting concrete entrance canopy (only if not already drawn by custom/standard canopy)
+  if (!hasCanopy && free > 2.38) {
+    const cw = Math.max(0.92, halfW + 0.16);
+    const cy = yBase + 2.24;
+    addLocalBox(builder, at, tx, tz, nx, nz, -cw, cw, cy, cy + 0.18, -0.02, 1.18, CANOPY_CONCRETE);
+    addLocalBox(builder, at, tx, tz, nx, nz, -cw - 0.02, cw + 0.02, cy + 0.12, cy + 0.20, 1.14, 1.21, DOOR_FRAME);
+    builder.addQuad(
+      'plasterClean',
+      at(-cw, cy - 0.005, 0.02), at(cw, cy - 0.005, 0.02),
+      at(cw, cy - 0.005, 1.15), at(-cw, cy - 0.005, 1.15),
+      [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], CANOPY_UNDERSIDE
+    );
+  }
+
+  // Terrain-following concrete approach walkway (chodníček) 1.24..3.24 m out
+  const wHalf = Math.min(0.96, halfW);
+  for (let s = 0; s < 2; s++) {
+    const d0 = 1.24 + s * 1.0;
+    const d1 = d0 + 1.0;
+    const p00 = [wx - tx * wHalf + nx * d0, dem.heightAt(wx - tx * wHalf + nx * d0, wz - tz * wHalf + nz * d0) + 0.045, wz - tz * wHalf + nz * d0];
+    const p10 = [wx + tx * wHalf + nx * d0, dem.heightAt(wx + tx * wHalf + nx * d0, wz + tz * wHalf + nz * d0) + 0.045, wz + tz * wHalf + nz * d0];
+    const p11 = [wx + tx * wHalf + nx * d1, dem.heightAt(wx + tx * wHalf + nx * d1, wz + tz * wHalf + nz * d1) + 0.045, wz + tz * wHalf + nz * d1];
+    const p01 = [wx - tx * wHalf + nx * d1, dem.heightAt(wx - tx * wHalf + nx * d1, wz - tz * wHalf + nz * d1) + 0.045, wz - tz * wHalf + nz * d1];
+    builder.addQuad('plasterClean', p00, p10, p11, p01, [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], WALK_PAVER);
   }
 }
