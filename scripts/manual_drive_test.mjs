@@ -47,33 +47,33 @@ test('A stalled frame preserves the ratio of opposing taps, then releases both',
   assert.deepEqual(segments,[[1,150],[-1,50],[0,50]]);
 });
 
-test('Forward driving without Shift exceeds 40, coasts when lifted and brakes progressively',()=>{
+test('Forward driving without Shift accelerates briskly, coasts when lifted and brakes crisply',()=>{
   for(const s of VEHICLE_SPECS){
     const v=car(s,0),fast=car(s,0);
-    drive(v,5,1);
-    drive(fast,5,1,0,60,{boost:true});
-    assert.ok(v.speed*3.6>65 && fast.speed>v.speed);
+    drive(v,2,1);
+    drive(fast,2,1,0,60,{boost:true});
+    assert.ok(v.speed*3.6>60 && fast.speed>v.speed);
     const start=v.speed;
     drive(v,1,0);
-    assert.ok(v.speed<start && v.speed>start-2.2);
+    assert.ok(v.speed<start && v.speed>start-3.5);
     drive(v,.1,-1);
-    assert.ok(v.speed>start-3);
+    assert.ok(v.speed<start-1.0);
     drive(v,2,0,0,60,{brake:true});
     assert.equal(v.speed,0);
     drive(v,1,-1,1);
-    assert.ok(v.heading<-.15 && v.speed<0);
+    assert.ok(v.heading<-.3 && v.speed<-4);
   }
 });
-test('90-degree left and right turns under power retain speed, and switch direction promptly',()=>{
+test('90-degree left and right turns accelerate under power, turn crisply, and switch direction promptly',()=>{
   for(const s of VEHICLE_SPECS)for(const hz of [5,10,30,60,120])for(const dir of [-1,1]){
     for(const kmh of [20,40,50,70]){
       const v=car(s,kmh);
-      drive(v,1.6,1,dir,hz);
-      assert.ok(v.heading*dir>Math.PI*.5 && v.heading*dir<2.3);
-      assert.ok(v.speed*3.6>=kmh-.01);
+      drive(v,1.1,1,dir,hz);
+      assert.ok(v.heading*dir>Math.PI*.5 && v.heading*dir<2.6);
+      assert.ok(v.speed*3.6>kmh+15);
       const h=v.heading;
-      drive(v,.4,1,-dir,hz);
-      assert.ok((v.heading-h)*dir<-.24);
+      drive(v,.35,1,-dir,hz);
+      assert.ok((v.heading-h)*dir<-.32);
       drive(v,.2,1,0,hz);
       assert.equal(v.steerAngle,0);
     }
@@ -85,7 +85,7 @@ test('Normal and boosted steering have the same gain. Parking remains optional.'
     drive(a,.1,1,1);
     drive(b,.1,1,1,60,{boost:true});
     drive(c,.1,1,1,60,{parking:true});
-    assert.ok(Math.abs(a.heading-b.heading)<.002 && a.heading>c.heading*3);
+    assert.ok(Math.abs(a.heading-b.heading)<.005 && a.heading>c.heading*4);
     drive(c,2,1,0,60,{parking:true});
     assert.equal(Math.round(c.speed*3.6),40);
   }

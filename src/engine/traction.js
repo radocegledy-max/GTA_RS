@@ -111,9 +111,11 @@ export function advanceVehicle(grid,v,pedal,turn,handbrake,dt,city=false){
   return braking;
 }
 
-// Keyboard driving uses a target turn rate at speed. The parking model
-// above is tyre-limited, which makes the radius grow as speed squared.
-// Keep the exact rolling rear axle and the full swept collision checks.
+// Manual driving: crisp GTA-style acceleration, full cornering power,
+// and tight steering across city and road speeds while keeping exact
+// rolling rear-axle geometry and full swept collision checks.
+const manualLock=Math.tan(.72);
+const manualReverseLimit=10.5;
 export function driveManual(grid,v,input,dt){
   if(!(dt>0))return false;
   const {pedal,turn,boost,parking,brake}=input;
@@ -129,35 +131,35 @@ export function driveManual(grid,v,input,dt){
     const before=v.speed,speed=Math.abs(before);
     const prev=v.steering??0;
     const changing=prev*turn<0;
-    // A held arrow gets full lock in 0.11 s. Centre quickly when
-    // switching direction, then ramp up smoothly on the other side.
+    // Full lock in ~62 ms; rapid centering and counter-steering.
     const centering=changing || Math.abs(turn)<Math.abs(prev);
-    v.steering=approach(prev,changing?0:turn,(centering?24:9)*step);
+    v.steering=approach(prev,changing?0:turn,(centering?28:16)*step);
     const steer=(prev+v.steering)*.5;
     const opposite=before*pedal<0;
-    v.brakePressure=opposite ? Math.min(1,(v.brakePressure??0)+step*3.5) : 0;
+    v.brakePressure=opposite ? Math.min(1,(v.brakePressure??0)+step*5) : 0;
     if(brake || opposite){
       braking=true;
-      const decel=brake ? 13.5 : 3.8+5.4*v.brakePressure;
+      const decel=brake ? 18.5 : 10+10*v.brakePressure;
       v.speed=approach(before,0,decel*step);
-      if(!v.speed)v.shiftTime=opposite && !brake ? .32 : 0;
+      if(!v.speed)v.shiftTime=opposite && !brake ? .08 : 0;
     }else if(!pedal){
       v.shiftTime=0;
-      // Preserve momentum when lifting off. Stop exactly near walking pace.
-      const decel=before<0 ? 2.2 : Math.max(1.05+.042*speed,2.1-.22*speed);
+      // Preserve momentum when lifting off. Stop cleanly near walking pace.
+      const decel=before<0 ? 3.2 : Math.max(1.25+.045*speed,2.4-.22*speed);
       v.speed=approach(before,0,decel*step);
     }else if(v.shiftTime>0){
       v.shiftTime=Math.max(0,v.shiftTime-step);
     }else{
-      const torque=pedal<0 ? 3.2 :
-        (boost ? .43 : .275)*accel*(.85+.15*Math.min(1,speed/5))*(1-.82*speed/top);
-      // Throttle can hold a bend. It does not apply the brakes.
-      const drive=1-steer*steer*Math.min(1,speed/(pedal<0?4.6:8));
-      v.speed=approach(before,pedal<0?-4.6:top,torque*drive*Math.abs(pedal)*step);
+      const torque=pedal<0 ? 7.8*(1-.45*Math.min(1,speed/manualReverseLimit)) :
+        (boost ? .90 : .62)*accel*(.92+.08*Math.min(1,speed/4))*(1-.68*speed/top);
+      // Keep 88% of power even at full lock so cars accelerate out of corners.
+      const drive=1-.12*steer*steer;
+      v.speed=approach(before,pedal<0?-manualReverseLimit:top,torque*drive*Math.abs(pedal)*step);
     }
     const mid=(before+v.speed)*.5;
-    const yawLimit=1.36/(1+.032*Math.max(0,Math.abs(mid)-13));
-    const radius=Math.max(wheelbase/lock,Math.abs(mid)/yawLimit);
+    const handbrakeDrift=brake && Math.abs(mid)>3 ? 1.24 : 1;
+    const yawLimit=(2.15/(1+.014*Math.max(0,Math.abs(mid)-16)))*handbrakeDrift;
+    const radius=Math.max(wheelbase/manualLock,Math.abs(mid)/yawLimit);
     const travel=mid*step;
     v.steerAngle=Math.atan(wheelbase*v.steering/radius);
     if(travel && driveStep(grid,v,travel,travel*steer/radius)){
