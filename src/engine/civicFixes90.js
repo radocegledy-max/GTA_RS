@@ -300,16 +300,36 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
       }
     }
 
-    // Ground floor: projecting flat ochre entrance canopy, wide terracotta steps & white-framed glass lobby
+    // Ground floor: full 3D projecting flat ochre entrance canopy, wide terracotta steps & white-framed glass lobby
     if (len > 14) {
       const c0 = pad + 1.2, c1 = len - pad - 1.2;
-      f.quad('plasterClean', c0, c1, base + 2.95, base + 3.55, 1.35, OCHRE_TILE);
-      f.quad('plasterClean', c0, c1, base + 3.50, base + 3.58, 1.37, COPING);
+      const canD = 1.55;
+      f.quad('plasterClean', c0, c1, base + 2.95, base + 3.55, canD, OCHRE_TILE);
+      f.quad('plasterClean', c0, c1, base + 3.48, base + 3.58, canD + 0.02, COPING);
+      // Shadowed underside soffit + top cap + closed left/right end cheeks so canopy reads crisp in 3D
       builder.addQuad(
         'plasterClean',
         f.at(c0, base + 2.95, 0), f.at(c1, base + 2.95, 0),
-        f.at(c1, base + 2.95, 1.35), f.at(c0, base + 2.95, 1.35),
-        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], OCHRE_SHADE
+        f.at(c1, base + 2.95, canD), f.at(c0, base + 2.95, canD),
+        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], DARK_PIER
+      );
+      builder.addQuad(
+        'plasterClean',
+        f.at(c0, base + 3.55, canD), f.at(c1, base + 3.55, canD),
+        f.at(c1, base + 3.55, 0), f.at(c0, base + 3.55, 0),
+        [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], OCHRE_SHADE
+      );
+      builder.addQuad(
+        'plasterClean',
+        f.at(c0, base + 2.95, 0), f.at(c0, base + 2.95, canD),
+        f.at(c0, base + 3.55, canD), f.at(c0, base + 3.55, 0),
+        [0, 0], [1, 0], [1, 1], [0, 1], [-f.n[2], 0, f.n[0]], OCHRE_SHADE
+      );
+      builder.addQuad(
+        'plasterClean',
+        f.at(c1, base + 2.95, canD), f.at(c1, base + 2.95, 0),
+        f.at(c1, base + 3.55, 0), f.at(c1, base + 3.55, canD),
+        [0, 0], [1, 0], [1, 1], [0, 1], [f.n[2], 0, -f.n[0]], OCHRE_SHADE
       );
       // Wide terracotta-pink concrete entrance steps
       f.quad('plasterClean', c0, c1, g0, base + 0.45, 0.95, STEP_TERRACOTTA);
@@ -319,26 +339,26 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
       f.quad('shopGlass', c0 + 0.4, mid - 1.4, base + 0.45, base + 2.92, 0.015);
       for (let d = 0; d <= 4; d++) {
         const u = c0 + 0.4 + ((mid - 1.8 - c0) * d) / 4;
-        f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.45, base + 2.92, 0.03, WHITE_FRAME);
+        f.quad('trimWhite', u - 0.055, u + 0.055, base + 0.45, base + 2.92, 0.04, WHITE_FRAME);
       }
       f.quad('shopGlass', mid + 1.4, c1 - 0.4, base + 0.95, base + 2.85, 0.015);
-      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 0.95, base + 1.03, 0.03, WHITE_FRAME);
-      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 2.78, base + 2.86, 0.03, WHITE_FRAME);
-      for (let m = 0; m <= 3; m++) {
-        const um = mid + 1.4 + ((c1 - 1.8 - mid) * m) / 3;
-        f.quad('trimWhite', um - 0.04, um + 0.04, base + 0.95, base + 2.85, 0.03, WHITE_FRAME);
+      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 0.95, base + 1.04, 0.045, WHITE_FRAME);
+      f.quad('trimWhite', mid + 1.4, c1 - 0.4, base + 2.77, base + 2.86, 0.045, WHITE_FRAME);
+      for (let m = 0; m <= 4; m++) {
+        const um = mid + 1.4 + ((c1 - 1.8 - mid) * m) / 4;
+        f.quad('trimWhite', um - 0.05, um + 0.05, base + 0.95, base + 2.85, 0.045, WHITE_FRAME);
       }
-      // Two official flagpoles mounted above entrance canopy (Slovak tricolor + EU blue, wm_Francisciho_9_-a.jpg)
+      // Two official flagpoles mounted above entrance canopy center-left (clear of street tree!)
       const POLE_METAL = col('#9ca3af');
       const FLAG_BLUE = col('#1e40af');
       const FLAG_RED = col('#c81e1e');
-      const uSK = c0 + 1.8, uEU = c0 + 3.2;
-      f.quad('plasterClean', uSK - 0.03, uSK + 0.03, base + 3.55, base + 6.15, 1.32, POLE_METAL);
-      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.75, base + 6.08, 1.34, WHITE_FRAME);
-      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.42, base + 5.75, 1.34, FLAG_BLUE);
-      f.quad('plasterClean', uSK + 0.03, uSK + 0.85, base + 5.10, base + 5.42, 1.34, FLAG_RED);
-      f.quad('plasterClean', uEU - 0.03, uEU + 0.03, base + 3.55, base + 6.15, 1.32, POLE_METAL);
-      f.quad('plasterClean', uEU + 0.03, uEU + 0.85, base + 5.15, base + 6.05, 1.34, FLAG_BLUE);
+      const uSK = mid - 3.6, uEU = mid - 1.8;
+      f.quad('plasterClean', uSK - 0.035, uSK + 0.035, base + 3.55, base + 6.45, canD - 0.08, POLE_METAL);
+      f.quad('plasterClean', uSK + 0.035, uSK + 1.05, base + 6.02, base + 6.38, canD - 0.04, WHITE_FRAME);
+      f.quad('plasterClean', uSK + 0.035, uSK + 1.05, base + 5.66, base + 6.02, canD - 0.04, FLAG_BLUE);
+      f.quad('plasterClean', uSK + 0.035, uSK + 1.05, base + 5.30, base + 5.66, canD - 0.04, FLAG_RED);
+      f.quad('plasterClean', uEU - 0.035, uEU + 0.035, base + 3.55, base + 6.45, canD - 0.08, POLE_METAL);
+      f.quad('plasterClean', uEU + 0.035, uEU + 1.05, base + 5.34, base + 6.36, canD - 0.04, FLAG_BLUE);
     }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
@@ -616,10 +636,182 @@ function renderVcelinecHut487(b, builder, base, dem) {
   return true;
 }
 
+// Shared local-box helper for stadium grandstands #841 & #846
+function addGrandstandBox(builder, pt, ux, uz, vx, vz, u0, u1, y0, y1, v0, v1, rgb, mat = 'plasterClean') {
+  const p = (u, y, v) => pt(u, y, v);
+  builder.addQuad(mat, p(u0, y0, v1), p(u1, y0, v1), p(u1, y1, v1), p(u0, y1, v1), [0, 0], [1, 0], [1, 1], [0, 1], [vx, 0, vz], rgb);
+  builder.addQuad(mat, p(u1, y0, v0), p(u0, y0, v0), p(u0, y1, v0), p(u1, y1, v0), [0, 0], [1, 0], [1, 1], [0, 1], [-vx, 0, -vz], rgb);
+  builder.addQuad(mat, p(u0, y0, v0), p(u0, y0, v1), p(u0, y1, v1), p(u0, y1, v0), [0, 0], [1, 0], [1, 1], [0, 1], [-ux, 0, -uz], rgb);
+  builder.addQuad(mat, p(u1, y0, v1), p(u1, y0, v0), p(u1, y1, v0), p(u1, y1, v1), [0, 0], [1, 0], [1, 1], [0, 1], [ux, 0, uz], rgb);
+  builder.addQuad(mat, p(u0, y1, v1), p(u1, y1, v1), p(u1, y1, v0), p(u0, y1, v0), [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], rgb);
+  builder.addQuad(mat, p(u0, y0, v0), p(u1, y0, v0), p(u1, y0, v1), p(u0, y0, v1), [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], rgb);
+}
+
+// #841: Futbalový štadión MŠK Rimavská Sobota — Main SW Covered Grandstand
+// Verified 1:1 against wm_Rimavská_Sobota_-_Futbalový_štadión.jpg (left side) & aerial_stadion.png:
+// - 44.2 m long along SW edge e5 (-1125.4, 0.5) -> (-1086.3, 21.1), facing NE directly onto main pitch
+// - Pale mint-green clubhouse ground base + glazed clubhouse doors facing pitch
+// - 6 tiered concrete risers with vivid green plastic stadium seats + white front safety rail
+// - Tall white steel roof columns & trusses supporting sloped terracotta-red corrugated canopy roof
+// - Exterior dark-steel / white-rail side access stairs at both ends
+function renderStadiumGrandstand841(b, builder, base, dem) {
+  const ox = -1125.4, oz = 0.5;
+  const ex = -1086.3 - ox, ez = 21.1 - oz;
+  const L = Math.hypot(ex, ez);
+  const ux = ex / L, uz = ez / L;     // SE along grandstand (44.2 m)
+  const vx = uz, vz = -ux;            // NE inward toward main football pitch
+  const pt = (u, y, v) => [ox + ux * u + vx * v, base + y, oz + uz * u + vz * v];
+  const gMin = Math.min(dem.heightAt(ox, oz), dem.heightAt(-1086.3, 21.1)) - base - 0.6;
+
+  const CONCRETE = col('#c6c7c4');
+  const WHITE = col('#eceef0');
+  const MINT_BASE = col('#89bea4');
+  const SEAT_GREEN = col('#279447');
+  const STEEL_GREY = col('#8e969e');
+  const DARK_STEP = col('#32373e');
+  const ROOF_TERRA = col('#9e4d3c');
+  const SOFFIT = col('#aeb4ba');
+  const D = 13.6;
+
+  // Ground-floor pale mint-green clubhouse / locker base (y = gMin..2.65 m)
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, gMin, 2.65, 0.0, 9.8, MINT_BASE);
+  // White concrete rear retaining wall facing SW tennis courts (NO residential windows!)
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, 2.65, 6.25, 0.0, 0.65, WHITE);
+  // Subtle recessed glazed clubhouse strip along front ground wall facing pitch
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 3.0, L - 3.0, 0.45, 2.35, 9.75, 9.95, null, 'shopGlass');
+  // White front balcony parapet & handrail along front of lower terrace (v = 10.6..11.2)
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, 2.65, 3.55, 10.6, 10.95, WHITE);
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, 2.40, 2.75, 9.8, 11.1, CONCRETE);
+
+  // 6 stepped concrete seating tiers with vivid green stadium seats facing pitch (+v)
+  const tiers = 6;
+  for (let t = 0; t < tiers; t++) {
+    const vBack = 0.75 + t * 1.55;
+    const vFront = vBack + 1.55;
+    const yTier = 5.45 - t * 0.46;
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, 0.4, L - 0.4, 2.65, yTier, vBack, vFront, CONCRETE);
+    // Vivid green stadium seat benches along every tier (leaving 3 white aisle stairs)
+    for (const [s0, s1] of [[1.0, 13.4], [15.4, 28.8], [30.8, L - 1.0]]) {
+      addGrandstandBox(builder, pt, ux, uz, vx, vz, s0, s1, yTier, yTier + 0.36, vBack + 0.28, vBack + 0.72, SEAT_GREEN);
+    }
+  }
+
+  // Exterior black-and-white access staircases on NW (u = -2.2..0) & SE (u = L..L+2.2) ends
+  for (const [su0, su1] of [[-2.1, 0.0], [L, L + 2.1]]) {
+    for (let st = 0; st < 7; st++) {
+      const sy = 0.25 + st * 0.36;
+      const sv = 10.8 - st * 0.45;
+      addGrandstandBox(builder, pt, ux, uz, vx, vz, su0, su1, gMin, sy, sv - 0.45, sv, DARK_STEP);
+    }
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, su0, su1, 2.65, 3.65, 7.6, 7.72, WHITE);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, su0, su1, 2.65, 3.65, 10.75, 10.87, WHITE);
+  }
+
+  // Tall white structural steel canopy columns & overhead roof trusses (wm_Futbalovy_stadion.jpg)
+  const cols = 8;
+  for (let k = 0; k <= cols; k++) {
+    const uc = 0.5 + ((L - 1.0) * k) / cols;
+    // Rear & front steel columns
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc - 0.14, uc + 0.14, 2.65, 6.65, 0.55, 0.90, STEEL_GREY);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc - 0.12, uc + 0.12, 2.65, 7.75, 10.35, 10.65, WHITE);
+    // Overhead steel cantilever truss beam running back->front
+    const p00 = pt(uc - 0.09, 6.25, 0.4), p10 = pt(uc - 0.09, 7.65, D + 0.6);
+    const p11 = pt(uc - 0.09, 8.15, D + 0.6), p01 = pt(uc - 0.09, 6.68, 0.4);
+    builder.addQuad('plasterClean', p00, p10, p11, p01, [0, 0], [4, 0], [4, 1], [0, 1], [-ux, 0, -uz], STEEL_GREY);
+    const q00 = pt(uc + 0.09, 6.25, 0.4), q10 = pt(uc + 0.09, 7.65, D + 0.6);
+    const q11 = pt(uc + 0.09, 8.15, D + 0.6), q01 = pt(uc + 0.09, 6.68, 0.4);
+    builder.addQuad('plasterClean', q10, q00, q01, q11, [0, 0], [4, 0], [4, 1], [0, 1], [ux, 0, uz], STEEL_GREY);
+  }
+
+  // Sloped cantilevered terracotta-red corrugated canopy roof (matching aerial_stadion.png!)
+  const rBackLo = 6.68, rFrontHi = 8.22;
+  const rt0 = pt(-0.4, rBackLo, -0.3), rt1 = pt(L + 0.4, rBackLo, -0.3);
+  const rt2 = pt(L + 0.4, rFrontHi, D + 1.0), rt3 = pt(-0.4, rFrontHi, D + 1.0);
+  builder.addQuad('roofTerra', rt0, rt1, rt2, rt3, [0, 0], [L / 3, 0], [L / 3, D / 3], [0, D / 3], [0, 1, 0], ROOF_TERRA, true);
+  // Roof underside soffit & front fascia trim
+  const rb0 = pt(-0.4, rBackLo - 0.22, -0.3), rb1 = pt(L + 0.4, rBackLo - 0.22, -0.3);
+  const rb2 = pt(L + 0.4, rFrontHi - 0.24, D + 1.0), rb3 = pt(-0.4, rFrontHi - 0.24, D + 1.0);
+  builder.addQuad('plasterClean', rb3, rb2, rb1, rb0, [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], SOFFIT, true);
+  builder.addQuad('plasterClean', rb3, rb2, rt2, rt3, [0, 0], [1, 0], [1, 1], [0, 1], [vx, 0, vz], WHITE, true);
+  builder.addQuad('plasterClean', rb1, rb0, rt0, rt1, [0, 0], [1, 0], [1, 1], [0, 1], [-vx, 0, -vz], WHITE, true);
+  return true;
+}
+
+// #846: Futbalový štadión MŠK Rimavská Sobota — Long NE Covered Grandstand (90.1 m)
+// Verified 1:1 against wm_Rimavská_Sobota_-_Futbalový_štadión.jpg (right side) & aerial_stadion.png:
+// - 90.1 m long along e0 (-1100.9, -109.0) -> (-1020.9, -67.5), open face looking SW onto pitch
+// - 6 tiered concrete seating rows covered in vivid green seats + white aisle stairs
+// - White rear retaining wall, white perimeter sponsor-board rail, white steel posts & silver canopy roof
+function renderStadiumGrandstand846(b, builder, base, dem) {
+  const ox = -1100.9, oz = -109.0;
+  const ex = -1020.9 - ox, ez = -67.5 - oz;
+  const L = Math.hypot(ex, ez);
+  const ux = ex / L, uz = ez / L;     // SE along grandstand (90.1 m)
+  const vx = -uz, vz = ux;            // SW outward toward main football pitch
+  // Local v runs from rear NE wall (v = -9.0) forward to pitch-side front edge (v = 0.0)
+  const pt = (u, y, v) => [ox + ux * u + vx * v, base + y, oz + uz * u + vz * v];
+  const gMin = Math.min(dem.heightAt(ox, oz), dem.heightAt(-1020.9, -67.5)) - base - 0.6;
+
+  const CONCRETE = col('#c8c9c6');
+  const WHITE = col('#eceef0');
+  const SEAT_GREEN = col('#2aa04c');
+  const STEEL = col('#7e8690');
+  const ROOF_SILVER = col('#bfc5cc');
+  const AD_RED = col('#c43235');
+  const AD_BLUE = col('#245ea8');
+
+  // Solid white concrete rear retaining wall facing NE training pitch (v = -9.0..-8.45)
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, gMin, 5.15, -9.0, -8.45, WHITE);
+  // End concrete side walls closing the tribune cleanly
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, 0.55, gMin, 4.95, -9.0, 0.0, CONCRETE);
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, L - 0.55, L, gMin, 4.95, -9.0, 0.0, CONCRETE);
+  // Low white front pitch perimeter parapet + colorful stadium sponsor boards along v = 0
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, gMin, 1.05, -0.35, 0.12, WHITE);
+  for (let s = 0; s < 14; s++) {
+    const su0 = 2.0 + s * 6.2;
+    const su1 = Math.min(L - 2.0, su0 + 5.2);
+    if (su1 <= su0) break;
+    const adCol = s % 3 === 0 ? AD_RED : (s % 3 === 1 ? AD_BLUE : WHITE);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, su0, su1, 0.12, 0.96, 0.12, 0.20, adCol);
+  }
+
+  // 6 stepped concrete risers with continuous bright-green plastic seats facing SW pitch (+v)
+  const tiers = 6;
+  const sections = [[1.2, 16.5], [18.2, 34.5], [36.2, 53.5], [55.2, 71.5], [73.2, L - 1.2]];
+  for (let t = 0; t < tiers; t++) {
+    const vBack = -8.45 + t * 1.34;
+    const vFront = vBack + 1.34;
+    const yTier = 4.15 - t * 0.50;
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, 0.55, L - 0.55, gMin, yTier, vBack, vFront, CONCRETE);
+    for (const [s0, s1] of sections) {
+      addGrandstandBox(builder, pt, ux, uz, vx, vz, s0, s1, yTier, yTier + 0.34, vBack + 0.22, vBack + 0.66, SEAT_GREEN);
+    }
+  }
+
+  // 15 rhythmic steel canopy posts & rafters supporting sloped silver canopy roof
+  const posts = 14;
+  for (let k = 0; k <= posts; k++) {
+    const uc = 0.7 + ((L - 1.4) * k) / posts;
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc - 0.11, uc + 0.11, 4.15, 5.45, -8.70, -8.42, STEEL);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc - 0.09, uc + 0.09, 1.05, 6.25, -0.55, -0.32, STEEL);
+  }
+  // Sloped cantilevered silver-grey metal canopy roof (5.45 m rear -> 6.45 m front)
+  const rt0 = pt(-0.3, 5.45, -9.2), rt1 = pt(L + 0.3, 5.45, -9.2);
+  const rt2 = pt(L + 0.3, 6.45, 0.9), rt3 = pt(-0.3, 6.45, 0.9);
+  builder.addQuad('roofFlatWhite', rt0, rt1, rt2, rt3, [0, 0], [L / 4, 0], [L / 4, 3], [0, 3], [0, 1, 0], ROOF_SILVER, true);
+  const rb0 = pt(-0.3, 5.24, -9.2), rb1 = pt(L + 0.3, 5.24, -9.2);
+  const rb2 = pt(L + 0.3, 6.24, 0.9), rb3 = pt(-0.3, 6.24, 0.9);
+  builder.addQuad('plasterClean', rb3, rb2, rb1, rb0, [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], STEEL, true);
+  builder.addQuad('plasterClean', rb3, rb2, rt2, rt3, [0, 0], [1, 0], [1, 1], [0, 1], [vx, 0, vz], WHITE, true);
+  return true;
+}
+
 export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulateEarcut) {
   if (!b.civicFix90 || !b.p?.length) return false;
   colliderGrid.addPolygon(b.p);
   switch (b.i) {
+    case 841:  return renderStadiumGrandstand841(b, builder, base, dem);
+    case 846:  return renderStadiumGrandstand846(b, builder, base, dem);
     case 2008: return renderPavilion2008(b, builder, base, dem, triangulateEarcut);
     case 2424: return renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut);
     case 2423: return renderVszp2423(b, builder, base, dem, triangulateEarcut);

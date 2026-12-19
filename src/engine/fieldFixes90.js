@@ -5,16 +5,35 @@ export function prepareFieldFixes90(models) {
   for (const b of models) {
     switch (b.i) {
       case 841:
-        // Štadion 1083/3: previously defaulted to a 13.8 m 4-storey mansard cinziak.
-        // Registered SRF1 cloud (1,292 pts) proves H p90=5.28 m, p98=8.16 m -> flat-roof
-        // 2-storey stadium clubhouse/tribune building.
+        // Futbalový štadión MŠK Rimavská Sobota — Main South-West Covered Grandstand
+        // Verified 1:1 against wm_Rimavská_Sobota_-_Futbalový_štadión.jpg & orthophoto:
+        // open tiered tribune with green seats, mint clubhouse base, white steel trusses & red roof.
+        b.civicFix90 = true;
         b.c = 'commercial';
-        b.h = 7.4;
+        b.h = 8.15;
         b.rf = { m: 'flat' };
         b.w = 'modernPlaster';
-        b.r = 'roofBitumen';
+        b.r = 'roofTerra';
         b.calibrated = false;
-        b.estimate = { source: 'scan', h: 7.4 };
+        b.estimate = { source: 'scan', h: 8.15 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 846:
+        // Futbalový štadión MŠK Rimavská Sobota — Long North-East Covered Grandstand (90 m)
+        // Verified 1:1 against wm_Rimavská_Sobota_-_Futbalový_štadión.jpg & orthophoto:
+        // open tiered concrete stand with green stadium seats, white steel posts & silver canopy roof.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 6.45;
+        b.rf = { m: 'flat' };
+        b.w = 'modernPlaster';
+        b.r = 'roofFlatWhite';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.45 };
         delete b.rise;
         delete b.surveyRidge;
         delete b.series;

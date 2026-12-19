@@ -1186,6 +1186,7 @@ async function boot() {
       scanEngine.update(anchor, camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
       renderer.render(scene, camera);
     },
+    heightAt: (x, z) => dem.heightAt(x, z),
     ensureScanNear: async (x, z, maxTiles = 16) => {
       await scanEngine.ensureTilesNear(x, z, maxTiles);
       scanEngine.update(new THREE.Vector3(x, 0, z), camera, renderer, envRig.getMood ? envRig.getMood() : 'day');
