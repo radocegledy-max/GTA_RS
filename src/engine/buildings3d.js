@@ -1,3 +1,4 @@
+import {renderCloudRoof90} from './cloudRoofs90.js';
 import {renderKupelna84} from './kupelna84.js';
 import {cornerCaps83,cornerWall83} from './cornerHips83.js';
 import {courtFace82,courtRoof82} from './courtyards82.js';
@@ -1143,6 +1144,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderAnnexHallRoof59(b,yTop,bldBuilder,pitchTriangle))continue;
     if(renderWestSections55(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls))continue;
     foldedAttic60(b,yTop,bldBuilder,sectionWalls);
+    if(renderCloudRoof90(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,gablePaint70(b,wallRgb)))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);

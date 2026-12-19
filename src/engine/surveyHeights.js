@@ -1,3 +1,4 @@
+import {prepareCloudRoofs90} from './cloudRoofs90.js';
 import {prepareKupelna84} from './kupelna84.js';
 import {prepareCornerHip83} from './cornerHips83.js';
 import {prepareCourt82} from './courtyards82.js';
@@ -539,6 +540,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareGarageEnds86(models);
   prepareFresh80(models);
   prepareNova87(models);
+  prepareCloudRoofs90(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }
