@@ -692,7 +692,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if(isBridge)for(let i=1;i<pts.length;i++)
       bridgeLength+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
     const swW = roadW >= 7.2 ? 1.85 : 1.45;
-    let vAcc = 0;
+    let vAcc = 0, polyLen = 0;
+    for (let k = 1; k < pts.length; k++) polyLen += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
     const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [], outNormals = [];
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
@@ -712,13 +713,23 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const ramp = run>0 ? Math.max(0,Math.min(1,vAcc/run,(bridgeLength-vAcc)/run)) : 0;
       const weight = ramp*ramp*(3-2*ramp);
       const bridgeLift = .30*river*(1-weight)+.34*Math.min(1,run/9)*weight;
-      const flatten = Math.max(weight,river);
       const bridge = isBridge || (isBridgeCapable && rDist < 13.5);
+      // Level paved roads laterally (flat carriageway cross-section) while tapering
+      // smoothly to terrain datum at road junctions so intersection seams stay < 14 cm.
+      const distFromEnd = Math.min(vAcc, Math.max(0, polyLen - vAcc));
+      const endFade = polyLen > 14 ? Math.min(1, distFromEnd / 8) : 0;
+      const roadDatum = cy;
+      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(0.84 * endFade, weight, river);
       onBridge.push(bridge);
       outNormals.push([px, pz]);
       const at = (offset, raise = 0) => {
         const u = x + px * offset, v = z + pz * offset;
-        const y = roadKey === 'waterRimava' ? cy : cy*flatten + dem.heightAt(u,v)*(1-flatten);
+        const dUV = dem.heightAt(u, v);
+        let y = roadKey === 'waterRimava' ? cy : roadDatum*flatten + dUV*(1-flatten);
+        if (roadKey !== 'waterRimava' && !bridge && river < 0.05) {
+          const adj = y - dUV;
+          if (Math.abs(adj) > 0.13) y = dUV + Math.sign(adj) * 0.13;
+        }
         return [u, y + yOff + bridgeLift + raise, v];
       };
       Lr.push(at(hw));

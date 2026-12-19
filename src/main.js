@@ -1221,7 +1221,7 @@ async function boot() {
 
         const suspAlpha = 1 - Math.exp(-9.5 * dt);
         v.pitch = THREE.MathUtils.lerp(v.pitch, slopePitch + bodyDive, suspAlpha);
-        v.roll = THREE.MathUtils.lerp(v.roll, slopeRoll + bodyRoll, suspAlpha);
+        v.roll = THREE.MathUtils.lerp(v.roll, slopeRoll * 0.14 + bodyRoll, suspAlpha);
 
         v.root.position.copy(v.pos);
         v.root.rotation.set(v.pitch, v.heading, v.roll, 'YXZ');

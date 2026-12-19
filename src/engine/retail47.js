@@ -108,9 +108,10 @@ const walls={
   '4233_1':[ash,[shop(1.0,5.2,3.1)]],
   '4233_2':[ash,[...panes([2.6,6.0,9.4,12.8,15.6],1.8,1.25,2.95)]],
   '4233_3':[ash,[door(3.2,1.3,2.5)]],
-  '1278_0':[paint('e6dfd3'),[shop(2.2,6.8,2.95),shop(7.8,12.4,2.95),door(13.6,1.6,2.55),shop(15.6,20.2,2.95),shop(21.2,24.4,2.95)]],
-  '1278_1':[paint('e6dfd3'),[shop(2.5,7.2,2.95),shop(8.2,13.0,2.95),door(14.5,1.6,2.55),shop(16.8,22.0,2.95),shop(23.0,28.2,2.95)]],
-  '1278_3':[paint('e6dfd3'),[shop(1.8,6.4,2.95),shop(7.4,12.0,2.95)]],
+  '1278_0':[paint('e6dfd3'),[shop(1.8,6.2,2.95),shop(7.2,11.6,2.95),door(13.2,1.5,2.55)]],
+  '1278_1':[paint('e6dfd3'),[]],
+  '1278_2':[paint('e6dfd3'),[shop(2.2,7.2,2.95),shop(8.4,13.4,2.95),door(15.2,1.6,2.55),shop(17.2,22.2,2.95),shop(23.4,28.4,2.95)]],
+  '1278_3':[paint('e6dfd3'),[shop(2.2,7.2,2.95),shop(8.4,13.4,2.95),shop(14.6,19.6,2.95),shop(20.8,23.8,2.95)]],
   '1278_4':[paint('e6dfd3'),[shop(2.2,7.2,2.95),shop(8.4,13.6,2.95),door(15.2,1.6,2.55),shop(17.4,23.2,2.95),shop(24.4,30.2,2.95)]],
   '2566_8':[paint('e6e2d8'),[
     door(1.5,1.4,2.65),
@@ -221,10 +222,12 @@ export function renderRetail47(b,i,builder,base,dem,mats){
   // A sign above already surveyed glazing is additive, not a second wall.
   if(!plan)return false;
   const [color,holes]=plan;
-  const cells=holes.map(([l,r,s,t,kind])=>{
-    const ground=dem.surfaceAt(...f.at((l+r)/2,0))-base;
-    return {l,r,b:s??ground-.04,t,kind};
-  });
+  const cells=holes
+    .filter(([l,r])=>l>=0.05 && r<=L-0.05 && r>l+0.15)
+    .map(([l,r,s,t,kind])=>{
+      const ground=dem.surfaceAt(...f.at((l+r)/2,0))-base;
+      return {l,r,b:s??ground-.04,t,kind};
+    });
   const recess=key==='934_20'&&b.h>dock.top&&L>dock.right+.1;
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,color,undefined,undefined,
     recess?[dock.left,dock.right,dock.top]:null);

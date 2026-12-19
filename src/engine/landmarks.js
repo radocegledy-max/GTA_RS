@@ -379,6 +379,21 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
           rear.box(stucco,4.25,(lo+hi)/2,.23,63.14,hi-lo,.5);
         for(const x of [-9.9,-1.9,4.1,10.1,16.1,22.1]) rear.box(stucco,x,5.3,.24,.68,11.0,.55);
         rear.box(stucco,-15.1,5.5,.26,2.21,11.0,.59);
+
+        // East facade (x = +35.8) facing Námestie Š. M. Daxnera & Hotel Zlatý býk:
+        // modernist colonnade foyer glazing, travertine piers, horizontal canopy overhang,
+        // and rhythmic upper cultural-hall ribbon windows (replaces blank white concrete wall).
+        const east = wall(35.8, true);
+        ribbon(east, -20.5, 27.5, 0.25, 3.65, 28);
+        ribbon(east, -20.5, 27.5, 5.45, 8.95, 28);
+        // Projecting horizontal concrete canopy & upper fascia spandrel
+        east.box(stucco, 3.5, 4.45, 0.65, 51.5, 1.55, 1.35);
+        east.box(stucco, 3.5, 9.95, 0.28, 52.5, 1.95, 0.55);
+        east.box(metal, 3.5, 10.96, 0.56, 52.8, 0.16, 0.14);
+        // Rhythmic travertine vertical piers along the Daxnerovo námestie colonnade
+        for (const z of [-21.2, -13.0, -4.8, 3.4, 11.6, 19.8, 28.0]) {
+          east.box(stucco, z, 5.5, 0.42, 0.72, 11.0, 0.84);
+        }
       });
       // Recessed rooftop technical / stage fly-tower cube (SRF1 H=16..24 m at U=-14.6..+1.3, V=6..26)
       addBox(dk, stucco, 11.55, 13.6, 14.5, 19.7, 5.0, 17.5);
@@ -917,85 +932,241 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
   }
 
   // =========================================================================
-  // 5. SCULPTED DARK-GRANITE CENTRAL FOUNTAIN OF HLAVNÉ NÁMESTIE (-303.0, -84.0)
+  // 5. HLAVNÉ NÁMESTIE CIVIC STAGE PODIUM (-303.0, -84.0) + SPHERE FOUNTAIN
+  //    ("fontána s guľou") TO ITS LEFT (-321.5, -88.5)
   // =========================================================================
   {
-    const fx = -303.0;
-    const fz = -84.0;
-    const fy = dem.heightAt(fx, fz) + 0.14;
-    const fGrp = new THREE.Group();
-    fGrp.position.set(fx, fy, fz);
-
     const darkGranite = new THREE.MeshStandardMaterial({ color: 0x4b515a, roughness: 0.42, metalness: 0.14 });
     const lightGranite = new THREE.MeshStandardMaterial({ color: 0x8e959e, roughness: 0.50, metalness: 0.08 });
+    const timberStage = new THREE.MeshStandardMaterial({ color: 0x7c593c, roughness: 0.72, metalness: 0.04 });
+    const stageSteel = new THREE.MeshStandardMaterial({ color: 0x2a2f36, roughness: 0.36, metalness: 0.65 });
+    const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x1aa6c4, roughness: 0.06, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45 });
+    const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f8ff, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.78 });
 
-    // Wide stepped granite curb & circular dark-granite basin wall
-    const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(4.95, 5.15, 0.22, 32), lightGranite);
-    stepBase.position.y = 0.11;
-    stepBase.receiveShadow = true;
-    fGrp.add(stepBase);
-
-    const basinOuter = new THREE.Mesh(new THREE.CylinderGeometry(4.45, 4.62, 0.72, 32), darkGranite);
-    basinOuter.position.y = 0.48;
-    basinOuter.castShadow = true;
-    basinOuter.receiveShadow = true;
-    fGrp.add(basinOuter);
-
-    const copingRim = new THREE.Mesh(new THREE.TorusGeometry(4.36, 0.16, 10, 32), lightGranite);
-    copingRim.rotation.x = Math.PI * 0.5;
-    copingRim.position.y = 0.84;
-    fGrp.add(copingRim);
-
-    const basinWater = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.15, 4.15, 0.14, 32),
-      new THREE.MeshPhysicalMaterial({ color: 0x1aa6c4, roughness: 0.05, metalness: 0.08, clearcoat: 1.0, envMapIntensity: 1.45 })
-    );
-    basinWater.position.y = 0.72;
-    fGrp.add(basinWater);
-
-    // Sculpted dark-granite tiered bowls (replaces old beige mushroom!)
-    const pedestalPts = [
-      new THREE.Vector2(1.05, 0.0),
-      new THREE.Vector2(0.72, 0.45),
-      new THREE.Vector2(0.42, 1.15),
-      new THREE.Vector2(1.68, 1.48),
-      new THREE.Vector2(1.72, 1.66),
-      new THREE.Vector2(1.52, 1.66),
-      new THREE.Vector2(0.38, 1.48),
-      new THREE.Vector2(0.32, 2.35),
-      new THREE.Vector2(0.95, 2.62),
-      new THREE.Vector2(0.98, 2.74),
-      new THREE.Vector2(0.24, 2.64),
-      new THREE.Vector2(0.14, 3.10),
-    ];
-    const pedestal = new THREE.Mesh(new THREE.LatheGeometry(pedestalPts, 24), darkGranite);
-    pedestal.position.y = 0.58;
-    pedestal.castShadow = true;
-    fGrp.add(pedestal);
-
-    const jetMat = new THREE.MeshStandardMaterial({
-      color: 0xe6f8ff,
-      roughness: 0.08,
-      metalness: 0.05,
-      transparent: true,
-      opacity: 0.78,
-    });
-    // Central vertical plume + 12 outer sparkling arching jets
-    const centerPlume = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.14, 1.35, 10), jetMat);
-    centerPlume.position.y = 4.25;
-    fGrp.add(centerPlume);
-    animatedFountainJets.push({ mesh: centerPlume, phase: 0 });
-    for (let i = 0; i < 12; i++) {
-      const a = (i / 12) * Math.PI * 2;
-      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.075, 1.85, 8), jetMat);
-      jet.position.set(Math.cos(a) * 1.45, 2.05, Math.sin(a) * 1.45);
-      jet.rotation.z = -Math.cos(a) * 0.46;
-      jet.rotation.x = Math.sin(a) * 0.46;
-      fGrp.add(jet);
-      animatedFountainJets.push({ mesh: jet, phase: i * 0.52 });
+    // 5A. Civic Stage Podium on Hlavné námestie (-303.0, -84.0)
+    const sx = -303.0, sz = -84.0;
+    const sy = dem.heightAt(sx, sz) + 0.14;
+    const stage = new THREE.Group();
+    stage.position.set(sx, sy, sz);
+    stage.rotation.y = 0.28;
+    // Granite plinth base + warm timber stage deck (8.4 x 5.2 m, height 0.72 m)
+    addBox(stage, darkGranite, 0, 0.30, 0, 8.6, 0.60, 5.4);
+    addBox(stage, timberStage, 0, 0.66, 0, 8.2, 0.12, 5.0);
+    // Stepped granite access stairs on front & sides
+    addBox(stage, lightGranite, 0, 0.12, 3.05, 4.6, 0.24, 0.72);
+    addBox(stage, lightGranite, 0, 0.36, 2.78, 4.4, 0.24, 0.44);
+    // Sleek dark-steel rear acoustic frame & slender corner columns + light canopy pergola
+    for (const px of [-3.9, 0, 3.9]) {
+      addBox(stage, stageSteel, px, 2.45, -2.35, 0.18, 3.6, 0.18);
     }
-    root.add(fGrp);
-    colliders.push({ type: 'circle', x: fx, z: fz, r: 4.85 });
+    for (const px of [-3.9, 3.9]) {
+      addBox(stage, stageSteel, px, 2.45, 2.15, 0.16, 3.6, 0.16);
+    }
+    addBox(stage, stageSteel, 0, 4.28, -0.1, 8.3, 0.18, 4.9);
+    // Warm timber acoustic back backdrop slats & side handrails
+    addBox(stage, timberStage, 0, 2.35, -2.32, 7.6, 2.95, 0.12);
+    addBox(stage, stageSteel, -4.05, 1.18, -0.1, 0.08, 0.95, 4.7);
+    addBox(stage, stageSteel, 4.05, 1.18, -0.1, 0.08, 0.95, 4.7);
+    root.add(stage);
+    colliders.push({ type: 'obox', cx: sx, cz: sz, hw: 4.4, hd: 2.8, rotY: 0.28 });
+
+    // 5B. Iconic Sphere Fountain ("fontána s guľou") to the left of the podium (-321.5, -88.5)
+    const fx = -321.5, fz = -88.5;
+    const fy = dem.heightAt(fx, fz) + 0.14;
+    const sfGrp = new THREE.Group();
+    sfGrp.position.set(fx, fy, fz);
+
+    const stepBase = new THREE.Mesh(new THREE.CylinderGeometry(3.35, 3.55, 0.18, 32), lightGranite);
+    stepBase.position.y = 0.09;
+    stepBase.receiveShadow = true;
+    sfGrp.add(stepBase);
+
+    const basinWall = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 3.18, 0.56, 32), darkGranite);
+    basinWall.position.y = 0.42;
+    basinWall.castShadow = true;
+    basinWall.receiveShadow = true;
+    sfGrp.add(basinWall);
+
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(2.96, 0.15, 10, 32), lightGranite);
+    rim.rotation.x = Math.PI * 0.5;
+    rim.position.y = 0.70;
+    sfGrp.add(rim);
+
+    const poolWater = new THREE.Mesh(new THREE.CylinderGeometry(2.82, 2.82, 0.12, 32), waterMat);
+    poolWater.position.y = 0.62;
+    sfGrp.add(poolWater);
+
+    // Granite cradle pedestal holding the floating polished wet granite sphere (kugel ball!)
+    const cradle = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.92, 0.62, 24), darkGranite);
+    cradle.position.y = 0.85;
+    cradle.castShadow = true;
+    sfGrp.add(cradle);
+
+    const wetGraniteSphere = new THREE.MeshPhysicalMaterial({
+      color: 0x3b4048,
+      roughness: 0.08,
+      metalness: 0.18,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06,
+      envMapIntensity: 1.6,
+    });
+    const sphereBall = new THREE.Mesh(new THREE.SphereGeometry(0.76, 32, 24), wetGraniteSphere);
+    sphereBall.position.y = 1.64;
+    sphereBall.castShadow = true;
+    sfGrp.add(sphereBall);
+
+    // Shimmering water-film halo & ring of gentle jets around the granite sphere
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2;
+      const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.055, 0.95, 8), jetMat);
+      jet.position.set(Math.cos(a) * 1.12, 1.02, Math.sin(a) * 1.12);
+      jet.rotation.z = Math.cos(a) * 0.48;
+      jet.rotation.x = -Math.sin(a) * 0.48;
+      sfGrp.add(jet);
+      animatedFountainJets.push({ mesh: jet, phase: i * 0.78 });
+    }
+    root.add(sfGrp);
+    colliders.push({ type: 'circle', x: fx, z: fz, r: 3.45 });
+
+    // 5C. ALEJ DEJATEĽOV (Námestie Š. M. Daxnera promenade: pink sakura avenue + bronze busts on pedestals)
+    {
+      const barkMat = new THREE.MeshStandardMaterial({ color: 0x47332a, roughness: 0.90 });
+      const sakuraA = new THREE.MeshStandardMaterial({ color: 0xf5b6ca, roughness: 0.78 });
+      const sakuraB = new THREE.MeshStandardMaterial({ color: 0xfad7e3, roughness: 0.76 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x4b4232, roughness: 0.34, metalness: 0.72 });
+      const plaqueMat = new THREE.MeshStandardMaterial({ color: 0xc9a86a, roughness: 0.38, metalness: 0.65 });
+
+      const ax0 = -216.2, az0 = -39.7, ax1 = -169.4, az1 = 18.2;
+      const alen = Math.hypot(ax1 - ax0, az1 - az0);
+      const tx = (ax1 - ax0) / alen, tz = (az1 - az0) / alen;
+      const px = -tz, pz = tx;
+      const count = 6;
+
+      for (let k = 0; k < count; k++) {
+        const s = 6.5 + (k / (count - 1)) * (alen - 13.0);
+        const cx = ax0 + tx * s, cz = az0 + tz * s;
+        for (const side of [-1, 1]) {
+          // Blooming pink Japanese sakura tree at ±4.1 m
+          const sxp = cx + px * side * 4.1, szp = cz + pz * side * 4.1;
+          const syp = dem.heightAt(sxp, szp) + 0.14;
+          const tree = new THREE.Group();
+          tree.position.set(sxp, syp, szp);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 2.35, 8), barkMat);
+          trunk.position.y = 1.18;
+          trunk.castShadow = true;
+          tree.add(trunk);
+          const crown1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.75, 1), k % 2 === 0 ? sakuraA : sakuraB);
+          crown1.scale.set(1.18, 0.72, 1.12);
+          crown1.position.set(0, 3.15, 0);
+          crown1.castShadow = true;
+          tree.add(crown1);
+          const crown2 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.28, 1), k % 2 === 0 ? sakuraB : sakuraA);
+          crown2.scale.set(1.1, 0.68, 1.1);
+          crown2.position.set(0.65 * side, 2.85, -0.45);
+          tree.add(crown2);
+          const crown3 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.15, 1), sakuraA);
+          crown3.scale.set(1.05, 0.65, 1.05);
+          crown3.position.set(-0.55 * side, 2.95, 0.55);
+          tree.add(crown3);
+          root.add(tree);
+
+          // Dressed granite pedestal + bronze portrait bust at ±2.15 m facing center promenade
+          const bxp = cx + px * side * 2.15, bzp = cz + pz * side * 2.15;
+          const byp = dem.heightAt(bxp, bzp) + 0.14;
+          const bust = new THREE.Group();
+          bust.position.set(bxp, byp, bzp);
+          bust.rotation.y = Math.atan2(-px * side, -pz * side);
+          addBox(bust, darkGranite, 0, 0.12, 0, 0.86, 0.24, 0.86);
+          addBox(bust, lightGranite, 0, 0.88, 0, 0.54, 1.28, 0.54);
+          addBox(bust, darkGranite, 0, 1.56, 0, 0.62, 0.10, 0.62);
+          addBox(bust, plaqueMat, 0, 1.12, 0.28, 0.34, 0.18, 0.03);
+          const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.30, 0.26), bronzeMat);
+          shoulders.position.y = 1.76;
+          shoulders.castShadow = true;
+          bust.add(shoulders);
+          const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), bronzeMat);
+          head.scale.set(0.88, 1.15, 0.95);
+          head.position.y = 2.06;
+          head.castShadow = true;
+          bust.add(head);
+          root.add(bust);
+          colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.55 });
+        }
+      }
+    }
+
+    // 5D. NÁMESTIE Š. M. DAXNERA STAINLESS-STEEL ORGAN-PIPE FOUNTAIN (-115.5, 67.2)
+    //     Verified directly against Hotel Zlatý býk ground photography: undulating cobblestone
+    //     wave mound + clustered polished stainless-steel cylindrical pipes with arcing jets!
+    {
+      const dfx = -115.5, dfz = 67.2;
+      const dfy = dem.heightAt(dfx, dfz) + 0.14;
+      const df = new THREE.Group();
+      df.position.set(dfx, dfy, dfz);
+
+      const mosaicMat = new THREE.MeshStandardMaterial({ color: 0x676b70, roughness: 0.72, metalness: 0.08 });
+      const chromeMat = new THREE.MeshPhysicalMaterial({ color: 0xd8dee6, roughness: 0.14, metalness: 0.92, clearcoat: 0.65 });
+
+      // Wide circular stone curbing & shimmering water moat
+      const moatWall = new THREE.Mesh(new THREE.CylinderGeometry(5.8, 6.1, 0.42, 32), darkGranite);
+      moatWall.position.y = 0.21;
+      df.add(moatWall);
+      const moatWater = new THREE.Mesh(new THREE.CylinderGeometry(5.45, 5.45, 0.10, 32), waterMat);
+      moatWater.position.y = 0.38;
+      df.add(moatWater);
+
+      // Undulating pebble-mosaic wave hills matching real Daxnerovo námestie fountain
+      const waveOffsets = [
+        [0, 0, 2.35, 1.15],
+        [2.2, 0.8, 1.65, 0.82],
+        [-2.1, 1.1, 1.75, 0.88],
+        [0.9, -2.0, 1.55, 0.78],
+        [-1.6, -1.5, 1.60, 0.80],
+      ];
+      for (const [wx, wz, wr, wh] of waveOffsets) {
+        const mound = new THREE.Mesh(new THREE.SphereGeometry(wr, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), mosaicMat);
+        mound.scale.set(1, wh / wr, 1);
+        mound.position.set(wx, 0.32, wz);
+        mound.receiveShadow = true;
+        mound.castShadow = true;
+        df.add(mound);
+      }
+
+      // Clustered stainless-steel vertical organ pipes with domed caps
+      const pipes = [
+        [0.0, 0.0, 0.30, 3.65],
+        [-0.58, 0.34, 0.26, 3.15],
+        [0.60, 0.28, 0.26, 3.05],
+        [-0.25, -0.62, 0.25, 2.85],
+        [0.42, -0.52, 0.24, 2.65],
+        [-0.96, -0.18, 0.23, 2.45],
+        [0.98, -0.10, 0.23, 2.38],
+        [-0.55, 0.92, 0.22, 2.25],
+        [0.52, 0.88, 0.22, 2.15],
+        [-1.12, 0.45, 0.20, 1.95],
+        [1.12, 0.48, 0.20, 1.88],
+      ];
+      for (let pi = 0; pi < pipes.length; pi++) {
+        const [pxp, pzp, pr, ph] = pipes[pi];
+        const cyl = new THREE.Mesh(new THREE.CylinderGeometry(pr, pr, ph, 16), chromeMat);
+        cyl.position.set(pxp, 0.42 + ph * 0.5, pzp);
+        cyl.castShadow = true;
+        df.add(cyl);
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(pr, 16, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), chromeMat);
+        cap.position.set(pxp, 0.42 + ph, pzp);
+        df.add(cap);
+        if (pi < 7) {
+          const j = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.075, 1.45, 8), jetMat);
+          j.position.set(pxp * 1.15, 0.42 + ph + 0.65, pzp * 1.15);
+          j.rotation.z = -pxp * 0.28;
+          j.rotation.x = pzp * 0.28;
+          df.add(j);
+          animatedFountainJets.push({ mesh: j, phase: pi * 0.61 });
+        }
+      }
+      root.add(df);
+      colliders.push({ type: 'circle', x: dfx, z: dfz, r: 5.95 });
+    }
 
     // Pomník Sándora Petőfiho — sculpted granite pedestal, cornice & patinated bronze figure on Hlavné námestie!
     {
