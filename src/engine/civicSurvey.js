@@ -5,7 +5,7 @@ import atlas from '../data/civic-survey.json' with {type:'json'};
 // public-service wings. The list includes gyms and service wings. No single
 // use is assumed from e.g. a commercial or residential-looking outline.
 const independent = new Set([1490,2795,2812,2924,2972,3056,4048,4076,4165,4223,4641,4642,5138]);
-const publicHalls = new Set([908,1223,1278]);
+const publicHalls = new Set([908,1223]);
 
 export function civicType(b) {
   if (b.square || independent.has(b.i) || b.c==='retail') return null;

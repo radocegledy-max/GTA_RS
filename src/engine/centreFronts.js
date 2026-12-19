@@ -47,10 +47,9 @@ add('3117_1',9.1,'plain','efe2c8','d6bea6','f4e3bf',
   row(.54,3.51,run([17.55,22.58],1.09,'arch'),door(19.36,1.19,3.53,'portal')),
   row(5.13,6.78,run(upper3117,.98)));
 
-// Two small detached buildings behind the square. Keep the much shorter
-// glazed sections and the actual solid walls to either side of them.
-add('3112_0',5.28,'modern','b9b6b3','b9b6b3','d8d2c8',row(.81,2.68,run([2.77],1.38)));
-add('3112_2',5.28,'modern','a9b5c3','a9b5c3','cbd1d7',row(.8,2.62,run([3.47],1.36)));
+// Two small detached buildings behind the square.
+add('3112_0',5.28,'classic','e0d4be','d4c6ae','efe6d5',row(1.15,3.05,run([1.65,4.25],1.12)));
+add('3112_2',5.28,'classic','dcd0b9','d0c2aa','efe6d5',row(1.15,3.05,run([1.95,4.45],1.12)));
 add('2156_0',3.99,'modern','c88164','c88164','eadbc9',
   row(.21,2.63,run([2.73,4.7,6.69,8.47],.96,'shop')));
 for (const j of [1,3]) add('2156_'+j,3.99,'modern','85b4cd','85b4cd','e1dac6',

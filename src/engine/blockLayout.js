@@ -151,6 +151,15 @@ function panelSection(b,e,info) {
     const balconies=paired?[0,3]:[edgesMate(info,e.i)?1:0];
     return {windows:slots.map((f,j)=>[L*f,balconies.includes(j)?1.94:1.57]),balconies};
   }
+  // Sídlisko Rimava 1063/35–45 (#1276, #1277): atlas frames 1276_0/1/5/9/21 and
+  // 1277_0/8/15 show wide 2.20 m horizontal apartment windows at ~3.60 m centres
+  // across every main elevation rather than narrow 1.66 m fallback squares.
+  if([1276,1277].includes(b.i)&&L>=6.2&&e.side){
+    const count=Math.max(2,Math.round(L/3.6));
+    const step=L/count;
+    const w=Math.min(2.22,step-.72);
+    return {windows:Array.from({length:count},(_,j)=>[(j+.5)*step,w]),balconies:[]};
+  }
 }
 function edgesMate(info,i){
   return info.edges[(i+1)%info.edges.length].len<1.6;

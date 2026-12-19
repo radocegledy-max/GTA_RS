@@ -46,6 +46,11 @@ function bands(b,e,info,tint) {
       return {base:sand,accent:berry,columns:'landing'};
     case 3081:
       return {base:[.785,.55,.219],accent:pearl,columns:'landing'};
+    case 1276: case 1277:
+      // Atlas frames 1276_0/1/21 and 1277_15: light cool-grey main body,
+      // dark grey ground plinth, and bright terracotta/red top-floor accent band.
+      if(shaft || !e.side) return {base:ash};
+      return {base:pearl,rows:[[0,ash],[1,pearl],[7,clay]]};
     default:return {base:tint};
   }
 }
