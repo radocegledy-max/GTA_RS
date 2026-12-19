@@ -30,9 +30,19 @@ const slabs={
   36:[[18,13],3,16,11,21]  // 1603/12, 13
 };
 
+const palettes={
+  44:{wall:[.85,.674,.38],accent:[.459,.094,.095],loggia:[.62,.20,.14],basement:[.64,.405,.206]},
+  43:{wall:[.82,.77,.68],accent:[.82,.48,.16],loggia:[.78,.42,.15],basement:[.42,.33,.28]},
+  39:{wall:[.79,.746,.688],accent:[.76,.50,.40],loggia:[.68,.38,.30],basement:[.38,.30,.28]},
+  41:{wall:[.74,.78,.72],accent:[.34,.54,.38],loggia:[.28,.48,.32],basement:[.36,.40,.35]},
+  37:{wall:[.846,.682,.437],accent:[.64,.24,.18],loggia:[.58,.22,.16],basement:[.46,.34,.26]},
+  36:{wall:[.813,.787,.752],accent:[.578,.21,.124],loggia:[.56,.22,.14],basement:[.43,.18,.12]}
+};
+
 function apartment(b){
   const [doors,rear,middle,first,last]=slabs[b.i];
   const high=b.i===36;
+  const pal=palettes[b.i]||palettes[43];
   const length=i=>{
     const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length];
     return Math.hypot(u-x,v-z);
@@ -42,14 +52,33 @@ function apartment(b){
     if(b.i===44&&edge===7)return {edge,x:x*.53,confirmed:true};
     return {edge,x,span:x+length(edge+1),confirmed:true};
   });
-  // Shared module is an estimate based on each pair of 18 m sections.
-  // No supported balcony survey here. Leave the cores and gables blank.
-  const edges=b.p.map(()=>({windows:[],balconies:[]}));
-  function row(edge,count){
-    const step=length(edge)/count;
-    edges[edge].windows=Array.from({length:count},(_,j)=>[(j+.5)*step,1.58]);
+  const rearEntrances=doors.map(edge=>{
+    const x=length(edge);
+    if(b.i===44&&edge===7)return {edge,u:x*.53};
+    return {edge,u:Math.min(x*.5,Math.max(1.2,x-.5))};
+  });
+  const edges=b.p.map(()=>({windows:[],balconies:[],cellar:[]}));
+  const tint={};
+  for(let i=0;i<b.p.length;i++){
+    const isCore=doors.includes(i)||doors.includes(i-1);
+    tint[i]=isCore?pal.accent:pal.wall;
   }
-  row(rear,high?8:12);
+  function row(edge,count,balc=[]){
+    const L=length(edge), step=L/count;
+    const windows=[], balconies=[], cellar=[];
+    for(let j=0;j<count;j++){
+      const c=(j+.5)*step;
+      const hasBalc=balc.includes(j);
+      if(hasBalc)balconies.push(j);
+      windows.push([c,hasBalc?2.16:2.04]);
+      for(const off of [-.52,.52]){
+        const v=c+off;
+        if(v>.45&&v<L-.45)cellar.push(v);
+      }
+    }
+    edges[edge]={windows,balconies,cellar};
+  }
+  row(rear,high?8:12,high?[1,2,5,6]:[1,2,5,6,9,10]);
   row(middle,4);
   row(first,2);
   row(last,2);
@@ -62,15 +91,30 @@ function apartment(b){
   if(b.i===43)b.orthoRoofRgb=[5960,5604,4435];
   b.c='cinziak';
   b.w='svCinziak';
-  b.series={family:'Dúžavská cesta',floors:high?6:4,pitch:2.79,sill:1.26,edges,entrances};
-  if(high){
-    // The pair of roof rooms is visible to the west of the entry bays.
-    // The 20 m partial BU height includes these, not another full floor.
-    const [x,z]=b.p[3],[u,v]=b.p[4];
-    b.series.rooms=[[-1498.34,1996.32],[-1496.47,2014.26]].map(([a,c])=>({
-      x:a,z:c,dx:(u-x)/length(3),dz:(v-z)/length(3),w:4.48,d:4.05,rise:2.1
-    }));
-  }
+  const [rx,rz]=b.p[rear],[ru,rv]=b.p[(rear+1)%b.p.length], rLen=Math.hypot(ru-rx,rv-rz);
+  const rdx=(ru-rx)/rLen, rdz=(rv-rz)/rLen;
+  const rooms=high
+    ? [[-1498.34,1996.32],[-1496.47,2014.26]].map(([a,c])=>({
+        x:a,z:c,dx:(b.p[4][0]-b.p[3][0])/length(3),dz:(b.p[4][1]-b.p[3][1])/length(3),w:4.48,d:4.05,rise:2.1
+      }))
+    : [.27,.73].map(f=>({
+        x:rx+rdx*(rLen*f)+rdz*5.8,
+        z:rz+rdz*(rLen*f)-rdx*5.8,
+        dx:rdx,dz:rdz,w:3.8,d:3.6,rise:1.65
+      }));
+  b.series={
+    family:'Dúžavská cesta',
+    floors:high?6:4,
+    pitch:2.79,
+    sill:high?1.45:1.58,
+    edges,
+    tint,
+    entrances,
+    rearEntrances,
+    loggia:pal.loggia,
+    basement:pal.basement,
+    rooms
+  };
 }
 
 // Orthophoto ridges. Both run nearly the full building length.

@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.42, +20 J. Bodona street entrances, Daxnera glass pavilion 3144, P. Dobšinského 2362/2364 flat roofs, Cukrovarská 4232/4233)
-const CACHE_NAME = 'gta-rs-3d-v42.42';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.43, Dúžavská cesta 6 panelákov v štýle Sídlisko Západ/Rybárska s balkónmi a vchodmi, MŠ Sídlisko Rimava 3113)
+const CACHE_NAME = 'gta-rs-3d-v42.43';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

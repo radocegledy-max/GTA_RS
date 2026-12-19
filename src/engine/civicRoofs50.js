@@ -59,7 +59,7 @@ const sections={
   3035:[4,0,3.48,white,'d7d4d0',[]],
   // MŠ Sídlisko Rimava and the Dobšinského sports wing. The lower
   // connecting roof is visible between the two tall decks in HRES.
-  3113:[12,1,4.2,white,'d2c8bc',[
+  3113:[12,1,4.2,white,'efe0c2',[
     [[0,0,3.86],[-30,0,1117],[0,30,-648]],
     [[0,0,3.86],[30,0,-1499],[0,30,-648]]
   ]],
@@ -123,4 +123,47 @@ export function renderCivicRoof50(b,builder,yTop,key,color){
     return;
   }
   drawSquareRoof(builder,{...b,squareRoof:b.civicRoof50,square:{color:'#'+sections[b.i][4]}},yTop,key,color);
+  if(b.i===3113&&b.civicRoof50?.cells){
+    const {cells,eave,x,z,tx,tz}=b.civicRoof50;
+    const world=([u,v],h)=>[x+tx*u+tz*v,yTop+(h-eave),z+tz*u-tx*v];
+    const frameCol=[.95,.95,.94], sillCol=[.32,.35,.39], trimCol=[.86,.48,.28];
+    for(const [poly,f] of cells){
+      const topH=f[2];
+      if(topH<eave+2.4)continue;
+      const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length;
+      const cz=poly.reduce((s,p)=>s+p[1],0)/poly.length;
+      for(let i=0;i<poly.length;i++){
+        const a=poly[i], c=poly[(i+1)%poly.length];
+        const du=c[0]-a[0], dv=c[1]-a[1], L=Math.hypot(du,dv);
+        if(L<5.0)continue;
+        const ut=du/L, vt=dv/L;
+        // Outward normal in (u,v) pointing away from cell centroid
+        let un=-vt, vn=ut;
+        const mu=(a[0]+c[0])/2, mv=(a[1]+c[1])/2;
+        if(un*(mu-cx)+vn*(mv-cz)<0){un=-un;vn=-vn;}
+        const p=(s,d,h)=>world([a[0]+ut*s+un*d,a[1]+vt*s+vn*d],h);
+        const w0=p(0,0,eave), w1=p(L,0,eave);
+        const wdx=w1[0]-w0[0], wdz=w1[2]-w0[2], wl=Math.hypot(wdx,wdz)||1;
+        // World outward normal matching (un, vn)
+        const wn=[tx*un+tz*vn,0,tz*un-tx*vn];
+        // Dark coping band at top of 2nd-floor parapet + cheerful terracotta accent stripe
+        builder.addQuad('anthraciteMetal',p(0,.04,topH-.22),p(L,.04,topH-.22),p(L,.04,topH+.04),p(0,.04,topH+.04),[0,0],[L/4,0],[L/4,.1],[0,.1],wn);
+        builder.addQuad('plasterClean',p(0,.025,eave+.12),p(L,.025,eave+.12),p(L,.025,eave+.44),p(0,.025,eave+.44),[0,0],[L/4,0],[L/4,.1],[0,.1],wn,trimCol);
+        // 2nd-floor kindergarten windows every ~2.65 m along the facade
+        const nWin=Math.max(2,Math.floor((L-1.6)/2.65));
+        const step=(L-1.2)/nWin;
+        for(let k=0;k<nWin;k++){
+          const sc=.6+(k+.5)*step;
+          const hw=Math.min(.92,step*.38);
+          const yb=eave+.92, yt=eave+2.58;
+          // Crisp white window surround
+          builder.addQuad('plasterClean',p(sc-hw-.08,.03,yb-.06),p(sc+hw+.08,.03,yb-.06),p(sc+hw+.08,.03,yt+.08),p(sc-hw-.08,.03,yt+.08),[0,0],[1,0],[1,1],[0,1],wn,frameCol);
+          // Glass pane
+          builder.addQuad('winGlassModern',p(sc-hw,.045,yb),p(sc+hw,.045,yb),p(sc+hw,.045,yt),p(sc-hw,.045,yt),[0,0],[1,0],[1,1],[0,1],wn);
+          // Sill
+          builder.addQuad('plasterClean',p(sc-hw-.12,.06,yb-.10),p(sc+hw+.12,.06,yb-.10),p(sc+hw+.12,.06,yb-.02),p(sc-hw-.12,.06,yb-.02),[0,0],[1,0],[1,1],[0,1],wn,sillCol);
+        }
+      }
+    }
+  }
 }
