@@ -230,6 +230,7 @@ import {railing} from './blockPaint.js';
 import {addPassage,driveBaySupports} from './passage.js';
 import {renderPlavaren90} from './plavaren90.js';
 import {renderGlassPavilion90} from './glassPavilion90.js';
+import {renderCivicFix90} from './civicFixes90.js';
 import {renderBodonaRearEntries90} from './bodonaRearEntries90.js';
 import {civicPassage56} from './civicPassage56.js';
 import {renderCivicEnd56,renderCivicHip56} from './civicEnds56.js';
@@ -537,6 +538,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2601&&renderLink62(b,bldBuilder,dem,colliderGrid))continue;
     if(b.plavaren90 && renderPlavaren90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.glassPavilion90 && renderGlassPavilion90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
+    if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     renderBodonaRearEntries90(b,bldBuilder,dem);
     if(b.pavilion48){renderPavilion48(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.services49&&renderServices49(b,bldBuilder,dem,colliderGrid))continue;

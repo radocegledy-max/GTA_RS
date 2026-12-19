@@ -217,6 +217,132 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 2008:
+        // Nám. Š. M. Daxnera commercial pavilion beside Hotel Zlatý býk (#2119):
+        // ZBGIS h=8.0 trade, SRF1 (306 pts) p90=7.37 m, white flat-roof modernist retail pavilion.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 7.85;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 7.85 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2424:
+        // Francisciho 752 — Kino Orbis (ZBGIS h=8.0 publicServices):
+        // fluted tan-ochre upper fascia + full-width glazed cinema entrance lobby.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 7.85;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 7.85 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2423:
+        // Francisciho 11 — Všeobecná zdravotná poisťovňa:
+        // SRF1 (1,396 pts) proves p50=13.65, p90=14.87, p98=15.12 m -> 4-storey stone-grey office block.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 14.65;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 14.65 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2425:
+        // Francisciho 9 — Daňový úrad (ZBGIS h=8.0 office, SRF1 299 pts p98=7.73 m):
+        // 2-storey light-stone civic administrative building with flat coping.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 7.55;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 7.55 };
+        delete b.publicRoof51;
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 487:
+        // Včelinec utility/substation hut beside the red cycleway:
+        // SRF1 (1,928 pts) p50=2.78, p90=3.68, p98=4.13 m, wall=#615743, roof=#9d5659.
+        b.civicFix90 = true;
+        b.c = 'industrial';
+        b.h = 3.15;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 4.13;
+        b.rise = 0.98;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 3.15 };
+        delete b.orthoRoofRgb;
+        break;
+
+      case 482:
+        // Včelinec 24 agricultural hall (SRF1 7,820 pts: p90=4.83, p98=5.06 m, ZBGIS h=5.0):
+        // single-storey flat/low-slope industrial hall, not a tall double-clerestory barn.
+        b.c = 'industrial';
+        b.h = 4.85;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.85 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 481:
+        // Včelinec 25 house (SRF1 2,281 pts: p90=6.08, p98=6.40 m, roof=#8f97b2, ZBGIS h=7.0):
+        // neutral stone-grey plaster with grey slate pitched roof instead of maroon tile.
+        b.h = 4.35;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 6.40;
+        b.rise = 2.05;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.35 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#bcbec4']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2194:
+      case 2196:
+      case 2197:
+      case 3057:
+      case 2226:
+      case 2227:
+        // Povstania historic street townhomes: replace stark white flat-roof fallback cubes
+        // with warm historic Gemer plaster and classic terracotta pitched roofs.
+        b.c = 'historic';
+        b.h = 7.45;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 10.35;
+        b.rise = 2.90;
+        b.calibrated = false;
+        b.sectionPaint = Object.fromEntries(
+          b.p.map((_, j) => [j, (b.i % 3 === 0) ? '#e5d8c3' : (b.i % 3 === 1) ? '#dfd0b8' : '#e8dfd0'])
+        );
+        delete b.orthoRoofRgb;
+        break;
+
       default:
         break;
     }

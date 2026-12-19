@@ -51,6 +51,10 @@ function bands(b,e,info,tint) {
       // dark grey ground plinth, and bright terracotta/red top-floor accent band.
       if(shaft || !e.side) return {base:ash};
       return {base:pearl,rows:[[0,ash],[1,pearl],[7,clay]]};
+    case 2223: case 2225: case 2192: case 2193:
+      // Povstania & Daxnerovo námestie 4-storey residential blocks: warm cream/ivory
+      // urban plaster with soft sand accent instead of gloomy dark grey fallback.
+      return shaft?{base:cream}:{base:ivory,rows:[[0,cream],[1,ivory],[4,sand]]};
     default:return {base:tint};
   }
 }
