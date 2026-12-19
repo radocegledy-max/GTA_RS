@@ -50,7 +50,8 @@ export function prepareBodonaRows(models){
     delete b.rise;
     delete b.surveyRidge;
     const series=b.series={family:'J. Bodona a Rybárska',floors:t.low?5:8,pitch:2.8,sill:t.sill+2.8,
-      edges:{},tint:{},rooms:[],entrances:[],loggia:t.accent,basement:t.skirt};
+      edges:{},tint:{},rooms:[],entrances:[],rearEntrances:[],loggia:t.accent,basement:t.skirt};
+    const isBodonaBlock=b.i===915||b.i===918||b.i===921;
     for(const [i,[x,z]] of b.p.entries()){
       const [u,v]=b.p[(i+1)%b.p.length],L=Math.hypot(u-x,v-z);
       const front=t.front.includes(i),end=t.ends.includes(i);
@@ -63,20 +64,24 @@ export function prepareBodonaRows(models){
       const ref=bays(b.i,i,L,front);
       // Narrow groups at the raised basement, e.g. 915_31, 916_10,
       // 918_32, 921_45, 922_35. A separate service level, with no decks.
+      const isRearEntry=isBodonaBlock && !front && L<=5.4;
+      if(isRearEntry)series.rearEntrances.push({edge:i,u:L*0.5});
       const cellar=[];
-      for(const [j,[c]] of ref.windows.entries()){
-        // 916_6, _10, _14, _16 and _28 have two 46 cm wide
-        // vents per 3.58 m bay. Keep the same pitch behind the trees.
-        const paired=front&&b.i===916;
-        const count=front&&!paired?3:2;
-        for(let k=0;k<count;k++){
-          const a=c+(k-(count-1)/2)*(paired?1.79:.79);
-          if(a>.47&&a<L-.47)cellar.push(a);
+      if(!isRearEntry){
+        for(const [j,[c]] of ref.windows.entries()){
+          // 916_6, _10, _14, _16 and _28 have two 46 cm wide
+          // vents per 3.58 m bay. Keep the same pitch behind the trees.
+          const paired=front&&b.i===916;
+          const count=front&&!paired?3:2;
+          for(let k=0;k<count;k++){
+            const a=c+(k-(count-1)/2)*(paired?1.79:.79);
+            if(a>.47&&a<L-.47)cellar.push(a);
+          }
         }
+        // Short return 916_14 only has three vents centred on the
+        // partial bay (photo 916_14). Do not clip both outer ones.
+        if(b.i===916&&i===14)cellar.splice(0,cellar.length,L/2-1.79,L/2,L/2+1.79);
       }
-      // Short return 916_14 only has three vents centred on the
-      // partial bay (photo 916_14). Do not clip both outer ones.
-      if(b.i===916&&i===14)cellar.splice(0,cellar.length,L/2-1.79,L/2,L/2+1.79);
       series.edges[i]={...ref,cellar};
     }
     for(const i of t.cores) {

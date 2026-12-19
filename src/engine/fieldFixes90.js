@@ -65,6 +65,77 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 3144:
+        // Nám. Š. M. Daxnera (súp. č. 4760): low modern glass pavilion beside Knižnica (#2169),
+        // not a stone-plinth historic cottage with hip roof.
+        b.glassPavilion90 = true;
+        b.c = 'commercial';
+        b.h = 3.85;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 3.85 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2362:
+        // P. Dobšinského corner commercial building (súp. č. 1949, 20,875 SRF1 pts):
+        // remove fake domed mansard roof (SRF1 p90=6.40 m, p98=8.48 m -> flat roof).
+        b.c = 'commercial';
+        b.h = 7.45;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.45 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2364:
+        // P. Dobšinského adjacent commercial building (súp. č. 2638, 20,060 SRF1 pts):
+        // remove fake mansard roof -> flat roof matching SRF1 p90=8.80 m.
+        b.c = 'commercial';
+        b.h = 8.65;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 8.65 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4232:
+        // Cukrovarská 6102/3B (9,838 SRF1 pts + scan photo 4232_2):
+        // modern steel-blue corrugated commercial hall with red corner trim and flat roof,
+        // not a pink hip-roof house.
+        b.c = 'commercial';
+        b.h = 4.65;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.65 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4233:
+        // Cukrovarská 5402/3A (7,048 SRF1 pts, H p90=4.32 m): clean ash-grey commercial hall.
+        b.c = 'commercial';
+        b.h = 5.13;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 5.13 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
       default:
         break;
     }
