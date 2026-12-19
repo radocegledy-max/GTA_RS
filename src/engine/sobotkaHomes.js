@@ -21,10 +21,39 @@ const slabAccess = {
 // but never generate a residential entrance just from street proximity.
 const outbuildings = new Set([6087,6160,6196,6236,6252,6327,6408,6409,6422]);
 
+// SRF1 point-cloud measured daylight wall albedos for the 11 scanned Sobôtka houses.
+const srf1SobotkaPaint = {
+  6064: '#c8a8ab', // 6,559 pts (#986269)
+  6082: '#c2c7ce', // 12,516 pts (#727983)
+  6089: '#dad5df', // 3,135 pts (westHomeFronts measured)
+  6092: '#c4c1cc', // 9,798 pts (#7a7685)
+  6120: '#d4cbd3', // 531 pts (#a79ba5)
+  6185: '#aeb6c4', // 1,657 pts (#4c5667)
+  6209: '#cfc0b8', // 93 pts (#9f8a81)
+  6211: '#b2b6c6', // 1,345 pts (#4a4f65)
+  6219: '#c4b2ad', // 13,064 pts (#655554)
+  6324: '#c4beb2', // 75 pts (#494539)
+  6385: '#d4b5b8', // 2,316 pts (#a3777b)
+};
+
+// Restrained Gemer village plaster tones for unscanned ZBGIS Sobôtka family homes
+// (replaces the single uniform #eadfcf clone color).
+const villagePlasters = [
+  '#ece8e0', '#ebe1ce', '#e7d5b2', '#e4ccb8', '#d2dacb',
+  '#dfd3bf', '#d9dde2', '#e3dfd5', '#ece2c3', '#ddc8bf',
+];
+
 export function prepareSobotkaHomes(models) {
   for (const b of models) {
     const plan = homes[b.i];
     if (!plan || b.c !== 'house' || !b.west) continue;
+    // Apply measured SRF1 wall color where scanned, otherwise varied authentic village plaster.
+    if (srf1SobotkaPaint[b.i]) {
+      b.x = srf1SobotkaPaint[b.i];
+    } else if (!b.x || b.x === '#eadfcf') {
+      const hIdx = Math.abs((b.i * 2654435761) >>> 0) % villagePlasters.length;
+      b.x = villagePlasters[hIdx];
+    }
     const registration=access[b.i];
     if(registration)b.sobotkaAccess=registration;
     if (registration?.axes) {
@@ -249,8 +278,32 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
 // survey later, is stronger evidence than the current land-use record.
 export function sobotkaBays(b,edge,bays) {
   const limits=b.sobotkaAccess;
-  if (!limits) return bays;
-  const blocked=limits.blocked?.[edge] ?? [];
-  return bays.filter(bay=>bay.source!=='model' || (!limits.ancillary &&
-    !blocked.some(([l,r])=>bay.r>l && bay.l<r)));
+  let filtered = bays;
+  if (limits) {
+    const blocked=limits.blocked?.[edge] ?? [];
+    filtered = filtered.filter(bay=>bay.source!=='model' || (!limits.ancillary &&
+      !blocked.some(([l,r])=>bay.r>l && bay.l<r)));
+  }
+  if (b.c !== 'house' || !b.p?.length) return filtered;
+  // Preserve every surveyed/measured opening untouched; restrain only invented model bays
+  // on unscanned Sobôtka side/boundary walls so houses don't look like uniform 4-sided grids.
+  const entries = Array.isArray(b.houseEntry) ? b.houseEntry : (Number.isInteger(b.houseEntry) ? [b.houseEntry] : []);
+  const isEntryWall = entries.includes(edge);
+  const n = b.p.length;
+  const isOppositeWall = entries.some(e => ((e + Math.floor(n / 2)) % n) === edge);
+  const [x0, z0] = b.p[edge], [x1, z1] = b.p[(edge + 1) % n];
+  const segLen = Math.hypot(x1 - x0, z1 - z0);
+  if (!isEntryWall && !isOppositeWall) {
+    // Side boundary wall (susedská stena): keep blind on short sides (<7.5 m) and at most
+    // 1–2 restrained openings on long courtyard flanks.
+    if (segLen < 7.5) return filtered.filter(bay => bay.source !== 'model');
+    let keptModel = 0;
+    return filtered.filter(bay => {
+      if (bay.source !== 'model') return true;
+      // Keep max 2 well-spaced side windows on long side flanks
+      keptModel++;
+      return keptModel <= 2 && (keptModel === 1 || segLen >= 11.5);
+    });
+  }
+  return filtered;
 }
