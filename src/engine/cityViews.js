@@ -479,7 +479,10 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host
   list.value=places.find(p=>p[0]===params.get('pohlad'))?.[0]||'dom';
   move();
   const setCam=(x,y,z,tx,ty,tz)=>{
+    if(camera.far<6400){camera.far=6400;camera.updateProjectionMatrix();}
     camera.position.set(x,y,z);
+    const dome=scene.getObjectByName('SkyDome');
+    if(dome)dome.position.set(x,0,z);
     controls.target.set(tx,ty,tz);
     controls.update();
     repaint();

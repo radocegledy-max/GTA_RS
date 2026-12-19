@@ -40,12 +40,23 @@ export class DemField {
   heightAt(x, z) {
     const res = this.res;
     if (z>this.half && this.south) {
+      const zSeam = south.z0 + south.step * (south.rows - 1);
       const u=THREE.MathUtils.clamp((x-south.x0)/south.step,0,south.cols-1);
-      const v=THREE.MathUtils.clamp((z-south.z0)/south.step,0,south.rows-1);
+      const v=THREE.MathUtils.clamp((Math.min(z, zSeam)-south.z0)/south.step,0,south.rows-1);
       const j=Math.min(south.rows-2,Math.floor(v)),i=Math.min(south.cols-2,Math.floor(u));
       const k=j*south.cols+i,t=u-i;
       const at=n=>this.south[n]*(1-t)+this.south[n+1]*t;
-      return at(k)*(1-v+j)+at(k+south.cols)*(v-j);
+      const hBase = at(k)*(1-v+j)+at(k+south.cols)*(v-j);
+      if (z <= zSeam) return hBase;
+      // Smooth C1 continuation south from Včelinec (z=2205) to Vodná nádrž Kurinec (z=3966..4693).
+      const dz = z - zSeam;
+      const blend = Math.min(1, dz / 900);
+      const s = blend * blend * (3 - 2 * blend);
+      // Flat basin at -4.2 m around the lake (x=-870..200, z=3960..4700) and -3.4 m on the north pool terrace.
+      const dxLake = Math.max(0, Math.abs(x + 335) - 560);
+      const hill = Math.min(14, (dxLake * dxLake) / 95000);
+      const target = -4.2 + hill + (z < 3980 ? Math.min(1.4, (3980 - z) * 0.0012) : 0);
+      return hBase * (1 - s) + target * s;
     }
     const extension=x < -this.half && this.west;
     const cols=extension?west.cols:res;

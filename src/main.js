@@ -58,6 +58,7 @@ const FAST_TRAVEL_POIS = [
   { name: 'Sídlisko Západ', sub: 'Bytové domy a Evanjelický kostol', x: -640, z: -170 },
   { name: 'Sobôtka', sub: 'Hlavná ulica pri dome č. 59', x: -2514.9, z: -645.6, heading: 1.748 },
   { name: 'Lidl / Billa / Rimava', sub: 'Obchodné centrá & sídlisko Rimava', x: 60, z: 270 },
+  { name: 'Kurinec – Zelená voda', sub: 'Vodná nádrž, 6 bazénov, tobogany & 286 chatiek', x: -206, z: 3948, heading: 0.1 },
 ];
 
 // Build SVG speedometer ticks (0..240 km/h)
@@ -118,7 +119,7 @@ async function boot() {
   renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.55, 2800);
+  const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.55, 6400);
 
   const envRig = createEnvironmentRig(renderer, scene);
   setApartmentTime(envRig.getMood());

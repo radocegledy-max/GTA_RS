@@ -10,8 +10,9 @@ import {buildRimava} from './rimavaRiver.js';
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
-import {inWorld,westWidth,world} from './worldBounds.js';
+import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
+import {buildKurinec90} from './kurinec90.js';
 /**
  * Full 1:1 Real OpenStreetMap Rimavská Sobota 3D City Builder:
  *  - 129x129 Real DEM elevation terrain with world-tiled meadow grass PBR + normal map
@@ -500,7 +501,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const half = dem.half;
     const step = span / (res - 1);
     const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
-    const rows = res + (dem.south ? Math.round((world.south-half)/step) : 0);
+    const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
     const pos = new Float32Array(cols * rows * 3);
     const uv = new Float32Array(cols * rows * 2);
     const idx = [];
@@ -1333,6 +1334,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
 
+  // Rekreačná oblasť Kurinec – Zelená voda (lake, 6 thermal pools, 286 cottages, cycleway & roads)
+  buildKurinec90(cityRoot, dem, mats, colliderGrid);
+
   scene.add(cityRoot);
 
   function setScanMode(_on) {
@@ -1340,6 +1344,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
 
   function getStreetAndDistrict(x, z) {
+    if (z > 2350) {
+      return {
+        street: z > 3820 ? 'Kurinec – Zelená voda' : 'Kurinecká cesta • Cyklotrasa',
+        district: z > 3820 ? 'Rekreačná oblasť Kurinec • Zelená voda' : 'Včelinec → Kurinec',
+      };
+    }
     let bestName = 'Hlavné námestie';
     let bestD = Infinity;
     for (let i = 0; i < streetIndex.length; i++) {

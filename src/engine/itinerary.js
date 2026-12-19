@@ -207,6 +207,30 @@ export const ITINERARY_STOPS = [
     ],
     quickAction: { id: 'jump_stk', label: '🚗 Pozrieť aj areál STK u Myšiaka' },
   },
+  {
+    id: 'kurinec_zelena_voda',
+    num: '09',
+    title: 'Kurinec – Zelená voda • Kúpalisko & Chatová oblasť',
+    shortTitle: 'Kurinec – Zelená voda',
+    x: -206.0,
+    z: 3948.0,
+    lookX: -206.0,
+    lookZ: 4072.0,
+    lookY: 3.5,
+    camDx: -12.0,
+    camDz: -18.0,
+    img: '/textures/itinerary/stop_01.jpg?v=27',
+    adSlotId: null,
+    xp: 200,
+    zone: 'Zóna C • Rekreácia & Jazero',
+    laymanWhat:
+      'Obľúbená rekreačná oblasť južne od mesta prepojená červenou cyklotrasou cez Včelinec — Vodná nádrž Kurinec, termálne bazény s toboganmi a stovky reálnych chatiek.',
+    metrics: [
+      { icon: '🏊', label: 'Kúpalisko & Bazény', value: '6 bazénov + tobogany', pct: 100 },
+      { icon: '🏡', label: 'Chatová oblasť', value: '286 reálnych chatiek', pct: 96 },
+      { icon: '🚴', label: 'Cyklotrasa z Včelinca', value: 'Plynulé prepojenie', pct: 100 },
+    ],
+  },
 ];
 
 const SANDBOX_BUILDINGS = [

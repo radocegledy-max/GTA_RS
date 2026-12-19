@@ -89,7 +89,8 @@ export function createEnvironmentRig(renderer, scene) {
     depthWrite: false,
     fog: false,
   });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(2350, 32, 20), skyDomeMat);
+  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(5600, 32, 20), skyDomeMat);
+  skyDome.name = 'SkyDome';
   skyDome.renderOrder = -10;
   scene.add(skyDome);
 
