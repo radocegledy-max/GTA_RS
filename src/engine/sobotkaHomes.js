@@ -98,7 +98,16 @@ export function prepareSobotkaHomes(models) {
 // frame. Keep the high return leg of the Čerenčany survey out of the fit.
 export function prepareSobotkaHomeProfiles(models) {
   for(const b of models) {
-    if(!b.west || b.c!=='house' || b.rf?.m!=='hip') continue;
+    if(!b.west || b.c!=='house') continue;
+    if(b.i===6372) {
+      // Milana Rastislava Štefánika 4963/21: 3-storey modern flat-roof house
+      // (confirmed on-site by user; previously defaulted to 3.68 m single-storey
+      // because ZBGIS BU height was missing).
+      b.h = 9.4;
+      b.x = '#ebe4d6';
+      continue;
+    }
+    if(b.rf?.m!=='hip') continue;
     if(b.i===6089) {
       // Tesco SRF1, first 11 m of the east wall from the south. The lower
       // plane fitted to 736 returns rises .464 m/m (90% within .15 m).
@@ -278,32 +287,8 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
 // survey later, is stronger evidence than the current land-use record.
 export function sobotkaBays(b,edge,bays) {
   const limits=b.sobotkaAccess;
-  let filtered = bays;
-  if (limits) {
-    const blocked=limits.blocked?.[edge] ?? [];
-    filtered = filtered.filter(bay=>bay.source!=='model' || (!limits.ancillary &&
-      !blocked.some(([l,r])=>bay.r>l && bay.l<r)));
-  }
-  if (b.c !== 'house' || !b.p?.length) return filtered;
-  // Preserve every surveyed/measured opening untouched; restrain only invented model bays
-  // on unscanned Sobôtka side/boundary walls so houses don't look like uniform 4-sided grids.
-  const entries = Array.isArray(b.houseEntry) ? b.houseEntry : (Number.isInteger(b.houseEntry) ? [b.houseEntry] : []);
-  const isEntryWall = entries.includes(edge);
-  const n = b.p.length;
-  const isOppositeWall = entries.some(e => ((e + Math.floor(n / 2)) % n) === edge);
-  const [x0, z0] = b.p[edge], [x1, z1] = b.p[(edge + 1) % n];
-  const segLen = Math.hypot(x1 - x0, z1 - z0);
-  if (!isEntryWall && !isOppositeWall) {
-    // Side boundary wall (susedská stena): keep blind on short sides (<7.5 m) and at most
-    // 1–2 restrained openings on long courtyard flanks.
-    if (segLen < 7.5) return filtered.filter(bay => bay.source !== 'model');
-    let keptModel = 0;
-    return filtered.filter(bay => {
-      if (bay.source !== 'model') return true;
-      // Keep max 2 well-spaced side windows on long side flanks
-      keptModel++;
-      return keptModel <= 2 && (keptModel === 1 || segLen >= 11.5);
-    });
-  }
-  return filtered;
+  if (!limits) return bays;
+  const blocked=limits.blocked?.[edge] ?? [];
+  return bays.filter(bay=>bay.source!=='model' || (!limits.ancillary &&
+    !blocked.some(([l,r])=>bay.r>l && bay.l<r)));
 }

@@ -125,8 +125,18 @@ export function layout(b, edge, length, groundAt, street, entry) {
       if (!row && !store && entry && col===0)continue;
       const x=bay*(col+.5);
       const w=Math.min(bay-.76,old?1.13:house?[1.17,1.42,1.65,1.31][b.i%4]:1.75);
-      const ht=Math.min(period*.52,old?1.92:house?1.36:1.47,2*(h-y-.33));
-      if(w>.6 && ht>.62)inferred('window',x,y,w,ht);
+      let ht=Math.min(period*.52,old?1.92:house?1.36:1.47,2*(h-y-.33));
+      let wy=y;
+      if (house && row===0) {
+        const gLocal=groundAt(x);
+        const minBot=Math.max(cap+.05,gLocal+.22);
+        const maxTop=h-.28;
+        if (wy-ht/2<minBot && maxTop-minBot>=.72) {
+          ht=Math.min(ht,maxTop-minBot);
+          wy=Math.min(maxTop-ht/2,minBot+ht/2+.08);
+        }
+      }
+      if(w>.6 && ht>.62)inferred('window',x,wy,w,ht);
     }
   }
   return cells;

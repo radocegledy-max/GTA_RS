@@ -231,7 +231,8 @@ import {addPassage,driveBaySupports} from './passage.js';
 import {renderPlavaren90} from './plavaren90.js';
 import {renderGlassPavilion90} from './glassPavilion90.js';
 import {renderCivicFix90} from './civicFixes90.js';
-import {renderBodonaRearEntries90} from './bodonaRearEntries90.js';
+import {renderCityBlockEntries90} from './cityBlockEntries90.js';
+import {renderHouseEntryWalkway90} from './houseWalkways90.js';
 import {civicPassage56} from './civicPassage56.js';
 import {renderCivicEnd56,renderCivicHip56} from './civicEnds56.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
@@ -539,7 +540,6 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.plavaren90 && renderPlavaren90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.glassPavilion90 && renderGlassPavilion90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
-    renderBodonaRearEntries90(b,bldBuilder,dem);
     if(b.pavilion48){renderPavilion48(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.services49&&renderServices49(b,bldBuilder,dem,colliderGrid))continue;
     if(b.campus47&&renderCampus47(b,bldBuilder,dem,colliderGrid))continue;
@@ -654,6 +654,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       (x,z)=>dem.surfaceAt(x,z)-yStreet,portal) : null;
 
     const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
+    if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
     let uAcc = 0;
@@ -1026,6 +1027,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             if(h>=1.8)box(gatePool,u,base+h/2,.045,doorW,h,.10);
           } else if (free>1.78) {
             addDoor(x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,rotY,doorW,Math.min(free,2.16));
+            if(house && !b.sobotkaManor) {
+              renderHouseEntryWalkway90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free);
+            }
             // The low landing on 2202_0 already serves as a canopy.
             if(block && (idx===2202&&i===0&&porch!=null&&bays.some(c=>c.landing77)||renderEstateCanopy(b,i,u,yStreet+base,bldBuilder)))continue;
             if(block && free>2.51 && u>.88 && seg-u>.88 &&
