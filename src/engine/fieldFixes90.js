@@ -263,19 +263,211 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 2425:
-        // Francisciho 9 — Daňový úrad (ZBGIS h=8.0 office, SRF1 299 pts p98=7.73 m):
-        // 2-storey light-stone civic administrative building with flat coping.
+        // Francisciho 9 — Daňový úrad: 3-storey warm-stone civic administrative building
+        // with regular framed window grid and glazed entrance portal.
         b.civicFix90 = true;
         b.c = 'commercial';
-        b.h = 7.55;
+        b.h = 10.6;
         b.rf = { m: 'flat' };
         b.r = 'roofBitumen';
         b.calibrated = false;
-        b.estimate = { source: 'bu', h: 7.55 };
+        b.estimate = { source: 'model', h: 10.6 };
         delete b.publicRoof51;
         delete b.rise;
         delete b.surveyRidge;
         delete b.orthoRoofRgb;
+        break;
+
+      case 2468:
+        // Francisciho 628/1 — VÚB Banka: 4-storey bank & office building (13.8 m),
+        // previously erroneously modeled as 2 storeys (6.20 m).
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 13.8;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 13.8 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4731:
+        // Daxnerova 470/2 facing Námestie M. Tompu park (scan photos 4731_0, 4731_21):
+        // bright cream-white historic townhouse with framed tall windows and terracotta hip roof.
+        b.civicFix90 = true;
+        b.c = 'historic';
+        b.h = 9.6;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 14.8;
+        b.rise = 5.2;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 9.6 };
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4710:
+        // Rimavská Sobota súp. č. 2636 behind Nám. M. Tompu (scan photos 4710_0/1):
+        // warm sunny-yellow administrative plaster instead of flat grey #d9d9d7.
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e6d388']));
+        break;
+
+      case 5660:
+        // Železničiarska 5628/2A (Šibeničný vrch): clean modern 2-storey light-grey/white
+        // commercial building with anthracite fascia (replaces blotchy dark-blue gable).
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 6.8;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.8 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 5549:
+        // Šibeničný vrch súp. č. 4881: clean modern light-grey steel industrial hall
+        // with flat roof instead of generic beige mansard barn.
+        b.c = 'industrial';
+        b.h = 5.6;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d6dbe0']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 5579:
+        // Šibeničný vrch Hotel (scan photo 5579_1): terracotta-orange plaster upper walls.
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cc7e57']));
+        break;
+
+      case 5264:
+        // Narcisová hillside industrial hall (súp. č. 2679): lift base & height so
+        // the roof sits cleanly above the Narcisová hillside grade instead of sinking.
+        b.yg = Math.max(b.yg || 19.5, 22.8);
+        b.h = 7.6;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 7.6 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#dfe3e6']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 5265:
+        // Narcisová upper hillside hall (súp. č. 2678): lift base & height cleanly
+        // above Narcisová street datum so it never submerges into the slope.
+        b.yg = Math.max(b.yg || 25.8, 27.6);
+        b.h = 7.2;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 7.2 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e4e7ea']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4296:
+        // Adjacent Narcisová hillside hall (súp. č. 2676): lift out of hillside slope.
+        b.yg = Math.max(b.yg || 20.0, 21.8);
+        b.h = 6.2;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.2 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2847:
+      case 3123:
+        // P. Hostinského (súp. č. 2834 & 5100): demolished/non-existent 4-5 storey
+        // blocks confirmed absent on site -> render flat ground pad (no building, no collider).
+        b.demolishedPad90 = true;
+        b.h = 0.08;
+        b.rf = { m: 'flat' };
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 0.08 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2075:
+        // P. Hostinského 3795/5 — Kaufland Rimavská Sobota (scan photos 2075_3 & 2075_6):
+        // modern silver-grey sandwich-panel hypermarket with iconic red parapet fascia
+        // and glazed red main entrance portal (h=8.2 m matches SRF1 roof level).
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 8.2;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 8.2 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2073:
+        // Dukel. hrdinov 972/30 (scan photo 2073_2): warm salmon-pink plaster, dark roof.
+        b.r = 'roofSlate';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c89c92']));
+        break;
+
+      case 2661:
+        // Dukel. hrdinov 953/17 (scan photo 2661_0): sunny yellow plaster, dark slate roof.
+        b.r = 'roofSlate';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e8c65a']));
+        break;
+
+      case 2685:
+        // Dukel. hrdinov 952/15 (scan photo 2685_0): pale lemon-yellow plaster, terracotta roof.
+        b.r = 'roofTerra';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e2d58b']));
+        break;
+
+      case 2688:
+        // Dukel. hrdinov 954/19 (scan photo 2688_0/1): rose-pink plaster, bright red roof.
+        b.r = 'roofTerra';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#ca8890']));
+        break;
+
+      case 2866:
+        // Dukel. hrdinov 957/25 (scan photo 2866_0/1): 2-storey blush-white house, red roof.
+        b.r = 'roofTerra';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d8c2c0']));
+        break;
+
+      case 2869:
+        // Dukel. hrdinov 975/36 (scan photo 2869_8): crisp white plaster, dark slate roof.
+        b.r = 'roofSlate';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e6e1d8']));
+        break;
+
+      case 2874:
+        // Dukel. hrdinov 973/32 (scan photo 2874_14): warm beige plaster, brown-red roof.
+        b.r = 'roofTerra';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d4c4a8']));
+        break;
+
+      case 2876:
+        // Dukel. hrdinov 977/40 (scan photo 2876_0): 2-storey modern cool-grey office/house, flat roof.
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#9ba1a8']));
         break;
 
       case 487:

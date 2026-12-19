@@ -537,6 +537,19 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     if(idx===5069&&renderStation67(b,bldBuilder,dem,mats,colliderGrid,renderPremises51,renderCentreFace56))continue;
     if(idx===2601&&renderLink62(b,bldBuilder,dem,colliderGrid))continue;
+    if(b.demolishedPad90){
+      const { indices, allPts } = triangulateEarcut(pts);
+      const padCol = [0.42, 0.44, 0.45];
+      for (let t = 0; t < indices.length; t += 3) {
+        const a = allPts[indices[t]], bb = allPts[indices[t + 1]], c = allPts[indices[t + 2]];
+        const ya = dem.heightAt(a[0], a[1]) + 0.04;
+        const yb = dem.heightAt(bb[0], bb[1]) + 0.04;
+        const yc = dem.heightAt(c[0], c[1]) + 0.04;
+        bldBuilder.addTri('plasterClean', [a[0], ya, a[1]], [bb[0], yb, bb[1]], [c[0], yc, c[1]],
+          [a[0]/8, a[1]/8], [bb[0]/8, bb[1]/8], [c[0]/8, c[1]/8], [0, 1, 0], padCol);
+      }
+      continue;
+    }
     if(b.plavaren90 && renderPlavaren90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.glassPavilion90 && renderGlassPavilion90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;

@@ -95,17 +95,18 @@ function renderPavilion2008(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2424: Kino Orbis (Francisciho 752) — warm fluted ceramic ochre upper facade + glazed cinema lobby
+// #2424: Kino Orbis (Francisciho 752) — light sandstone modern cinema facade,
+// projecting dark-anthracite entrance canopy, wide glazed foyer & clean poster vitrines.
 function renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
   const h = b.h || 7.85;
   const yTop = base + h;
-  const OCHRE = col('#d8b989');
-  const OCHRE_RIB = col('#c6a473');
-  const PLINTH = col('#625b52');
-  const SOFFIT = col('#8a6845');
-  const FRAME = col('#d8dce0');
-  const COPING = col('#36393f');
+  const SANDSTONE = col('#e4dfd4');
+  const BAND = col('#cfc8ba');
+  const PLINTH = col('#52565c');
+  const CANOPY = col('#2f343c');
+  const SOFFIT = col('#c8c4bc');
+  const FRAME = col('#2b3038');
   const POSTERS = [col('#1f4e8c'), col('#b5382e'), col('#d49a2a'), col('#2d6b52')];
 
   for (let i = 0; i < pts.length; i++) {
@@ -115,53 +116,51 @@ function renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut) {
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
     const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
-    // South / Francisciho street entrance fronts (z > -44)
     const isFront = mz > -44.5 && len >= 3.0;
+    const ySplit = base + 3.65;
 
-    // Upper auditorium / foyer fluted ceramic-tile cladding (3.55..yTop)
-    const ySplit = base + 3.55;
-    f.quad('plasterClean', 0, len, ySplit, yTop, isFront ? 0.28 : 0, OCHRE);
-    f.quad('plasterClean', 0, len, yTop - 0.20, yTop, isFront ? 0.31 : 0.03, COPING);
-    // Subtle vertical ceramic rib lines matching kino_orbis.jpg
-    const ribs = Math.floor(len / 0.85);
-    for (let r = 1; r < ribs; r++) {
-      const u = (len * r) / ribs;
-      f.quad('plasterClean', u - 0.04, u + 0.04, ySplit + 0.08, yTop - 0.22, isFront ? 0.305 : 0.025, OCHRE_RIB);
-    }
+    // Upper cinema volume: crisp light sandstone panels + subtle architectural horizontal band
+    f.quad('plasterClean', 0, len, ySplit, yTop, 0, SANDSTONE);
+    f.quad('plasterClean', 0, len, ySplit + 0.12, ySplit + 0.42, 0.03, BAND);
+    f.quad('plasterClean', 0, len, yTop - 0.24, yTop, 0.04, CANOPY);
 
     if (isFront) {
-      // Recessed timber/warm-brown canopy fascia trim + full-width glazed cinema entrance doors
-      f.quad('plasterClean', 0, len, ySplit - 0.16, ySplit + 0.04, 0.29, SOFFIT);
-      f.quad('plasterClean', 0, len, g0, base + 0.14, 0, PLINTH);
-      f.quad('shopGlass', 0.25, len - 0.25, base + 0.14, ySplit - 0.16, -0.18);
-      f.quad('plasterClean', 0, 0.25, base + 0.14, ySplit - 0.16, 0, PLINTH);
-      f.quad('plasterClean', len - 0.25, len, base + 0.14, ySplit - 0.16, 0, PLINTH);
+      // Wide projecting dark-anthracite entrance marquee canopy (1.4 m deep)
+      f.quad('plasterClean', 0, len, ySplit - 0.14, ySplit + 0.22, 1.35, CANOPY);
+      // Canopy underside
+      builder.addQuad(
+        'plasterClean',
+        f.at(0, ySplit - 0.14, 0), f.at(len, ySplit - 0.14, 0),
+        f.at(len, ySplit - 0.14, 1.35), f.at(0, ySplit - 0.14, 1.35),
+        [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], SOFFIT
+      );
+      // Full-width dark-framed glazed cinema lobby underneath
+      f.quad('plasterClean', 0, len, g0, base + 0.16, 0, PLINTH);
+      f.quad('shopGlass', 0.30, len - 0.30, base + 0.16, ySplit - 0.14, 0.012);
+      f.quad('plasterClean', 0, 0.30, base + 0.16, ySplit - 0.14, 0.02, PLINTH);
+      f.quad('plasterClean', len - 0.30, len, base + 0.16, ySplit - 0.14, 0.02, PLINTH);
 
-      // Silver-white aluminium double cinema door mullions & movie poster vitrines
-      const doors = Math.max(2, Math.round((len - 0.5) / 1.35));
+      const doors = Math.max(3, Math.round((len - 0.6) / 1.55));
       for (let k = 0; k <= doors; k++) {
-        const u = 0.25 + ((len - 0.5) * k) / doors;
-        f.quad('trimWhite', u - 0.055, u + 0.055, base + 0.14, ySplit - 0.16, -0.12, FRAME);
+        const u = 0.30 + ((len - 0.6) * k) / doors;
+        f.quad('plasterClean', u - 0.055, u + 0.055, base + 0.16, ySplit - 0.14, 0.03, FRAME);
       }
-      f.quad('trimWhite', 0.25, len - 0.25, base + 2.55, base + 2.66, -0.11, FRAME);
-      f.quad('trimWhite', 0.25, len - 0.25, base + 0.14, base + 0.26, -0.11, FRAME);
-      for (let k = 0; k < doors; k++) {
-        const u0 = 0.25 + ((len - 0.5) * (k + 0.22)) / doors;
-        const u1 = 0.25 + ((len - 0.5) * (k + 0.78)) / doors;
-        f.quad('plasterClean', u0, u1, base + 0.85, base + 2.15, -0.14, POSTERS[(i + k) % POSTERS.length]);
+      f.quad('plasterClean', 0.30, len - 0.30, base + 2.58, base + 2.68, 0.03, FRAME);
+      for (let k = 0; k < Math.min(doors, 4); k++) {
+        const u0 = 0.30 + ((len - 0.6) * (k + 0.20)) / doors;
+        const u1 = 0.30 + ((len - 0.6) * (k + 0.80)) / doors;
+        f.quad('plasterClean', u0, u1, base + 0.90, base + 2.18, 0.022, POSTERS[(i + k) % POSTERS.length]);
       }
     } else {
-      // Side & rear cinema walls: clean stone plinth + warm cream-ochre masonry (no fake square windows)
-      f.quad('plasterClean', 0, len, g0, base + 0.85, 0, PLINTH);
-      f.quad('plasterClean', 0, len, base + 0.85, ySplit, 0, col('#d2c6b2'));
+      f.quad('plasterClean', 0, len, g0, base + 0.72, 0, PLINTH);
+      f.quad('plasterClean', 0, len, base + 0.72, ySplit, 0, SANDSTONE);
       if (len >= 12 && mx < -10) {
-        // Side foyer exit / high clerestory windows on west return
-        const nWin = Math.max(2, Math.floor((len - 2) / 3.4));
+        const nWin = Math.max(3, Math.floor((len - 2) / 3.4));
         for (let k = 0; k < nWin; k++) {
           const uc = 1.8 + k * ((len - 3.6) / Math.max(1, nWin - 1));
-          f.quad('shopGlass', uc - 0.85, uc + 0.85, base + 1.35, base + 2.85, 0.012);
-          f.quad('trimWhite', uc - 0.90, uc + 0.90, base + 2.80, base + 2.88, 0.028, FRAME);
-          f.quad('trimWhite', uc - 0.90, uc + 0.90, base + 1.30, base + 1.38, 0.028, FRAME);
+          f.quad('shopGlass', uc - 0.88, uc + 0.88, base + 1.35, base + 2.85, 0.012);
+          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 2.82, base + 2.90, 0.028, FRAME);
+          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 1.30, base + 1.38, 0.028, FRAME);
         }
       }
     }
@@ -196,7 +195,6 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
 
-    // Base solid shell
     f.quad('plasterClean', 0, len, g0, base + 0.45, 0, PLINTH);
     f.quad('plasterClean', 0, len, base + 0.45, yTop, 0, WALL);
     f.quad('plasterClean', 0, len, yTop - 0.26, yTop, 0.04, COPING);
@@ -205,7 +203,6 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
     if (!isWindowWall) continue;
 
     const pad = Math.min(0.9, len * 0.08);
-    // Ground floor: glazed institutional lobby + subtle VšZP blue entrance fascia bar
     f.quad('shopGlass', pad, len - pad, base + 0.45, base + 2.95, 0.012);
     f.quad('plasterClean', pad, len - pad, base + 2.95, base + 3.25, 0.04, ACCENT_BLUE);
     const gBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
@@ -214,7 +211,6 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
       f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.45, base + 2.95, 0.028, MULLION);
     }
 
-    // 3 upper office storeys with continuous horizontal ribbon glazing & vertical mullions
     const uBays = Math.max(2, Math.round((len - 2 * pad) / 1.85));
     for (const [ya, yb] of floors) {
       f.quad('plasterClean', 0, len, base + ya - 0.42, base + ya, 0.015, SPANDREL);
@@ -231,17 +227,22 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2425: Daňový úrad (Francisciho 9) — 2-storey warm-stone civic administrative building
-// (ZBGIS h=8.0 office, SRF1 299 pts p98=7.73 m wall=#c5bdb4)
+// #2425: Daňový úrad (Francisciho 9) — 3-storey warm cream-sandstone civic building (10.6 m)
 function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
-  const h = b.h || 7.55;
+  const h = b.h || 10.6;
   const yTop = base + h;
-  const STONE = col('#cfc8be');
-  const PLINTH = col('#64615c');
-  const BAND = col('#b7afa4');
-  const COPING = col('#42454a');
-  const FRAME = col('#e8eaec');
+  const CREAM = col('#e4dccb');
+  const PLINTH = col('#6a665f');
+  const BAND = col('#cdc3b0');
+  const COPING = col('#3f4349');
+  const FRAME = col('#f2f3f5');
+  const CANOPY = col('#363b42');
+
+  const upperRows = [
+    [4.15, 5.85],
+    [7.35, 9.05],
+  ];
 
   for (let i = 0; i < pts.length; i++) {
     const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
@@ -250,36 +251,258 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
     const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
     const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
 
-    f.quad('plasterClean', 0, len, g0, base + 0.72, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 0.72, yTop, 0, STONE);
-    // Horizontal stone string course & dark roof coping
-    f.quad('plasterClean', 0, len, base + 3.65, base + 3.92, 0.025, BAND);
-    f.quad('plasterClean', 0, len, yTop - 0.22, yTop, 0.04, COPING);
+    f.quad('plasterClean', 0, len, g0, base + 0.65, 0, PLINTH);
+    f.quad('plasterClean', 0, len, base + 0.65, yTop, 0, CREAM);
+    f.quad('plasterClean', 0, len, base + 3.45, base + 3.72, 0.025, BAND);
+    f.quad('plasterClean', 0, len, base + 6.70, base + 6.92, 0.025, BAND);
+    f.quad('plasterClean', 0, len, yTop - 0.26, yTop, 0.04, COPING);
 
     if (len < 4.5 || (b.f?.[i] & 1)) continue;
-    const pad = 1.4;
-    const count = Math.max(2, Math.round((len - 2 * pad) / 3.1));
+    const pad = 1.25;
+    const count = Math.max(2, Math.round((len - 2 * pad) / 2.9));
     const step = (len - 2 * pad) / count;
     for (let k = 0; k < count; k++) {
       const uc = pad + (k + 0.5) * step;
-      const hw = Math.min(0.82, step * 0.31);
-      // Ground floor window or central civic entrance portal
-      const isDoor = len > 25 && k === Math.floor(count / 2);
+      const hw = Math.min(0.76, step * 0.30);
+      const isDoor = len > 20 && k === Math.floor(count / 2);
       if (isDoor) {
-        f.quad('shopGlass', uc - 1.15, uc + 1.15, base + 0.08, base + 2.85, 0.012);
-        f.quad('plasterClean', uc - 1.45, uc + 1.45, base + 2.85, base + 3.22, 0.45, COPING);
-        f.quad('trimWhite', uc - 0.05, uc + 0.05, base + 0.08, base + 2.85, 0.028, FRAME);
+        f.quad('shopGlass', uc - 1.25, uc + 1.25, base + 0.12, base + 2.85, 0.015);
+        f.quad('plasterClean', uc - 1.65, uc + 1.65, base + 2.85, base + 3.18, 0.65, CANOPY);
+        f.quad('trimWhite', uc - 0.05, uc + 0.05, base + 0.12, base + 2.85, 0.03, FRAME);
       } else {
-        f.quad('shopGlass', uc - hw, uc + hw, base + 1.25, base + 2.95, 0.012);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 1.19, base + 1.26, 0.028, FRAME);
-        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 2.94, base + 3.01, 0.028, FRAME);
-        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + 1.25, base + 2.95, 0.028, FRAME);
+        f.quad('shopGlass', uc - hw, uc + hw, base + 1.15, base + 2.78, 0.012);
+        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 1.09, base + 1.16, 0.028, FRAME);
+        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 2.77, base + 2.84, 0.028, FRAME);
+        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + 1.15, base + 2.78, 0.028, FRAME);
       }
-      // 2nd floor recessed modern administrative window
-      f.quad('shopGlass', uc - hw, uc + hw, base + 4.45, base + 6.25, 0.012);
-      f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 4.39, base + 4.46, 0.028, FRAME);
-      f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + 6.24, base + 6.31, 0.028, FRAME);
-      f.quad('trimWhite', uc - 0.035, uc + 0.035, base + 4.45, base + 6.25, 0.028, FRAME);
+      for (const [ya, yb] of upperRows) {
+        f.quad('shopGlass', uc - hw, uc + hw, base + ya, base + yb, 0.012);
+        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + ya - 0.06, base + ya + 0.01, 0.028, FRAME);
+        f.quad('trimWhite', uc - hw - 0.06, uc + hw + 0.06, base + yb - 0.01, base + yb + 0.06, 0.028, FRAME);
+        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + ya, base + yb, 0.028, FRAME);
+      }
+    }
+  }
+  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
+  return true;
+}
+
+// #2468: VÚB Banka (Francisciho 628/1) — 4-storey (13.8 m) stone-parter bank & office building
+function renderVubBank2468(b, builder, base, dem, triangulateEarcut) {
+  const pts = b.p;
+  const h = b.h || 13.8;
+  const yTop = base + h;
+  const WALL = col('#e8e4da');
+  const STONE = col('#5e6268');
+  const VUB_ORANGE = col('#d96820');
+  const VUB_NAVY = col('#1e3a5f');
+  const COPING = col('#32373f');
+  const FRAME = col('#dce0e4');
+
+  const upperRows = [
+    [4.10, 5.85],
+    [7.35, 9.10],
+    [10.60, 12.35],
+  ];
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+
+    // Granite bank ground floor + clean 3 upper office storeys
+    f.quad('plasterClean', 0, len, g0, base + 3.45, 0, STONE);
+    f.quad('plasterClean', 0, len, base + 3.45, yTop, 0, WALL);
+    f.quad('plasterClean', 0, len, yTop - 0.28, yTop, 0.04, COPING);
+
+    if (len < 3.6 || (b.f?.[i] & 1)) continue;
+    const pad = Math.min(0.85, len * 0.08);
+    // Ground-floor bank glazing + VÚB fascia stripe
+    f.quad('shopGlass', pad, len - pad, base + 0.35, base + 2.95, 0.015);
+    f.quad('plasterClean', pad, len - pad, base + 2.95, base + 3.24, 0.035, VUB_NAVY);
+    f.quad('plasterClean', pad, len - pad, base + 3.24, base + 3.38, 0.04, VUB_ORANGE);
+    const gBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
+    for (let k = 0; k <= gBays; k++) {
+      const u = pad + ((len - 2 * pad) * k) / gBays;
+      f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.35, base + 2.95, 0.03, FRAME);
+    }
+
+    // 3 upper administrative storeys with paired crisp windows
+    const count = Math.max(2, Math.round((len - 2 * pad) / 2.6));
+    const step = (len - 2 * pad) / count;
+    for (const [ya, yb] of upperRows) {
+      for (let k = 0; k < count; k++) {
+        const uc = pad + (k + 0.5) * step;
+        const hw = Math.min(0.74, step * 0.31);
+        f.quad('shopGlass', uc - hw, uc + hw, base + ya, base + yb, 0.012);
+        f.quad('trimWhite', uc - hw - 0.05, uc + hw + 0.05, base + ya - 0.05, base + ya + 0.01, 0.028, FRAME);
+        f.quad('trimWhite', uc - hw - 0.05, uc + hw + 0.05, base + yb - 0.01, base + yb + 0.05, 0.028, FRAME);
+        f.quad('trimWhite', uc - 0.035, uc + 0.035, base + ya, base + yb, 0.028, FRAME);
+      }
+    }
+  }
+  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
+  return true;
+}
+
+// #4731: Daxnerova 470/2 facing Námestie M. Tompu park (scan photos 4731_0 & 4731_21)
+// Cream-white 2-storey historic civic building with framed tall windows & terracotta hip roof.
+function renderTompu4731(b, builder, base, dem) {
+  const pts = b.p;
+  const h = b.h || 8.4;
+  const ridge = b.surveyRidge || 11.4;
+  const yTop = base + h;
+  const yPeak = base + ridge;
+  const CREAM = col('#ebe6dc');
+  const PLINTH = col('#7c7972');
+  const TRIM = col('#f8f6f0');
+  const CORNICE = col('#d8d1c4');
+  const DOOR_WOOD = col('#4b382c');
+
+  let cx = 0, cz = 0;
+  for (const [x, z] of pts) { cx += x; cz += z; }
+  cx /= pts.length; cz /= pts.length;
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+
+    f.quad('plasterClean', 0, len, g0, base + 0.85, 0, PLINTH);
+    f.quad('plasterClean', 0, len, base + 0.85, yTop, 0, CREAM);
+    f.quad('plasterClean', 0, len, base + 4.15, base + 4.42, 0.035, CORNICE);
+    f.quad('plasterClean', 0, len, yTop - 0.30, yTop, 0.06, CORNICE);
+
+    if (len >= 4.2 && !(b.f?.[i] & 1)) {
+      const pad = 1.1;
+      const count = Math.max(2, Math.round((len - 2 * pad) / 2.75));
+      const step = (len - 2 * pad) / count;
+      for (let k = 0; k < count; k++) {
+        const uc = pad + (k + 0.5) * step;
+        const hw = Math.min(0.62, step * 0.26);
+        const isPortal = len > 16 && k === Math.floor(count / 2);
+        if (isPortal) {
+          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 0.10, base + 3.25, 0.02, DOOR_WOOD);
+          f.quad('trimWhite', uc - 1.05, uc + 1.05, base + 3.22, base + 3.40, 0.05, TRIM);
+        } else {
+          f.quad('shopGlass', uc - hw, uc + hw, base + 1.35, base + 3.35, 0.012);
+          f.quad('trimWhite', uc - hw - 0.09, uc + hw + 0.09, base + 3.33, base + 3.45, 0.04, TRIM);
+          f.quad('trimWhite', uc - hw - 0.08, uc + hw + 0.08, base + 1.27, base + 1.36, 0.04, TRIM);
+        }
+        // 2nd storey classic tall framed window
+        f.quad('shopGlass', uc - hw, uc + hw, base + 4.95, base + 7.15, 0.012);
+        f.quad('trimWhite', uc - hw - 0.09, uc + hw + 0.09, base + 7.13, base + 7.26, 0.04, TRIM);
+        f.quad('trimWhite', uc - hw - 0.08, uc + hw + 0.08, base + 4.87, base + 4.96, 0.04, TRIM);
+        f.quad('trimWhite', uc - 0.03, uc + 0.03, base + 4.95, base + 7.15, 0.028, TRIM);
+      }
+    }
+
+    // Crisp terracotta hip roof triangle meeting ridge apex
+    const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+    const nx = mx - cx, nz = mz - cz;
+    const nl = Math.hypot(nx, nz) || 1;
+    const rn = [nx / nl * 0.45, 0.89, nz / nl * 0.45];
+    builder.addTri(
+      'roofTerra',
+      [x0, yTop, z0], [x1, yTop, z1], [cx, yPeak, cz],
+      [0, 0], [len / 3.0, 0], [len / 6.0, 2.2],
+      rn
+    );
+  }
+  return true;
+}
+
+// #5660: Železničiarska 5628/2A (Šibeničný vrch) — clean modern 2-storey commercial/office building
+function renderSibenicny5660(b, builder, base, dem, triangulateEarcut) {
+  const pts = b.p;
+  const h = b.h || 6.8;
+  const yTop = base + h;
+  const WHITE = col('#e8eaec');
+  const ACCENT = col('#525b66');
+  const PLINTH = col('#62666c');
+  const FRAME = col('#2d333b');
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+
+    f.quad('plasterClean', 0, len, g0, base + 0.48, 0, PLINTH);
+    f.quad('plasterClean', 0, len, base + 0.48, yTop, 0, WHITE);
+    f.quad('plasterClean', 0, len, base + 3.25, base + 3.55, 0.02, ACCENT);
+    f.quad('plasterClean', 0, len, yTop - 0.24, yTop, 0.04, FRAME);
+
+    if (len < 4.0 || (b.f?.[i] & 1)) continue;
+    const pad = 1.0;
+    const count = Math.max(2, Math.round((len - 2 * pad) / 2.8));
+    const step = (len - 2 * pad) / count;
+    for (let k = 0; k < count; k++) {
+      const uc = pad + (k + 0.5) * step;
+      const hw = Math.min(0.84, step * 0.33);
+      f.quad('shopGlass', uc - hw, uc + hw, base + 1.05, base + 2.65, 0.012);
+      f.quad('plasterClean', uc - hw - 0.05, uc + hw + 0.05, base + 2.63, base + 2.70, 0.028, FRAME);
+      f.quad('shopGlass', uc - hw, uc + hw, base + 4.15, base + 5.75, 0.012);
+      f.quad('plasterClean', uc - hw - 0.05, uc + hw + 0.05, base + 5.73, base + 5.80, 0.028, FRAME);
+    }
+  }
+  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
+  return true;
+}
+
+// #2075: Kaufland Rimavská Sobota (P. Hostinského 3795/5, scan photos 2075_3 & 2075_6)
+// Silver-grey corrugated hypermarket facade, signature red parapet fascia, glazed red main entrance portal.
+function renderKaufland2075(b, builder, base, dem, triangulateEarcut) {
+  const pts = b.p;
+  const h = b.h || 6.8;
+  const yTop = base + h;
+  const PANEL = col('#cfd3d9');
+  const PANEL_RIB = col('#bfc4cc');
+  const KAUF_RED = col('#c82420');
+  const PLINTH = col('#64686e');
+  const FRAME = col('#2b3036');
+  const ORANGE_DOOR = col('#d85020');
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+
+    // Silver-grey industrial cladding + signature Kaufland red parapet frieze
+    f.quad('plasterClean', 0, len, g0, base + 0.45, 0, PLINTH);
+    f.quad('plasterClean', 0, len, base + 0.45, yTop - 1.05, 0, PANEL);
+    f.quad('plasterClean', 0, len, yTop - 1.05, yTop, 0.04, KAUF_RED);
+    f.quad('plasterClean', 0, len, yTop - 0.14, yTop, 0.07, FRAME);
+
+    // Subtle vertical cladding seams matching scan photo 2075_6
+    const ribs = Math.min(40, Math.floor(len / 2.2));
+    for (let r = 1; r < ribs; r++) {
+      const u = (len * r) / ribs;
+      f.quad('plasterClean', u - 0.03, u + 0.03, base + 0.45, yTop - 1.05, 0.015, PANEL_RIB);
+    }
+
+    // Main street/parking front (edge 3 or longest parking-facing edge >= 45 m): red glazed entrance portal
+    if ((i === 3 || len > 55) && len >= 20) {
+      const uc = len * 0.42;
+      const pw = Math.min(18.0, len * 0.34);
+      f.quad('plasterClean', uc - pw * 0.5, uc + pw * 0.5, base + 0.15, yTop + 0.65, 0.18, KAUF_RED);
+      f.quad('shopGlass', uc - pw * 0.42, uc + pw * 0.42, base + 0.15, base + 3.45, 0.22);
+      const bays = Math.max(4, Math.round(pw / 2.1));
+      for (let k = 0; k <= bays; k++) {
+        const u = uc - pw * 0.42 + (pw * 0.84 * k) / bays;
+        f.quad('plasterClean', u - 0.05, u + 0.05, base + 0.15, base + 3.45, 0.24, FRAME);
+      }
+      // Subtle red-orange fire exit door along side wall (matching 2075_6)
+    } else if (len >= 18) {
+      const uc = len * 0.5;
+      f.quad('plasterClean', uc - 0.65, uc + 0.65, base + 0.15, base + 2.45, 0.03, ORANGE_DOOR);
     }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
@@ -313,7 +536,6 @@ function renderVcelinecHut487(b, builder, base, dem) {
     f.quad('plasterClean', 0, len, g0, base + 0.45, 0, PLINTH);
     f.quad('plasterClean', 0, len, base + 0.45, yTop, 0, WALL);
     if (i === 0 && len >= 2.2) {
-      // Steel utility door & ventilation louver
       const uc = len * 0.5;
       f.quad('plasterClean', uc - 0.58, uc + 0.58, base + 0.08, base + 2.15, 0.02, DOOR);
       f.quad('plasterClean', uc - 0.42, uc + 0.42, base + 2.38, base + 2.72, 0.025, LOUVER);
@@ -322,7 +544,6 @@ function renderVcelinecHut487(b, builder, base, dem) {
       f.quad('plasterClean', uc - 0.45, uc + 0.45, base + 2.25, base + 2.65, 0.025, LOUVER);
     }
 
-    // Crisp terracotta hip roof triangle meeting apex
     const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
     const nx = mx - cx, nz = mz - cz;
     const nl = Math.hypot(nx, nz) || 1;
@@ -345,6 +566,10 @@ export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulat
     case 2424: return renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut);
     case 2423: return renderVszp2423(b, builder, base, dem, triangulateEarcut);
     case 2425: return renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut);
+    case 2468: return renderVubBank2468(b, builder, base, dem, triangulateEarcut);
+    case 4731: return renderTompu4731(b, builder, base, dem);
+    case 5660: return renderSibenicny5660(b, builder, base, dem, triangulateEarcut);
+    case 2075: return renderKaufland2075(b, builder, base, dem, triangulateEarcut);
     case 487:  return renderVcelinecHut487(b, builder, base, dem);
     default: return false;
   }

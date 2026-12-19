@@ -53,7 +53,7 @@ period('2909_1',7.08,butter,floor(2.12,4.44,windows([8.03,10.28,12.52,14.69],1.1
 
 // Daxnerova 10/42. The deep central arched entrance carries a bank of
 // three lights. Narrow pairs alternate with broad bays at the street ends.
-const limestone=['#dbcdb6','#afa18c','#f0e5cf'];
+const limestone=['#ebe2cf','#c2b69f','#f6efe0'];
 const triple=(u,w=1.03)=>windows([u-1.29,u,u+1.29],w);
 period('4801_91',17.07,limestone,
   // Photo 4801_91: round heads at street level, square lintels above.
