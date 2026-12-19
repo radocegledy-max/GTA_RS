@@ -1,7 +1,14 @@
 // Orthogonal sections of the T-shaped station roofs and wash bays. In the
 // survey frame U follows the pump rows, V goes from the shop to the street.
 // Support columns are inside the slab, not at the perimeter vertices.
+import {Color} from 'three';
 import {roofBox} from './rimava.js';
+
+const carbaxYellow=new Color('#e59f0d').toArray();
+const carbaxWall=new Color('#69582d').toArray();
+const carbaxRoom=new Color('#7b7778').toArray();
+const carbaxVacuum=new Color('#4b473e').toArray();
+const carbaxKiosk=new Color('#6e6a70').toArray();
 
 const stations = {
   4225:{angle:122.528, width:23.29, join:14.25, end:23.2, deck:5.48, crest:7.45,
@@ -15,13 +22,19 @@ const stations = {
   4236:{angle:19.20397, width:18.78,end:6.79,deck:4.71,crest:4.71,
     walls:[[.25,.18],[5.19,.18],[11.68,3.2],[18.26,.18]]},
   4234:{angle:95.641, width:24.41, join:6.14, end:17.65, deck:6.42, crest:7.21,
-    axes:[2.87,13.21,20.6], posts:[9.61,12.8], left:12.18,right:22.49, trim:[.92,.59,.041]}
+    axes:[2.87,13.21,20.6], posts:[9.61,12.8], left:12.18,right:22.49, trim:[.92,.59,.041]},
+  // #4270 CarBax self-service car wash (Cukrovarská 6179/1J, 42,632 SRF1 pts):
+  // open drive-through yellow-fascia wash bays on the east side + parallel
+  // yellow vacuum canopy on the west side with an open asphalt driveway between.
+  4270:{carbax:true, deck:4.18, crest:4.18}
 };
 
 export function prepareStations(models){
   for(const b of models){
     const s=stations[b.i];
-    if(!s||b.c!=='canopy')continue;
+    if(!s)continue;
+    if(s.carbax)b.c='canopy';
+    if(b.c!=='canopy')continue;
     b.h=s.deck;
     b.surveyRidge=s.crest;
     b.rise=s.crest-s.deck;
@@ -29,9 +42,89 @@ export function prepareStations(models){
   }
 }
 
+function renderCarBax4270(b,builder,dem,grid){
+  // Local SRF1 survey frame anchored at SW parcel corner (-1546.1, -554.0):
+  // +u runs east along Cukrovarská parcel south edge (31.55 m), +v runs north (40.5 m).
+  const ox=-1546.1, oz=-554.0;
+  const ex=-1514.6-ox, ez=-552.2-oz, eLen=Math.hypot(ex,ez);
+  const dx=ex/eLen, dz=ez/eLen;
+  // roofBox uses (u, -v) with local axes (dx, dz) and (dz, -dx); +v points north (dz, -dx).
+  const f={x:ox, z:oz, dx, dz};
+  const cx=-1530.0, cz=-573.0;
+  const base=dem.heightAt(cx,cz);
+  const point=(u,v,h)=>[ox+dx*u+dz*v, base+h, oz+dz*u-dx*v];
+  const box=(u,v,lo,hi,w,d,key,colour)=>roofBox(builder,f,u,-v,base+lo,base+hi,w,d,key,colour);
+  const collider=(u,v,w,d)=>grid.addPolygon([[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>{
+    const [x,,z]=point(u+i*w/2,v+j*d/2,0);
+    return [x,z];
+  }));
+  const ceiling=(u0,u1,v0,v1,y)=>grid.addCeiling?.([[u0,v0],[u1,v0],[u1,v1],[u0,v1]].map(([u,v])=>{
+    const [x,,z]=point(u,v,0);
+    return [x,z];
+  }), base+y);
+  const floorAt=(u,v)=>{
+    const [x,,z]=point(u,v,0);
+    return dem.heightAt(x,z)-base-.22;
+  };
+
+  // 1. East main self-service wash bay canopy (SRF1 U=22.35..29.30, V=3.90..36.85, H=3.28..4.18)
+  const eu=25.825, ew=6.95, ev=20.375, el=32.95;
+  box(eu,ev,3.28,4.18,ew,el,'plasterClean',carbaxYellow);
+  box(eu,ev,4.18,4.24,ew+.08,el+.08,'roofFlatWhite');
+  box(eu,ev,3.20,3.28,ew-.06,el-.06,'anthraciteMetal');
+  ceiling(22.35,29.30,3.90,36.85,3.20);
+
+  // Five wash-bay partition walls (V=4.25, 9.25, 14.25, 27.25, 32.25) with yellow steel posts
+  for(const v of [4.25,9.25,14.25,27.25,32.25]){
+    const fl=floorAt(eu,v);
+    box(eu,v,fl,2.92,6.15,.22,'plasterClean',carbaxWall);
+    box(eu,v,2.92,3.04,6.20,.26,'anthraciteMetal');
+    for(const pu of [22.75,28.90])box(pu,v,fl,3.22,.26,.28,'plasterClean',carbaxYellow);
+    collider(eu,v,6.28,.34);
+  }
+  // Open high-clearance bay end columns (V=36.60)
+  for(const pu of [22.75,28.90]){
+    const fl=floorAt(pu,36.60);
+    box(pu,36.60,fl,3.22,.28,.28,'plasterClean',carbaxYellow);
+    collider(pu,36.60,.34,.34);
+  }
+  // Central closed technical container (SRF1 U=22.70..28.95, V=19.25..22.25)
+  {
+    const fl=floorAt(eu,20.75);
+    box(eu,20.75,fl,3.22,6.25,3.00,'plasterClean',carbaxRoom);
+    box(eu,20.75,3.04,3.22,6.32,3.08,'anthraciteMetal');
+    for(const pu of [22.75,28.90])box(pu,20.75,fl,3.22,.16,3.06,'plasterClean',carbaxYellow);
+    collider(eu,20.75,6.32,3.08);
+  }
+
+  // 2. West parallel vacuum & care canopy (SRF1 U=9.20..14.25, V=9.70..41.15, H=3.08..3.74)
+  const wu=11.725, ww=5.05, wv=25.425, wl=31.45;
+  box(wu,wv,3.08,3.74,ww,wl,'plasterClean',carbaxYellow);
+  box(wu,wv,3.74,3.80,ww+.08,wl+.08,'roofFlatWhite');
+  box(wu,wv,3.00,3.08,ww-.06,wl-.06,'anthraciteMetal');
+  ceiling(9.20,14.25,9.70,41.15,3.00);
+
+  // Six vacuum bay divider screens/posts (SRF1 V=9.85, 14.65, 19.25, 23.85, 28.50, 33.15)
+  for(const v of [9.85,14.65,19.25,23.85,28.50,33.15]){
+    const fl=floorAt(wu,v);
+    box(wu,v,fl,2.82,4.30,.18,'plasterClean',carbaxVacuum);
+    for(const pu of [9.50,13.95])box(pu,v,fl,3.02,.22,.24,'plasterClean',carbaxYellow);
+    collider(wu,v,4.45,.28);
+  }
+  // North utility kiosk under west canopy (SRF1 U=9.30..14.60, V=38.65..41.25)
+  {
+    const fl=floorAt(11.95,39.95);
+    box(11.95,39.95,fl,3.02,5.30,2.60,'plasterClean',carbaxKiosk);
+    box(11.95,39.95,2.88,3.02,5.36,2.66,'anthraciteMetal');
+    collider(11.95,39.95,5.36,2.66);
+  }
+  return true;
+}
+
 export function renderStation(b,builder,dem,grid){
   const s=stations[b.i];
   if(!s||b.c!=='canopy'||!b.surveyRidge)return false;
+  if(s.carbax)return renderCarBax4270(b,builder,dem,grid);
   const a=s.angle*Math.PI/180,dx=Math.cos(a),dz=Math.sin(a);
   const x0=Math.min(...b.p.map(([x,z])=>x*dx+z*dz));
   const z0=Math.min(...b.p.map(([x,z])=>x*dz-z*dx));

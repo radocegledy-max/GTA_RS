@@ -734,7 +734,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (idx===1379 && freshFace80(b,i,bldBuilder,yStreet,mats,colliderGrid)) continue;
       if ((idx===2877||idx===2082)&&courtFace82(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if ((idx===2772||idx===2841)&&cornerWall83(b,i,bldBuilder,yStreet,sectionWalls)) continue;
-      if (!isParty && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
+      if ((!isParty || (idx === 4056 && i === 0)) && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
       if (renderDepot50(b,i,bldBuilder,yStreet,dem)) continue;

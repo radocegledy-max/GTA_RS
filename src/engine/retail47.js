@@ -86,8 +86,9 @@ const walls={
   '2075_3':[red,[...panes([37.28,40.86],1.9,5.35,6.84),...panes([46.32,48.55,50.35,52.4,54.45],1.02,5.35,6.84),
     shop(23.34,28.22,3.4),shop(28.48,33.21,3.4),gate(50.02,53.11,3.21)]],
   '3051_7':[ash,[...sheds.map(x=>door(x,1.4,2.75)),...panes([18.58,28.96,34.65,41.65,70.56],1.2,1.2,2.8)]],
+  '4056_0':[ash,[shop(.45,2.55,3.62),shop(2.70,5.18,3.62),shop(5.35,7.28,3.62),shop(7.45,9.60,3.62)]],
   '4056_2':[ash,[...panes([.53,1.34,2.95,4.07,5.15,8.05,9.23],.68,2.97,3.59),door(6.6,1.06,3.6)]],
-  '4056_3':[ash,[...panes([1.25,2.24,3.22],.68,2.94,3.62),shop(4.21,5.07,3.47)]],
+  '4056_3':[ash,[...panes([1.25,2.24,3.22],.68,2.94,3.62),shop(4.21,5.07,3.47),shop(5.38,8.95,3.47),shop(9.08,12.62,3.47)]],
   '4165_2':[white,[shop(7.23,9.63,2.91),shop(10.24,12.51,2.91),shop(14.24,16.58,2.91),shop(19.52,21.32,2.91),
     shop(22.13,24.88,2.91),shop(25.71,27.56,2.91),shop(28.15,30.52,2.91),shop(31.37,33.48,2.91),shop(34.15,36.57,2.91)]],
   '4077_26':[steel,[door(3.1,1.73,2.72),door(5.52,1.15,2.72),door(8.67,1.85,2.72),door(11.9,1.08,2.72),door(14.63,1.72,2.72)]],
@@ -192,8 +193,9 @@ export function drawSign(f,board,mats){
 }
 
 export function renderRetail47(b,i,builder,base,dem,mats){
-  if(b.f?.[i]&1)return false;
-  const key=b.i+'_'+i,boards=signs[key],plan=walls[key];
+  const key=b.i+'_'+i;
+  if((b.f?.[i]&1)&&key!=='4056_0')return false;
+  const boards=signs[key],plan=walls[key];
   if(!boards&&!plan)return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
   if(boards)for(const board of boards)drawSign(f,board,mats);
@@ -239,6 +241,7 @@ export function renderRetail47(b,i,builder,base,dem,mats){
   }
   if(key==='4077_30')f.box(4.62,12.08,4.45,4.74,0,1.39,slate);
   if(b.i===4227||b.i===4226)f.face(0,L,b.h-.52,b.h-.05,.018,red);
+  if(key==='4056_0')f.face(.35,9.70,3.68,3.96,.018,yellow);
   if(key==='4235_0'){
     f.face(0,L,3.77,4.15,.016,red);
     f.face(0,L,4.15,4.56,.016,yellow);

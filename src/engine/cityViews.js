@@ -478,6 +478,23 @@ export function cityViews(scene,camera,renderer,env,mats,dem,params,weather,host
   document.body.replaceChildren(canvas,nav,host);
   list.value=places.find(p=>p[0]===params.get('pohlad'))?.[0]||'dom';
   move();
+  const setCam=(x,y,z,tx,ty,tz)=>{
+    camera.position.set(x,y,z);
+    controls.target.set(tx,ty,tz);
+    controls.update();
+    repaint();
+  };
+  window.__setCam=setCam;
+  window.__snap=(x,y,z,tx,ty,tz)=>{
+    setCam(x,y,z,tx,ty,tz);
+    renderer.render(scene,camera);
+    return canvas.toDataURL('image/png');
+  };
+  const camArg=params.get('cam');
+  if(camArg){
+    const c=camArg.split(',').map(Number);
+    if(c.length===6&&c.every(Number.isFinite))setCam(...c);
+  }
   resize();
   lighting();
   return lighting;

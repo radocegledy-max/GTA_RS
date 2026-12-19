@@ -11,6 +11,7 @@ import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,westWidth,world} from './worldBounds.js';
+import {renderSportsPitch90} from './sportsCourts90.js';
 /**
  * Full 1:1 Real OpenStreetMap Rimavská Sobota 3D City Builder:
  *  - 129x129 Real DEM elevation terrain with world-tiled meadow grass PBR + normal map
@@ -926,6 +927,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (!inWorld(cx,cz)) continue;
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
+    if (renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ)) continue;
     // Alej dejateľov includes the paths on Daxnera. Its original 100 m
     // triangles crossed the paths up to 55 cm above the pavers. Subdivide
     // along the longest edge to keep the lawn on grade between the walks.

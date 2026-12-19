@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.39, +39 wall-filtered SRF1 villa roofs & +130 SRF1 wall tones)
-const CACHE_NAME = 'gta-rs-3d-v42.39';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.40, Slovnaft 4056 windows, CarBax 4270 yellow wash bays, Mestská záhrada & Štadión tennis courts + football pitches)
+const CACHE_NAME = 'gta-rs-3d-v42.40';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
