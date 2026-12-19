@@ -157,6 +157,7 @@ import {walkup76} from './estateApproaches76.js';
 import {westShell75} from './estateApproaches75.js';
 import {courtyardShell74,cukrovarskaDeck74} from './estateApproaches74.js';
 import {approachShell73} from './estateApproaches73.js';
+import {shell90} from './estateApproaches90.js';
 import {svoboduShell72} from './estateFacades72.js';
 import {novomeskehoShell71} from './estateFacades71.js';
 import {rimavaShell,renderRimavaAccess} from './rimavaAccess.js';
@@ -461,7 +462,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     // Družstevná keeps distinct eaves on a single editable footprint.
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
     const slab=svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source)));
-    const b=dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab)))));
+    const b=shell90(dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab))))));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;

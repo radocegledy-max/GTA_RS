@@ -7,6 +7,7 @@ import {malohontska76} from './estateApproaches76.js';
 import {westLanding75} from './estateApproaches75.js';
 import {courtyardWall74} from './estateApproaches74.js';
 import {prepareApproaches73,approachWall73} from './estateApproaches73.js';
+import {prepareApproaches90} from './estateApproaches90.js';
 import {prepareSvobodu72,svobodu72} from './estateFacades72.js';
 import {prepareNovomeskeho71,novomeskeho71} from './estateFacades71.js';
 import {prepareVansovej70,vansovej70} from './estateFacades70.js';
@@ -109,6 +110,7 @@ export function prepareEstateFacades50(models){
   }
   prepareApproaches73(models);
   prepareBartok78(models);
+  prepareApproaches90(models);
 }
 
 // P. Dobšinského 40/42. Only at these particular windows is there

@@ -4,6 +4,7 @@ import {bartokThreshold78} from './estateApproaches78.js';
 import {westProfile75} from './estateApproaches75.js';
 import {courtyardDoors74,courtyardProfile74} from './estateApproaches74.js';
 import {stairProfile73} from './estateApproaches73.js';
+import {stairProfile90} from './estateApproaches90.js';
 
 // Longitudinal sections through the entrance in SRF1. Measure the rise
 // from the *foot of the flight* to the landing, since the local DEM can
@@ -129,7 +130,7 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
   // The footprint of 863/36 includes the landing. Only the corrected
   // shell has the door on the measured facade plane.
   const tower=b.i===3330&&b.roznavska83===e.i?[.64,2.36,.63,0,0,.33]:undefined;
-  const profile=tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??profiles[b.i];
+  const profile=tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??stairProfile90(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
   if(recess && cells.length)return;
