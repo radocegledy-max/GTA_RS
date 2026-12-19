@@ -15,7 +15,7 @@ const rawModels=read('rs-buildings-3d');
 const area=p=>Math.abs(p.reduce((s,[x,z],j)=>{const [u,v]=p[(j+1)%p.length];return s+x*v-z*u;},0)/2);
 
 const ids=Object.keys(sections).map(Number);
-assert.equal(ids.length,112);
+assert.equal(ids.length,138);
 const mesh={};
 for(const i of ids){
   const b=models.find(q=>q.i===i),s=sections[i],base=b.yg+.14;
