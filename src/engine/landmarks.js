@@ -328,18 +328,13 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       dk.rotation.y = dkRotY;
 
       // The cadastral outline, ortho and SRF1 returns all put the west
-      // return at u=-27.4 and the pier line at v=31. The foyer is inset
-      // on the promenade side. Keep its billboard and entrance datum.
+      // return at u=-27.4 and the pier line at v=31. The main cultural hall
+      // is two storeys (11.12 m cornice); only the recessed rooftop technical
+      // and stage fly-tower cube rises above the flat roof deck.
       const stucco = mats.churchWhite;
       const roof = mats.roofFlatWhite;
-      addBox(dk, stucco, 4.25, 4.5, 3.85, 63.1, 13, 53.7);
+      addBox(dk, stucco, 4.25, 5.5, 3.85, 63.1, 11.0, 53.7);
       addBox(dk, roof, 4.25, 11.12, 3.85, 63.4, .24, 54);
-      addBox(dk, stucco, 4.25, 13.14, 27.75, 63.1, 4.28, 5.9);
-      addBox(dk, roof, 4.25, 15.43, 27.75, 63.4, .30, 6.2);
-      // The 15.5 m parapet turns the corner and continues to the
-      // promenade, 13 m wide on the orthophoto.
-      addBox(dk, stucco, -20.95, 13.14, .9, 12.7, 4.28, 47.8);
-      addBox(dk, roof, -20.95, 15.43, .75, 13, .30, 47.8);
 
       facadeDetails(dk, wall => {
         // Glazing sits behind projecting concrete spandrels. A separate
@@ -368,7 +363,6 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
         ribbon(west,-22.85,-13.1,1.91,4.35,7);
         ribbon(west,-3.9,30.54,1.91,4.35,23);
         ribbon(west,-22.85,30.54,6.21,9.12,36);
-        ribbon(west,-22.85,30.54,11.31,13.78,36);
         ribbon(west,-12.95,-4.05,.26,3.61,6);
         for(const z of [-12.85,-4.15]) west.box(stucco,z,1.9,.26,.40,3.8,.57);
         west.box(mats.pavilionRoof,-8.5,3.73,1.55,9.02,.18,3.2);
@@ -381,19 +375,16 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
         ribbon(rear,-27.1,-16.24,6.31,9.16,7);
         ribbon(rear,-13.98,-8.92,6.31,9.16,3);
         ribbon(rear,-1.7,34.65,6.31,9.16,24);
-        ribbon(rear,-27.1,-16.24,11.06,13.78,7);
-        ribbon(rear,-13.98,34.65,11.06,13.78,32);
-        for(const [lo,hi] of [[4.56,6.17],[9.24,10.94],[13.88,15.26]])
+        for(const [lo,hi] of [[4.56,6.17],[9.24,10.94]])
           rear.box(stucco,4.25,(lo+hi)/2,.23,63.14,hi-lo,.5);
-        for(const x of [-9.9,-1.9,4.1,10.1,16.1,22.1]) rear.box(stucco,x,5.3,.24,.68,11.1,.55);
-        rear.box(stucco,-15.1,7.56,.26,2.21,15.38,.59);
+        for(const x of [-9.9,-1.9,4.1,10.1,16.1,22.1]) rear.box(stucco,x,5.3,.24,.68,11.0,.55);
+        rear.box(stucco,-15.1,5.5,.26,2.21,11.0,.59);
       });
-      // The fly tower is over the west half of the hall. SRF1 resolves
-      // a 16 m blind face at +25.8 m, rising to 25 m over the foyer.
-      addBox(dk, stucco, 11.55, 14.14, 15.45, 19.7, 6.1, 18.4);
-      addBox(dk, roof, 11.55, 17.32, 15.45, 19.96, .26, 18.66);
-      addBox(dk, stucco, -6.4, 17.94, 15.8, 16.3, 13.66, 20.0);
-      addBox(dk, mats.roofBitumen, -6.4, 24.885, 15.8, 16.64, .23, 20.34);
+      // Recessed rooftop technical / stage fly-tower cube (SRF1 H=16..24 m at U=-14.6..+1.3, V=6..26)
+      addBox(dk, stucco, 11.55, 13.6, 14.5, 19.7, 5.0, 17.5);
+      addBox(dk, roof, 11.55, 16.22, 14.5, 19.96, .26, 17.76);
+      addBox(dk, stucco, -6.6, 17.4, 15.8, 16.0, 12.6, 19.6);
+      addBox(dk, mats.roofBitumen, -6.6, 23.82, 15.8, 16.34, .24, 19.94);
       const sign = makeSignboard('DOM KULTÚRY', 'Rimavská Sobota', '#0f172a', '#f8fafc', 9.0, 1.4);
       sign.position.set(0, 8.2, -23.3);
       sign.rotation.y = Math.PI;

@@ -149,6 +149,8 @@ import roofSections from '../data/roof-sections.json' with {type:'json'};
 import ridges from '../data/ridge-survey.json' with {type:'json'};
 import eaves from '../data/eave-survey.json' with {type:'json'};
 import photoEaves from '../data/rs-photo-eaves.json' with { type: 'json' };
+import {preparePlavaren90} from './plavaren90.js';
+import {prepareFieldFixes90} from './fieldFixes90.js';
 
 // ZBGIS heights refer to the top of construction measured from the lowest
 // ground point. Only apply them where geometry and measurement agree.
@@ -541,6 +543,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareFresh80(models);
   prepareNova87(models);
   prepareCloudRoofs90(models);
+  preparePlavaren90(models);
+  prepareFieldFixes90(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }
