@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.33, 9 new RS_notebook tiles, 21 facades, 35 stepped block entrances)
-const CACHE_NAME = 'gta-rs-3d-v42.33';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.34, L. Svobodu and Rožňavská stepped block entrances)
+const CACHE_NAME = 'gta-rs-3d-v42.34';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

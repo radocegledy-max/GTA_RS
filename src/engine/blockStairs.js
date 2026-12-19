@@ -76,11 +76,24 @@ const profiles={
 // the repeated stair centres and roof rooms in blockRoofs.
 const landingAxes={
   1277:{15:[9.95,24.40,42.46]},2358:{3:[10.15,28.23]},2361:{3:[10.14,28.16]},
-  2380:{0:[10.28,28.28]},4045:{7:[9.97,27.97],8:[1.84],9:[16.70],11:[9.14,27.14,45.14]}
+  2380:{0:[10.28,28.28]},4045:{7:[9.97,27.97],8:[1.84],9:[16.70],11:[9.14,27.14,45.14]},
+  5724:{2:[9.45,23.95,42.35,56.85]},
+  5872:{2:[9.25,23.70,42.05,56.50]}
 };
 export function stairGrid(id,i,len){
   const axes=landingAxes[id]?.[i];
-  if(!axes || (id!==2380 && id!==4045))return;
+  if(!axes)return;
+  if(id===5724 || id===5872){
+    const windows=[];
+    const step=len/18;
+    for(let k=0;k<18;k++){
+      const x=step*(k+.5);
+      const hit=axes.find(c=>Math.abs(c-x)<1.4);
+      windows.push([hit??x,hit?1.53:2.1]);
+    }
+    return {windows,balconies:[]};
+  }
+  if(id!==2380 && id!==4045)return;
   const windows=[];
   for(let x=axes[0]-3.6*Math.floor((axes[0]-1.25)/3.6);x<=len-1.25;x+=3.6)
     windows.push([x,axes.some(c=>Math.abs(c-x)<.05)?1.53:2.1]);

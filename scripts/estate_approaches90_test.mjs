@@ -20,6 +20,8 @@ const expected={
   850:{total:6,stairs:6,street:[20,24,32,36,44,48],pullBack:false},
   933:{total:6,stairs:6,street:[17,23,30,36,42,49],pullBack:false},
   927:{total:6,stairs:5,street:[1,5,13,17,35],pullBack:false},
+  3328:{total:3,stairs:3,street:[1,5,10],pullBack:false},
+  3334:{total:3,stairs:3,street:[5,10,14],pullBack:false},
 };
 
 let totalFlights=0;
@@ -38,8 +40,8 @@ for(const [idStr,exp] of Object.entries(expected)){
     const idx=ent.positions.findIndex(d=>d.edge===edge);
     assert.ok(idx>=0,`${id} missing street edge ${edge}`);
     const s=ent.stairs[idx];
-    assert.ok(s && s.count>=7 && s.count<=11,`${id} edge ${edge} steps=${s?.count}`);
-    assert.ok(s.base-s.ground>=1.20 && s.base-s.ground<=1.75,`${id} edge ${edge} rise`);
+    assert.ok(s && s.count>=4 && s.count<=11,`${id} edge ${edge} steps=${s?.count}`);
+    assert.ok(s.base-s.ground>=0.75 && s.base-s.ground<=1.75,`${id} edge ${edge} rise`);
     if(exp.pullBack) assert.equal(s.back,0,`${id} edge ${edge} open exterior flight`);
     totalFlights++;
   }
@@ -51,5 +53,13 @@ for(const [idStr,exp] of Object.entries(expected)){
     addTri(k,a,c,d){[a,c,d].forEach(collect);}
   },{addPolygon(){},addOrientedBox(){}},atlas);
   assert.ok(quads>100,`${id} rendered quads`);
+}
+for(const id of [5724,5872]){
+  const b=models.find(q=>q.i===id);
+  const yStreet=b.yg+.14;
+  const ent=blockEntrance(b,0,(x,z)=>dem.surfaceAt(x,z)-yStreet,null);
+  assert.equal(ent.positions.length,4,`${id} 4 entrances`);
+  assert.equal(ent.stairs.filter(Boolean).length,4,`${id} 4 flights`);
+  totalFlights+=4;
 }
 console.log(`Verified ${Object.keys(expected).length} apartment blocks and ${totalFlights} SRF1-measured stepped entrances.`);

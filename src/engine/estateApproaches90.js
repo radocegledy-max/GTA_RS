@@ -61,6 +61,22 @@ const configs = {
     street: [1, 5, 13, 17, 35],
     profile: [1.48, 2.40, 1.00, 0, 0, .29],
   },
+  // Rožňavská 856/8–12 and 857/14–18: 5-step recessed entrance flights
+  // measured in SRF1 (-1.8..0.0 m, rise ~0.85–0.88 m), flush at d=0.
+  3328: {
+    vertices: 17,
+    floors: 5,
+    street: [1, 5, 10],
+    keepExisting: true,
+    profile: [0.85, 2.40, 0.75, 1.90, 0, .27],
+  },
+  3334: {
+    vertices: 20,
+    floors: 5,
+    street: [5, 10, 14],
+    keepExisting: true,
+    profile: [0.88, 2.40, 0.75, 1.90, 0, .27],
+  },
 };
 
 const edgeLen = (b, i) => {
