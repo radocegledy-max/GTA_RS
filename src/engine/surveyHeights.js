@@ -100,6 +100,8 @@ import {prepareHouseSections48} from './houseSections48.js';
 import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
+import {prepareYard2789} from './yard2789.js';
+import {prepareSfos3131} from './sfos3131.js';
 import {prepareHall3130} from './hall3130.js';
 import {prepareTrzna2775} from './trzna2775.js';
 import {prepareTrzna117} from './trzna117.js';
@@ -632,6 +634,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareTrzna117(models);
   prepareTrzna2775(models);
   prepareHall3130(models);
+  prepareSfos3131(models);
+  prepareYard2789(models);
   prepareRoofPairs116(models);
   prepareYard2058(models);
   prepareDukel118(models);

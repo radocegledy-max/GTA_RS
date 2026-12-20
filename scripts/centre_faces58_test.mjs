@@ -23,7 +23,7 @@ const cases=[
   [2572,9.03,[[1,10]]],
   [2576,11.36,[[1,9]]],
   [2807,6.46,[[10,0],[13,1]]],
-  [3131,7.92,[[5,2],[2,1],[4,4]]],
+  [3131,6.72,[[5,2],[2,1],[4,5]]],
   [3669,6.2,[[1,6],[3,2],[5,4]]],
   [4664,6.51,[[0,6],[2,4]]],
   [4710,12.46,[[1,9]]],
@@ -81,7 +81,8 @@ for(const [id,h,walls] of cases){
     assert.equal(holes,count);
     wallCount++;openingCount+=holes;
     const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length];
-    assert.ok(Math.abs(exterior-Math.hypot(u-x,v-z)*(b.h+3))<1e-5);
+    const top=id===3131&&i>=4?4.82:b.h;
+    assert.ok(Math.abs(exterior-Math.hypot(u-x,v-z)*(top+3))<1e-5);
     for(const change of [{h:h+.8},{square:true},{zbgis:true},{p:[...b.p.slice(1),b.p[0]]}]){
       assert.equal(renderCentreFace58({...b,...change},i,builder,base,dem),false);
     }
@@ -117,4 +118,4 @@ for(const [id,h,walls] of cases){
   assert.ok(glass>=expected);
 }
 console.log({buildings:cases.length,wallCount,openingCount,panes});
-assert.deepEqual([cases.length,wallCount,openingCount,panes],[20,41,159,492]);
+assert.deepEqual([cases.length,wallCount,openingCount,panes],[20,41,160,489]);

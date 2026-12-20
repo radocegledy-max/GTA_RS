@@ -30,6 +30,21 @@ export function prepareMlynska55(models){
   }
 }
 
+// Mlynská 1B. 1776946918.213810, 1776946919.013311, 1778490999.641766.
+// A strip of the parcel is the entrance to the yard along ATHENA / SFOS.
+// Reuse the registered ring for selection, and this one for walls, roof
+// and collision. The first and last corners stay on their original sides.
+export function mlynskaShell55(b){
+  if(b.i!==3129||!b.mlynska55||b.zbgis||b.ho?.length||b.airborneRoof||
+    JSON.stringify(b.p)!=='[[163,385.7],[169.3,374.6],[160.5,369.6],[154.2,380.6]]')return b;
+  const [a,c,d,e]=b.p;
+  const inset=([x,z],[u,v])=>{
+    const t=1.62/Math.hypot(u-x,v-z);
+    return [x+t*(u-x),z+t*(v-z)];
+  };
+  return {...b,p:[inset(a,c),c,d,inset(e,d)],entry3129:true};
+}
+
 function flue(f,l,r,d,e,h,t){
   f.box(l,r,h,t-.09,d,e,clay);
   f.box(l-.035,r+.035,t-.09,t,d-.035,e+.035,slate);
@@ -63,10 +78,11 @@ function hip(b,f,key,rgb){
 
 export function renderMlynskaRoof55(b,builder,top,key,rgb){
   if(!b.mlynska55)return false;
+  b=mlynskaShell55(b);
   const f=localFacade47(b,houses[b.i][0],builder,top-b.h);
   if(b.i===2864)return hip(b,f,key,rgb);
   const angle=Math.atan2(f.c,f.a)*180/Math.PI;
-  const points=b.i===3129?[[0,b.h],[5.55,b.surveyRidge],[12.77,b.h]]
+  const points=b.i===3129?[[0,b.h],[5.55,b.surveyRidge],[b.entry3129?11.15:12.77,b.h]]
     :[[0,b.surveyRidge],[4.25,b.h]];
   if(b.i===3186)flue(f,.31,.77,-5.45,-5.01,3.53,6.38);
   return drawSection(b,builder,top,key,rgb,{angle,points});
@@ -136,12 +152,37 @@ function mlynskaReturn(f,b,base){
   box(2.51,2.79,1.11,1.58,0,.068,dark);
   face(2.55,2.75,1.42,1.455,.069,ash);
   box(0,L,3.49,b.h,.003,.085,dark);
+  if(b.entry3129)box(0,L,3.65,b.h,.085,.45,dark);
   box(5.56,5.67,-.23,3.56,.014,.134,dark);
   for(const y of [.57,2.62])box(5.545,5.685,y,y+.044,.008,.148,slate);
   return true;
 }
 
+// Rear pair behind the fence and hedge. XGRIDS 1776946912.217539
+// shows both lights. 1776946866.745840 confirms the solid right end.
+function rear3129(f,b,base){
+  const {x,z,a,c,n,L,face,box,slab,side,builder}=f;
+  const cells=[pane(1.32,1.76,1.24,3.21),pane(4.27,1.76,1.24,3.21)];
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-2,b.h,cells,chalk);
+  face(0,L,-2,.67,.006,slate);
+  for(const q of cells){
+    const {l,r,b:s,t}=q,m=(l+r)/2;
+    side(l,s,t,-.32,0,1,ash);side(r,s,t,-.32,0,-1,ash);
+    slab(l,r,s,-.32,0,[0,1,0],ash);slab(l,r,t,-.32,0,[0,-1,0],ash);
+    face(l,r,s,t,-.32,chalk);
+    for(const [a,c] of [[l+.07,m-.041],[m+.041,r-.07]]){
+      face(a,c,s+.08,2.52,-.31,undefined,'winGlassModern');
+      face(a,c,2.61,t-.08,-.31,undefined,'winGlassModern');
+    }
+    box(l-.02,r+.02,s-.062,s,-.32,.06,chalk);
+  }
+  box(0,L,3.68,b.h,0,.12,paint('302c32'));
+  return true;
+}
+
 export function renderMlynskaFace55(b,i,builder,base){
+  b=mlynskaShell55(b);
+  if(b.entry3129&&i===1&&!(b.f?.[i]&1))return rear3129(localFacade47(b,i,builder,base),b,base);
   if(b.i===3129&&i===3&&b.mlynska55&&!(b.f?.[i]&1))
     return mlynskaReturn(localFacade47(b,i,builder,base),b,base);
   const row=fronts[b.i+'_'+i];

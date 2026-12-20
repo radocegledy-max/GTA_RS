@@ -332,3 +332,17 @@ test('2791 · the street sign and the empty parking-side frame accept separate a
   assert.equal(main.userData.vacant,false);
   assert.equal(side.userData.vacant,true);
 });
+
+test('3131 · the ATHENA sign and four separate SFOS inserts are editable',async t=>{
+  watchCrops(t);
+  const {tour,face}=openTour(t);
+  await tour.ready;
+  for(const suffix of ['2','4_0','4_1','4_2','4_3']){
+    const panel=face('rs_3131_'+suffix);
+    assert.equal(panel.parent.children.length,1);
+    assert.equal(panel.userData.vacant,suffix==='4_1');
+    if(suffix==='4_1')continue;
+    assert.equal(panel.material.map.image.width,852);
+    assert.equal(panel.material.map.image.height,240);
+  }
+});

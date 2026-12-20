@@ -150,7 +150,10 @@ export function renderEstateRoofs48(b,builder,base){
   if(b.c!=='cinziak')return;
   if(b.i===854&&b.blockRoof&&b.rf?.m==='flat')return folded(b,builder,base);
   if(![3324,4711,4648].includes(b.i))return;
-  const origin=b.i===3324?frame(b,.58954,-.80774):b.i===4711?frame(b,.77561,.63121):frame(b,.49567,-.86851);
+  // The antenna and plant room survey is tied to the original map
+  // origin. Do not shift it along with the low ground projections.
+  const plan=b.ends144?.plan?{p:b.ends144.plan}:b;
+  const origin=b.i===3324?frame(plan,.58954,-.80774):b.i===4711?frame(b,.77561,.63121):frame(b,.49567,-.86851);
   const y=base+b.h;
   const box=(u,v,w,d,lo,hi,key='anthraciteMetal',color)=>
     roofBox(builder,origin,u,v,y+lo,y+hi,w,d,key,color);

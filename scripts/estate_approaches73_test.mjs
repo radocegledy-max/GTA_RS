@@ -201,3 +201,34 @@ test('Rožňavská 862: three regular sections, four balcony stacks with separat
   assert.equal(rails,16);
   assert.equal(caps,4);
 });
+
+test('Gorkého 1674: separate paint fields, two plinth boxes and just one dish on the measured ends',()=>{
+  const b=approachShell73(find(4885)),info=blockInfo(b),base=b.yg+.14;
+  for(const i of [1,16]){
+    const [x,z]=b.p[i],{tx,tz}=info.edges[i];
+    const fields=[],points=[],dish=[],metal=[],fits=[],tris=[];
+    const pos=a=>[(a[0]-x)*tx+(a[2]-z)*tz,a[1]-base,(a[2]-z)*tx-(a[0]-x)*tz];
+    const mesh={...builder,addQuad(key,a,c,d,e,...rest){
+      const [l,h,v]=pos(a),[r,t]=pos(d),rgb=rest[5];
+      if(rgb[0]>.8&&rgb[1]<.3)fields.push({l,r,h,t});
+      if(v>.25&&v<.35&&t<=1.4)fits.push({l,r,h,t});
+    },addTri(key,...a){tris.push(...a.slice(0,3).map(pos));}};
+    paintEstateFacades50(mesh,b,info,i,[x,z],[tx,tz],[-tz,0,tx],base,.36,[],[1,1,1],null);
+    wallPoints(b,i,(u,h,v,r,g,blue)=>{
+      if((i===1?v>-.5&&v<.05:v>-.96&&v<-.4)&&r>1.3*g&&r>1.3*blue&&h>.5&&h<17.3)
+        points.push([u,h]);
+      if(i===16&&u>10&&u<11.4&&v>-.35&&v<.35&&h>2.8&&h<5)dish.push([u,h,v]);
+      if(i===16?u>6.8&&u<8&&v>-.6&&v<.35&&h>.25&&h<1.6:
+        u>10&&u<11.4&&v>-.16&&v<.35&&h>.35&&h<1.6)metal.push([u,h]);
+    });
+    const covered=(p,rects)=>p.filter(([u,y])=>rects.some(c=>u>c.l-.10&&u<c.r+.10&&y>c.h-.10&&y<c.t+.10));
+    assert.ok(points.length>650&&covered(points,fields).length>.95*points.length);
+    assert.ok(metal.length>10&&covered(metal,fits).length>.81*metal.length);
+    assert.equal(tris.length,i===1?0:120);
+    if(i===16){
+      assert.ok(dish.length>=19&&Math.abs(median(dish.map(q=>q[0]))-tris[0][0])<.1);
+      assert.ok(Math.abs(median(dish.map(q=>q[1]))-tris[0][1])<.15);
+      assert.ok(tris.every(([u,h,v])=>v>.4&&v<.88&&h>3.2&&h<4.3&&u>10&&u<11.4));
+    }
+  }
+});

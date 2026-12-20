@@ -9,6 +9,7 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import {panels3131,panel3131} from './panels3131.js';
 import {panels2791,sfosPanel} from './panel2791.js';
 import {officePanels2795,officePanel,officeArtwork} from './officePanels2795.js';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
@@ -362,7 +363,7 @@ const DEFAULT_SLOTS = [
     rotY:Math.atan2(15.1,-26.3),viewX:x+4.98,viewZ:z-8.67,bg:'#92162f',fg:'#ffffff',mode:'text',
     builtin:true,enabled:true,gable:true,title:'',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
   })),
-  ...panels2791.map(slot=>({...slot,builtin:true,enabled:true,gable:true,mode:'text',
+  ...[...panels2791,...panels3131].map(slot=>({...slot,builtin:true,enabled:true,gable:true,mode:'text',
     imageData:'',url:'',glow:false,...defaultScheduleFields('B')})),
   ...officePanels2795.map(slot=>({...slot,...defaultScheduleFields('B')})),
   {...utilityBanner, ...defaultScheduleFields('B')},
@@ -580,7 +581,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
     const office=officePanel(slot.id);
-    const film=office||panels2791.some(q=>q.id===slot.id)||millFilms.some(q=>q.id===slot.id);
+    const film=office||panels3131.some(q=>q.id===slot.id)||panels2791.some(q=>q.id===slot.id)||millFilms.some(q=>q.id===slot.id);
     if(!film){
       const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
       housing.position.z = board ? 0 : -0.06;
@@ -658,7 +659,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
       };
       img.src = graphic;
     } else {
-      const originalFilm=sfosPanel(slot)||(film&&!office&&millFilmCanvas(slot));
+      const originalFilm=panel3131(slot)||sfosPanel(slot)||(film&&!office&&millFilmCanvas(slot));
       if(originalFilm)applyTex(new THREE.CanvasTexture(originalFilm));
       else if ((board || slot.gable) && !slot.title?.trim()) {
         applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));

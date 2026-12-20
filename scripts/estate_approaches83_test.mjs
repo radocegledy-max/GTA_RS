@@ -394,3 +394,96 @@ for(const [id,entry,plane,grade,rim,end,endPlane,rear,rearPlane] of [
     assert.ok(all.filter(c=>c.cellar).every(c=>!c.balcony&&c.t<info.sill-1));
   });
 }
+
+import {towerWall144} from '../src/engine/towerEnds144.js';
+for(const [id,pairs] of [
+  [3324,[[2,.41],[8,-.19]]],[3326,[[9,-.19],[15,-.64]]],
+  [3818,[[7,-.26],[13,-.79]]],[2530,[[8,.19],[14,-1.01]]]
+])test('Rožňavská '+id+' projects only at the two low end volumes, with solid ground collisions',()=>{
+  const b=find(id),before=structuredClone(b),s=roznavskaShell83(b),upper=towerWall144(s);
+  const base=b.yg+.14,polys=[],caps=[],walls=[];
+  assert.equal(towerWall144(upper),upper);
+  const geom={...builder,addQuad(key,...a){
+    const pts=a.slice(0,4);
+    if(key==='plasterClean'&&pts.some(p=>p[1]-base>5))walls.push(pts);
+    if(key==='roofBitumen'&&pts.every(p=>p[1]-base<4))caps.push(pts);
+  }};
+  buildLoD3Buildings([b],dem,mats,geom,{addPolygon(p){polys.push(p);}},atlas);
+  assert.deepEqual(polys,[s.p]);
+  assert.equal(caps.length,2);
+  assert.deepEqual(b,before);
+  for(const [i,V] of pairs){
+    const n=s.p.length,[x,z]=s.p[i-1],[X,Z]=s.p[(i+2)%n],w=Math.hypot(X-x,Z-z);
+    const tx=(X-x)/w,tz=(Z-z)/w,d=(p,q)=>(q-z)*tx-(p-x)*tz;
+    const depth=d(...s.p[i]),cap=caps.find(pts=>Math.abs(d(pts[0][0],pts[0][2])-depth)<.01);
+    near(d(...s.p[(i+1)%n]),depth);
+    near(d(...upper.p[i]),0);near(d(...upper.p[(i+1)%n]),0);
+    assert.ok(cap);
+    const mid=walls.filter(quad=>quad.every(([X,Y,Z])=>{
+      const u=(X-x)*tx+(Z-z)*tz;
+      return u>=.08&&u<=w-.08&&Math.abs(d(X,Z))<2;
+    }));
+    assert.ok(mid.some(q=>q.some(p=>p[1]-base>29)));
+    assert.ok(mid.every(q=>q.every(([X,Y,Z])=>Math.abs(d(X,Z))<.04)));
+    const height=cap[0][1]-base;
+    assert.ok(height<3.2);
+    const top=[],foot=[],compare={...b,p:b.p.slice()};
+    compare.p[i]=[x,z];compare.p[(i+1)%n]=[X,Z];
+    wallPoints(compare,i,(u,h,v)=>{
+      if(u<.25||u>w-.25)return;
+      if(h>4&&h<28&&Math.abs(v-V)<.48)top.push(v);
+      if(h>.25&&h<3.65&&Math.abs(v-V-depth)<.35)foot.push([v,h]);
+    },w,true);
+    assert.ok(top.length>330&&foot.length>=14,id+'_'+i+' '+[top.length,foot.length]);
+    near(median(top),V,.13);
+    near(median(foot.map(c=>c[0]))-median(top),depth,.19);
+    near(Math.max(...foot.map(c=>c[1])),height,.29);
+    assert.deepEqual(paint(upper,i),[]);
+  }
+});
+
+test('Sídlisko Rimava 1061/7: ten recessed lights in the flush rear wall between the paired balcony stacks',()=>{
+  const b=find(2314),s=roznavskaShell83(b),upper=towerWall144(s);
+  const mid=paint(upper,8),p=upper.p;
+  const [x,z]=p[7],[a,t]=p[10],len=Math.hypot(a-x,t-z);
+  for(const [u,v] of [p[8],p[9]])near(((v-z)*(a-x)-(u-x)*(t-z))/len,0);
+  assert.equal(mid.length,10);
+  const hits=Array.from({length:10},()=>[0,0]);
+  const probe={...b,p:b.p.slice()};
+  probe.p[8]=p[7];probe.p[9]=p[10];
+  wallPoints(probe,8,(u,y,v)=>{
+    if(v>=-.32||v< -3)return;
+    const h=y+b.yg+.14+1.83+.14;
+    const c=mid.find(c=>h>=c.b-.03&&h<=c.t+.03);
+    if(c)hits[c.row][u>.2&&u<2.65?0:1]++;
+  },4,true);
+  for(const c of mid){
+    assert.ok(!c.balcony&&c.panes===3);
+    const [recess,side]=hits[c.row];
+    assert.ok(recess>=6&&side<recess/2,c.row+' '+[recess,side]);
+    near((c.l+c.r)/2,len/2-.11);
+  }
+});
+
+test('Sídlisko Rimava: low end volumes keep a local ground datum. None continues to the top.',()=>{
+  for(const id of [2313,2314,2315,2316]){
+    const b=find(id),s=roznavskaShell83(b),upper=towerWall144(s);
+    const caps=[],polys=[];
+    const mesh={...builder,addQuad(key,...a){
+      if(key==='roofBitumen'&&a[0][1]<b.yg+5) caps.push(a.slice(0,4));
+    }};
+    buildLoD3Buildings([b],dem,mats,mesh,{addPolygon(p){polys.push(p);}},atlas);
+    assert.deepEqual(polys.find(q=>q.length>4),s.p);
+    assert.equal(caps.length,id===2314?1:2);
+    for(const {i,j,w,d,h,a,c,x,z} of upper.ends144.volumes){
+      const offset=([X,Z])=>(Z-z)*a-(X-x)*c;
+      near(offset(s.p[i]),d);near(offset(s.p[j]),d);
+      near(offset(upper.p[i]),0);near(offset(upper.p[j]),0);
+      const X=x+w*a/2-c*d,Z=z+w*c/2+a*d;
+      const cap=caps.find(q=>Math.abs((q[0][0]+q[1][0])/2-X)<.01&&Math.abs((q[0][2]+q[1][2])/2-Z)<.01);
+      near(cap[0][1]-dem.surfaceAt(X,Z),h);
+      assert.ok(h<3.12);
+      assert.deepEqual(paint(upper,i),[]);
+    }
+  }
+});

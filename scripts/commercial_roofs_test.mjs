@@ -7,6 +7,7 @@ import cloudSections from '../src/data/cloud-roofs90.json' with {type:'json'};
 import {prepareCommercialRoofs} from '../src/engine/commercialRoofs.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {roof2909} from '../src/engine/bottova2909.js';
 import {renderPublicRoof51} from '../src/engine/publicRoofs51.js';
 import {DemField} from '../src/engine/dem.js';
 
@@ -53,7 +54,7 @@ for(const b of reviewed) {
   assert.ok(!b.zbgis && !b.square && !b.ho?.length,id);
   assert.deepEqual(plans.get(id),b.p);
   assert.equal(b.estimate?.source,id===2395||id===2156?'airborne':'scan',id);
-  assert.equal(b.h,cloud ? cloud.h : id===1664?9.64:id===2362?4.22:id===3108?6.26:id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
+  assert.equal(b.h,cloud ? cloud.h : id===1664?9.64:id===2362?4.22:id===3108?6.26:id===2527?15.48:id===4120?7.81:id===2156?4.39:id===2811?8.11:id===2909?6.18:workshop[id]?.[0]??oblique[id]?.[0]??serviceProfiles[id]?.[0]??section.h,id);
   assert.ok(!b.calibrated,id);
   const measured=serviceProfiles[id]?.[1]??gables[id]??wings[id]??(id===4165?7.83:null);
   if(cloud){
@@ -161,6 +162,15 @@ for(const b of reviewed) {
     close(b.surveyRidge,measured,id);
     close(b.h+b.rise,measured,id);
     pitched++;
+  } else if(id===2909){
+    // Historical estimate retained in the source dataset.
+    close(section.h,7.08,id);
+    close(section.crest,11.1,id);
+    assert.equal(b.rf.m,'hip');
+    assert.equal(b.bottova2909.mesh.wings.length,9);
+    close(b.surveyRidge,10.3532,id);
+    close(b.h+b.rise,10.3532,id);
+    pitched++;
   } else if(id===4657){
     assert.equal(b.rf.m,'gable');
     assert.equal(b.office4657.outer.length,7);
@@ -185,6 +195,14 @@ for(const b of reviewed) {
       if(k==='plasterClean')cheeks.add(signature(p,q,r));
     }},b.yg+.14+b.h,b.r);
     assert.ok(cheeks.size>0);
+  }
+  if(id===2909){
+    // Include the steep cheeks of the six small roof openings and
+    // verify the complete projected area, including every crease.
+    roof2909(b,{addQuad(){},addTri(k,p,q,r){
+      if(k==='plasterClean')cheeks.add(signature(p,q,r));
+    }},b.yg+.14+b.h,b.r);
+    assert.ok(cheeks.size>=24);
   }
   // Validate the actual generated game roof including all sloped skirts,
   // with no missing or doubled triangle area on a multi-wing footprint.
@@ -230,7 +248,7 @@ for(const b of reviewed) {
     close(lowerArea,1223.749956,id);
     close(upperArea,275.045044,id);
   }
-  close(maxY-b.yg-.14,cloud ? Math.max(...cloud.v.map(q=>q[2])) : id===2561?13.1:id===1664?22.84:id===2362?5.90:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.79:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
+  close(maxY-b.yg-.14,cloud ? Math.max(...cloud.v.map(q=>q[2])) : id===2561?13.1:id===1664?22.84:id===2362?5.90:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.79:id===1617?8.02:id===4120?12.79:id===2811?12.42:id===2909?10.35315068:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   assert.equal(cheeks.size,0,id+' missing roof transition');
   if(id===4657){
     // Stair apron excluded from the high roof. The lower awning

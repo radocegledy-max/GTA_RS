@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.71, Hlavné twin spruces, Tompu marigold fountain, signboard heights & zero lamp collisions)
-const CACHE_NAME = 'gta-rs-3d-v42.71';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.72, Hlavné twin spruces, 33 model revisions and per-wall evidence checks)
+const CACHE_NAME = 'gta-rs-3d-v42.72';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

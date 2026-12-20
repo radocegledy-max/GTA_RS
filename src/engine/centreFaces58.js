@@ -1,3 +1,4 @@
+import {renderSfosFace3131} from './sfos3131.js';
 import {hotel59Sign} from './hotel59.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
@@ -61,9 +62,6 @@ const plans={
   '4846_6':['f4f3ef',wood,[door(.57,1.66,2.43)]],
   // Two slender panes on the return, four on the main frontage. The site
   // slopes almost a metre down from the short blank wall to the entrance.
-  '3131_5':['e7e4dc',steel,[...row([1.84,8.41],1.48,1.13,5.53,1,2.43)]],
-  '3131_2':['e7e4dc',steel,[[4.06,4.98,.12,1.56,2,1.04]]],
-  '3131_4':['e7e4dc',steel,[...row([1.65,4.53,7.41,10.38],1.54,.35,3.6,1,1.61)]],
   '5560_0':['e7e1d8',pale,[[2.16,10.17,.57,1.98,9,1.28]]],
   '5560_4':['f2f1ee',pale,[]],
   '5560_6':['f2f1ee',wood,[...row([1.08,2.03],.84,1.85,3.31,1,2.34),door(3.96,5.1,2.25)]],
@@ -108,9 +106,6 @@ const edges={
   '4846_8':[6.28, -116.3, -295.3, -112.2, -300.7],
   '4846_3':[6.28, -118.7, -284.5, -117.3, -286.2],
   '4846_6':[6.28, -113.9, -290.8, -112.5, -292.5],
-  '3131_5':[7.92, 171.4, 415.5, 181.4, 421.2],
-  '3131_2':[7.92, 163, 385.7, 158.3, 393.9],
-  '3131_4':[7.92, 177.5, 404.9, 171.4, 415.5],
   '5560_0':[4.33, 630.2, -645.8, 619.8, -644.7],
   '5560_4':[4.33, 616.5, -619.5, 622, -620.1],
   '5560_6':[4.33, 622.7, -613.1, 633.2, -614],
@@ -178,6 +173,7 @@ function surround({box},{l,r,b,t},color){
 }
 
 export function renderCentreFace58(b,i,builder,base,dem){
+  if(b.i===3131)return i!==3&&renderSfosFace3131(b,i,builder,base,dem);
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan || b.h!==edges[key][0] || !b.p?.[i] || (b.f?.[i]&1) || b.c!=='commercial' ||
      b.square || b.squareRoof || b.zbgis || b.west || b.airborneRoof ||
@@ -277,23 +273,6 @@ export function renderCentreFace58(b,i,builder,base,dem){
       else{
         box(.46,1.76,2.47,2.58,-.01,.52,steel);
         face(.62,1.61,.11,1.07,-.13,wood);
-      }
-      break;
-    case 3131:
-      plinth(i===2?.22:-.23,'96867e');
-      if(i===2){
-        box(3.13,6.17,4.87,5.8,0,.15,steel);
-        box(0,L,6.43,6.56,-.01,.11,pale);
-      }else{
-        box(0,L,5.83,6.04,-.01,.17,pale);
-        if(i===4){
-          for(let j=0;j<4;j++){
-            const q=bays[j];
-            surround(f,q,pale);
-            if(j!==1)box(q.l-.14,q.r+.14,3.79,4.33,0,.077,rgb('d08a1f'));
-          }
-          box(0,L,4.51,4.64,-.01,.15,brown);
-        }else for(const u of [3.39,6.44])face(u,u+.58,1.14,1.29,.02,steel);
       }
       break;
     case 5560:

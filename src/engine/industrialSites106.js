@@ -19,6 +19,11 @@ export const industrialSites106={
     evidence:'C 1218/3 · na ploche 137 m² je trávnik a strecha menšieho objektu Building.1965533. Výšku ZBGIS neuvádza.',
     ring:[[121.7,489.9],[136.1,497.9],[138.1,494.4],[133.5,491.8],[136.5,486.3],[126.8,480.9]],
     visible:[[124.6073,484.0136],[127.6924,485.6849],[129.9504,481.4997],[126.8554,479.8291]]},
+  4368:{c:'garage',h:2.8,flag:'ortho_shift',category:'garage',render:gable4368,
+    evidence:'C 3162/357 · ZBGIS Building.1610980 zahŕňa aj východnú časť pod spoločnou sedlovou strechou. Výška ani vráta nie sú zmerané.',
+    ring:[[3.8,-1208.8],[-1.2,-1208.9],[-.4,-1202.3],[4.5,-1202.9]],
+    visible:[[-.9045,-1202.6663],[3.6655,-1203.1752],[4.0429,-1203.219],[4.9472,-1203.3162],
+      [7.4608,-1203.5951],[7.3156,-1205.1107],[6.938,-1209.0594],[3.3431,-1209.1136],[-1.6942,-1209.1972]]},
   3950:{h:3.9,flag:'ortho_shift',category:'industrial',render:shed,
     evidence:'C 2903/145 · svetlá strecha na obryse ZBGIS Building.2274404, približne sedem metrov západne od stredu parcely. Výška a fasády sú odhadnuté.',
     ring:[[-1414.8,-991.7],[-1414.9,-988.3],[-1403.4,-987.9],[-1403.3,-991.3]],
@@ -60,6 +65,48 @@ function garden(b,builder,dem,grid){
     const s=i*.094,u=(i+1)*.094,t=.02+j*.195,v=t+.195;
     builder.addQuad('grass',corner(s,t),corner(u,t),corner(u,v),corner(s,v),
       [s*4,t*3],[u*4,t*3],[u*4,v*3],[s*4,v*3],[0,1,0],[.91,1,.87]);
+  }
+}
+// The original record covers the western bay only. INSPIRE BU and both
+// aerial epochs show the east extension. The slight asymmetry of the
+// north overhang follows the BU edge. No measured door or wall height.
+function gable4368(b,builder,dem,grid){
+  const {visible:p,h}=industrialSites106[b.i];
+  grid.addPolygon(p);
+  const [x,z]=p[0],length=Math.hypot(p[4][0]-x,p[4][1]-z);
+  const a=(p[4][0]-x)/length,c=(p[4][1]-z)/length;
+  const depth=([X,Z])=>(X-x)*c-(Z-z)*a;
+  const low=below(p,dem),peak=b.yg+.14+h+1.24,mid=4.26;
+  const y=v=>peak-1.24*Math.abs(v-mid)/(v<mid?mid:3.1);
+  // Cut both gable walls at the projected ridge. Use the same profile
+  // on the fascia and on both slopes so the longer eaves stay closed.
+  for(let i=0;i<p.length;i++){
+    const u=p[i],v=p[(i+1)%p.length],d=depth(u)-mid,e=depth(v)-mid;
+    const steps=d*e<0?[0,d/(d-e),1]:[0,1];
+    const n=[u[1]-v[1],0,v[0]-u[0]],s=Math.hypot(...n)/3;
+    const point=(t,bottom)=>{
+      const [X,Z]=at(u,v,t);
+      return [X,bottom?low:y(mid+d+t*(e-d))-.035,Z];
+    };
+    for(let k=1;k<steps.length;k++){
+      const l=steps[k-1],r=steps[k],L=point(l),R=point(r);
+      builder.addQuad(concrete,point(l,true),point(r,true),R,L,
+        [s*l,0],[s*r,0],[s*r,(R[1]-low)/3],[s*l,(L[1]-low)/3],n,[.47,.45,.43],true);
+    }
+  }
+  const pos=([u,v],dy=0)=>[x+a*u+c*v,y(v)+dy,z+c*u-a*v];
+  const tint=[.235,.212,.195],left=-.25,right=9.58;
+  for(const [s,t] of [[-.58,mid],[mid,7.36]]){
+    const q=[[left,s],[right,s],[right,t],[left,t]],map=q.map(([u,v])=>[u/3,v/3]);
+    builder.addQuad(concrete,...q.map(w=>pos(w)),...map,[0,1,0],tint,true);
+    builder.addQuad(concrete,...q.map(w=>pos(w,-.085)),...map,[0,-1,0],[.35,.32,.31],true);
+    for(const [i,l] of q.entries()){
+      const r=q[(i+1)%q.length];
+      if(l[1]===mid&&r[1]===mid)continue;
+      const A=pos(l),B=pos(r);
+      builder.addQuad(concrete,A,B,pos(r,-.085),pos(l,-.085),[0,0],[1,0],[1,1],[0,1],
+        [A[2]-B[2],0,B[0]-A[0]],[.16,.14,.12],true);
+    }
   }
 }
 function shed(b,builder,dem,grid){

@@ -1,4 +1,5 @@
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
+import {prepareSvatoplukova4704,lights4704} from './svatoplukova4704.js';
 import {renderPublicRoof46} from './publicRoofs46.js';
 
 // U,V follow the indicated long edge. GKÚ HRES fixes plan geometry
@@ -54,6 +55,7 @@ export function prepareCivicRoofs58(models){
       b.calibrated=false;
       continue;
     }
+    if(b.i===4704)prepareSvatoplukova4704(b);
     const s=plans[b.i];
     if(!s||b.p.length!==s[0]||b.c!==s[2]||!b.rf||b.airborneRoof||b.ho?.length||b.sectionEave)continue;
     if(b.i===3155){
@@ -80,6 +82,7 @@ export function prepareCivicRoofs58(models){
 
 export function renderCivicRoof58(b,builder,top,key,color){
   const profile=b.civicRoof58,square={color:b.x||'#d4d0c7'};
+  if(b.i===4704)lights4704(b,builder,top);
   if(b.i===1724)renderPublicRoof46(b,builder,top);
   const emit=(cells,material,tint)=>drawSquareRoof(builder,{...b,square,squareRoof:{...profile,cells}},top,material,tint);
   if(b.i!==1725&&b.i!==3155)return emit(profile.cells,key,color);

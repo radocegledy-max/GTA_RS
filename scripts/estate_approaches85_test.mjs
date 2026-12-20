@@ -155,3 +155,27 @@ for(const [id,front,high,shift1,shift2] of [[2354,1,[3,4],.48,.38],[2379,3,[1],.
   assert.deepEqual(b,old);
  });
 }
+
+test('P. Hostinského 1717: the green gable rectangle stops below the top band',()=>{
+  const b=find(2380),info=blockInfo(b),i=1;
+  const [x,z]=b.p[i],{tx,tz,len}=info.edges[i],base=b.yg+.14;
+  const patches=[],green=[];
+  wallPoints(b,i,(u,h,v,r,g,blue)=>{
+    if(v> -1.2&&v<-.28&&u<8&&g>r+14&&g>blue+2&&h>4&&h<18)green.push([u,h]);
+  });
+  const mesh={...builder,addQuad(key,a,c,d,e,...rest){
+    const u=p=>(p[0]-x)*tx+(p[2]-z)*tz;
+    patches.push({l:u(a),r:u(c),b:a[1]-base,t:d[1]-base,rgb:rest[5]});
+  }};
+  const cells=paintEstateFacades50(mesh,b,info,i,[x,z],[tx,tz],[-tz,0,tx],base,.36,[],[1,1,1],null);
+  assert.equal(cells.length,0);
+  const fields=patches.filter(p=>p.rgb[1]>p.rgb[0]+.15&&p.rgb[1]>p.rgb[2]+.15);
+  assert.ok(green.length>=110);
+  const hits=green.filter(([x,h])=>fields.some(p=>{
+    const u=len*(x-1.13)/(len-2.62);
+    return u>p.l-.12&&u<p.r+.12&&h>p.b-.10&&h<p.t+.10;
+  }));
+  assert.ok(hits.length>green.length*.89);
+  assert.ok(fields.every(p=>p.t<16&&p.b>6.8));
+  assert.ok(patches.some(p=>p.rgb[0]<.36&&p.b>2.6&&Math.abs(p.r-len)<.01));
+});

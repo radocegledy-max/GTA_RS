@@ -56,8 +56,11 @@ period('2910_11',12.01,butter,
   floor(0,4.41,pane(3.12,2.07,'door')),
   floor(7.53,10.4,pane(2.24,.64,'arch'),pane(3.12,.68,'arch',7.53,10.94),pane(4,.64,'arch')));
 // Same precinct, distinct one-storey wing. Wall 11 has a blind panel.
-period('2909_0',7.08,butter,floor(2.04,4.42,windows([1.7,4.05,6.44,8.74],1.19)));
-period('2909_1',7.08,butter,floor(2.12,4.44,windows([8.03,10.28,12.52,14.69],1.18)));
+period('2909_0',6.18,butter,floor(2.04,4.42,windows([1.7,4.05,6.44,8.74],1.19)));
+// The opposite end has four clear gaps in the SRF1 scan, bounded
+// by masonry from Y 2.19 to 4.43. Copy the sash style from view 0.
+period('2909_2',6.18,butter,floor(2.04,4.34,windows([2.31,4.67,7.03,9.42],1.17)));
+period('2909_1',6.18,butter,floor(2.12,4.44,windows([8.03,10.28,12.52,14.69],1.18)));
 
 // Daxnerova 10/42. The deep central arched entrance carries a bank of
 // three lights. Narrow pairs alternate with broad bays at the street ends.

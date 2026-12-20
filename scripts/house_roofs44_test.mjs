@@ -186,6 +186,20 @@ for(const current of models) {
       assert.equal(b.rise,rise);
       assert.equal(audit.get(b.i).h,b.h);
       assert.equal(roofPeak(audit.get(b.i)),tip);
+    }else if(b.i===4825||b.i===4828){
+      // A shared 9 m BU roof above Hviezdoslavova 450/28, split
+      // between two footprints with different ground elevations.
+      const [shape,tip,rgb]=b.i===4825
+        ?['shed',8.54,[2.911,1.998,1.534]]:['hip',8.68,[2.314,1.519,1.296]];
+      assert.equal(b.roofPair116,true);
+      assert.equal(b.estimate.ref,'7844DD5D-2115-41C4-A5A4-C7CF555FD0B9');
+      assert.equal(b.rf.m,shape);
+      assert.equal(b.rise,2.75);
+      assert.equal(b.r,'roofSlate');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb});
+      assert.equal(audit.get(b.i).h,b.h);
+      assert.equal(roofPeak(audit.get(b.i)),tip);
+      assert.ok(Math.abs(b.yg+.14+b.h+b.rise-10.54)<1e-8);
     }else if(b.i===2775||b.i===3130){
       // Independent sloping metal roof surveys, after the v44 table.
       // trzna2775 and hall3130 also check the emitted slope and footprint.

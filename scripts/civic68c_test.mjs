@@ -16,7 +16,7 @@ useMeasuredHeights(models,read('rs-bu'),survey.facades,read('rs-height-estimates
 const V=THREE.Vector3;
 for(const [id,j,mid,top] of [
   [2910,5,2.77,12.64],[2910,17,2.79,12.49],[2910,11,3.10,16.01],
-  [4801,91,7.38,21.6],[2909,1,18.66,7.08]
+  [4801,91,7.38,21.6],[2909,1,18.66,6.18]
 ]){
   const b=models.find(q=>q.i===id),[x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length];
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L,base=b.yg+.14;

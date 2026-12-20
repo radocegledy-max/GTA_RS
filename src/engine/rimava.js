@@ -153,6 +153,15 @@ export function rimavaTowerWall(b,i,bays,L,H,stripe){
   if(b.i===2314){
     const coral=[.708,.243,.141];
     if(approach)paint=coral;
+    if(i===8&&b.ends144){
+      // The centre of each horizontal recess falls between the
+      // dwelling rows. Its height is measured from the pavement
+      // beside the entrance in the same pass, not the DEM datum.
+      bays=bays.map(c=>{
+        const low=3.12+2.819*c.row;
+        return {...c,b:low,t:low+1.36,skol60:true,panes:3};
+      });
+    }
     if(i===4)stripe(0,3.98,cut,H,coral);
     if(i===0)stripe(L-3.8,L,cut,H,coral);
     if(i===5||i===15){

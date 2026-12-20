@@ -21,7 +21,11 @@ export function prepareEstateFacades52(models){
     }else if(b.i===3324){
       // Rims 31.0–31.5 m. Ten residential rows at y=4.4..29.6 m,
       // above the small vents in 3324_11 and _15, not eleven.
-      b.series={...b.series,floors:10,pitch:2.79,sill:3.64,basement:slate};
+      // The end panel scan has two recesses centred on u=2.14 and
+      // 5.42. The adjacent wall sits at 7.79 m, .79 beyond the plan.
+      const edges={...b.series.edges,4:{...b.series.edges[4],
+        windows:[[1.35,1.4],[4.63,1.4]],balconies:[]}};
+      b.series={...b.series,edges,floors:10,pitch:2.79,sill:3.64,basement:slate};
     }else if(b.i===4605){
       // 4605_17 has groups of five, with twin landing lights in
       // place of the centre window. Recesses recur every 18 m.
@@ -67,8 +71,8 @@ export function paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle){
       // The light panels are bounded by the firewalls, separate from
       // the narrow rose outline around the sheltered middle bay.
       if(i===11){
-        stripe(0,4.0,2.52,H,amber);
-        for(const low of [5.89,22.64])stripe(0,4,low,low+5.58,pale);
+        stripe(.56,4.0,2.52,H,amber);
+        for(const low of [5.89,22.64])stripe(.56,4,low,low+5.58,pale);
         stripe(8.15,L,5.87,H,pale);
       }else{
         stripe(0,3.04,5.88,H,pale);
@@ -86,6 +90,8 @@ export function paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle){
       bays=[...old];
       const vents=i===11?[2.48,5.81,8.97,9.79]:[1.53,2.35,5.47,9.09];
       vents.forEach((v,j)=>service(bays,v,.51,1.79,.57,j));
+    }else if(i<=3||i>=6&&i<=9){
+      // Blank upper gable across the two low projections.
     }else if(i===4){
       stripe(2.46,L,8.32,H,blush);
       stripe(3.13,L,8.94,H,pale);

@@ -1,3 +1,4 @@
+import {prepareHviezdoslavova,renderHviezdoslavova} from './hviezdoslavova28.js';
 import {localFacade47} from './retail47.js';
 import {band,cap} from './sobotkaUtilities.js';
 
@@ -22,6 +23,7 @@ const matches=(q,b)=>q && b.c==='house' && b.zbgis===q.ref && !b.ho?.length &&
 
 const sharedRef='DBAA0ADA-14F2-4D69-85E0-0D888F7B2245';
 export function prepareRoofPairs116(models){
+  prepareHviezdoslavova(models);
   for(const b of models){
     const q=plans[b.i];
     if(!matches(q,b)||(b.estimate && b.estimate.ref!==sharedRef)||b.surveyRidge!=null)continue;
@@ -43,6 +45,7 @@ export function prepareRoofPairs116(models){
 }
 
 export function renderRoofPairs116(b,builder,base,key,rgb){
+  if(renderHviezdoslavova(b,builder,base,key,rgb))return true;
   const q=plans[b.i];
   if(!matches(q,b))return false;
   const south=b.i===5372,solar=b.i===4293,split=b.i===5739;

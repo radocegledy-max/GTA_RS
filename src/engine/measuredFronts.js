@@ -1,3 +1,4 @@
+import {renderSfosFace3131} from './sfos3131.js';
 import {supplyHall69} from './supplyHall69.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
@@ -61,8 +62,6 @@ front('3927_3','d8d8d4',bank(seq(4.79,2.13,8),1.64,[1.15,2.82],[4.85,6.36],[8.03
 front('3927_4','d8d8d4',bank(seq(1.39,2.08,6),1.58,[1.15,2.82],[4.85,6.36],[8.03,9.51]));
 front('3927_5','d8d8d4',bank(seq(7.37,2.01,7),1.53,[1.15,2.82],[4.85,6.36]),
   row(seq(5.35,2.01,8),1.53,8.03,9.51));
-front('3131_3','efebe6',bank([6.42,15.72,20.19],1.84,[1.26,2.91],[4.7,6.72]),
-  row([10.96],1.79,4.63,6.67),door([11.05],1.58,2.81));
 front('2010_2','cd9167',row([2.41,3.85,8.16,9.6,13.5,15.1,16.7,20.72,22.2,26.52,28],1.21,2.45,4.81));
 front('2432_8','d3a372',row([3.65,7.47,11.02,14.05,17.97],1.66,2.09,4.53));
 front('4607_0','c1a08f',bank([2.91,9.11],1.83,[2,3.66],[5.06,6.78]));
@@ -144,9 +143,10 @@ for(const [key,pieces] of Object.entries(accents)){
   fronts.get(key).bands=pieces.map(([l,r,b,t,c])=>[l,r,b,t,new Color('#'+c).toArray()]);
 }
 
-export const measuredFrontKeys=[...fronts.keys()];
+export const measuredFrontKeys=[...fronts.keys(),'3131_3'];
 const measuredIDs=new Set(measuredFrontKeys.map(key=>Number(key.split('_')[0])));
 export function renderMeasuredFront(b,i,builder,base,dem,mats) {
+  if(b.i===3131&&i===3)return renderSfosFace3131(b,i,builder,base,dem);
   if(!measuredIDs.has(b.i))return false;
   const plan=fronts.get(b.i+'_'+i);
   if(!plan || (b.f?.[i]&1))return false;

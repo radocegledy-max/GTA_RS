@@ -41,8 +41,11 @@ import {renderBalconyEnd66} from './balconyEnds66.js';
 import {houseSide67,sideTrim67} from './houseSides67.js';
 import {okruznaWall121} from './okruzna121.js';
 import {dobsinskeho119} from './dobsinskeho119.js';
+import {renderYard2789,yardRing2789} from './yard2789.js';
+import {renderSfos3131} from './sfos3131.js';
 import {renderHall3130} from './hall3130.js';
 import {renderTrzna2775} from './trzna2775.js';
+import {renderTomasova122,ground122} from './tomasova122.js';
 import {renderTrzna117} from './trzna117.js';
 import {houseFace66,housePitch66} from './houseFronts66.js';
 import {renderBottova65} from './bottova65.js';
@@ -114,7 +117,7 @@ import {renderWorksFace56b,renderWorksRoof56b} from './works56b.js';
 import {renderPlant56b} from './plant56b.js';
 import {renderHouseDetails55} from './houseFronts55.js';
 import {worksFace106} from './mlynskaWorks106.js';
-import {renderMlynskaFace55,renderMlynskaRoof55} from './mlynska55.js';
+import {renderMlynskaFace55,renderMlynskaRoof55,mlynskaShell55} from './mlynska55.js';
 import {renderWestSections55} from './westSections55.js';
 import {renderStreetFace55,renderStreetRoof55} from './streetSurvey55.js';
 import {renderManor65} from './manor65.js';
@@ -139,6 +142,7 @@ import {renderWorkshop53,renderWorkshopRoof53} from './workshop53.js';
 import {renderCivicRoof54} from './civicRoofs54.js';
 import {renderCivicRoof53} from './civicRoofs53.js';
 import {renderPublicRoof52} from './publicRoofs52.js';
+import {shell4704} from './svatoplukova4704.js';
 import {renderCivicRoof58} from './civicRoofs58.js';
 import {gymnasiumEdge58,gymnasiumRoof58} from './gymnasium58.js';
 import {civicEquipment56} from './civicEquipment56.js';
@@ -194,6 +198,7 @@ import {renderCountyHouse46} from './countyHouse46.js';
 import {walkup76} from './estateApproaches76.js';
 import {westShell75} from './estateApproaches75.js';
 import {courtyardShell74,cukrovarskaDeck74} from './estateApproaches74.js';
+import {towerWall144,renderTowerFoot144} from './towerEnds144.js';
 import {approachShell73} from './estateApproaches73.js';
 import {shell90} from './estateApproaches90.js';
 import {svoboduShell72} from './estateFacades72.js';
@@ -221,6 +226,7 @@ import {renderBartok64} from './bartok64.js';
 import {renderBartok} from './bartok.js';
 import {renderHouseRoof44} from './houseRoofs44.js';
 import {renderStreetHouse} from './streetHouses.js';
+import {roof2909} from './bottova2909.js';
 import {roof4657} from './office4657.js';
 import {renderCivicRoof50} from './civicRoofs50.js';
 import {renderCivicFace50} from './civicFaces50.js';
@@ -520,7 +526,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
     const slab=svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source)));
     const shell=shell90(dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab))))));
-    const b=workshopShell55(courtShell130(hatvanihoShell45(shell)));
+    const b=towerWall144(mlynskaShell55(shell4704(workshopShell55(courtShell130(hatvanihoShell45(shell))))));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -622,7 +628,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.campus47&&renderCampus47(b,bldBuilder,dem,colliderGrid))continue;
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid)
       : idx===2774 ? civicPassage56(b,bldBuilder,colliderGrid) : null;
-    if(!portal&&!lockerCollider63(b,colliderGrid)&&!retailCollider47(b,colliderGrid)&&!(idx===1906&&porchCollider92(b,colliderGrid)))colliderGrid.addPolygon(pts);
+    if(!portal&&!lockerCollider63(b,colliderGrid)&&!retailCollider47(b,colliderGrid)&&!(idx===1906&&porchCollider92(b,colliderGrid)))colliderGrid.addPolygon(idx===2789 ? yardRing2789(b) : b.tomasova122 ? ground122(b)??pts : b.ends144?.foot??pts);
     if(idx===2771&&renderKupelna84(b,bldBuilder,colliderGrid))continue;
     if(idx===1874 && renderTower1874(b,bldBuilder))continue;
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
@@ -667,9 +673,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===2789&&renderYard2789(b,bldBuilder,yStreet,roofKey))continue;
+    if(idx===3131&&renderSfos3131(b,bldBuilder,yStreet,dem,roofKey))continue;
     if(idx===3130&&renderHall3130(b,bldBuilder,yStreet,roofKey))continue;
     if(idx===2775&&renderTrzna2775(b,bldBuilder,yStreet,colliderGrid,roofKey))continue;
     if(b.roofPair116&&renderRoofPairs116(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
+    if(b.tomasova122&&renderTomasova122(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===2723&&renderTrzna117(b,bldBuilder,yStreet,dem,colliderGrid,roofKey,roofRgb))continue;
     if(idx===1038&&sedliacka97(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===1127&&barrel94(b,bldBuilder,yStreet,roofKey))continue;
@@ -1212,6 +1221,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       renderRimavaAccess(b,dem,bldBuilder,colliderGrid,addDoor,trimPool,framePool,ironPool);
       renderMalo(b,bldBuilder,yStreet);
       renderRoznavska(b,bldBuilder,yStreet);
+      renderTowerFoot144(b,bldBuilder,yStreet,dem);
       if(!renderEstateRoofs48(b,bldBuilder,yStreet))renderBlockRoof(b,bldBuilder,yStreet);
       renderApartmentRoofDetails(b,bldBuilder,yStreet);
       renderEstateRoof57(b,bldBuilder,yStreet);
@@ -1266,6 +1276,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderPlantRoof62b(b,bldBuilder,yTop,pitchTriangle,roofKey,roofRgb))continue;
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.bottova2909){roof2909(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.office4657){roof4657(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof54){renderCivicRoof54(b,bldBuilder,yTop,roofKey,roofRgb);continue;}

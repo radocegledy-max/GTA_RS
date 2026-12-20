@@ -7,7 +7,7 @@ import {janosikova77} from './estateApproaches77.js';
 import {malohontska76} from './estateApproaches76.js';
 import {westLanding75} from './estateApproaches75.js';
 import {courtyardWall74,courtyardSection74} from './estateApproaches74.js';
-import {prepareApproaches73,approachWall73} from './estateApproaches73.js';
+import {prepareApproaches73,approachWall73,gorkehoEnd143} from './estateApproaches73.js';
 import {prepareSidlisko97,paintSidlisko97} from './estateSidlisko97.js';
 import {prepareApproaches90} from './estateApproaches90.js';
 import {svobodu91} from './svobodu91.js';
@@ -244,10 +244,18 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     case 2380:
       if(i!==1)return normal();
       paint=[.58,.636,.68];
-      end(.48,.69,.38,1,[.681,.71,.638]);
-      end(.33,.48,.54,1,[.383,.609,.17]);
-      end(.69,.82,.16,.7,[.35,.405,.48]);
-      stripe(0,L,0,2.42,grey);
+      // 2380_1 ends below the parapet in the photo atlas. Use the
+      // SRF1 returns in the two missing metres as well. The long
+      // faces stand 1.13 and 1.49 m in from the registered corners.
+      {
+        const map=u=>L*(u-1.13)/(14.31258-1.13-1.49);
+        const pearl=[.681,.71,.712];
+        stripe(0,map(6.56),14.47,H,pearl);
+        stripe(map(5.05),map(6.56),6.95,15.92,[.383,.609,.17]);
+        stripe(map(6.56),map(9.27),5.41,15.48,pearl);
+        stripe(map(10.68),L,2.62,12.25,[.35,.405,.48]);
+        stripe(0,L,0,2.62,grey);
+      }
       break;
     case 2381:{
       if(![1,2,3,7,12,16,21,22,23,25,27,29,30,32].includes(i))return normal();
@@ -325,8 +333,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     }
     case 4885:
       if(i===1||i===16){
-        end(.14,.68,.39,.87,[.594,.612,.617]);
-        end(.43,.88,.17,.67,amber);
+        gorkehoEnd143(b,i,stripe,builder,base,amber);
       }else if([21,25].includes(i))stripe(L*.5,L,2.9,11.45,amber);
       else if([7,11].includes(i))stripe(0,L*.235,2.9,11.45,amber);
       else if(i===2)stripe(L*.51,L,2.9,11.45,amber);

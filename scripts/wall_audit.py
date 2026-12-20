@@ -23,10 +23,6 @@ RADIUS = 1.2
 NEAR = .35
 
 
-def pair(p, i):
-    return tuple(sorted((tuple(p[i]), tuple(p[(i+1) % len(p)]))))
-
-
 def walls(rows):
     # The atlas indexes original model edges. The audited outline may start
     # at a different vertex, be reversed, or represent a custom building.
@@ -34,18 +30,8 @@ def walls(rows):
     atlas = read(DATA/'rs-scan-facades.json')
     scans, photos = set(atlas['facades']), set(atlas['photoKeys'])
     assert photos <= scans
-    source = {}
-    # Custom surveyed rings retain renderer order in the city audit.
-    corrected = {r['id']: r['p'] for r in rows if r.get('buFootprint')}
-    depot = [dict(i=r['id'], p=r['p']) for r in rows if r['id'] in (6535,6536,6537,6538,6539,6540,6541,6542)]
-    for model in read(DATA/'rs-buildings-3d.json') + read(DATA.parents[1]/'src/data/sobotka.json') + depot + read(DATA.parents[1]/'src/data/outer-halls.json'):
-        # Atlas 60_0 was baked against the older OSM west edge.
-        # The corrected C 895/23 wall has different endpoints.
-        p = model['p'] if model['i'] == 60 else corrected.get(model['i'], model['p'])
-        for k in range(len(p)):
-            key = f"{model['i']}_{k}"
-            if key in scans:
-                source[model['i'], pair(p, k)] = key
+    from atlas_edges import pair, source_edges
+    source = source_edges(rows, scans)
     lines, owner, records, open_edge = [], [], [], []
     for j, b in enumerate(rows):
         for ring in [b['p'], *b['ho']]:
@@ -59,7 +45,8 @@ def walls(rows):
                 open_edge.append(b['category'] in ('bridge', 'canopy'))
     matched = set(records) - {None}
     meta = dict(scanKeys=len(scans), photoKeys=len(photos),
-                unmatchedScanKeys=len(scans-matched), unmatchedPhotoKeys=len(photos-matched))
+                unmatchedScanKeys=len(scans-matched), unmatchedPhotoKeys=len(photos-matched),
+                unmatchedAtlas=sorted(scans-matched), unmatchedImages=sorted(photos-matched))
     return (np.asarray(lines), np.asarray(owner), np.array([k in scans for k in records]),
             np.array([k in photos for k in records]), np.asarray(open_edge), meta)
 

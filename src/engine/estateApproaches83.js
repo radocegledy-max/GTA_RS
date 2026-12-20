@@ -1,3 +1,4 @@
+import {towerFoot144} from './towerEnds144.js';
 import {rimavaTowerWall} from './rimava.js';
 
 // Rožňavská 850/7, 848/3, 847/1, 849/5 and 863/36. The mapped front rectangle
@@ -35,7 +36,7 @@ export function roznavskaShell83(b){
   const ref={windows:[[x0,2.08]],cellar:[],balconies:[]};
   if(b.i===3818||b.i===2530||b.series.tower124&&b.i!==2313)ref.surveyKey=b.i+'_'+i;
   const edges={...b.series.edges,[i]:ref};
-  return {...b,p,roznavska83:i,series:{...b.series,edges,entrances:[{...door,x:x0}]}};
+  return towerFoot144({...b,p,roznavska83:i,series:{...b.series,edges,entrances:[{...door,x:x0}]}},b.p);
 }
 
 const wine=[.58,.082,.117],slate=[.232,.196,.183],grey=[.628,.663,.642];

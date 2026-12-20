@@ -1,3 +1,4 @@
+import {localFacade47} from './retail47.js';
 // The ground-level service doors on 4885_9 and _13 in the photo atlas
 // face the opposite way to the three stepped approaches in SRF1.
 // Keep those doors. The eastern cadastral projections contain only
@@ -118,4 +119,35 @@ export function approachWall73(b,i,L,stripe){
   stripe(.08,L-.08,0,4.27,[.741,.635,.454]);
   for(let j=0;j<4;j++)bays.push(landing(door.x,2.37,5.08+2.87*j,1.06,j+1));
   return {paint:ivory,bays};
+}
+
+// Gorkého 1674. Both atlas views stop below the roof. The ends have
+// different paint boundaries and different fittings on their plinths.
+// Distances here are along the gable, relative to its own SRF1 plane.
+export function gorkehoEnd143(b,i,stripe,builder,base,amber){
+  const f=localFacade47(b,i,builder,base),{p,n}=f;
+  const steel=[.419,.447,.509],dark=[.137,.158,.205],pearl=[.783,.76,.731];
+  if(i===1){
+    stripe(1.59,7.23,6.11,14.53,[.594,.612,.617]);
+    stripe(4.78,10.43,2.95,11.50,amber);
+    f.box(10.03,11.16,.5,1.14,-.013,.32,dark);
+    f.face(10.10,11.09,.57,1.07,.325,steel);
+    return;
+  }
+  stripe(2.16,7.83,6.11,14.48,[.594,.612,.617]);
+  stripe(5.35,11.03,2.92,11.43,amber);
+  f.box(7.10,7.89,.52,1.38,-.013,.29,steel);
+  f.face(7.14,7.85,.56,1.34,.296,pearl);
+  // One dish on 4885_16, on the orange panel. The sample cluster at
+  // 3.3–4.26 m is well in front of the plaster. Tilt is approximate.
+  const x=10.72,y=3.76,mid=p(x,y,.505);
+  f.box(x-.04,x+.04,y-.31,y+.07,-.005,.517,dark);
+  const rim=t=>p(x+.427*Math.cos(t),y+.463*Math.sin(t),
+    .623-.051*Math.cos(t)-.132*Math.sin(t));
+  const front=[n[0]*.949+f.a*.111,.294,n[2]*.949+f.c*.111];
+  for(let k=0;k<20;k++){
+    const a=rim(k*Math.PI/10),c=rim((k+1)*Math.PI/10);
+    builder.addTri('plasterClean',mid,a,c,[.5,.5],[1,0],[0,1],front,pearl,true);
+    builder.addTri('plasterClean',mid,c,a,[.5,.5],[0,1],[1,0],front.map(v=>-v),steel,true);
+  }
 }

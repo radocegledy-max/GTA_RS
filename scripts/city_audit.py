@@ -21,6 +21,7 @@ FLAGS = {
     'open_basin':'Odkrytá nádrž podľa ortofotomapy, chýba meranie výšky',
     'open_shell':'Na ortofotomape vidno obvodové múry bez strechy, chýba meranie výšky',
     'ortho_shift':'Poloha strechy podľa ZBGIS a ortofotomapy sa líši od evidovanej parcely',
+    'ortho_bu':'Rozsah strechy na ortofotomape sa líši od obrysu budovy v ZBGIS',
     'open_ground':'Na pôvodnom pôdoryse stavby je otvorená plocha',
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
@@ -227,6 +228,8 @@ def report(models):
                     (reasons and 'sparse' not in reasons)):
                 r['flags'].append('roof_scan')
         r['status'] = 'missing' if r['kind']=='missing' else 'review' if r['flags'] else 'ok'
+    from atlas_edges import index_references
+    index_references(rows, set(atlas['photoKeys']).union(crops), set(atlas['facades']).union(crops))
     assert not scores, f'Missing cloud roof IDs: {list(scores)}'
     for r in rows:
         assert r['area']>0 and sh.Polygon(r['p'],r['ho']).is_valid, r['id']
@@ -252,7 +255,7 @@ def write(payload,check=False):
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
               'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop','rawCount','rawHighCells',
-              'roofSamples','roofMedianCm','roofWithin30Pct','roofChecks']
+              'roofSamples','roofMedianCm','roofWithin30Pct','roofChecks','oldPhotoEdges','oldScanEdges']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')

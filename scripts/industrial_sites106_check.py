@@ -41,7 +41,26 @@ def check():
         assert p.distance(rail.geometries[rail.nearest(p)])>2.5
         x,y,z = q.T[:3]
         legal = sh.Polygon(b['p'])
-        if i==2069:
+        if i==4368:
+            assert 51.20<p.area<51.22 and 31.12<legal.area<31.14
+            assert not sh.contains_xy(p,x,z).any()
+            # Same neighbour to the west and same eastern roof in HRES
+            # (44m) and cycle 2 (50m). The C polygon covers the west only.
+            for left,north,scale,neighbour,roof in [
+                    (-20,-1228,44/580,(139,290),(312,283)),
+                    (-31,-1230,50/350,(154,172),(242,165))]:
+                for j,uv in [(4293,neighbour),(4368,roof)]:
+                    centre=np.array([left,north])+np.array(uv)*scale
+                    assert plans[j].centroid.distance(sh.Point(centre))<1.2
+                assert legal.centroid.distance(sh.Point(centre))>1.5
+            r = next(q for q in read(DATA/'rs-stavby.geojson')['features']
+                     if q['properties']['id']=='Building.1610980')
+            assert r['properties']['heightAboveGround'] is None
+            o = scene['origin']
+            xy = np.array(r['geometry']['coordinates'][0])-[o['lon'],o['lat']]
+            xy *= [111320*np.cos(np.deg2rad(o['lat'])),-111320]
+            assert p.hausdorff_distance(sh.Polygon(xy))<.0001
+        elif i==2069:
             assert 16.69<p.area<16.71 and 136<legal.area<137
             observed = sh.Point(107+267*46/580,466+214*46/580)
             assert p.centroid.distance(observed)<1
