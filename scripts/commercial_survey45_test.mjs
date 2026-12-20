@@ -42,7 +42,8 @@ for(const id of ids){
     },b.h,b.r),true);
     // Registered SRF1 returns and HRES distinguish the 26.84 m² open
     // yard on #2792. The registered parcel stays in the source layer.
-    const expectedArea=area(b.p)-(id===2792?26.84268109:0);
+    // The rear wing at #2780 is present in SRF1 and HRES only.
+    const expectedArea=area(b.p)+(id===2780?107.69016476:id===2792?-26.84268109:0);
     assert.ok(Math.abs(coverage-expectedArea)<.003,id+' roof area '+coverage+' / '+expectedArea);
     assert.ok(Math.abs(highest-top)<.02,id+' roof top '+highest+' / '+top);
   }

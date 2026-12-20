@@ -7,13 +7,17 @@ import {roofBox} from './rimava.js';
 import {gymnasiumSpine65} from './gymnasium58.js';
 import {renderSchool610} from './school610.js';
 import {renderClementisa909} from './clementisa909.js';
+import {renderSchool1795} from './school1795.js';
 
 const frames = {
-  1795: [-1524.46581,163.11407, -.68428593,.7292138],
   2827: [-61.25285,591.17115, .47914919,-.87773347],
 };
 
 export function renderCampusRoof(b,builder,base,roofKey,roofRgb,dem,collision) {
+  if(b.i===1795&&b.p.length===20&&b.rf?.m==='flat'&&!b.ho?.length&&!b.zbgis&&!b.square){
+    renderSchool1795(b,builder,base,roofKey,roofRgb,dem,collision);
+    return true;
+  }
   if(b.i===909&&b.p.length===36&&b.rf?.m==='flat'&&!b.ho?.length&&!b.zbgis&&!b.square){
     renderClementisa909(b,builder,base,roofKey,roofRgb,dem,collision);
     return true;
@@ -35,29 +39,8 @@ export function renderCampusRoof(b,builder,base,roofKey,roofRgb,dem,collision) {
   function solid(f,u,v,lo,hi,w,d,key='plasterClean',colour) {
     roofBox(builder,f,u,-v,eave+lo,eave+hi,w,d,key,colour);
   }
-  function tier(f,w,d,h,colour,finish='roofFlatWhite') {
-    solid(f,0,0,.035,h-.18,w,d,'plasterClean',colour);
-    solid(f,0,0,h-.18,h-.04,w+.18,d+.18,'anthraciteMetal');
-    solid(f,0,0,h-.04,h,w+.1,d+.1,finish);
-  }
-  function row(f,centres,depth,lo,hi,width) {
-    const sign=Math.sign(depth);
-    const pane=(u,v,b,t,w,d,key)=>solid(f,u,depth+v*sign,b,t,w,d,key);
-    for(const u of centres){
-      pane(u,.031,lo,hi,width,.085,'trimWhite');
-      pane(u,.082,lo+.09,hi-.09,width-.17,.04,'winGlassModern');
-      pane(u,.119,lo+.07,hi-.07,.065,.059,'trimWhite');
-      pane(u,.14,lo-.055,lo+.02,width+.16,.32,'winFrameDark');
-    }
-  }
   const grid=(n,p)=>Array.from({length:n},(_,i)=>(i-(n-1)*.5)*p);
-  if (b.i===1795) {
-    // Keep the gym and its high glazing independent of the street wing.
-    const teaching=frame(33.1,8.52);
-    tier(teaching,39.52,9.85,2.55,warm,'roofBitumen');
-    row(teaching,grid(12,2.93),-4.925,.58,2,2.36);
-    tier(frame(48.7,9.95),6.48,9.35,3.33,cool);
-  } else if (b.i===2827) {
+  if (b.i===2827) {
     // The absolute cloud top is 16.4 m, but nearby paving in that same
     // pass is at 4.5–5.7 m. The existing 9.91 m BU reference describes
     // the lower section. Preserve the step over the continuous roof strip.

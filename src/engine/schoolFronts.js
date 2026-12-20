@@ -664,7 +664,8 @@ export function renderSchoolFront(b,i,builder,base,dem,collision){
   }
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
-  const wall=b.i===6&&(i===3||i===4)&&b.civicRoof53?{...b,h:4.31}:
+  const wall=b.i===1795&&i===5&&b.p.length===20?{...b,h:b.h*8.36/9.87}:
+    b.i===6&&(i===3||i===4)&&b.civicRoof53?{...b,h:4.31}:
     b.i===4501&&b.publicRoof45&&courtyard4501.has(i)?{...b,h:b.surveyRidge}:b;
   return schoolFace(wall,key,builder,base,dem,collision,b.p[i],b.p[(i+1)%b.p.length],plan);
 }

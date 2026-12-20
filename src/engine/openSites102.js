@@ -1,5 +1,6 @@
 import {Vector3} from 'three';
 import {rod} from './mastRod91.js';
+import {sobotkaYards114} from './sobotkaYards114.js';
 import {industrialSites106} from './industrialSites106.js';
 import {extraSites102} from './extraSites102.js';
 import {localFacade47} from './retail47.js';
@@ -12,18 +13,19 @@ const sites={
   3979:{ring:[[-877.2,-313.5],[-884.7,-318.6],[-897,-300.4],[-889.6,-295.1]],h:0,render:yard},
   ...extraSites102,
   ...industrialSites106,
+  ...sobotkaYards114,
 };
 export function openSite102(b){
   const s=sites[b.i];
-  if(!s || (b.c!==(s.c??'house') && (!s.raw||b.c!==s.raw)) || b.zbgis!==s.zbgis || b.ho?.length ||
+  if(!s || (s.west&&s.west!==b.west) || (b.c!==(s.c??'house') && (!s.raw||b.c!==s.raw)) || b.zbgis!==s.zbgis || b.ho?.length ||
      b.p?.length!==s.ring.length ||
      s.ring.some(([x,z],i)=>b.p[i][0]!==x || b.p[i][1]!==z))return null;
   return s;
 }
-export function renderOpenSite102(b,builder,dem,grid){
+export function renderOpenSite102(b,builder,dem,grid,mats){
   const site=openSite102(b);
   if(!site)return false;
-  site.render(b,builder,dem,grid);
+  site.render(b,builder,dem,grid,mats);
   return true;
 }
 

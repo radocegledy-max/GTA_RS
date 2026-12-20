@@ -295,6 +295,28 @@ export function clementisaBays909(i,L){
   return cells;
 }
 
+// Original edge 12 ends in a projecting, solid stairwell. Its
+// first six bays stop short of that corner. The third-storey strip
+// above the foliage is visible in SRF1. Hidden rows use the same
+// teaching module, while gym walls 0 and 1 retain plain returns.
+export function school1795Bays(i,L){
+  const cells=[];
+  const row=(xs,w,b,t)=>xs.forEach(x=>{
+    if(x-w/2>=.14&&x+w/2<=L-.14)cells.push({x,w,b,t,source:'model'});
+  });
+  if(i===12||i===14||i===16){
+    const axes=i===16?[1.53,8.52]:sequence(1.58,i===12?2.92:3.07,6);
+    for(const [b,t] of [[1.46,3.38],[5.01,6.93],[8.49,10.32]])
+      row(axes,2.4,b,t);
+  }
+  if(i===4||i===7||i===8||i===10){
+    const n=i===4?8:i===8?6:5;
+    for(const [b,t] of [[2,3.84],[5.74,7.69]])
+      row(sequence(1.54,i===8?2.8:2.94,n),2.37,b,t);
+  }
+  return cells;
+}
+
 export function civicLayout(b,edge,L,groundAt,street,entry) {
   const type=civicType(b);
   if (!type) return null;
@@ -313,6 +335,10 @@ export function civicLayout(b,edge,L,groundAt,street,entry) {
   }
   if(b.i===1287&&b.p.length===4){
     for(const [u,n,lo,hi,,source] of ribbons1287[edge])add(u+.75*n,1.5*n,lo,hi,source);
+    return cells;
+  }
+  if(b.i===1795&&b.p.length===20&&edge!==5&&edge!==19){
+    for(const q of school1795Bays(edge,L))add(q.x,q.w,q.b,q.t,q.source);
     return cells;
   }
   if(b.i===909&&edge!==17&&b.p.length===36){

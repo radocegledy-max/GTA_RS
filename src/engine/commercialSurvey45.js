@@ -1,3 +1,4 @@
+import {section2780,roofWorkshop2780} from './workshop2780.js';
 import {section2792,roofService2792} from './service2792.js';
 import {annex2792} from './branch2792.js';
 import earcut from 'earcut';
@@ -37,6 +38,7 @@ const sections={
   1736:{angle:34.7809,points:[[0,12.58],[13.59,12.58],[13.59,7.72],[52.33,7.72]]},
   // Service bays on edge 3, low single-storey annex on the same plot.
   2792:section2792,
+  2780:section2780,
   // Two intersecting ridges, a shallow panel roof and a low rear wing.
   2802:{points:[[0,eave2802],[1,peak2802]],tile:true},
   // Školská 17. End walls show a shallow cap above the upper window row,
@@ -66,7 +68,7 @@ export function prepareCommercial45(models){
     delete b.surveyRidge;
     if(s || b.i===1608){
       b.commercial45=true;
-      b.r=s?.tile||b.i===1608?'roofTerra':'roofBitumen';
+      b.r=b.i===2780?'roofFlatWhite':s?.tile||b.i===1608?'roofTerra':'roofBitumen';
       b.surveyRidge=top;
       b.rise=+(top-b.h).toFixed(2);
     }
@@ -117,6 +119,7 @@ export function renderCommercialRoof45(b,builder,y,key,rgb){
   if(!b.commercial45)return false;
   if(b.i===1608)return crossed(b,builder,y,key,rgb);
   const s=sections[b.i];
+  if(b.i===2780&&b.p.length===9)return roofWorkshop2780(b,builder,y-b.h,key,rgb);
   if(b.i===2792&&b.p.length===7)return roofService2792(b,builder,y-b.h,key,rgb);
   if(b.i===2802)return roof2802(b,builder,y-b.h,key,rgb);
   return drawSection(b,skipMeasuredInfill(b,builder),y,key,rgb,s);

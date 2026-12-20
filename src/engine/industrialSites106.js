@@ -15,6 +15,10 @@ export const industrialSites106={
   4138:{h:.59,flag:'open_basin',render:basin,
     evidence:'C 2780/20 · kruhová nádrž s mostíkom na juhu. Obsah, výška a rozmery mostíka nie sú potvrdené.',
     ring:[[-1443.9,-907],[-1444.7,-906.4],[-1444.6,-908.6],[-1443.2,-908.5],[-1442.9,-912.3],[-1446.2,-912.7],[-1446.3,-911.4],[-1448.6,-911.5],[-1448.6,-908.8],[-1445.4,-908.7],[-1445.6,-905.7],[-1447.7,-904.1],[-1447.7,-899.1],[-1444.4,-896.1],[-1442.6,-896.1],[-1442.7,-894.9],[-1441.5,-894.9],[-1441.5,-896.2],[-1440.2,-896.3],[-1436.5,-899.3],[-1436.5,-904.2],[-1440.1,-907.2],[-1441.5,-907.2],[-1441.4,-908.5],[-1442.6,-908.4],[-1442.6,-907]]},
+  2069:{h:2.76,flag:'ortho_shift',category:'ancillary',render:garden,
+    evidence:'C 1218/3 · na ploche 137 m² je trávnik a strecha menšieho objektu Building.1965533. Výšku ZBGIS neuvádza.',
+    ring:[[121.7,489.9],[136.1,497.9],[138.1,494.4],[133.5,491.8],[136.5,486.3],[126.8,480.9]],
+    visible:[[124.6073,484.0136],[127.6924,485.6849],[129.9504,481.4997],[126.8554,479.8291]]},
   3950:{h:3.9,flag:'ortho_shift',category:'industrial',render:shed,
     evidence:'C 2903/145 · svetlá strecha na obryse ZBGIS Building.2274404, približne sedem metrov západne od stredu parcely. Výška a fasády sú odhadnuté.',
     ring:[[-1414.8,-991.7],[-1414.9,-988.3],[-1403.4,-987.9],[-1403.3,-991.3]],
@@ -31,6 +35,32 @@ const below=(p,dem)=>Math.min(...p.map(v=>dem.surfaceAt(...v)))-.45;
 function box(builder,p,y0,y1,colour,material=concrete){
   walls(builder,p,y0,y1,concrete,colour);
   top(builder,p,y1,material,colour);
+}
+// The former L extrusion follows the entire C parcel, not the roof.
+// All three cycles show the small red roof at the north-west corner.
+// SRF1 returns at the west edge include the adjoining pale canopy. One
+// inner return reaches 3.59 m. The outer slope and wall height are estimates.
+function garden(b,builder,dem,grid){
+  const {visible:p,h}=industrialSites106[b.i];
+  const base=b.yg+.14;
+  grid.addPolygon(p);
+  walls(builder,p,below(p,dem),base+h,concrete,[.44,.37,.31]);
+  const peak=at(at(p[0],p[1],.5),at(p[3],p[2],.5),.5);
+  for(const [i,[x,z]] of p.entries()){
+    const [a,c]=p[(i+1)%p.length];
+    builder.addTri(concrete,[x,base+h,z],[a,base+h,c],[peak[0],base+3.59,peak[1]],
+      [0,0],[1,0],[.5,.7],[0,1,0],[.32,.132,.115],true);
+  }
+  const corner=(s,t)=>{
+    const [x,z]=at(at(b.p[0],b.p[1],s),at(b.p[5],b.p[4],s*16.47/11.10),t);
+    return [x,dem.surfaceAt(x,z),z];
+  };
+  // Keep the planted strip short of the adjoining gate and its drive.
+  for(let i=0;i<7;i++)for(let j=0;j<3;j++){
+    const s=i*.094,u=(i+1)*.094,t=.02+j*.195,v=t+.195;
+    builder.addQuad('grass',corner(s,t),corner(u,t),corner(u,v),corner(s,v),
+      [s*4,t*3],[u*4,t*3],[u*4,v*3],[s*4,v*3],[0,1,0],[.91,1,.87]);
+  }
 }
 function shed(b,builder,dem,grid){
   // The actual INSPIRE BU has a roof-edge polygon and no height.

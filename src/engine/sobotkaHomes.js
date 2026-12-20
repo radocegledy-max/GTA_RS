@@ -9,6 +9,10 @@ import {pitchedInfo108,pitchedPanels108} from './sobotkaPitched108.js';
 import {isGable109,gable109} from './sobotkaGable109.js';
 import {isCross110,cross110} from './sobotkaCross110.js';
 import {isHip111,hip111} from './sobotkaHip111.js';
+import {isWings112,wings112} from './sobotkaWings112.js';
+import {isTerrace113,terrace113} from './sobotkaTerrace113.js';
+import {isSouth114,south114} from './sobotkaSouth114.js';
+import {preparePair115,pairedRoof115} from './sobotkaPair115.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -95,6 +99,9 @@ export function prepareSobotkaHomes(models) {
     if(isGable109(b))b.orthoRoofRgb=[2324,2321,1857];
     if(isCross110(b))b.orthoRoofRgb=[1239,1381,1304];
     if(isHip111(b))b.orthoRoofRgb=[943,2408,3336];
+    if(isWings112(b))b.orthoRoofRgb=[515,830,1377];
+    if(isTerrace113(b))b.orthoRoofRgb=[736,1317,1770];
+    if(isSouth114(b))b.orthoRoofRgb=[2474,2616,2048];
     // The footprint-based slope can consume most of a low measured
     // building. Retain the BU top and cap the estimated rise so that
     // a ground-level entrance and lintel still fit below the cornice.
@@ -113,6 +120,7 @@ export function prepareSobotkaHomes(models) {
 // Run after the BU heights. Measurements refer to the current (yg + .14)
 // frame. Keep the high return leg of the Čerenčany survey out of the fit.
 export function prepareSobotkaHomeProfiles(models) {
+  preparePair115(models);
   for(const b of models) {
     if(!b.west || b.c!=='house') continue;
     if(b.i===6372) {
@@ -306,6 +314,10 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   const lip=plan.eaves ? .11 : 0;
   if (lip) rim(builder,edge,yTop,yTop+lip,'anthraciteMetal');
+  if(isWings112(b)){
+    wings112(b,builder,yTop,rise,key,rgb,slope);
+    return true;
+  }
   if(isZanovska107(b)){
     zanovska107(b,builder,yTop,rise,key,rgb,slope);
     return true;
@@ -318,6 +330,18 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   for(const [x,z,t] of plan.ridges) vertices.push([x,yTop+lip+t*(rise-lip),z]);
   if(isHip111(b)){
     hip111(builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isTerrace113(b)){
+    terrace113(builder,vertices,plan.faces,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isSouth114(b)){
+    south114(builder,vertices,plan.faces,key,rgb,slope);
+    return true;
+  }
+  if(b.sobotkaPair115){
+    pairedRoof115(b,builder,vertices,plan.faces,yTop,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

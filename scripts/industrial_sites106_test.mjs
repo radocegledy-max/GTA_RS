@@ -15,14 +15,14 @@ addOutbuildings(models,get('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
 const scan=fitFronts(models,atlas,()=>{});
 const output={};
-for(const [id,n,flag] of [[26,1,'open_basin'],[3950,1,'ortho_shift'],[4134,1,'open_basin'],
+for(const [id,n,flag] of [[26,1,'open_basin'],[2069,1,'ortho_shift'],[3950,1,'ortho_shift'],[4134,1,'open_basin'],
                             [4138,2,'open_basin'],[6475,5,'open_shell']]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),row=registry.find(v=>v.id===id);
   const site=openSite102(b);
   assert.equal(site.flag,flag);
   assert.equal(row.status,'review');
   assert.ok(row.flags.includes(flag)&&!row.flags.includes('mesh'));
-  assert.equal(row.category,id===3950?'industrial':'openSite');
+  assert.equal(row.category,id===2069?'ancillary':id===3950?'industrial':'openSite');
   assert.equal(row.heightSource,'ortho_proxy');
   assert.equal(row.photoWalls,0);
   assert.equal(row.scanWalls,0);
@@ -59,6 +59,11 @@ for(const [id,n,flag] of [[26,1,'open_basin'],[3950,1,'ortho_shift'],[4134,1,'op
     assert.ok(grid.contains(-1446.4,-910));
     assert.ok(!grid.contains(-1448,-905));
     assert.equal(builder.buckets.has('basinWater106'),false);
+  }else if(id===2069){
+    assert.ok(grid.contains(127.28,482.76));
+    assert.equal(grid.contains(row.x,row.z),false);
+    assert.ok(builder.buckets.has('grass'));
+    assert.equal(row.top,3.59);
   }else if(id===3950){
     assert.ok(builder.buckets.has('roofFlatWhite'));
     assert.ok(grid.contains(-1416,-993));
@@ -82,4 +87,4 @@ for(const [id,n,flag] of [[26,1,'open_basin'],[3950,1,'ortho_shift'],[4134,1,'op
   }
   output[id]=rings;
 }
-console.log(process.argv.includes('--plans')?JSON.stringify(output):'Five registered sites, three basins, ten collision rings');
+console.log(process.argv.includes('--plans')?JSON.stringify(output):'Six registered sites, three basins, eleven collision rings');

@@ -37,6 +37,7 @@ import {houseFace69,renderFeature69} from './houseFeatures69.js';
 import {houseGround68,houseTrim68,housePitch68} from './housePitches68.js';
 import {renderBalconyEnd66} from './balconyEnds66.js';
 import {houseSide67,sideTrim67} from './houseSides67.js';
+import {dobsinskeho119} from './dobsinskeho119.js';
 import {renderTrzna117} from './trzna117.js';
 import {houseFace66,housePitch66} from './houseFronts66.js';
 import {renderBottova65} from './bottova65.js';
@@ -199,6 +200,7 @@ import {renderSurvey46,renderSurveyRoof46} from './survey46.js';
 import {renderApartmentRoofDetails} from './apartmentRoofDetails.js';
 import {renderTower1874} from './tower1874.js';
 import {renderCentreMall} from './centreMall.js';
+import {workshop2780} from './workshop2780.js';
 import {service2792} from './service2792.js';
 import {renderCommercial45,renderCommercialRoof45} from './commercialSurvey45.js';
 import {skultetyho72Roof} from './skultetyho72.js';
@@ -525,7 +527,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.yard92&&renderYard92(b,bldBuilder,colliderGrid))continue;
     if((idx===4232||idx===4233)&&renderCukrovarska93(b,bldBuilder,colliderGrid))continue;
     if(renderOpenLot56(b,bldBuilder,dem,colliderGrid))continue;
-    if(renderOpenSite102(b,bldBuilder,dem,colliderGrid))continue;
+    if(renderOpenSite102(b,bldBuilder,dem,colliderGrid,mats))continue;
     if(renderKupelnaCourt(b,bldBuilder,dem,colliderGrid))continue;
     if(renderEnclosure54(b,bldBuilder,colliderGrid))continue;
     if(renderPlant56b(b,bldBuilder,colliderGrid))continue;
@@ -589,6 +591,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       continue;
     }
 
+    if(idx===2780&&workshop2780(b,bldBuilder,colliderGrid))continue;
     if(idx===2792&&service2792(b,bldBuilder,colliderGrid))continue;
     if(idx===5069&&renderStation67(b,bldBuilder,dem,mats,colliderGrid,renderPremises51,renderCentreFace56))continue;
     if(idx===2601&&renderLink62(b,bldBuilder,dem,colliderGrid))continue;
@@ -680,7 +683,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===1906&&renderOkruzna92(b,bldBuilder,yTop,roofKey,roofRgb))continue;
     if(idx===2901||idx===5331)stacks91(b,bldBuilder,yTop);
     if(idx===2876)dukelMast91(b,bldBuilder,yStreet);
-    if((idx===610||idx===909)&&renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb,dem,colliderGrid))continue;
+    if((idx===610||idx===909||idx===1795)&&renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb,dem,colliderGrid))continue;
     if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
     if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.dostojevskehoYard){drawDostojevskehoYard(b,bldBuilder);continue;}
@@ -824,6 +827,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const key=idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
       if(renderCentreFace57(b,i,bldBuilder,yStreet,dem,mats)) continue;
+      if ((idx===3086||idx===3127)&&!isParty&&dobsinskeho119(b,i,bldBuilder,yStreet,sectionWalls))continue;
       if (!isParty && renderZeleznicna65(b,i,bldBuilder,yStreet,dem,sectionWalls)) continue;
       if (!isParty && renderStreetShops47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderServices48(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
@@ -1238,7 +1242,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===1||idx===2774||idx===3301)civicAerials57(b,bldBuilder,yTop);
     if(cat==='house'&&housePitch66(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(idx===939)renderPlantRoof58b(b,bldBuilder,yTop);
-    if(idx===2605&&mladezeRoof89(b,bldBuilder,yStreet,pitchTriangle,ironPool))continue;
+    if(idx===2605&&mladezeRoof89(b,bldBuilder,yStreet,pitchTriangle,ironPool,colliderGrid))continue;
     if(idx===2602&&mladezeRoof59(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(b.hviezda73&&hviezdaRoof73(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(renderWhiteGable66(b,bldBuilder,yStreet,pitchTriangle))continue;
@@ -1344,7 +1348,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const ridgeH = b.rise ?? Math.min(3.2, Math.max(1.45, Math.min(spanU, spanV) * 0.24));
 
       if (spanU > spanV * 1.24) {
-        const inset = Math.min(spanV * 0.45, spanU * 0.32);
+        const inset = Math.min(rf.hipInset ?? spanV * 0.45, spanU * 0.32);
         const uA = minU + inset;
         const uB = maxU - inset;
         const rA = [uA * ux + midV * vx, yTop + ridgeH, uA * uz + midV * vz];

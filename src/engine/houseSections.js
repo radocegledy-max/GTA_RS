@@ -136,7 +136,7 @@ export function renderHouseSection(b,yTop,builder,key,rgb,walls,ironPool) {
   const vertices=s.v.map(([x,z,y])=>[x,yTop+(y-s.h),z]);
   // The raised street end at Jarná 9 has two stucco cheeks.
   const steep=b.i===5036&&b.cloudRoof90===s?'roofFlatWhite':
-    (b.i===828||b.i===1155||b.i===1703?'plasterClean':null);
+    (b.i===828||b.i===1155||b.i===1703||b.i===2848?'plasterClean':null);
   for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c],steep);
   if(b.i===2141)bottovaDetails63(b,builder,yTop-b.h,vertices,walls);
   closeGables(b,yTop,builder,vertices,walls,ironPool);

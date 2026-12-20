@@ -62,7 +62,8 @@ def check():
     # These are controls on conflicting or absent measurements, not
     # positive evidence of clearance. The ground comes from the aerial
     # observations listed in extraSites102.js.
-    expected = {1212:(0,1),1660:(2,0),3184:(0,0),5407:(0,0),6324:(0,76),6422:(0,2)}
+    expected = {1212:(0,1),1660:(2,0),3184:(0,0),5407:(0,0),6324:(0,76),6422:(0,2),
+                48:(0,0),1706:(0,0),4600:(0,0),5937:(0,0),6062:(0,0),6425:(0,0)}
     selected = [rows[k] for k in expected]
     for b,q in zip(selected,sources(selected)):
         i = b['id']

@@ -114,6 +114,18 @@ for(const i of ids){
   hit(5.29,3.61,'anthraciteMetal',-.6);
   assert.ok(grid.contains(x+dx*3+dz,z+dz*3-dx));
 
+  const link=wall(8);
+  assert.deepEqual(east.p[3],p[8]);
+  for(const [centre,depth] of [[1.13,.21],[2.48,.09]]){
+    const support=link.points.filter(([u,v,h])=>Math.abs(u-centre)<.25&&
+      h>1.02&&h<2.24&&v<-.8*depth&&v>-.48);
+    assert.ok(support.length>=8);
+    link.hit(centre,1.59,'sashPane',depth);
+    link.hit(centre,.68,'plasterClean',0);
+    link.hit(centre,2.52,'plasterClean',0);
+  }
+  link.hit(1.81,1.59,'plasterClean',0);
+
   // Measure p[7]–p[1] across the upper part of the shared boundary.
   // Include instanced glass in the ray test so that a pane behind
   // an uncut party wall or inside the annex still fails.
@@ -141,4 +153,4 @@ for(const i of ids){
     }
   }
 }
-console.log('Mlynská 2796: three unequal windows, rising red roof, two separate lower links');
+console.log('Mlynská 2796: three unequal front windows, two return lights, rising red roof, two separate lower links');

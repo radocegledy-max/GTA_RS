@@ -164,3 +164,36 @@ test('All five buildings retain existing doors and stable, finite geometry',()=>
     for(const child of group.children)if(child.instanceMatrix)assert.ok(child.instanceMatrix.array.every(Number.isFinite));
   }
 });
+
+test('Mládeže 917/1 has separate annex windows and a pair of small lights on the high gable',()=>{
+  const b=find(2602),base=b.yg+.14;
+  for(const [i,expected] of [[1,[[1.88,2.03]]],[9,[[.97,2.395]]],[10,[[-1.79,5.76],[-.96,5.76],[-.16,7.99]]]]){
+    const {tx,tz}=blockInfo(b).edges[i],[x,z]=b.p[i];
+    const local=([a,h,d])=>[(a-x)*tx+(d-z)*tz,h-base,(d-z)*tx-(a-x)*tz];
+    const panes=[],arch=[];
+    const sink={...builder,
+      addQuad(k,a,c,d){if(k==='sashPane')panes.push(local(a.map((v,j)=>(v+d[j])/2)));},
+      addTri(k,a,c,d){if(k==='anthraciteMetal')arch.push(...[a,c,d].map(local));}
+    };
+    if(i===10){
+      assert.ok(mladezeRoof59(b,sink,base,()=>{}));
+      assert.equal(arch.length,48);
+      assert.ok(Math.abs(arch[0][0]+.16)<.01&&Math.abs(arch[0][1]-7.76)<.01);
+      assert.ok(Math.max(...arch.map(p=>p[1]))>8.22);
+      panes.push([arch[0][0],arch[0][1]+.23,arch[0][2]]);
+    }else assert.ok(lowWing59(b,i,sink,base,dem,()=>assert.fail('side door')));
+    assert.equal(panes.length,expected.length);
+    const hits=expected.map(()=>0);
+    scan('4_6',(a,h,d)=>{
+      const [u,y,v]=local([a,h,d]);
+      if(v<-.63||v>-.095)return;
+      expected.forEach(([x,t],k)=>{
+        if(Math.abs(x-u)<(i===10?.32:.51)&&Math.abs(t-y)<(i===10?.34:.53))hits[k]++;
+      });
+    });
+    for(const [j,[u,h]] of expected.entries()){
+      assert.ok(Math.abs(panes[j][0]-u)<.02&&Math.abs(panes[j][1]-h)<.02);
+      assert.ok(hits[j]>=3,i+' '+hits);
+    }
+  }
+});

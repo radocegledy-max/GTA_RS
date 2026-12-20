@@ -98,6 +98,19 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(sign.geometry.parameters.height,h);
     assert.equal(sign.userData.vacant,n>2);
   }
+  for(let n=1;n<=6;n++){
+    const sign=face('rs_2780_0_'+n);
+    // Shoot from the yard: a reversed panel shows only the dark backing.
+    sign.parent.updateWorldMatrix(true,true);
+    const outward=new THREE.Vector3(15.1,0,-26.3).normalize();
+    const eye=sign.getWorldPosition(new THREE.Vector3()).addScaledVector(outward,8);
+    const ray=new THREE.Raycaster(eye,outward.clone().negate());
+    assert.equal(ray.intersectObject(sign.parent,true)[0]?.object,sign);
+    assert.equal(sign.material.color.getHexString(),'92162f');
+    assert.equal(sign.geometry.parameters.width,2.61);
+    assert.equal(sign.geometry.parameters.height,.34);
+    assert.equal(sign.userData.vacant,true);
+  }
   const banner=face('rs_2801_0');
   assert.equal(banner.geometry.parameters.width,5.86);
   assert.equal(banner.geometry.parameters.height,1.47);
@@ -277,4 +290,45 @@ test('Mlynská · a dropped graphic replaces just one of the four window films',
   assert.equal(face(id).material.map.image,images[0]);
   assert.equal(face(id).parent.children.length,1);
   assert.equal(face(millFilms[0].id).material.map,null);
+});
+
+test('Mlynská 2795 · the original photo stays visible under selectable artwork targets',async t=>{
+  const {tour,face}=openTour(t);
+  await tour.ready;
+  for(let i=1;i<=14;i++){
+    const mesh=face('rs_2795_3_'+i);
+    assert.ok(mesh);
+    assert.equal(mesh.parent.children.length,1);
+    assert.equal(mesh.material.visible,false);
+    assert.equal(mesh.userData.vacant,true);
+    mesh.updateWorldMatrix(true,false);
+    const normal=new THREE.Vector3(0,0,1).applyQuaternion(mesh.parent.quaternion);
+    const origin=mesh.parent.position.clone().addScaledVector(normal,5);
+    const ray=new THREE.Raycaster(origin,normal.negate());
+    assert.ok(ray.intersectObject(mesh).length,'slot '+i);
+  }
+});
+
+test('Mlynská 2795 · replacing a wide sign leaves the other thirteen in the original photo',async t=>{
+  const id='rs_2795_3_10',imageData='data:image/png;base64,ZW1wdHk=';
+  const {tour,face,images}=openTour(t,{published:[{id,mode:'image',imageData}]});
+  await tour.ready;
+  assert.equal(images.length,1);
+  images[0].onload();
+  assert.equal(face(id).material.map.image,images[0]);
+  assert.ok(face(id).geometry.parameters.widthSegments>1);
+  for(let i=1;i<=14;i++)assert.equal(face('rs_2795_3_'+i).material.visible,i===10);
+});
+
+test('2791 · the street sign and the empty parking-side frame accept separate artwork',async t=>{
+  watchCrops(t);
+  const {tour,face}=openTour(t);
+  await tour.ready;
+  const main=face('rs_2791_0'),side=face('rs_2791_1');
+  assert.equal(main.material.map.image.width,900);
+  assert.equal(main.material.map.image.height,292);
+  assert.equal(main.parent.children.length,1);
+  assert.equal(side.parent.children.length,1);
+  assert.equal(main.userData.vacant,false);
+  assert.equal(side.userData.vacant,true);
 });

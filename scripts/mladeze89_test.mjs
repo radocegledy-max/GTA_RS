@@ -118,13 +118,13 @@ test('Opposite gable has a semicircular attic light and two small utility lights
     assert.ok(panes.some(({p})=>close((p[0][0]+p[2][0])/2,x,w)&&close((p[0][1]+p[2][1])/2,h,l)));
   }
 });
-test('Main ridge, two low roofs and aerial are distinct, street openings and collision unchanged',()=>{
+test('Main ridge, three low roofs and aerial are distinct, street openings and house collision retained',()=>{
   const before=structuredClone(b),pitch=[],iron=[];
   for(const i of [0,1,2,3,5,6,7,8])record(i);
   for(const i of [4,10])assert.equal(mladezeWall89(b,i,builder,base),false);
   assert.equal(mladezeWall89(find(2602),11,builder,base),false);
   assert.ok(mladezeRoof89(b,builder,base,(...t)=>pitch.push(t),{pushBox(...args){iron.push(args);}}));
-  assert.equal(pitch.length,16);
+  assert.equal(pitch.length,22);
   const heights=pitch.flat().map(p=>p[1]-base);
   assert.equal(Math.max(...heights),b.surveyRidge);
   for(const h of [6.11,6.23,7.21,10.05])assert.ok(heights.some(y=>close(y,h)));
@@ -138,7 +138,39 @@ test('Main ridge, two low roofs and aerial are distinct, street openings and col
   assert.ok(tint.every((v,k)=>close(v*materials.roofTerra[k],rgb[k]*materials.roofBitumen[k])));
   const g=buildLoD3Buildings([b],dem,mats,{...builder,addTri(key){if(key==='roofTerra')tiles.push(key);}},{addPolygon(p){polygons.push(p);}},atlas);
   assert.equal(g.children.find(o=>o.material?.name==='shopDoorArch').count,1);
-  assert.equal(tiles.length,16);
-  assert.deepEqual(polygons,[before.p]);
+  assert.equal(tiles.length,22);
+  assert.equal(polygons.length,3);
+  assert.deepEqual(polygons[0],before.p);
   assert.deepEqual(b,before);
+});
+
+test('Mládeže 918 courtyard addition fits the second gable and leaves the space under the left slope open',()=>{
+  const {tx,tz}=blockInfo(b).edges[1],[x,z]=b.p[1];
+  const local=([a,h,d])=>[(a-x)*tx+(d-z)*tz,h-base,(d-z)*tx-(a-x)*tz];
+  const triangles=[],panes=[],polys=[],ceiling=[];
+  const sink={...builder,
+    addQuad(k,a,c,d,e){if(k==='sashPane')panes.push([a,c,d,e].map(local));},
+    addTri(k,a,c,d){assert.ok([a,c,d].flat().every(Number.isFinite));}
+  };
+  mladezeRoof89(b,sink,base,(...t)=>triangles.push(t.map(local)),{pushBox(){}},{addPolygon:p=>polys.push(p),addCeiling:(p,h)=>ceiling.push(h-base)});
+  assert.equal(panes.length,2);
+  assert.ok(panes.flat().every(([u,h,v])=>u>1&&u<3.3&&h>1.4&&h<3.1&&close(v,1.8)));
+  const roof=triangles.slice(16);
+  assert.equal(roof.length,6);
+  for(const [a,c,d] of roof)assert.ok((c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2])>0);
+  const height=x=>4.59+(x-.31)*(x<.31?.497:-.459);
+  assert.ok(roof.flat().every(([u,h])=>close(h,height(u))));
+  const hits=[0,0,0,0];
+  wallPoints(b,1,(u,h,v)=>{
+    if(v>2.09&&v<2.5&&u>-4.15&&u<4.23&&Math.abs(h-height(u))<.17)hits[u<.31?0:1]++;
+    if(h>1.58&&h<3.12&&Math.abs(v-2)<.16&&u>-1.05&&u<1)hits[2]++;
+    if(h>1.58&&h<3.04&&Math.abs(v-1.8)<.16&&u>1.04&&u<3.28)hits[3]++;
+  });
+  assert.ok(hits.every(n=>n>20),String(hits));
+  assert.equal(polys.length,2);
+  assert.equal(ceiling.length,6);
+  assert.ok(ceiling.every((h,i)=>h>2.2&&h<4&&(!i||h>ceiling[i-1])));
+  const [wall,post]=polys.map(p=>p.map(([x,z])=>local([x,base,z])));
+  assert.ok(wall.every(([u])=>u>=-1.06)&&wall.some(([u,,v])=>u>4&&v>1.99));
+  assert.ok(post.every(([u,,v])=>u< -2.5&&u> -2.62&&v>=1.93&&v<2.04));
 });

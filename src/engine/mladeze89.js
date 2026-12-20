@@ -162,7 +162,7 @@ export function mladezeWall89(b,i,builder,base){
   return true;
 }
 
-export function mladezeRoof89(b,builder,base,pitch,iron){
+export function mladezeRoof89(b,builder,base,pitch,iron,grid){
   if(!active(b))return false;
   const h=b.h,ridge=h+b.rise;
   const xyz=([x,z],t)=>[x,base+t,z];
@@ -179,6 +179,7 @@ export function mladezeRoof89(b,builder,base,pitch,iron){
     const u=q===a?-length(inside,link):f.L;
     f.face(u,u+length(inside,link),tie,h,0,q===a?pink:buff);
   }
+  porch918(b,builder,base,pitch,grid);
   // The thin rooftop aerial is separate metalwork, not part of the
   // surveyed roof height or an extra storey.
   const end=localFacade47(b,11,builder,base),angle=Math.atan2(end.n[0],end.n[2]);
@@ -190,4 +191,84 @@ export function mladezeRoof89(b,builder,base,pitch,iron){
   for(const y of [ridge+.13,ridge+.39,ridge+.64])mast(3.56,y,.11,.205,.019,.027);
   for(const y of [ridge-1.72,ridge-1.49])mast(3.56,y,.06,.058,.039,.127);
   return true;
+}
+
+// Mládeže 918/3, the low gable outside wall 1, hidden by the hedge
+// on the street elevation. Frames 1776946391.141848, 1776946392.740852
+// and 1776946394.439793. The forward wall registered at +2.00 m.
+// The house polygon stays intact. Only the walled part of the addition
+// and its freestanding post block travel under the low tiled canopy.
+function porch918(b,builder,base,pitch,grid){
+  const f=localFacade47(b,1,builder,base);
+  const local=([a,z])=>[(a-f.x)*f.a+(z-f.z)*f.c,(z-f.z)*f.a-(a-f.x)*f.c];
+  const [stop,back]=local(b.p[0]),[start,rear]=local(b.p[11]);
+  const aft=x=>back+(x-stop)*(rear-back)/(start-stop);
+  const left=-4.15,right=4.23,peak=.31,overhang=2.32;
+  // Edge fits on SRF1 t_4_6: .497*u + 4.42 and -.459*u + 4.71.
+  const height=x=>4.59+(x-peak)*(x<peak?.497:-.459);
+  const roof=(x,z)=>f.p(x,height(x),z);
+  const near=roof(0,0),tip=roof(peak,0),ridge=roof(peak,overhang);
+  const eave=roof(left,overhang),far=roof(left,aft(left));
+  const underside=p=>[p[0],p[1]-.098,p[2]];
+  const tile=(a,c,d)=>{
+    pitch(a,c,d);
+    tri(f,underside(d),underside(c),underside(a),metal,'plasterClean',[0,-1,0]);
+  };
+  tile(near,ridge,tip);
+  tile(near,eave,ridge);
+  tile(near,far,eave);
+  tile(near,roof(stop,back),far);
+  tile(tip,ridge,roof(right,overhang));
+  tile(tip,roof(right,overhang),roof(right,0));
+  const fascia=(a,c,n)=>{
+    tri(f,underside(a),underside(c),c,metal,'plasterClean',n);
+    tri(f,underside(a),c,a,metal,'plasterClean',n);
+  };
+  fascia(eave,ridge,f.n);
+  fascia(ridge,roof(right,overhang),f.n);
+  fascia(far,eave,[-f.a,0,-f.c]);
+  fascia(roof(right,overhang),roof(right,0),[f.a,0,f.c]);
+
+  // The left half is open. The hedge is not a wall. The two dark
+  // panes on the right sit about 0.2 m behind the painted cheeks.
+  const l=-1.05,r=4.09,front=2,low=-1.6;
+  const inner=x=>height(x)-.096;
+  const panel=(a,c,start,z,col)=>{
+    const top=Math.min(inner(a),inner(c));
+    f.face(a,c,start,top,z,col);
+    const high=inner(a)>inner(c)?a:c;
+    tri(f,f.p(a,top,z),f.p(c,top,z),f.p(high,inner(high),z),col);
+  };
+  panel(l,peak,low,front,pink);
+  panel(peak,1.04,low,front,pink);
+  panel(3.28,r,low,front,pink);
+  f.side(l,low,inner(l),aft(l),front,-1,pink);
+  f.side(r,low,inner(r),0,front,1,pink);
+  const timber=[.197,.076,.056],ledge=1.42;
+  f.side(1.04,low,inner(1.04),1.80,front,1,timber);
+  f.side(3.28,low,inner(3.28),1.80,front,-1,timber);
+  f.face(1.04,3.28,low,ledge,1.8,pink);
+  panel(1.04,3.28,3.04,1.8,timber);
+  f.face(1.04,1.99,ledge,3.04,1.8,dark,'sashPane');
+  f.face(1.99,3.28,ledge,3.04,1.8,[.369,.33,.31],'sashPane');
+  for(const x of [1.04,1.99,3.28])f.box(x-.045,x+.045,ledge,3.05,1.79,1.91,timber);
+  for(const y of [ledge,3.04])f.box(1.03,3.29,y-.046,y+.046,1.8,1.908,timber);
+  f.box(-2.61,-2.52,low,inner(-2.57),1.94,2.035,timber);
+  f.box(-3.65,-2.53,2.024,2.095,1.95,2.01,metal);
+
+  // The higher return and flue behind the lower slope. Only the cap
+  // and a short strip above the roof are visible in the oblique views.
+  f.box(-.80,.05,4.0,5.20,back,.016,pink);
+  f.box(-.89,.054,5.20,5.28,back,.048,metal);
+  f.box(-.64,-.22,5.27,6.11,-2.36,-1.93,pink);
+  f.box(-.694,-.165,6.11,6.24,-2.404,-1.89,grey);
+
+  grid?.addPolygon([f.at(l,aft(l)),f.at(l,front),f.at(1.04,front),f.at(1.04,1.8),
+    f.at(3.28,1.8),f.at(3.28,front),f.at(r,front),f.at(r,0),b.p[1],b.p[0]]);
+  // Step the ceiling with the pitch to protect the chase camera.
+  for(let n=0;n<6;n++){
+    const a=left+(l-left)*n/6,c=left+(l-left)*(n+1)/6;
+    grid?.addCeiling?.([f.at(a,aft(a)),f.at(a,overhang),f.at(c,overhang),f.at(c,aft(c))],base+inner(a));
+  }
+  grid?.addPolygon([f.at(-2.61,1.94),f.at(-2.61,2.035),f.at(-2.52,2.035),f.at(-2.52,1.94)]);
 }

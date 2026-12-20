@@ -116,7 +116,15 @@ add(3155,[2],blue,[row([2.34,5.83,9.51],1.05,[4.02,5.41]),light(2.28,.98,1.12,2.
 add(1588,[1],'a2a3a6',[],[band(-.3,1.95,'69564b'),band(1.95,3.68,'875849',13.28,36.61)]);
 add(1588,[0],'a2a3a6');
 add(3113,[9],'d3c5a6');
-add(1285,[0],'dad9d7',[light(16.96,14.73,3.39,4.07)]);
+// Dobšinského sports hall. Two distinct setbacks on the tall wall.
+// The upper bank has a solid pier at U 3.2 and continues above the
+// roof of the lower link. SRF1 heights reduced by local grade .42 m.
+// The sash subdivisions are estimates. The end beyond U 24.25 is solid.
+add(1285,[0],'d7d9de',[
+  {...light(12.20,23.70,1.38,2.0),depth:.25},
+  {...light(1.67,2.60,3.16,5.6),depth:.19},
+  {...light(13.84,20.80,3.16,5.6),depth:.19}
+],[band(-.3,1.32,'8f96ad'),band(5.69,6.85,'b9b7cb')]);
 
 // Zimný štadión. Short, low entrance block occupies only the span
 // between edges 3 and 7. The main wall behind it continues up to the
@@ -127,8 +135,8 @@ const hallBands=[band(10.43,11.31,'6a686a'),band(11.31,16.52,brick)];
 for(const j of [0,2]){
   const ribs=seq(2,2.95,19).map(x=>band(.8,16.4,'aba8a6',x-.03,x+.03));
   add(1223,[j],ivory,[light(j===0?55.33:2.06,1.08,4.52,5.87),
-    ...(j===2?[door(23.61,4.5,3.8),door(30.42,4.48,3.8)]:[])],[...hallBands,...ribs],
-    j===2?[20.24,32.87,4.11,1.37]:null);
+    ...(j===2?[gate(23.61,4.5,3.8),gate(30.42,4.48,3.8)]:[])],[...hallBands,...ribs],
+    j===2?[20.24,32.87,4.32,.68]:null);
 }
 add(1223,[1],ivory,[row(seq(2.05,3.02,22),2.78,[5.62,7.56]),
   row([...seq(1.95,3,10),...seq(38.56,3,8)],2.71,[2.43,3.07]),
@@ -186,13 +194,73 @@ function officeSteps(builder,base,[x,z],[a,c],collision){
     ([u,v])=>[x+u*dx-v*dz,z+u*dz+v*dx]));
 }
 
+// Zimný štadión. The screened service court and raised plant appear
+// beside the low annex in GKÚ HRES and in the registered SRF1 cloud.
+// U follows the front of the annex from vertex 6 towards vertex 5.
+// Screen post pitch, louvres and the hidden side of the plant are
+// estimates. Preserve the BU perimeter and add the barriers separately.
+function iceCourt(b,builder,base,collision){
+  const [x,z]=b.p[6],[a,c]=b.p[5],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const frame={x,z,dx,dz};
+  const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+  const box=(l,r,s,t,d,w,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,w,
+    col?'plasterClean':'anthraciteMetal',col&&color(col));
+  const barrier=(p,q,half)=>{
+    const [X,Z]=point(...p),[A,C]=point(...q),len=Math.hypot(A-X,C-Z);
+    const tx=(A-X)/len,tz=(C-Z)/len;
+    const at=(u,v)=>[X+tx*u-tz*v,Z+tz*u+tx*v];
+    collision?.addPolygon([at(0,-half),at(0,half),at(len,half),at(len,-half)]);
+    const side={x:X,z:Z,dx:tx,dz:tz};
+    roofBox(builder,side,len/2,0,base-.22,base+2.55,len,.12,'plasterClean',color('696468'));
+    roofBox(builder,side,len/2,0,base+2.55,base+2.66,len,.16,'plasterClean',color('9e9590'));
+    const count=Math.ceil(len/2.5);
+    for(let i=0;i<=count;i++)roofBox(builder,side,len*i/count,0,base-.22,base+2.7,.09,.19,'anthraciteMetal');
+  };
+  // Not parallel to the cadastral wall. The end by the access road
+  // is 2.7 m closer to the main hall than the end at the annex.
+  barrier([-23.87,3.26],[0,.56],.095);
+  barrier([-23.87,3.26],[-24.55,10.36],.095);
+  barrier([-12.44,1.98],[-12.07,5.86],.095);
+  // A pair of narrow feet, platform and tall metal cabinet.
+  const steel='979eaa',light='c4c6cf';
+  for(const u of [-5.39,-1.47])for(const v of [4.23,5.6])box(u-.09,u+.09,-.22,1.64,v,.18);
+  box(-6.07,-1.01,1.64,1.86,5,3.17,steel);
+  box(-5.4,-1.36,1.86,3.48,4.91,1.52,'62636a');
+  box(-5.4,-1.36,3.48,5.28,4.91,1.52,light);
+  for(const v of [4.13,5.69]){
+    for(let k=0;k<8;k++)box(-5.38,-1.38,1.95+k*.19,2.01+k*.19,v,.05,steel);
+    box(-3.42,-3.34,1.86,5.3,v,.06,steel);
+  }
+  box(-5.46,-1.30,5.28,5.38,4.91,1.63);
+  collision?.addPolygon([point(-6.07,3.41),point(-6.07,6.59),point(-1.01,6.59),point(-1.01,3.41)]);
+
+  // Three measured offsets from the low walls, 0.76/0.79/0.83 m.
+  // Leave the existing deck inside the parapet. The broad horizontal
+  // lip is particularly visible over the red wall in view 1223_4.
+  const left=-.83,right=L+.80;
+  box(left,right,3.67,3.84,4.73,11.06,'796655');
+  box(left,right,3.84,5.06,-.735,.13,'a5a1a1');
+  box(left,right,5.06,5.16,-.735,.15);
+  for(const [u,col] of [[left+.065,'99969a'],[right-.065,'dfc2a8']]){
+    box(u-.065,u+.065,3.84,5.06,4.80,10.94,col);
+    box(u-.075,u+.075,5.06,5.16,4.8,10.94);
+  }
+}
+
 export function renderCivicFace50(b,i,builder,base,dem,collision){
   if(!ids.has(b.i))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   const wall=(j,k,options,model=b)=>schoolFace(model,key,builder,base,dem,null,b.p[j],b.p[k],options);
+  if(key==='1285_0'&&b.civicRoof50?.wallLevels?.[0]){
+    const {eave,wallLevels}=b.civicRoof50;
+    return wall(0,1,plan,{...b,h:b.h+(wallLevels[0]-eave)});
+  }
   if(b.i===1223&&i>=4&&i<=6){
-    if(i===4)wall(4,7,{cells:[],color:color(ivory),bands:hallBands});
+    if(i===4){
+      wall(4,7,{cells:[],color:color(ivory),bands:hallBands});
+      iceCourt(b,builder,base,collision);
+    }
     return wall(i,i+1,plan,{...b,h:b.h-12.72});
   }
   const ok=wall(i,(i+1)%b.p.length,plan);

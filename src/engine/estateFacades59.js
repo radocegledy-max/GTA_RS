@@ -55,8 +55,8 @@ export function schoolBay59(b,i,c,builder,base,box,trim,glass){
 }
 
 // Mládeže 1. Front 2602_11, gable 1776946419.224366 and 2602_8.
-// Both side returns are low gables. Keep the existing street length and
-// total ridge height. Details on the far gable are hidden by a fence.
+// Both side returns are low gables. A double light on 2602_1 and
+// a single one on 2602_9 face the street, above the two fences.
 export function prepareMladeze59(models){
   for(const b of models)if(b.i===2602&&b.c==='cinziak'&&b.series?.floors===2&&b.p.length===12){
     const edges={...b.series.edges};
@@ -65,6 +65,15 @@ export function prepareMladeze59(models){
   }
 }
 function wing(b){return b.i===2602&&b.c==='cinziak'&&b.p?.length===12&&b.series?.floors===2&&b.h>5.99;}
+function sideLight917(f,u,b,w,h,split=false){
+  const l=u-w/2,r=u+w/2,t=b+h,edge=split?.068:Math.min(.066,w*.095);
+  f.box(l-.036,r+.036,b-.034,t+.035,.004,.042,baseTint);
+  f.face(l,r,b,t,.046,[.123,.133,.149],'sashPane');
+  for(const x of [l,r-edge])f.box(x,x+edge,b,t,.045,.099,rim);
+  for(const y of [b,t-edge])f.box(l+edge,r-edge,y,y+edge,.045,.099,rim);
+  if(split)f.box(u-.046,u+.046,b+edge,t-edge,.045,.108,rim);
+  f.box(l-.055,r+.055,b-.054,b-.018,.004,.153,rim);
+}
 export function lowWing59(b,i,builder,base,dem,addDoor){
   if(!wing(b)||![1,2,3,4,6,7,8,9].includes(i))return false;
   const f=localFacade47(b,i,builder,base),L=f.L;
@@ -84,7 +93,13 @@ export function lowWing59(b,i,builder,base,dem,addDoor){
       f.face(l,r,s,t,.065,[.25,.285,.315],'sashPane');
     }
     f.box(2.94,3.01,2.69,3.05,.065,.096,rim);
-  }else f.face(0,L,-2.5,H,0,[1,7].includes(i)?pastel:rose);
+  }else if(i===1||i===9){
+    // 1776946404.333636 and 1776946410.829595. Distinct sill heights
+    // and mullions on opposite sides, not a repeated apartment grid.
+    f.face(0,L,-2.5,H,0,i===1?[.50,.656,.54]:[.605,.513,.404]);
+    if(i===1)sideLight917(f,1.88,1.48,1.04,1.10,true);
+    else sideLight917(f,.97,1.78,1.07,1.23);
+  }else f.face(0,L,-2.5,H,0,i===7?pastel:rose);
   f.face(0,L,-2.5,.54,.008,baseTint);
   if(i!==2&&i!==8&&i!==4&&i!==6)f.box(0,L,H-.12,H,.01,.12,baseTint);
   return true;
@@ -116,13 +131,20 @@ export function mladezeRoof59(b,builder,base,pitch){
   wall(left,p[10],3.61,t,3.61,peak,pastel);
   wall(right,p[5],3.42,t,3.42,t,rim);
   wall(p[6],left,3.61,t,3.61,t,pastel);
-  // Half-round vent visible high on the main gable behind the annex.
+  // 1776946500.673672 sees the two square lights on the continuation
+  // of wall 10 behind the lower roof. Fit to that plane, which is not
+  // quite collinear with edge 10. The attic arch straddles the apex.
+  const side=localFacade47({p:[left,p[10]]},0,builder,base);
+  for(const x of [-1.79,-.96])sideLight917(side,side.L+x,5.51,.49,.5);
   const g=localFacade47(b,10,builder,base);
-  const c=g.p(.74,t+1.23,.019);
-  for(let j=0;j<12;j++){
-    const v=k=>g.p(.74+.356*Math.cos(k*Math.PI/12),t+1.23+.356*Math.sin(k*Math.PI/12),.019);
+  const x=-.16,y=t+1.00,rad=.493;
+  const c=g.p(x,y,.031);
+  for(let j=0;j<16;j++){
+    const v=k=>g.p(x+rad*Math.cos(k*Math.PI/16),y+rad*Math.sin(k*Math.PI/16),.031);
     builder.addTri('anthraciteMetal',c,v(j),v(j+1),[0,0],[1,0],[0,1],g.n,baseTint);
   }
+  g.box(x-.51,x+.51,y-.037,y,.018,.088,baseTint);
+  g.box(x-.014,x+.014,y,y+rad,.031,.067,baseTint);
   for(const [i,H,R,q] of [[2,3.42,5.47,.515],[8,3.61,5.98,.575]]){
     const a=p[i],c=p[i+1],m=lerp(a,c,q);
     const end=i===2?right:left;

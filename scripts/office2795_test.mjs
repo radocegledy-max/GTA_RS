@@ -58,3 +58,33 @@ hit(43,15,23,[0,-1,0],'plasterClean',4.8);
 assert.ok(grid.contains(...at(19,.7)));
 assert.ok(!grid.contains(...at(19,.1)));
 console.log('2795: texture UV, facade returns, fitted collision, hip pitches and three loads.');
+
+// An edited panel must follow the fitted wall on both sides of each
+// depth break. Raycast against the actual facade, including window films.
+const {officePanels2795,officeArtwork}=await import('../src/engine/officePanels2795.js');
+assert.equal(officePanels2795.length,14);
+const n=new V(-c,0,a);
+for(const slot of officePanels2795){
+  const geom=officeArtwork(slot.id,slot.w,slot.h);
+  const position=geom.attributes.position,uv=geom.attributes.uv;
+  const centre=new V(slot.x,dem.heightAt(slot.x,slot.z)+slot.yOff,slot.z);
+  for(let i=0;i<position.count;i++){
+    const pt=new V().fromBufferAttribute(position,i).applyAxisAngle(new V(0,1,0),slot.rotY).add(centre);
+    const ray=new THREE.Ray(pt,n.clone().negate());
+    let best=Infinity,material='';
+    for(const {t,key} of tris){
+      const q=ray.intersectTriangle(...t,false,new V());
+      if(q&&pt.distanceTo(q)<best){best=pt.distanceTo(q);material=key;}
+    }
+    assert.equal(material,photo,slot.id+' corner '+i);
+    assert.ok(best>.015&&best<.19,[slot.id,i,best]);
+    assert.ok(uv.getX(i)>=0&&uv.getX(i)<=1);
+    if(slot.id==='rs_2795_3_10'){
+      const u=(pt.x-92.1)*a+(pt.z-330.2)*c;
+      assert.ok(Math.abs(u/L*3809-(2297+417*uv.getX(i)))<.001);
+      const y=uv.getY(i)?62-14*uv.getX(i):442-4*uv.getX(i);
+      assert.ok(Math.abs((13.02-pt.y+base)/.0255-y)<.001);
+    }
+  }
+  geom.dispose();
+}

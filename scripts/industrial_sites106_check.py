@@ -41,7 +41,22 @@ def check():
         assert p.distance(rail.geometries[rail.nearest(p)])>2.5
         x,y,z = q.T[:3]
         legal = sh.Polygon(b['p'])
-        if i==6475:
+        if i==2069:
+            assert 16.69<p.area<16.71 and 136<legal.area<137
+            observed = sh.Point(107+267*46/580,466+214*46/580)
+            assert p.centroid.distance(observed)<1
+            r = next(q for q in read(DATA/'rs-stavby.geojson')['features']
+                     if q['properties']['id']=='Building.1965533')
+            assert r['properties']['heightAboveGround'] is None
+            o = scene['origin']
+            xy = np.array(r['geometry']['coordinates'][0])-[o['lon'],o['lat']]
+            xy *= [111320*np.cos(np.deg2rad(o['lat'])),-111320]
+            assert p.hausdorff_distance(sh.Polygon(xy))<.0001
+            # Sparse vertical evidence is local to the small structure.
+            inner = sh.contains_xy(p.buffer(-.5),x,z)
+            assert inner.sum()==8
+            assert abs(float(y[inner].max())-b['baseY']-3.59)<.005
+        elif i==6475:
             mask = sh.contains_xy(legal.buffer(-.85,join_style='mitre'),x,z)
             h = (y-dem.height(x,z))[mask]
             assert len(h)==25 and min(h)>5.9 and max(h)<8.3

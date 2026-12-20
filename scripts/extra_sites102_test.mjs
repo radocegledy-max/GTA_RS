@@ -14,7 +14,7 @@ const atlas=get('rs-scan-facades'),registry=get('rs-city-audit').buildings;
 addSobotka(models,get('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
 const scan=fitFronts(models,atlas,()=>{});
-const ground=[1212,1660,3184,5407,6324,6422];
+const ground=[48,1212,1660,1706,3184,4600,5407,5937,6062,6324,6422,6425];
 for(const [id,n] of [...ground.map(i=>[i,0]),[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[3052,0],[3833,0],[5703,0]]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),row=registry.find(v=>v.id===id);
   const site=openSite102(b);

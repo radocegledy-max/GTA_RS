@@ -1,8 +1,9 @@
 // RS_billa, 11 May 2026. Preserve original edge IDs for the other scan atlases.
 // Offsets in metres along the outward normal, sampled every 10 m.
+export const officeDepths2795=Object.freeze([-0.68, -0.61, -0.50, -0.34, -0.17, -0.13, 0.06, -0.17, -0.25, -0.12]);
 const fronts = [{
   building: 2795, edge: 3,
-  depths: [-0.68, -0.61, -0.50, -0.34, -0.17, -0.13, 0.06, -0.17, -0.25, -0.12],
+  depths: officeDepths2795,
 }];
 
 export function fitFronts(buildings, scans, install) {

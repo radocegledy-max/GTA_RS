@@ -64,7 +64,9 @@ const sections={
     [[0,0,3.86],[30,0,-1499],[0,30,-648]]
   ]],
   1285:[8,2,4.21,white,'d9d9d8',[
-    [[0,0,2.92],[-30,0,925],[0,-30,426]],
+    // Carry the high eave the last 13 cm up to vertex 0. Limit
+    // the return so the projecting porch still has a low roof.
+    [[0,0,2.92],[-30,0,929],[0,-30,426],[0,30,-51.7]],
     [[0,0,2.92],[-30,0,925],[0,30,-600],[30,0,-362]]
   ]]
 };
@@ -88,6 +90,7 @@ export function prepareCivicRoofs50(models){
     b.r=material;
     if(planes.length){
       b.civicRoof50=squareMesh(b,{edge,eave,wings});
+      if(b.i===1285)b.civicRoof50.wallLevels={0:b.civicRoof50.top};
       b.rf={m:'hip'};
       b.surveyRidge=Number(b.civicRoof50.top.toFixed(2));
       b.rise=Number((b.surveyRidge-eave).toFixed(2));

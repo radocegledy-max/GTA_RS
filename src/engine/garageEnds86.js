@@ -1,3 +1,4 @@
+import {prepareGatehouse2791,renderGatehouse2791} from './gatehouse2791.js';
 import {prepareGarageGables93,renderGarageGables93} from './garageGables93.js';
 import {perforatedWall} from './facadePlan.js';
 import {renderGable} from './houseGables.js';
@@ -14,6 +15,7 @@ function matched(b){
 export function prepareGarageEnds86(models){
   prepareGarageGables93(models);
   for(const b of models){
+    if(b.i===2791){prepareGatehouse2791(b);continue;}
     if((b.i!==2030&&b.i!==2737)||!matched(b))continue;
     b.garageEnd86=true;
     b.c='garage';
@@ -47,6 +49,7 @@ export function prepareGarageEnds86(models){
 }
 
 export function renderGarageEnds86(b,builder,dem,grid){
+  if(b.i===2791)return renderGatehouse2791(b,builder,grid);
   if(b.garageGable93&&renderGarageGables93(b,builder,grid))return true;
   if(!b.garageEnd86||!matched(b)||b.h<2.1)return false;
   const p=b.p,[x,z]=p[3],[a,c]=p[4%p.length],L=Math.hypot(a-x,c-z);

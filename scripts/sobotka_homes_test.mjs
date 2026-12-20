@@ -35,9 +35,9 @@ assert.equal(extension.c,'garage');
 assert.deepEqual(extension.gateCounts,{2:3});
 useMeasuredHeights(models,survey,{});
 // Dedicated hall, tank and open-ring renderers have their own coverage tests.
-const custom=sources.filter(b=>b.sobotkaUtility || b.sobotkaWork);
-assert.deepEqual(custom.map(b=>b.i),[6082,6092,6120,6211,6219,6481,6511]);
-const homes=sources.filter(b=>!b.sobotkaUtility && !b.sobotkaWork);
+const custom=sources.filter(b=>b.sobotkaUtility || b.sobotkaWork || [6360,6389].includes(b.i));
+assert.deepEqual(custom.map(b=>b.i),[6082,6092,6120,6211,6219,6360,6389,6481,6511]);
+const homes=sources.filter(b=>!custom.includes(b));
 assert.deepEqual(homes.filter(b=>b.c==='ancillary').map(b=>b.i),
   [6087,6160,6196,6236,6252,6327,6408,6409,6422]);
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
@@ -108,14 +108,19 @@ for(const b of homes) {
       triangles++;
     }
   },{addPolygon(p){assert.deepEqual(p,b.p);hit++}});
-  if(b.i===6324||b.i===6422){
+  if([6062,6324,6422,6425].includes(b.i)){
     // Retain original BU plans and heights. The more recent ortho
-    // shows open ground in both places, including the former wall lines.
+    // shows open ground at these sites, including the former wall lines.
     assert.equal(hit,0,b.i);
     assert.equal(covered,0,b.i);
     group.traverse(m=>assert.ok(m.isGroup && !m.geometry,b.i));
-    assert.equal(survey[b.i].h,5);
-    assert.ok(b.calibrated && b.westRise && !b.homeDoors);
+    if(b.i===6324||b.i===6422){
+      assert.equal(survey[b.i].h,5);
+      assert.ok(b.calibrated && b.westRise && !b.homeDoors);
+    }else{
+      assert.ok(!survey[b.i] && !b.calibrated);
+      if(b.i===6062)assert.deepEqual(site.axes,{2:[3]});
+    }
     cleared.push(b.i);
     continue;
   }
@@ -179,10 +184,10 @@ for(const b of homes) {
     doors+=entries;
   }
 }
-assert.equal(doors,115);
+assert.equal(doors,114);
 assert.equal(measured,53);
-assert.deepEqual(cleared,[6324,6422]);
-assert.equal(measured+cleared.length,55);
+assert.deepEqual(cleared,[6062,6324,6422,6425]);
+assert.equal(measured+cleared.filter(i=>survey[i]).length,55);
 assert.equal(registered,79);
 assert.equal(utility,16);
 assert.equal(blocked,24);

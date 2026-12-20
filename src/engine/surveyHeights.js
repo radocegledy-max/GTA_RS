@@ -99,6 +99,8 @@ import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
 import {prepareTrzna117} from './trzna117.js';
+import {prepareDukel118} from './dukel118.js';
+import {prepareDobsinskeho119} from './dobsinskeho119.js';
 import {prepareHouseFronts47} from './houseFronts47.js';
 import {prepareGarageProfiles47} from './garageProfiles47.js';
 import {prepareYardSections54} from './yardSections54.js';
@@ -622,6 +624,21 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareSolidWalls113(models);
   prepareHouseReturns114(models);
   prepareTrzna117(models);
+  prepareDukel118(models);
+  // Dukelských hrdinov 8A. SRF1 covers the NE hip but loses the
+  // opposite end behind the garden. Keep the registered plan and the
+  // dark hip visible on the latest orthophoto. The far end is inferred.
+  const house=models.find(b=>b.i===2834);
+  if(house?.c==='house' && house.rf?.m==='hip' && !house.zbgis && !house.roof46 &&
+      house.h===3.53 && house.yg===-6.08 && house.surveyRidge==null &&
+      JSON.stringify(house.p)==='[[96.9,659.2],[107.1,647.1],[103,643.7],[92.9,655.7]]'){
+    house.h=4.64;
+    house.estimate={h:house.h,source:'scan'};
+    house.surveyRidge=7.21;
+    house.rise=house.surveyRidge-house.h;
+    house.rf={...house.rf,hipInset:3.64};
+  }
+  prepareDobsinskeho119(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

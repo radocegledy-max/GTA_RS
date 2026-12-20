@@ -49,7 +49,10 @@ export const courtCrowns67=[
   // 5043, hospital pavilion. Two crowns over opposite corners in the
   // GKÚ/NLC orthophoto. The front also masks the right of 5043_0.
   // Pass 47 fixes the heights. Trunk axes are estimated in the yard.
-  [133.8,-202.3,20.14,.706],[159.3,-207.4,16.43,.784]
+  [133.8,-202.3,20.14,.706],[159.3,-207.4,16.43,.784],
+  // South of 2519 by P. Dobšinského. The branches of the larger
+  // tree cross the low roof. Both stem areas are visible in run 39.
+  [-313.67,627.84,15.08,.734],[-307.2,629.49,14.46,.58]
 ];
 
 // Narrow, tapering crowns at 3174, 5053, 1061 and 3046. The heights include a

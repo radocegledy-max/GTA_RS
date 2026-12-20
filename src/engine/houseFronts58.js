@@ -1,5 +1,6 @@
 import {compositeFronts93,prepareSedliacka93} from './compositeFronts93.js';
 import {novosadska95} from './novosadska95.js';
+import {dukelReturn118,dukelBricks118} from './dukel118.js';
 import {dukel96} from './dukel96.js';
 import {prepareInnerYard67} from './innerYards67.js';
 import {prepareGarage60,renderHouseFront60} from './houseFronts60.js';
@@ -363,6 +364,7 @@ function mladSides60(b,i,builder,base,walls){
 }
 
 export function renderHouseFront58(b,i,builder,base,sectionWalls){
+  if(b.i===2848&&i===8&&dukelReturn118(b,builder,base,sectionWalls,inset))return true;
   if(b.i===2729)return dukel96(b,i,builder,base,sectionWalls);
   if(b.i===1420)return novosadska95(b,i,builder,base,sectionWalls);
   if((b.i===3207||b.i===4933)&&renderHouseFront60(b,i,builder,base,sectionWalls))return true;
@@ -408,6 +410,7 @@ export function renderHouseFront58(b,i,builder,base,sectionWalls){
   }
   for(const x of w.lamps??[])box(x-.069,x+.069,3.54,3.652,.008,.115,iron);
   if(fronts59[key])measuredDetails(key,w,f,cuts);
+  if(key==='2848_9')dukelBricks118(f,w);
   // The small pale box above the plinth is visible in 829_6. Its
   // projecting edge coincides with the light SRF1 returns at u=5.7 m.
   if(key==='829_6')box(5.43,5.79,1.00,1.54,.002,.123,paint('a3bdb7'));

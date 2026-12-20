@@ -9,6 +9,8 @@
  *  - Auto-persists in localStorage + 1-click Export/Import JSON + optional public /data/rs-ads.json
  */
 import * as THREE from 'three';
+import {panels2791,sfosPanel} from './panel2791.js';
+import {officePanels2795,officePanel,officeArtwork} from './officePanels2795.js';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
 import { premisesBoards67, board1949, bartokBoard, millBoards, millFilms, millFascia, millFilmCanvas, utilityBanner, millBanner2171 } from './premisesBoards67.js';
@@ -349,6 +351,20 @@ const DEFAULT_SLOTS = [
     rotY:2.618149451,viewX:273.45,viewZ:382.96,bg:'#92162f',fg:'#ffffff',mode:'text',
     builtin:true,enabled:true,gable:true,subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
   })),
+  // Six red panels above the #2780 doors and gates in 1776946592.716394.
+  // The text cannot be resolved in the available photographs.
+  ...[
+    [238.54110,391.63833,4.22357],[235.40174,389.83589,4.23190],
+    [231.69001,387.70482,4.23782],[228.04766,385.61358,4.23949],
+    [224.15381,383.37795,4.23674],[220.31199,381.17219,4.22610]
+  ].map(([x,z,yOff],i)=>({
+    id:'rs_2780_0_'+(i+1),label:'Q-Service Molnár · dielňa '+(i+1),x,z,yOff,w:2.61,h:.34,
+    rotY:Math.atan2(15.1,-26.3),viewX:x+4.98,viewZ:z-8.67,bg:'#92162f',fg:'#ffffff',mode:'text',
+    builtin:true,enabled:true,gable:true,title:'',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
+  })),
+  ...panels2791.map(slot=>({...slot,builtin:true,enabled:true,gable:true,mode:'text',
+    imageData:'',url:'',glow:false,...defaultScheduleFields('B')})),
+  ...officePanels2795.map(slot=>({...slot,...defaultScheduleFields('B')})),
   {...utilityBanner, ...defaultScheduleFields('B')},
   {...millBanner2171, ...defaultScheduleFields('B')},
   ...[...millBoards,...millFilms,millFascia].map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -361,13 +377,13 @@ const DEFAULT_SLOTS = [
 // The static comparison uses the original frames. Browser storage and
 // campaign status must never be embedded in the exported diagrams.
 export function surveyedPanels(id){
-  return DEFAULT_SLOTS.filter(s=>s.gable&&s.id.startsWith('rs_'+id+'_'))
+  return DEFAULT_SLOTS.filter(s=>s.gable&&!officePanel(s.id)&&s.id.startsWith('rs_'+id+'_'))
     .map(({x,z,yOff,rotY,w,h,bg})=>({x,z,yOff,rotY,w,h,bg}));
 }
 
 // Preserve narrow signs and plaques when editing adjacent fields.
 const minimumWidth=s=>({rs_2802_3_1:1,rs_2786_1_3:.77,rs_2786_1_4:.48})[s.id]??1.2;
-const minimumHeight=s=>s.id==='rs_2786_1_2' ? .26 : .6;
+const minimumHeight=s=>String(s.id).startsWith('rs_2780_0_') ? .34 : s.id==='rs_2786_1_2' ? .26 : .6;
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -561,9 +577,10 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
     const panelSource=atlasPanels.get(slot.id);
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
-    const film=millFilms.some(q=>q.id===slot.id);
+    const office=officePanel(slot.id);
+    const film=office||panels2791.some(q=>q.id===slot.id)||millFilms.some(q=>q.id===slot.id);
     if(!film){
       const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
       housing.position.z = board ? 0 : -0.06;
@@ -641,7 +658,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
       };
       img.src = graphic;
     } else {
-      const originalFilm=film&&millFilmCanvas(slot);
+      const originalFilm=sfosPanel(slot)||(film&&!office&&millFilmCanvas(slot));
       if(originalFilm)applyTex(new THREE.CanvasTexture(originalFilm));
       else if ((board || slot.gable) && !slot.title?.trim()) {
         applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));
@@ -650,7 +667,12 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
       }
     }
 
-    const faceMesh = new THREE.Mesh(board?.face ?? new THREE.PlaneGeometry(w, h), faceMat);
+    // Original artwork at the office is already in the registered
+    // facade photograph. Keep the empty surface raycastable in the
+    // editor and draw it only when the owner supplies a replacement.
+    if(office&&vacant)faceMat.visible=false;
+    const geometry=office ? officeArtwork(slot.id,w,h) : board?.face ?? new THREE.PlaneGeometry(w,h);
+    const faceMesh = new THREE.Mesh(geometry, faceMat);
     faceMesh.position.z = board || film ? 0 : 0.035;
     faceMesh.userData.vacant = vacant;
     faceMesh.userData.adSlotId = slot.id;

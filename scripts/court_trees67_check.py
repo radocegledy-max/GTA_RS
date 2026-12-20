@@ -35,6 +35,7 @@ crowns = {
     (5018,28): [(-206.68,-684.0,6.55,21.92)],
     (1448,48): [(-772.58,539.62,6.8,14.38)],
     (1034,10): [(-1382.77,366.58,6.1,10.97)],
+    (3086,39): [(-313.67,627.84,6.25,14.82),(-307.2,629.49,4.35,14.18)],
     # Same three positions in two independent surveys. Pass 48 sees
     # the north side and the complete outline of the first tree.
     (3046,40): [(-639.51,448.97,6.25,14.98),(-646.59,445.56,4.4,14.02),
@@ -88,7 +89,7 @@ for (id_,unit), row in crowns.items():
             top = np.percentile(h[cover],99)
             assert cover.sum()>1100 and abs(top-target)<(.36 if id_==3079 else .10)
             assert np.ptp(h[cover])>2.65 and np.ptp(x[cover])>2.4 and np.ptp(z[cover])>2.4
-            if (id_==3079 and k) or (id_==1061 and k==1) or id_==1503 or (id_==5018 and run==32):
+            if (id_==3079 and k) or (id_==1061 and k==1) or id_ in (1503,3086) or (id_==5018 and run==32):
                 stem = (d<.48)&(h>1.3)&(h<3.2)
                 assert stem.sum()>50 and np.ptp(h[stem])>1.45
             print(id_,run,k,'samples',cover.sum(),'P99',round(top,2))

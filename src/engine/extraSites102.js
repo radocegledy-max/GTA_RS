@@ -9,6 +9,28 @@ import {localFacade47} from './retail47.js';
 export const extraSites102={
   2797:treeIsland2797,
   2798:shed2798,
+  // GKÚ Bratislava and NLC, 1st & 2nd cycle and HRES. 5937 still
+  // has a roof on the older images. In HRES only the overgrown lines
+  // remain. At the other five sites there is no roof in any cycle.
+  // Keep the source rings and the address point at 6062 in the register.
+  48:{c:'industrial',source:'ortho',h:0,render:ground,
+    evidence:'Na C 854/2 vidno na 53 m dlhej čistine pri lesnej ceste trávu a stromy. V ZBGIS na tomto mieste chýba obrys budovy.',
+    ring:[[-1671.2,1412.8],[-1675.3,1408.2],[-1717.4,1440.1],[-1713.2,1444.7]]},
+  1706:{source:'ortho',h:0,render:ground,
+    evidence:'C 869/6 je priemyselný dvor. Na páse popri hale vidno podklad dvora a trávu.',
+    ring:[[-1019.1,1031.9],[-1007.4,1023.3],[-1009.9,1019.9],[-1021.5,1028.6]]},
+  4600:{source:'ortho',h:0,render:ground,
+    evidence:'Na C 2548 pri ulici K. Mikszátha vidno záhradu pri konci dlhej sivej strechy. ZBGIS tu eviduje obytný objekt bez výšky.',
+    ring:[[-406.8,-380.4],[-411.4,-376.5],[-405.7,-369.5],[-400.8,-373.2]]},
+  5937:{c:'hall',zbgis:'B56C7AC0-F79F-4AD2-BE89-E2BA1ED18170',source:'ortho',h:0,render:ground,
+    evidence:'Na C 3803/1 je severne od dlhej haly namiesto staršej úzkej strechy pás prerastený trávou. ZBGIS uvádza výšku 3 m.',
+    ring:[[1758.7464,1903.7501],[1777.8505,1913.1641],[1778.7636,1911.2912],[1759.6594,1901.877]]},
+  6062:{source:'ortho',h:0,render:ground,
+    evidence:'Sobôtka · na C 4335/3 pri súpisnom čísle 4845 vidno trávnik medzi dvomi domami. ZBGIS nemá údaj o výške.',
+    ring:[[-2479.48,-333.61],[-2485.1,-331.28],[-2480.86,-320.96],[-2475.18,-323.31]]},
+  6425:{source:'ortho',h:0,render:ground,
+    evidence:'Sobôtka · na C 4396/3 je predzáhradka s chodníkom. Červenohnedá strecha patrí susednému pôdorysu 6389.',
+    ring:[[-2233.08,-474.12],[-2238.01,-468.15],[-2234.96,-465.88],[-2234.37,-466.68],[-2227.19,-461.33],[-2227.8,-460.51],[-2225.77,-459],[-2222.02,-464.06],[-2227.85,-468.51],[-2226.77,-469.94]]},
   54:{ring:[[-1552.2,1071.6],[-1557,1074.1],[-1552.7,1081.1],[-1548,1078.6]],h:0,render:slab},
   525:{ring:[[1043,1083.7],[1039.9,1081.3],[1029.6,1094.1],[1032.7,1096.6]],h:0,render:lawn},
   585:{ring:[[-1391.2,321.9],[-1394.4,318],[-1399.5,321.5],[-1395.8,325.8]],h:0,render:yard},
@@ -94,8 +116,27 @@ function cleared(b,builder,dem){
 // the registered 5 m. Keep these records open for a street-level check.
 // Surface transitions are approximate. No guessed curbs or barriers.
 function ground(b,builder,dem){
-  const f=localFacade47(b,b.i===6422?1:0,builder,0);
+  const f=localFacade47(b,b.i===6422||b.i===48?1:0,builder,0);
   switch(b.i){
+    case 48:
+      return strip(f,dem,'grass',0,f.L-.55,-6.12,0,[.84,.77,.59]);
+    case 1706:
+      strip(f,dem,'roadPlain',0,2.95,-4.08,0,[1.52,1.36,1.24]);
+      return strip(f,dem,'grass',2.95,f.L,-4.08,0,[1.29,.94,.52]);
+    case 4600:
+      return strip(f,dem,'grass',.09,f.L,-9,0,[.86,.89,.76]);
+    case 5937:
+      return strip(f,dem,'grass',0,f.L,-2.07,0,[1.26,.94,.66]);
+    case 6062:
+      return strip(f,dem,'parkLawn',0,f.L,-11.15,0,[.94,1,.84]);
+    case 6425:
+      // The path crosses towards the north-west end of the house.
+      strip(f,dem,'roadPlain',0,6.42,-1.23,0,[1.5,1.5,1.37]);
+      strip(f,dem,'parkLawn',.17,6.38,-3.48,-1.23);
+      strip(f,dem,'roadPlain',.08,1.33,-7.5,-3.48,[1.46,1.42,1.29]);
+      strip(f,dem,'roadPlain',1.33,2.43,-14.9,-3.48,[1.52,1.49,1.34]);
+      strip(f,dem,'parkLawn',2.43,5.75,-12.1,-3.48);
+      return strip(f,dem,'roadPlain',2.43,5.75,-14.9,-12.1,[1.52,1.49,1.34]);
     case 1660:
       return strip(f,dem,'grass',0,5.86,-11.72,0,[1.09,.86,.61]);
     case 5407:

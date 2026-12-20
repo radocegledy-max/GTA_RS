@@ -33,13 +33,20 @@ export function renderMlynska78(b,builder,dem,grid){
     {x:3.03,w:1.54,b:.73,t:2.51,recess:.19},
     {x:6.82,w:1.17,b:1.96,t:2.51,recess:.15,divisions:1}
   ];
+  // Return 2796_8, frames 1776945898.648454 and 1776945901.746523.
+  // Two narrow lights share a sill. A vertical foreground post is
+  // superposed on the corner, so its shadow is not treated as a door.
+  const sideLights=[
+    {x:1.13,w:.49,b:1.02,t:2.24,recess:.21},
+    {x:2.48,w:.61,b:1.02,t:2.24,recess:.09}
+  ];
   for(const [i,[X,Z]] of p.entries()){
     if(b.f[i]&1)continue;
     const [A,C]=p[(i+1)%p.length],length=Math.hypot(A-X,C-Z);
     const tx=(A-X)/length,tz=(C-Z)/length;
     const eave=i===4?3.8:i>=6?3.51:h;
     const plan={style:'house',eave,color:'#f5d399',trim:'#c5a07b',casement:'#f3ede3',
-      floors:[{openings:i===4?openings:[]}]};
+      floors:[{openings:i===4?openings:i===3?sideLights:[]}]};
     buildElevation(builder,plan,b.i,[X,Z],[tx,tz],[-tz,0,tx],length,base,eave,
       u=>dem.surfaceAt(X+tx*u,Z+tz*u)-base);
   }
