@@ -296,6 +296,47 @@ function marketFront(f,i,base,h,dem){
   return true;
 }
 
+// 4235_0. The central shop window in the generic wall was a door
+// between two sidelights. Keep the existing recess and its top lights.
+// The dark reflected line halfway up the large panes is not a mullion.
+function glazedEntrance(f,{l,r,b,t}){
+  const mid=(l+r)/2,left=mid-.525,right=mid+.525;
+  const transom=2.49,d=-.14;
+  for(const u of [l,r])f.side(u,b,t,d,0,u===l?1:-1,steel);
+  f.slab(l,r,t,d,0,down,steel);
+  for(const u of [l,left,right,r])f.box(u-.036,u+.036,b,t,d-.055,d+.035,white);
+  for(const y of [b+.04,transom,t-.04])f.box(l,r,y-.04,y+.04,d-.055,d+.035,white);
+  const post=[l,left,right,r];
+  for(let j=0;j<3;j++){
+    const a=post[j]+.033,c=post[j+1]-.033;
+    f.face(a,c,transom+.037,t-.037,d,undefined,'shopGlass');
+    if(j!==1)f.face(a,c,b+.075,transom-.037,d,undefined,'shopGlass');
+    else{
+      // The exact handle shape and hinge side are obscured.
+      for(const u of [a,c-.06])f.box(u,u+.06,b+.08,transom-.04,d,d+.04,white);
+      f.box(a,c,b+.08,b+.18,d,d+.04,white);
+      f.box(a,c,transom-.16,transom-.04,d,d+.04,white);
+      f.face(a+.06,c-.06,b+.18,transom-.16,d,undefined,'shopGlass');
+    }
+  }
+}
+
+// 4227_0 and 4227_2. Both ends have a coloured fascia over the gate.
+// The photos do not resolve the lettering or prove a drive-through.
+function washTrim(f,entry){
+  const [l,r,y]=entry?[4.1,6.96,3.05]:[1.14,4.47,3.25];
+  const fascia=paint('ad2933'),trim=paint('463c3d');
+  f.box(l-.07,r+.07,y,y+.09,0,.14,trim);
+  if(entry)f.box(l-.05,r+.05,y+.14,y+.46,0,.13,fascia);
+  else{
+    f.box(l+.15,r-.23,y+.14,y+.46,0,.08,fascia);
+    f.box(.16,.91,1.94,2.77,0,.04,white);
+    f.box(r+.23,r+.76,.98,1.88,0,.04,white);
+  }
+  const door=entry?2.38:7.36;
+  f.box(door,door+(entry ? .92 : .86),entry?2.12:1.88,entry?2.37:2.12,-.14,-.121,slate);
+}
+
 export function renderRetail47(b,i,builder,base,dem,mats){
   const key=b.i+'_'+i;
   if((b.f?.[i]&1)&&key!=='4056_0')return false;
@@ -317,7 +358,11 @@ export function renderRetail47(b,i,builder,base,dem,mats){
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,color,undefined,undefined,
     recess?[dock.left,dock.right,dock.top]:null);
   if(recess)drawDock(f);
-  for(const cell of cells)inset(f,cell,b.i);
+  for(const cell of cells){
+    if(key==='4235_0'&&cell===cells[1])glazedEntrance(f,cell);
+    else inset(f,cell,b.i);
+  }
+  if(key==='4227_0'||key==='4227_2')washTrim(f,key==='4227_2');
   if(key==='2075_6'){
     f.face(0,33.90,-.5,1.14,.005,slate);
     f.face(36.05,L,-.5,1.14,.005,slate);

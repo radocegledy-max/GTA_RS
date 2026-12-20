@@ -1,3 +1,4 @@
+import {prepareSedliacka151,paintSedliacka151,sedliackaEntry151} from './sedliacka151.js';
 import {paintNovomeskeho150,novomeskehoEntry150} from './novomeskeho150.js';
 import {prepareKraskova149,paintKraskova149,entry149} from './kraskova149.js';
 import {preparePair148,paintPair148,entry148,rear148} from './paired148.js';
@@ -17,6 +18,7 @@ const warm=[.777,.624,.472],grey=[.454,.45,.438],stone=[.353,.353,.35],
 
 export function prepareApproaches147(models){
   for(const b of models){
+    if(b.i===945){prepareSedliacka151(b);continue;}
     if(b.i===4863){prepareKraskova149(b);continue;}
     if(b.i===4798||b.i===4799){preparePair148(b);continue;}
     if(b.i!==2482||b.c!=='cinziak'||b.p.length!==4||b.h<10.62||b.h>14)continue;
@@ -28,6 +30,7 @@ export function prepareApproaches147(models){
 }
 
 export function paintApproach147(b,i,source,L,H,stripe){
+  if(b.sedliacka151)return paintSedliacka151(b,i,L,H,stripe);
   if(b.novomeskeho150)return paintNovomeskeho150(i,L,H,stripe);
   if(b.kraskova149)return paintKraskova149(i,L,H,stripe);
   if(b.pair148)return paintPair148(b,i,source,L,H,stripe);
@@ -56,6 +59,7 @@ function light(f,x,w,b,t,d){
 }
 
 export function entry147(b,i,x,builder,base,dem,grid,addDoor){
+  if(b.sedliacka151)return sedliackaEntry151(b,i,x,builder,base,dem,grid,addDoor);
   if(b.novomeskeho150)return novomeskehoEntry150(b,i,x,builder,base,dem,grid,addDoor);
   if(b.kraskova149)return entry149(b,i,x,builder,base,dem,grid,addDoor);
   if(b.pair148)return entry148(b,i,x,builder,base,dem,grid,addDoor);

@@ -8,19 +8,19 @@ const halfPi=Math.PI/2;
 
 // The courtyards fall 0.35–0.60 m along their lengths. Subdivide both
 // the slab and the paint so that the paint remains above the slab.
-export function schoolSurface(builder,dem,x,z,degrees,u0,u1,v0,v1,tint=pad){
+export function schoolSurface(builder,dem,x,z,degrees,u0,u1,v0,v1,tint=pad,zones=[]){
   const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   function point(u,v,h){
     const X=x+c*u-s*v,Z=z+s*u+c*v;
     return [X,dem.heightAt(X,Z)+h,Z];
   }
-  function patch(u,w,v,t){
+  function patch(u,w,v,t,color){
     const n=Math.ceil((w-u)/1.8),m=Math.ceil((t-v)/1.8);
     for(let i=0;i<n;i++)for(let j=0;j<m;j++){
       const l=u+(w-u)*i/n,r=u+(w-u)*(i+1)/n;
       const b=v+(t-v)*j/m,d=v+(t-v)*(j+1)/m;
       builder.addQuad('plasterClean',point(l,b,.051),point(r,b,.051),point(r,d,.051),point(l,d,.051),
-        [l/3,b/3],[r/3,b/3],[r/3,d/3],[l/3,d/3],up,tint);
+        [l/3,b/3],[r/3,b/3],[r/3,d/3],[l/3,d/3],up,color);
     }
   }
   function edge(u,v,w,t,nx,nz){
@@ -33,7 +33,17 @@ export function schoolSurface(builder,dem,x,z,degrees,u0,u1,v0,v1,tint=pad){
         [0,0],[.5,0],[.5,.04],[0,.04],normal,tint);
     }
   }
-  patch(u0,u1,v0,v1);
+  // Split nested inset colours into disjoint regions. A second
+  // coplanar surface at the same height would flicker at road level.
+  let L=u0,R=u1,B=v0,T=v1,base=tint;
+  for(const [w,d,color] of zones){
+    patch(L,-w,B,T,base);
+    patch(w,R,B,T,base);
+    patch(-w,w,B,-d,base);
+    patch(-w,w,d,T,base);
+    L=-w;R=w;B=-d;T=d;base=color;
+  }
+  patch(L,R,B,T,base);
   edge(u0,v0,u1,v0,0,-1);
   edge(u0,v1,u1,v1,0,1);
   edge(u0,v0,u0,v1,-1,0);

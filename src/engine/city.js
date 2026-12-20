@@ -20,6 +20,7 @@ import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
+import {pitchTree124} from './schoolPitches124.js';
 import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
@@ -1175,7 +1176,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // for a missing crown by the adjacent school link, preserving
       // the random sequence and card positions of all other blocks.
       const link1282=ox===-705.5&&oz===347.5 ? [-725.50,375.83,15.76,.55] : null;
-      const [tx, tz, th, width = 1] = yard2775??link1282??treePts[i];
+      const moved=yard2775??pitchTree124(ox,oz);
+      const [tx, tz, th, width = 1] = moved??link1282??treePts[i];
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
@@ -1220,7 +1222,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
-      if(yard2775)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,yard2775[4]);
+      if(moved)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,moved[4]);
       else if(link1282||i>=firstGarage)
         fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,
           i>=firstSpire-lowCrowns.length ? .837 : undefined);

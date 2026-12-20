@@ -35,14 +35,20 @@ function render(b){
     addPanel(k,p,uv,idx){
       inspect(p);
       if(p.length<=4)return;
-      assert.equal(p.length,12);assert.equal(idx.length,42);
+      assert.equal(p.length,b.i===2753?16:12);assert.equal(idx.length,b.i===2753?60:42);
       for(let j=4;j<p.length;j+=4){
         const [x,y,z]=p[j],[u,v,w]=p[j+2];
         holes.push([+Math.hypot(u-x,w-z).toFixed(2),+(v-base).toFixed(2)]);
         assert.ok(y<v&&v<base+b.h);
       }
     }
-  },{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}},atlas);
+  },{addPolygon(p){
+    if(b.i===2753){
+      assert.deepEqual(p.slice(1,3),b.p.slice(1,3));
+      for(const [a,d] of [[0,1],[2,3]])close(Math.hypot(p[a][0]-p[d][0],p[a][1]-p[d][1]),10.45);
+    }else assert.deepEqual(p,b.p);
+    collisions++;
+  }},atlas);
   assert.equal(collisions,1);
   for(const mesh of root.children) if(mesh.isInstancedMesh&&/^gateSteel/.test(mesh.material.name)){
     const m=new THREE.Matrix4();
@@ -74,9 +80,9 @@ for(const b of blocks){
   assert.equal(b.estimate.h,b.h);
   if(b.i===2753){
     close(high,5.16);
-    close(total,27.54);
-    assert.deepEqual(levels,new Set([3.48,4.34,5.10]));
-    assert.deepEqual(holes,[[.94,2.29],[.76,2.05]]);
+    close(total,40.70008);
+    assert.deepEqual(levels,new Set([3.48,4.34,4.52,5.10]));
+    assert.deepEqual(holes,[[.94,2.29],[.76,2.05],[1.02,2.29]]);
     assert.equal(gates.length,1);close(gates[0][0],2.46);
     assert.deepEqual(gates[0][2],[90,94,114]);
   }else if(b.i===2621){
@@ -91,4 +97,4 @@ for(const b of blocks){
   const mismatch={...b,yard63:false,p:b.p.slice(1)};
   prepareYard63([mismatch]);assert.equal(mismatch.yard63,false);
 }
-console.log({yards:blocks.length,gates:2,openings:4});
+console.log({yards:blocks.length,gates:2,openings:5});

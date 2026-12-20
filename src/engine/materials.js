@@ -293,6 +293,24 @@ export function roofLiningMaterial() {
   return new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.88, metalness:0});
 }
 
+// 125 mm repeating wire grid. Mipmaps fade subpixel wire at a
+// distance. Keep one shared alpha-tested material for all pitches.
+export function schoolWire124Material(){
+  const size=128,bytes=new Uint8Array(size*size*4);
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+    const i=4*(y*size+x);
+    bytes[i]=bytes[i+1]=bytes[i+2]=255;
+    bytes[i+3]=(x%16===0||y%16===0)?255:0;
+  }
+  const map=new THREE.DataTexture(bytes,size,size);
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.generateMipmaps=true;
+  map.minFilter=THREE.LinearMipmapLinearFilter;
+  map.magFilter=THREE.LinearFilter;
+  map.needsUpdate=true;
+  return new THREE.MeshStandardMaterial({map,color:0x35473d,roughness:.82,alphaTest:.29,side:THREE.DoubleSide});
+}
+
 export function createMaterialLibrary(renderer) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const loader = new THREE.TextureLoader();
@@ -904,6 +922,7 @@ export function createMaterialLibrary(renderer) {
     // Commercial, Modern Offices, Supermarkets, Garages, Fences & Industrial
     commercial: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.78, metalness: 0.04, color: 0xedeae2, nScale: 0.35 }),
     commercialWhite: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.76, metalness: 0.04, color: 0xf6f7f8, nScale: 0.30 }),
+    schoolWire124: schoolWire124Material(),
     concreteFence: (() => {
       // Authentic Slovak prefab grey concrete panel fence (Školská / industrial yards!)
       const cv = document.createElement('canvas');

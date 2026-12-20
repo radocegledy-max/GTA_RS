@@ -68,7 +68,60 @@ function porch(f){
   for(let u=5;u<7;u+=.18)slope(f,u,u+.027,0,.84,2.744,2.334,trim,'plasterClean');
   f.box(4.96,7.06,2.25,2.33,.79,.84,red);
 }
-export function renderYardFace63(b,i,builder,base,dem){
+// Súp. 5478. The registered rectangle ends at 7.07 m. SRF1 returns
+// continue across a third opening to U=10.45 and then switch to an
+// open, lower red roof until U=17.6. Use this shell only for drawing
+// and collisions. Keep both ends of the street gate in their old frame.
+export function yardShell63(b){
+  if(b.i!==2753||!b.yard63||b.c!=='garage'||b.h!==3.48||b.surveyRidge!==5.16||
+     JSON.stringify(b.p)!=='[[193.9,476.4],[197.3,470.2],[193.9,468.3],[190.5,474.5]]')return b;
+  const {a,c}=localFacade47(b,2),shift=([x,z])=>[x+a*10.45,z+c*10.45];
+  return {...b,kupelna2753:true,p:[shift(b.p[1]),b.p[1],b.p[2],shift(b.p[2])]};
+}
+
+// 1776946816.377189 and 1776946814.678247. Garden wall, dark two-tone
+// gate and capped end pier stop just short of the house at Kúpeľná 1.
+function screen2753(b,builder,base,grid){
+  const f=localFacade47(b,1,builder,base),x=f.L;
+  const grey=c('656b78'),brown=c('51392e'),brownStone=c('80594c');
+  for(const [a,d] of [[x,x+4.79],[x+7.47,x+8.23]]){
+    f.box(a,d,-1.2,.56,-.18,.16,brownStone);
+    f.box(a,d,.56,1.94,-.17,.15,peach);
+    slope(f,a,d,0,.29,2.32,1.98,undefined,'roofSlate');
+    slope(f,a,d,-.29,0,1.98,2.32,undefined,'roofSlate');
+    f.box(a,d,1.92,1.98,-.29,.29,slate);
+    for(const [u,dir] of [[a,-1],[d,1]])
+      builder.addTri('plasterClean',f.p(u,1.98,-.29),f.p(u,1.98,.29),f.p(u,2.32,0),
+        [0,0],[1,0],[.5,1],[dir*f.a,0,dir*f.c],slate);
+  }
+  f.box(x+4.79,x+7.47,.14,.81,-.15,-.065,grey);
+  f.box(x+4.79,x+7.47,.81,1.92,-.13,-.069,brown);
+  for(const j of [4.79,5.69,6.6,7.47])f.box(x+j-.034,x+j+.034,.14,1.98,-.17,-.017,steel);
+  for(const h of [.14,.78,1.93])f.box(x+4.79,x+7.47,h,h+.045,-.17,-.012,steel);
+  f.box(x+7.92,x+8.19,1.46,1.79,.15,.25,dark);
+  f.box(x+7.71,x+7.83,1.53,1.71,.15,.19,pale);
+  const [a,z]=f.at(x+8.23/2,0);
+  grid?.addOrientedBox?.(a,z,8.23/2,.18,Math.atan2(-f.c,f.a));
+}
+
+// The rear lean-to is visibly open. Only the two supports marked by
+// vertical stacks in the cloud are solid. No continuous wall across it.
+function cover2753(f,base,grid){
+  const l=10.43,r=17.62,d=-4.06,e=-.32,y=v=>2.55-.248*v;
+  const rust=c('a65252'),deep=c('663b3c');
+  slope(f,l,r,d,e,y(d),y(e),rust,'plasterClean');
+  for(let u=l+.06;u<r-.04;u+=.21)slope(f,u,u+.024,d,e,y(d)+.016,y(e)+.016,red,'plasterClean');
+  f.box(l,r,y(e)-.12,y(e),e-.08,e,deep);
+  f.box(l,r,y(d)-.13,y(d),d,d+.1,deep);
+  for(const u of [14.32,17.56]){
+    f.box(u-.065,u+.065,-1,y(e),-.52,-.39,oak);
+    const [x,z]=f.at(u,-.455);
+    grid?.addOrientedBox?.(x,z,.065,.065,Math.atan2(-f.c,f.a));
+  }
+  grid?.addCeiling?.([f.at(l,d),f.at(l,e),f.at(r,e),f.at(r,d)],base+y(e)-.12);
+}
+
+export function renderYardFace63(b,i,builder,base,dem,grid){
   if(b.yard63&&b.i===2621&&i===2)return courtyardLine89(b,builder,base,dem);
   if(!b.yard63||i!==sites[b.i]?.[2])return false;
   const f=localFacade47(b,i,builder,base),ground=u=>dem.surfaceAt(...f.at(u,.03))-base-.025;
@@ -90,10 +143,21 @@ export function renderYardFace63(b,i,builder,base,dem){
     return true;
   }
   const openings=[{l:2.17,r:3.11,b:ground(2.64),t:2.29},{l:5.47,r:6.23,b:ground(5.85),t:2.05}];
+  if(b.kupelna2753){
+    // The white rim and sill remain visible above the garden furniture.
+    openings.push({l:8.31,r:9.33,b:.86,t:2.29});
+    screen2753(b,builder,base,grid);
+    cover2753(f,base,grid);
+  }
   wall(f,base,b.h,openings,peach);
   for(const {l,r,b:s,t} of openings){
     f.box(l-.15,l,s,t,-.02,.04,pale);f.box(r,r+.15,s,t,-.02,.04,pale);
     f.box(l-.15,r+.15,t,t+.17,-.02,.04,pale);
+    if(l>8){
+      f.face(l+.03,r-.03,s+.05,t-.05,-.135,undefined,'winGlassModern');
+      f.box(l-.18,r+.18,s-.06,s,-.15,.095,pale);
+      continue;
+    }
     f.face(l+.055,r-.055,s+.075,t-.06,-.148,l<3?pale:oak);
     f.face(l+.1,r-.1,s+.6,t-.11,-.134,undefined,'winGlassModern');
     f.box(r-.14,r-.095,s+.88,s+1.09,-.13,-.08,steel);
@@ -106,26 +170,30 @@ export function renderYardFace63(b,i,builder,base,dem){
   return true;
 }
 export function renderYardRoof63(b,builder,base,pitch){
-  if(!b.yard63||b.i!==2753)return false;
+  if(!b.yard63||!b.kupelna2753||b.i!==2753)return false;
   const f=localFacade47(b,2,builder,base),len=f.L;
   const point=(j,y)=>[b.p[j][0],base+y,b.p[j][1]];
   const a=point(0,4.34),e=point(1,4.34),g=point(2,3.48),h=point(3,3.48);
-  // Preserve the exact end wall lines, including the 56 mm skew.
-  const peak=(j,k)=>{
+  // 1776946778.700640 and 1776946814.378433. Truncated gables at
+  // both ends. Preserve the skew of the measured street frontage.
+  const end=(j,k,d)=>{
     const [x,z]=b.p[j],[u,v]=b.p[k];
-    const q=-2/((u-x)*f.n[0]+(v-z)*f.n[2]);
-    return [x+q*(u-x),base+5.10,z+q*(v-z)];
+    const q=d/((u-x)*f.n[0]+(v-z)*f.n[2]);
+    return [x+q*(u-x),base+4.52,z+q*(v-z)];
   };
-  const left=peak(2,1),right=peak(3,0);
+  const left=f.p(.93,5.10,-2),right=f.p(9.68,5.10,-2);
+  const p=end(2,1,-1.28),q=end(2,1,-3.45),r=end(3,0,-1.28),s=end(3,0,-3.45);
   pitch(a,e,left);pitch(a,left,right);
   pitch(right,left,g);pitch(right,g,h);
-  const tri=(i,x,y,z)=>builder.addTri('plasterClean',x,y,z,[0,0],[1,0],[1,1],localFacade47(b,i,builder,base).n,peach);
-  const l=point(0,3.48),t=point(1,3.48);
-  tri(0,l,t,e);tri(0,l,e,a);
-  tri(1,t,g,left);tri(1,t,left,e);
-  tri(3,h,l,right);tri(3,l,a,right);
+  for(const [i,l,t,x,y,z] of [[1,g,e,p,q,left],[3,h,a,r,s,right]]){
+    pitch(l,x,z);pitch(x,y,z);pitch(y,t,z);
+    const n=localFacade47(b,i).n;
+    const tri=(a,b,c)=>builder.addTri('plasterClean',a,b,c,[0,0],[1,0],[1,1],n,peach);
+    tri(l,x,y);tri(l,y,t);tri(l,t,[t[0],base+3.48,t[2]]);
+  }
+  localFacade47(b,0,builder,base).face(0,len,3.48,4.34,0,peach);
   slope(f,0,len,0,.43,3.48,3.13,undefined,'roofSlate');
   f.box(0,len,3.01,3.14,.36,.48,slate);
-  f.box(0,len,5.05,5.16,-2.07,-1.96,slate);
+  f.box(.93,9.68,5.05,5.16,-2.07,-1.96,slate);
   return true;
 }

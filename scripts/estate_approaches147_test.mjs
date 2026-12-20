@@ -304,3 +304,98 @@ test('L. Novomeského 1735 · four red portals below the projecting balconies, n
   }
   assert.deepEqual(b,before);
 });
+
+import {sedliackaShell151} from '../src/engine/sedliacka151.js';
+test('Sedliacka 123 · six measured residential rows, no full-height L extensions',()=>{
+  const b=find(945),s=sedliackaShell151(b),info=blockInfo(s);
+  assert.equal(s.blockRoof.rooms.length,2);
+  assert.equal(info.floors,6);assert.equal(residentialStoreys(b),6);
+  assert.ok(atlas.photoKeys.includes('945_6'));
+  for(const i of [0,2,3,4,6,17,19,21,22,23])assert.deepEqual(paint(s,i),[]);
+  assert.equal(paint(s,1).length,5);assert.equal(paint(s,20).length,4);
+  const a=[18,24,5].flatMap(i=>paint(s,i)),c=[7,9,11,13,16].flatMap(i=>paint(s,i));
+  assert.equal(a.filter(q=>q.cellar).length,5);assert.equal(c.filter(q=>q.cellar).length,5);
+  for(let k=0;k<6;k++){
+    assert.equal(a.filter(q=>q.row===k).length,8);
+    assert.equal(c.filter(q=>q.row===k).length,10);
+  }
+  const probe={...s,p:s.p.slice()};probe.p[19]=s.p[6];
+  const points=[];
+  wallPoints(probe,18,(u,y,v,r,g,blue)=>points.push({u,y,v,r,g,blue}),37,true);
+  for(const [j,x] of [9.75,27.75].entries()){
+    const nearCore=points.filter(p=>Math.abs(p.u-x)<1.82&&p.y>8&&p.y<19);
+    const plain=points.filter(p=>p.u>x+2.42&&p.u<x+4.31&&p.y>8&&p.y<19);
+    const red=nearCore.filter(p=>p.r>p.blue*1.6&&p.r>p.g*1.5);
+    assert.ok(red.length>350);
+    const plane=median(plain.map(p=>p.v));
+    near(median(red.map(p=>p.v))-plane,1.69,.21);
+    near(info.edges[j?0:19].len,1.69);
+    assert.ok(nearCore.filter(p=>p.v-plane>3.7).length<nearCore.length*.02);
+    const lights=paint(s,j?1:20);
+    for(const light of lights){
+      const offset=x-1.97;
+      const recessed=nearCore.filter(p=>p.u>=offset+light.l&&p.u<offset+light.r&&p.y>=light.b&&p.y<light.t&&p.v-plane<1.53);
+      if(light.b>=8)assert.ok(recessed.length>3,[x,light.row,recessed.length]);
+    }
+  }
+  for(const win of paint(s,24).filter(q=>q.axis===4&&!q.cellar)){
+    const inset=points.filter(p=>p.u>11.72+win.l&&p.u<11.72+win.r&&p.y>win.b&&p.y<win.t&&p.v<-.53);
+    assert.ok(inset.length>10,[win.row,inset.length]);
+  }
+});
+
+test('Sedliacka 123 · two low covered entrances under the red court bands',()=>{
+  const b=find(945),before=structuredClone(b),s=sedliackaShell151(b);
+  assert.deepEqual(blockEntrance(b,null,terrain(b)).positions.map(q=>q.edge),[9,13]);
+  const probe={...s,p:s.p.slice()};probe.p[8]=s.p[17];
+  const points=[];
+  wallPoints(probe,7,(u,y,v,r,g,blue)=>points.push({u,y,v,r,g,blue}),37,true);
+  const polys=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polys.push(p);}},atlas);
+  assert.equal(polys.length,3);assert.deepEqual(polys[0],s.p);
+  const mesh=geom.children.find(o=>o.material?.name==='shopDoorArch');
+  assert.equal(mesh.count,2);
+  const {tx,tz}=blockInfo(probe).edges[7],[x,z]=s.p[7];
+  for(let j=0;j<2;j++){
+    const m=mesh.instanceMatrix.array.subarray(j*16);
+    const a=(m[12]-x)*tx+(m[14]-z)*tz;
+    near(a,j?27.11:9.11,.03);
+    const vicinity=points.filter(p=>Math.abs(p.u-a)<2.06);
+    const panel=vicinity.filter(p=>p.y>3&&p.y<19.1&&p.r>p.g*1.55);
+    assert.ok(panel.length>450);
+    const plane=median(panel.map(p=>p.v));
+    const rim=vicinity.filter(p=>p.y>2.42&&p.y<2.8&&p.v-plane>1.3&&p.v-plane<1.82);
+    assert.ok(rim.length>=6,[a,rim.length]);
+    near(median(rim.map(p=>p.v))-plane,1.64,.18);
+    assert.ok(panel.filter(p=>p.v-plane>1.3).length<panel.length*.01);
+  }
+  assert.deepEqual(b,before);
+});
+
+import {svoboduShell72} from '../src/engine/estateFacades72.js';
+import {renderCityBlockEntries90} from '../src/engine/cityBlockEntries90.js';
+test('L. Svobodu 1741 / 1751 · no supplemental staircases over cellar or landing windows',()=>{
+  for(const [model,faces,old] of [
+    [find(929),[25,37,45,55],[[19,1.40,1.15],[21,3.06,.95],[31,3.69,.85],[49,2.98,.55]]],
+    [svoboduShell72(find(930)),[6,14,22,73],[[2,5.37,.25],[10,10.37,-.35],[20,2.08,-.35],[26,1.86,.35]]]
+  ]){
+    const entries=blockEntrance(model,null,terrain(model)).positions;
+    assert.deepEqual(entries.map(c=>c.edge),faces);
+    let quads=0;
+    renderCityBlockEntries90(model,blockInfo(model),entries,{addQuad(){quads++;}},dem);
+    assert.equal(quads,0);
+    for(const [i,u,plane] of old){
+      if(model.i===929||i<20)assert.ok(atlas.facades[model.i+'_'+i]);
+      // Width of the old hard-coded canopy was 2.96 m.
+      assert.ok(paint(model,i).some(c=>c.b<2.8&&c.r>u-1.48&&c.l<u+1.48));
+      const L=blockInfo(model).edges[i].len;
+      let wall=0,hood=0;
+      wallPoints(model,i,(x,y,v)=>{
+        if(x<.20||x>L-.20||Math.abs(x-u)>1.50||y<=0||y>=3.40)return;
+        if(Math.abs(v-plane)<.17)wall++;
+        if(Math.abs(y-2.7)<.50&&v>plane+.50&&v<plane+2.35)hood++;
+      },undefined,true);
+      assert.ok(wall>=25&&hood===0,[model.i,i,wall,hood]);
+    }
+  }
+});

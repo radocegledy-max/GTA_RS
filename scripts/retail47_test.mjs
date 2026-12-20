@@ -5,7 +5,7 @@ import {DemField} from '../src/engine/dem.js';
 import {SpatialCollisionGrid} from '../src/engine/city.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
-import {retail47Faces,prepareRetail47,renderRetail47,renderRetailRoof47} from '../src/engine/retail47.js';
+import {localFacade47,retail47Faces,prepareRetail47,renderRetail47,renderRetailRoof47} from '../src/engine/retail47.js';
 
 const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const scan=get('rs-scan-facades'),all=get('rs-buildings-3d'),dem=new DemField(get('rimavska-sobota-dem'));
@@ -24,6 +24,8 @@ for(const id of ids){
   prepareRetail47([b]);
   assert.deepEqual(b,copy);
   assert.deepEqual(b.p,original.get(id));
+  const panes=[],trims=[];
+  const front=localFacade47(b,0);
   let highest=-Infinity,coverage=0,soffit=0,glass=0,pierced=0;
   const finite=(...p)=>assert.ok(p.flat().every(Number.isFinite),id+' nonfinite coordinates');
   const builder={
@@ -37,6 +39,12 @@ for(const id of ids){
     },
     addQuad(k,a,c,d,e){
       finite(a,c,d,e);
+      if(id===4235 && k==='shopGlass'){
+        const s=(a[0]-front.x)*front.a+(a[2]-front.z)*front.c;
+        if(s>5.4&&s<8.78)panes.push([s,a[1]-base,d[1]-base]);
+      }
+      if(id===4227 && k==='plasterClean' && Math.abs(d[1]-a[1]-.32)<1e-6 &&
+        Math.hypot(c[2]-a[2],c[0]-a[0])>2.8)trims.push(a[1]-base);
       if(k==='winGlassModern'||k==='shopGlass')glass++;
       if(k==='roofSoffit'&&Math.abs(a[1]-base-3.72)<1e-5)soffit++;
       if(k==='retailLetters47')boards++;
@@ -61,11 +69,21 @@ for(const id of ids){
     assert.equal(renderRetail47(b,i,builder,base,dem),expected);
     if(expected)walls++;
   }
+  if(id===4235){
+    const upper=panes.filter(q=>q[1]>2.49),lower=panes.filter(q=>q[2]<2.49);
+    assert.equal(panes.length,6);assert.equal(lower.length,3);assert.equal(upper.length,3);
+    assert.ok(lower[1][1]>Math.max(lower[0][1],lower[2][1])+.09);
+    assert.ok(lower[1][2]<Math.min(lower[0][2],lower[2][2])-.1);
+  }
+  if(id===4227)for(const y of [3.39,3.19])assert.ok(trims.some(t=>Math.abs(y-t)<1e-6));
   const expected=glass,expectedWalls=pierced;
   highest=-Infinity;soffit=glass=pierced=0;
   // Simulate the shared atlas after its first registration, without DOM.
   mats.retailLetters47={map:true};
   buildLoD3Buildings([b],dem,mats,builder,grid,scan);
+  if(id===4227||id===4235)for(const u of [front.L*.25,front.L*.5,front.L*.75]){
+    assert.ok(grid.contains(...front.at(u,-.55)),id+' unproven through route');
+  }
   assert.ok(pierced>=expectedWalls,id+' lost walls');
   assert.ok(glass>=expected,id+' lost glazing '+glass+' / '+expected);
   glazing+=glass;

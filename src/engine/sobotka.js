@@ -1,3 +1,4 @@
+import {drivePlan138} from './sobotkaDrive138.js';
 import {manorPlan} from './sobotkaManor.js';
 import west from '../data/sobotka.json' with {type:'json'};
 import {OROL_ID,orolRaw} from './ciernyOrol.js';
@@ -11,7 +12,7 @@ export function addSobotka(models,raw,dem){
   if(raw.length===OROL_ID)raw.push(orolRaw);
   const known=new Set(models.map(b=>b.i));
   for(const source of west){
-    const plan=manorPlan(source);
+    const plan=drivePlan138(manorPlan(source));
     const {i,c,p,f,ho,levels,deck}=plan;
     const house=c==='house',garage=c==='garage';
     const grade=p.map(q=>dem.heightAt(...q));
@@ -30,7 +31,7 @@ export function addSobotka(models,raw,dem){
     const proxy=Number.isFinite(plan.proxyEave);
     const h=surveyed?plan.roofY-yg-.14-.08:proxy?plan.proxyEave:
       garage?2.55:levels?levels*2.88+.48:house?3.68:c==='industrial'?5.4:4.1;
-    raw[i]??={p,t:c,h,n:plan.n??''};
+    raw[i]??={p,t:c,h,n:plan.n??'',...(plan.i===6242&&plan.buFootprint?{buFootprint:plan.buFootprint}:{})};
     if(known.has(i))continue;
     const rf=house ? deck ? {m:'mansard',e:p,d:1.16,k:deck.map(ring=>[ring,[]])}
       : {m:'hip',e:p} : {m:'flat'};

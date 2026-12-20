@@ -83,6 +83,18 @@ for(const current of models) {
     continue;
   }
   let row=b.i===5347?{h:3.8,top:6.82}:audit.get(b.i);
+  if(b.i===3160){
+    // The skewed profile and recessed west gable replace the original
+    // simple gable. mlynska3160_test exercises the active renderer.
+    assert.equal(b.h,9.74);
+    assert.equal(row.h,b.h);
+    assert.equal(b.surveyRidge,12.88);
+    assert.equal(row.top,b.surveyRidge);
+    assert.ok(b.mlynska3160);
+    assert.equal(renderHouseGable(b),false);
+    row={h:8.71,top:12.55};
+    b={...b,mlynska3160:false,rf:originalRoofs.get(b.i),h:row.h,rise:3.84,surveyRidge:row.top};
+  }
   if(b.i===1710){
     // The full scene installs both Okružná wings in addOutbuildings.
     // This fixture deliberately loads the original model without that pass.

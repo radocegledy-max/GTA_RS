@@ -325,6 +325,10 @@ export function prepareFieldFixes90(models) {
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cc7e57']));
         break;
 
+      case 5260:
+        prepareNarcisovaWorks(b);
+        break;
+
       case 5264:
         if(prepareNarcisovaWorks(b))break;
         // Narcisová hillside industrial hall (súp. č. 2679): lift base & height so

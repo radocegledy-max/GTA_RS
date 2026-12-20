@@ -1,3 +1,5 @@
+import {prepareMlynska2104} from './mlynska2104.js';
+
 // Localised SRF1 roof measurements, in the unmodified model vertex order.
 // [first X, first Z, roof Y at each vertex in millimetres in world space].
 // Millimetres are compact storage, not measurement precision. We fit the
@@ -342,8 +344,6 @@ const profiles={
   // Garage court near (358, 143)
   2981:[362.7,131.2,1378,1859,1834,1404],
   2992:[360.6,134,1341,1865,1859,1378],
-  // Garage court near (177, 342)
-  2107:[177.6,344.7,1825,1794,1342,1353],
   // Garage court near (-1139, 432)
   600:[-1142.8,433.5,-205,539,533,-197],
   // Garage court near (-1132, 169)
@@ -357,6 +357,7 @@ const profiles={
 const endEntries={1235:2,2242:3,2249:1};
 export function prepareGarageProfiles47(models) {
   for(const b of models) {
+    if((b.i===2104||b.i===2107)&&prepareMlynska2104(b))continue;
     const row=profiles[b.i];
     if(!row || b.c!=='garage' || b.airborneRoof || b.square || b.zbgis || b.west ||
        b.ho?.length || !Number.isFinite(b.yg) || !b.p || b.p.length!==row.length-2 ||

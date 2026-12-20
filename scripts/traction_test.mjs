@@ -304,7 +304,8 @@ test('Fitted approaches preserve every shared junction and the original source w
   for(const p of old)for(const key of new Set(p.map(String)))uses.set(key,1+(uses.get(key)??0));
   applyRoadFits(osm);
   const fitted=osm.roads.filter(r=>r.fitted);
-  assert.equal(fitted.length,42);
+  assert.equal(fitted.length,44);
+  assert.ok(osm.roads[197].fitted&&osm.roads[323].fitted);
   assert.ok(osm.roads[141].fitted);
   assert.deepEqual(osm.roads[141].neck,[3.15,27,42,-1068.79,908.52]);
   assert.deepEqual(osm.roads[584].p[1],osm.roads[583].p[0]);

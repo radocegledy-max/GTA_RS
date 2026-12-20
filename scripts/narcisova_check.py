@@ -28,3 +28,8 @@ for i,q in zip(models,sources(list(models.values()))):
     if i==5264:
         assert abs(q[near,1].max()-25.95)<.006
     print(i,near.sum(),'within one metre of the walls')
+
+north=next(v for v in read(DATA/'rs-buildings-3d.json') if v['i']==5260)
+q=sources([north])[0]
+near=sh.dwithin(sh.Polygon(north['p']),sh.points(q[:,0],q[:,2]),.85)
+assert near.sum()==20 and abs(q[near,1].max()-26.17)<.006

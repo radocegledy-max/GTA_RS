@@ -1,4 +1,4 @@
-"""Reproduce the local terrain inset for the six Narcisová buildings.
+"""Reproduce the local terrain inset for the seven Narcisová buildings.
 
 python3 -B scripts/narcisova_ground.py CACHE [--fetch] [--write]
 Uses GKÚ DMR 5.0 locality 29 at 1 m spacing and the official Bpv geoid.
@@ -14,7 +14,7 @@ import dmr52
 from audit_returns import DATA, ROOT, read, Dem
 
 TARGET = ROOT / 'src/data/narcisova-ground.json'
-IDS = [4296,4334,5264,5265,5387,5782]
+IDS = [4296,4334,5260,5264,5265,5387,5782]
 
 
 def make(cache, fetch):
@@ -23,8 +23,8 @@ def make(cache, fetch):
     dmr = dmr52.control(cache, fetch)
     raw = read(DATA/'rimavska-sobota-dem.json')
     dem = Dem(raw)
-    x0,z0,step = 315,-1055.25,3.9375
-    x,z = np.meshgrid(x0+step*np.arange(49),z0+step*np.arange(49))
+    x0,z0,step = 315,-1086.75,3.9375
+    x,z = np.meshgrid(x0+step*np.arange(57),z0+step*np.arange(57))
     h = dem.height(x,z)
     measured = dmr(x.ravel(),z.ravel()).reshape(x.shape)-raw['center_m']
     assert np.isfinite(measured).all()
@@ -33,7 +33,10 @@ def make(cache, fetch):
               if abs(v['x']-403)<170 and abs(v['z']+957)<165}
     site = sh.union_all([nearby[i]for i in IDS])
     others = sh.union_all([v for i,v in nearby.items() if i not in IDS])
-    streets = sh.union_all([sh.LineString(q['p'])for q in read(DATA/'rimavska-sobota-osm.json')['roads']
+    base = read(DATA/'rimavska-sobota-osm.json')
+    paths = read(ROOT/'src/data/rs-paths.json')
+    corridors = base['roads']+base['cycleways']+paths['roads']+paths['walks']
+    streets = sh.union_all([sh.LineString(q['p'])for q in corridors
                             if len(q['p'])>=2 and sh.LineString(q['p']).distance(site)<60])
     d = sh.distance(points,site)
     keep = (sh.distance(points,others)<=5.6)|(sh.distance(points,streets)<=10)|(d>=38)

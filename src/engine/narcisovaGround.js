@@ -52,7 +52,7 @@ export function rebaseNarcisova(models,dem){
   for(const b of models){
     if(!grade.ids.includes(b.i)||!b.p?.length||b.p.some(v=>!patch.replaces(...v)))continue;
     const heights=b.p.map(v=>dem.heightAt(...v));
-    // These six polygons have no street-tagged edges. Use the same
+    // These seven polygons have no street-tagged edges. Use the same
     // vertex mean as compile_buildings_3d.py and the low corner for BU.
     b.y0=+Math.min(...heights).toFixed(2);
     b.yg=+(heights.reduce((s,v)=>s+v,0)/heights.length).toFixed(2);

@@ -32,6 +32,10 @@ import {isRails131,prepareRails131,rails131} from './sobotkaRails131.js';
 import {isSlate132,slate132} from './sobotkaSlate132.js';
 import {isJoints133,joints133,prepareJoints133} from './sobotkaJoints133.js';
 import {isWest134,west134,prepareWest134} from './sobotkaWest134.js';
+import {isDeck135,deck135,prepareDeck135} from './sobotkaDeck135.js';
+import {isPanes136,panes136,preparePanes136} from './sobotkaPanes136.js';
+import {isJoin137,join137,prepareJoin137} from './sobotkaJoin137.js';
+import {isDrive138,drive138,prepareDrive138} from './sobotkaDrive138.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -124,6 +128,10 @@ export function prepareSobotkaHomes(models) {
     preparePorch117(b);
     const parallel=parallel123(b);
     if(parallel)b.orthoRoofRgb=parallel.paint;
+    prepareDrive138(b);
+    prepareJoin137(b);
+    preparePanes136(b);
+    prepareDeck135(b);
     prepareWest134(b);
     prepareJoints133(b);
     if(isSlate132(b))b.orthoRoofRgb=[1570,1653,1451];
@@ -356,7 +364,7 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
     }
     return true;
   }
-  const lip=plan.eaves ? .11 : 0;
+  const lip=plan.eaves || isPanes136(b) ? .11 : 0;
   if (lip) rim(builder,edge,yTop,yTop+lip,'anthraciteMetal');
   if(isWings112(b)){
     wings112(b,builder,yTop,rise,key,rgb,slope);
@@ -458,6 +466,22 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isWest134(b)&&edge.length===10){
     west134(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isDeck135(b)&&edge.length===12){
+    deck135(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isPanes136(b)&&edge.length===12){
+    panes136(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isJoin137(b)){
+    join137(b,builder,vertices,yTop,rise,slope);
+    return true;
+  }
+  if(isDrive138(b)&&edge.length===9){
+    drive138(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

@@ -24,7 +24,7 @@ const tops={
 // Roof finish families estimated from the GKÚ/NLC orthophoto.
 const light=new Set([941,1035,1170,2007,2014,2096,2148,2883,3013,
   3073,3150,3151,3191,3193,3984,4306,4782,4788,5394,5476]);
-const tile=new Set([1505,2048,2104,2107,2721,2731,3164,4345,4681]);
+const tile=new Set([1505,2048,2721,2731,3164,4345,4681]);
 const steel=new Set([1605,2157]);
 const signed=(p)=>p.reduce((sum,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];

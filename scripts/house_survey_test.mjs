@@ -67,6 +67,15 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   // Check its original registered house openings at the old eave here.
   // 2727_4 is the archived partial outline. trzna125_test.mjs
   // checks its door and narrow window on the complete measured house.
+  if(i===3160){
+    // Keep the 3160_3 atlas measurements at the original 8.71 m datum.
+    // The 3D pair and roof recess are checked in mlynska3160_test.
+    assert.equal(key,'3160_3');
+    assert.equal(height,8.71);
+    assert.equal(audit.get(i).h,9.74);
+    assert.equal(audit.get(i).top,12.88);
+    b.h=height;
+  }
   if(i===2727){
     assert.equal(key,'2727_4');
     assert.equal(height,4.27);

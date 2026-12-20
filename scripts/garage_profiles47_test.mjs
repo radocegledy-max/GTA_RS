@@ -17,7 +17,7 @@ preparePhotoGates(before);
 const probe=structuredClone(before);
 prepareGarageProfiles47(probe);
 const proposed=new Map(probe.filter((b,i)=>JSON.stringify(b)!==JSON.stringify(before[i])).map(b=>[b.i,b]));
-assert.equal(proposed.size,308);
+assert.equal(proposed.size,309);
 const old=new Map(before.map(b=>[b.i,b]));
 const upper=read('rs-bu'), estimates=read('rs-height-estimates');
 useMeasuredHeights(models,upper,atlas.facades,estimates);
@@ -79,7 +79,12 @@ for(const b of revised){
     const [u,v]=b.p[(i+1)%b.p.length];return s+(x*v-u*z)*.5;
   },0));
   assert.ok(Math.abs(high-(b.yg+.14+b.surveyRidge))<1e-5,'crest '+b.i);
-  assert.ok(Math.abs(polygon-total)<1e-5,'projected roof area '+b.i);
+  if(b.i===2104||b.i===2107){
+    // Full court extension beyond the surveyed plan. The two halves
+    // meet at U=2.97+.05*V and the west edge follows U=-.42+.067*V.
+    const expectedWidth=b.i===2104?3.39-.017*(-3.64):3.91-.05*(-3.64);
+    assert.ok(Math.abs(total-expectedWidth*7.48)<1e-5,'Mlynská roof '+b.i);
+  }else assert.ok(Math.abs(polygon-total)<1e-5,'projected roof area '+b.i);
   assert.ok(b.h>=1.8,b.i+' wall clearance');
   if(ends[b.i]!=null){
     assert.equal(gates.length,1);

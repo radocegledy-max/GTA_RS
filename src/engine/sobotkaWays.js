@@ -1,3 +1,4 @@
+import {driveway138} from './sobotkaDrive138.js';
 import {MeshStandardMaterial} from 'three';
 
 // The separately mapped footways and links in the city pass through road
@@ -29,7 +30,8 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
     }
   }
   const earth=new Set(['earth','grass','dirt','ground','unpaved','sand','gravel','fine_gravel','compacted']);
-  for (const {p,width,surface,zebra:marked,bridge} of walks) {
+  const paths=dem.west?[...walks,driveway138]:walks;
+  for (const {p,width,surface,zebra:marked,bridge} of paths) {
     const field=!bridge&&earth.has(surface);
     const key=field?'westTrail':surface==='asphalt'?'roadPlain':'sidewalk';
     const rise=field ? .068 : .126;

@@ -30,6 +30,24 @@ export function applyRoadFits(osm) {
     osm.roads[id]={...road,fitted:true,sourceP:road.sourceP??source,
       p:change?change(source):source,width,neck};
   }
+  // P. Dobšinského. The school access on the old centreline ends
+  // inside the north wing. HRES and SRF1 show the paved driveway along
+  // the south edge of #3081, north of the fence and the play area.
+  fit(323,-382.8,642.8,4.6,p=>[p[0],[-382.31,647.98],[-381.64,651.19],
+    [-379.68,656.95],[-378.35,659.52],[-376.23,660.78],[-373.18,661.07],
+    [-356.66,661.21],[-341.86,661.44]]);
+  if(osm.roads[323]?.fitted&&osm.roads[323].p[0][0]===-382.8){
+    // Position of the kerb, including the row of nose-in parking bays.
+    osm.roads[323].apron=[[-384.45,648.06],[-382.63,655.14],[-378.30,667.44],
+      [-339.72,668.15],[-339.51,659.09],[-371.48,658.73],[-373.55,651.24],
+      [-377.26,647.82],[-381.55,645.45]];
+  }
+  // Bus terminal. The access lane is in the open corridor between
+  // island 3114 and the transverse bus, 7.5 m from the island axis.
+  // Leave the two common nodes at the crossings and the west fork.
+  fit(197,545,-92.5,4.8,p=>[p[0],p[1],[536.44,-91.08],[531.76,-98.38],
+    [528.49,-103.47],[489.06,-130.83],[483.08,-133.71],[480.29,-135.52],
+    p[6],p[7],p[8]]);
   // Okružná 98. Follow the narrow asphalt beside both surveyed
   // posts and the wall. Retain the junction and the wider approach.
   fit(141,-1064,868.7,5.2,p=>[p[0],p[1],[-1067.67,900.48],[-1068.79,908.52],
