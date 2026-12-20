@@ -1,6 +1,7 @@
 import {addSedliackaLines105,hasSedliacka105,nearSedliackaPost105} from './sedliacka105.js';
 import {openSite102} from './openSites102.js';
 import {kupelnaTrees,isKupelnaCourt} from './kupelnaCourt99.js';
+import {addOkruznaLine126,nearOkruznaPost126,hasOkruznaLine126} from './okruznaLine126.js';
 import {addSkolskaLines99,nearSkolskaLamp99,skolskaLines99} from './skolskaLine99.js';
 import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine96.js';
 import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
@@ -18,6 +19,7 @@ import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
+import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
 /**
@@ -645,6 +647,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // =========================================================================
   const bldBuilder = new BucketBuilder();
   const sedliackaLines=hasSedliacka105(buildings3d);
+  const okruznaLine=buildings3d?.some(hasOkruznaLine126);
   const skolskaLines=skolskaLines99(buildings3d);
   const kupelnaLine=buildings3d?.some(hasKupelnaLine96);
   const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
@@ -666,6 +669,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const flues=courtyardFlues(buildings3d.find(b=>b.i===2105),BucketBuilder,mats,dem,colliderGrid);
     if(flues)cityRoot.add(flues);
     if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
+    if(okruznaLine)addOkruznaLine126(bldBuilder,colliderGrid,dem);
     if(kupelnaLine)addKupelnaLine96(bldBuilder,colliderGrid,dem);
     if(sedliackaLines)addSedliackaLines105(bldBuilder,colliderGrid,dem);
     if(skolskaLines)addSkolskaLines99(bldBuilder,colliderGrid,dem,skolskaLines);
@@ -1069,6 +1073,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
   joins.finish();
+  const schoolTrees=addSchoolTracks122(roadBuilder,dem,colliderGrid,buildings3d);
   const shopCars = [];
   if (shop) addShopForecourt(roadBuilder,dem,colliderGrid,shopCars);
   cityRoot.add(roadBuilder.buildMeshes(mats, false, true));
@@ -1102,8 +1107,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const courtyard=buildings3d?.some(isKupelnaCourt)?kupelnaTrees:[];
     const island=buildings3d?.find(b=>b.i===2797);
     const chestnuts=island?openSite102(island)?.trees??[]:[];
+    const lowCrowns=chestnuts.concat(schoolTrees);
     const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
-      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,chestnuts,courtSpires67,courtyard);
+      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,lowCrowns,courtSpires67,courtyard);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1150,7 +1156,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const [ox,oz]=treePts[i];
       const yard2775=ox===211.5&&oz===461.5 ? [209.599,460.314,5.596,1.12,.65] :
         ox===204.5&&oz===461.5 ? [202.751,460.901,7.344,.48,.8] : null;
-      const [tx, tz, th, width = 1] = yard2775??treePts[i];
+      // Dobšinského. The old 13.1 m point is between two measured
+      // 20 m trees, both now in courtSpires67. Reuse its instance
+      // for a missing crown by the adjacent school link, preserving
+      // the random sequence and card positions of all other blocks.
+      const link1282=ox===-705.5&&oz===347.5 ? [-725.50,375.83,15.76,.55] : null;
+      const [tx, tz, th, width = 1] = yard2775??link1282??treePts[i];
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
@@ -1196,9 +1207,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         cardIdx++;
       }
       if(yard2775)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,yard2775[4]);
-      else if(i>=firstSpire-courtCrowns67.length-chestnuts.length)
+      else if(link1282||i>=firstSpire-courtCrowns67.length-lowCrowns.length)
         fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,
-          i>=firstSpire-chestnuts.length ? .837 : undefined);
+          i>=firstSpire-lowCrowns.length ? .837 : undefined);
     }
     trunkInst.instanceMatrix.needsUpdate = true;
     shInst.instanceMatrix.needsUpdate = true;
@@ -1217,6 +1228,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const clear=lampCandidates.filter(([x,z])=>
       !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z))&&
       !(sedliackaLines&&nearSedliackaPost105(x,z))&&
+      !(okruznaLine&&nearOkruznaPost126(x,z))&&
       !(skolskaLines?.lamps&&nearSkolskaLamp99(x,z)));
     const lamps = uniqueLamps(clear,840,osm.buildings);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);

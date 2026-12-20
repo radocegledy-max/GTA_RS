@@ -1,3 +1,4 @@
+import {prepareNarcisova} from './narcisova.js';
 import {openSite102} from './openSites102.js';
 import {prepare1949} from './dobsinskeho1949.js';
 // Field-verified and SRF1-measured corrections for misclassified buildings
@@ -354,16 +355,8 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 4296:
-        // Adjacent Narcisová hillside hall (súp. č. 2676): lift out of hillside slope.
-        b.yg = Math.max(b.yg || 20.0, 21.8);
-        b.h = 6.2;
-        b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
-        b.calibrated = false;
-        b.estimate = { source: 'model', h: 6.2 };
-        delete b.rise;
-        delete b.surveyRidge;
-        delete b.orthoRoofRgb;
+      case 4334:
+        prepareNarcisova(b);
         break;
 
       case 2847:

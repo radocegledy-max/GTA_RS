@@ -111,6 +111,28 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(sign.geometry.parameters.height,.34);
     assert.equal(sign.userData.vacant,true);
   }
+  for(const [n,w,h] of [[1,.94,1.52],[2,10.59,.66]]){
+    const sign=face('rs_2781_0_'+n);
+    assert.equal(sign.geometry.parameters.width,w);
+    assert.equal(sign.geometry.parameters.height,h);
+    assert.equal(sign.userData.vacant,true);
+    sign.parent.updateWorldMatrix(true,true);
+    const outward=new THREE.Vector3(9.1,0,-12.5).normalize();
+    const eye=sign.getWorldPosition(new THREE.Vector3()).addScaledVector(outward,7);
+    const ray=new THREE.Raycaster(eye,outward.clone().negate());
+    assert.equal(ray.intersectObject(sign.parent,true)[0]?.object,sign);
+  }
+  for(const [n,w,h] of [[1,1.74,.42],[2,1.52,.40]]){
+    const sign=face('rs_3195_3_'+n);
+    assert.equal(sign.geometry.parameters.width,w);
+    assert.equal(sign.geometry.parameters.height,h);
+    assert.equal(sign.userData.vacant,n===2);
+    sign.parent.updateWorldMatrix(true,true);
+    const outward=new THREE.Vector3(-14.5,0,-8).normalize();
+    const eye=sign.getWorldPosition(new THREE.Vector3()).addScaledVector(outward,7);
+    const ray=new THREE.Raycaster(eye,outward.clone().negate());
+    assert.equal(ray.intersectObject(sign.parent,true)[0]?.object,sign);
+  }
   const yard=face('rs_2790_4');
   assert.equal(yard.geometry.parameters.width,2.12);
   assert.equal(yard.geometry.parameters.height,.38);

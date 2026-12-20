@@ -1,3 +1,5 @@
+import {prepareKraskova149,paintKraskova149,entry149} from './kraskova149.js';
+import {preparePair148,paintPair148,entry148,rear148} from './paired148.js';
 import {localFacade47} from './retail47.js';
 
 // Družstevná 841/16–18. Register the two ends of the long wall before
@@ -14,6 +16,8 @@ const warm=[.777,.624,.472],grey=[.454,.45,.438],stone=[.353,.353,.35],
 
 export function prepareApproaches147(models){
   for(const b of models){
+    if(b.i===4863){prepareKraskova149(b);continue;}
+    if(b.i===4798||b.i===4799){preparePair148(b);continue;}
     if(b.i!==2482||b.c!=='cinziak'||b.p.length!==4||b.h<10.62||b.h>14)continue;
     b.series={...b.series,approach147:true,floors:3,pitch:2.92,sill:2.68,
       family:'Družstevná 841',entrances:piers.map(x=>({edge:3,x,confirmed:true})),
@@ -23,6 +27,8 @@ export function prepareApproaches147(models){
 }
 
 export function paintApproach147(b,i,source,L,H,stripe){
+  if(b.kraskova149)return paintKraskova149(i,L,H,stripe);
+  if(b.pair148)return paintPair148(b,i,source,L,H,stripe);
   if(b.i!==2482)return;
   stripe(0,L,0,1.73,grey);
   stripe(0,L,1.73,1.89,stone);
@@ -48,6 +54,8 @@ function light(f,x,w,b,t,d){
 }
 
 export function entry147(b,i,x,builder,base,dem,grid,addDoor){
+  if(b.kraskova149)return entry149(b,i,x,builder,base,dem,grid,addDoor);
+  if(b.pair148)return entry148(b,i,x,builder,base,dem,grid,addDoor);
   if(b.i!==2482||i!==3)return false;
   const f=localFacade47(b,i,builder,base);
   const ground=dem.surfaceAt(...f.at(x,.83))-base;
@@ -77,6 +85,7 @@ export function entry147(b,i,x,builder,base,dem,grid,addDoor){
 }
 
 export function rear147(b,builder,base,grid){
+  if(b.pair148)return rear148(b,builder,base);
   if(b.i!==2482)return;
   // Rear centre: the projecting bay is clear in SRF1. Its surface
   // material behind the two outer bands is not resolved.

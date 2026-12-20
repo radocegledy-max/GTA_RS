@@ -352,6 +352,28 @@ const DEFAULT_SLOTS = [
     rotY:2.618149451,viewX:273.45,viewZ:382.96,bg:'#92162f',fg:'#ffffff',mode:'text',
     builtin:true,enabled:true,gable:true,subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
   })),
+  // The first plaque has a readable heading. Smaller lines, numbers
+  // and the text on the far right plaque are intentionally omitted.
+  ...[
+    [1,190.49730,314.70764,3.58167,1.74,.42,'ADVOKÁTSKA KANCELÁRIA','ľavá tabuľa'],
+    [2,183.48785,327.41228,3.41912,1.52,.40,'','pravá tabuľa']
+  ].map(([i,x,z,yOff,w,h,title,name])=>({
+    id:'rs_3195_3_'+i,label:'Mlynská 1A · '+name,x,z,yOff,w,h,
+    rotY:Math.atan2(-14.5,-8),viewX:x-6.57,viewZ:z-3.62,
+    bg:'#e9e7ea',fg:'#24202e',mode:'text',title,subtitle:'',
+    builtin:true,enabled:true,gable:true,imageData:'',url:'',glow:false,...defaultScheduleFields('B')
+  })),
+  // The vertical insert and the fascia above the glazing at Školská 4A
+  // can be distinguished in SRF1. No legible artwork is available.
+  ...[
+    [1,226.15052,347.24607,2.7965,.94,1.52,'bočná tabuľa'],
+    [2,221.17851,343.62645,3.9266,10.59,.66,'pás nad výkladmi']
+  ].map(([i,x,z,yOff,w,h,title])=>({
+    id:'rs_2781_0_'+i,label:'Školská 4A · '+title,x,z,yOff,w,h,
+    rotY:Math.atan2(9.1,-12.5),viewX:x+4.71,viewZ:z-6.47,
+    bg:'#bfbcc5',fg:'#282227',mode:'text',title:'',subtitle:'',
+    builtin:true,enabled:true,gable:true,imageData:'',url:'',glow:false,...defaultScheduleFields('B')
+  })),
   // The small plate over the two inner gates is visible in both views.
   // Leave the original words blank pending a legible photograph.
   {id:'rs_2790_4',label:'Školská · dvor pri dielňach',title:'',subtitle:'',
@@ -389,8 +411,8 @@ export function surveyedPanels(id){
 }
 
 // Preserve narrow signs and plaques when editing adjacent fields.
-const minimumWidth=s=>({rs_2802_3_1:1,rs_2786_1_3:.77,rs_2786_1_4:.48})[s.id]??1.2;
-const minimumHeight=s=>s.id==='rs_2790_4' ? .38 : String(s.id).startsWith('rs_2780_0_') ? .34 : s.id==='rs_2786_1_2' ? .26 : .6;
+const minimumWidth=s=>({rs_2781_0_1:.94,rs_2802_3_1:1,rs_2786_1_3:.77,rs_2786_1_4:.48})[s.id]??1.2;
+const minimumHeight=s=>String(s.id).startsWith('rs_3195_3_') ? .40 : s.id==='rs_2790_4' ? .38 : String(s.id).startsWith('rs_2780_0_') ? .34 : s.id==='rs_2786_1_2' ? .26 : .6;
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -584,7 +606,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
     const panelSource=atlasPanels.get(slot.id);
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||slot.id==='rs_2790_4'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_3195_3_')||String(slot.id).startsWith('rs_2781_0_')||slot.id==='rs_2790_4'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
     const office=officePanel(slot.id);
     const film=office||panels3131.some(q=>q.id===slot.id)||panels2791.some(q=>q.id===slot.id)||millFilms.some(q=>q.id===slot.id);

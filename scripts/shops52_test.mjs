@@ -25,10 +25,11 @@ for(const id of [942,1796,2559,3049,3310,4051,4086]){
     assert.equal(b.estimate.source,'scan');
     assert.equal(b.surveyRidge,tops[id]);
   }else assert.equal(b.calibrated,true);
-  let high=-Infinity,covered=0,lights=0,direct=true;
+  let high=-Infinity,covered=0,lights=0,direct=true,accessory=false,tip=-Infinity;
   const collect=(k,p)=>{
     assert.ok(p.flat().every(Number.isFinite));
-    high=Math.max(high,...p.map(q=>q[1]-base));
+    if(accessory)tip=Math.max(tip,...p.map(q=>q[1]-base));
+    else high=Math.max(high,...p.map(q=>q[1]-base));
     if(k==='glassCurtain')lights++;
     if(k.includes('roof')||k.includes('Roof'))covered+=area(p.map(([x,,z])=>[x,z]));
     if(direct&&p.length===3){
@@ -36,13 +37,15 @@ for(const id of [942,1796,2559,3049,3310,4051,4086]){
       assert.ok(y.sub(x).cross(z.sub(x)).length()>1e-8,'degenerate '+id);
     }
   };
-  const builder={addTri(k,a,c,d){collect(k,[a,c,d]);},addQuad(k,a,c,d,e){collect(k,[a,c,d,e]);},addPanel(k,p){collect(k,p);}};
+  const builder={antennaPass(on){assert.notEqual(on,accessory);accessory=on;},addTri(k,a,c,d){collect(k,[a,c,d]);},addQuad(k,a,c,d,e){collect(k,[a,c,d,e]);},addPanel(k,p){collect(k,p);}};
   const replaces=renderShopRoof52(b,builder,base+b.h);
   if(replaces)assert.ok(Math.abs(covered-area(b.p))<.003,id+' roof area '+covered+'/'+area(b.p));
   if(id===3049)assert.ok(lights>=2);
   let collisions=0;
-  high=-Infinity;covered=0;direct=false;
+  high=-Infinity;covered=0;direct=false;tip=-Infinity;
   buildLoD3Buildings([b],dem,mats,builder,{addPolygon(){collisions++;}},scan);
+  assert.equal(accessory,false);
+  if(id===4086)assert.equal(tip,35);
   assert.ok(Math.abs(high-(tops[id]??b.h+.42))<.02,id+' dispatch '+high);
   assert.ok(Math.abs(covered-area(b.p))<.003,id+' roof area '+covered+'/'+area(b.p));
   assert.equal(collisions,1,id+' collider');

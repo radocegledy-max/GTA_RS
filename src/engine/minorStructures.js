@@ -18,13 +18,13 @@ const small=[
 const tops={
   941:11.05,1035:3.85,1170:2.99,1505:2.84,1605:31.3,
   2104:4.02,2107:4.02,2157:20.3,2158:3.52,2731:3.56,
-  3150:4.41,3151:4.41,3195:9.94,3209:7.15,3907:2.72,
+  3150:4.41,3151:4.41,3195:6.90,3209:7.15,3907:2.72,
   3984:4.2,4025:3.89,4306:3.95,4832:4.11,5394:4.05
 };
 // Roof finish families estimated from the GKÚ/NLC orthophoto.
 const light=new Set([941,1035,1170,2007,2014,2096,2148,2883,3013,
   3073,3150,3151,3191,3193,3984,4306,4782,4788,5394,5476]);
-const tile=new Set([1505,2048,2104,2107,2721,2731,3164,3195,4345,4681]);
+const tile=new Set([1505,2048,2104,2107,2721,2731,3164,4345,4681]);
 const steel=new Set([1605,2157]);
 const signed=(p)=>p.reduce((sum,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];
@@ -56,14 +56,12 @@ export function addMinorStructures(models,osmBuildings,dem){
       b.series={floors:3,pitch:2.98,sill:2.49,family:'Kirejevská 1191',
         edges:{1:{windows:[[3.26,1.58],[6.38,1.58]],balconies:[]}}};
     }else if(i===3195){
-      // Red transverse gable over Mlynská. 2021 shares the stepped join.
-      f[3]=2;
+      // Mlynská 1A. The shallow roof ends below the red gable of #2021.
+      f[3]=2;f[2]=1;
       f[6]=f[7]=f[8]=1;
-      b.x='#e2d4c6';
+      b.x='#e6d5cf';
       b.surveyRidge=top;
-      b.rise=3.55;
-      const ridge=[[189.487,326.331],[189.556,326.233],[185.811,323.58],[185.742,323.678]];
-      b.rf={m:'mansard',e:p,k:[[ridge,[]]]};
+      b.rise=.51;
     }
     models.push(b);
   }

@@ -14,6 +14,8 @@ import {addChapel} from './chapel.js';
 import {addYard895} from './yard895.js';
 import {addRimavaCanopy} from './rimavaCanopy.js';
 import {addHalls2730} from './halls2730.js';
+import {addGorkeho127} from './gorkeho127.js';
+import {addTrzna125} from './trzna125.js';
 import {addKrala124} from './krala124.js';
 import {addOkruzna123} from './okruzna123.js';
 import {addTomasova122} from './tomasova122.js';
@@ -189,6 +191,8 @@ export function addOutbuildings(models, osmBuildings, dem) {
   addTomasova122(models,osmBuildings);
   addOkruzna123(models,osmBuildings);
   addKrala124(models,osmBuildings);
+  addTrzna125(models,osmBuildings);
+  addGorkeho127(models,osmBuildings);
   preparePremises51(models,osmBuildings,dem);
   prepareCukrovarska59(models,osmBuildings,dem);
   prepareWestGable60(models,osmBuildings,dem);

@@ -121,3 +121,114 @@ test('Družstevná 841 uses two specific street thresholds and a solid rear bay'
   }
   assert.deepEqual(b,before);
 });
+
+import {pairShell148} from '../src/engine/paired148.js';
+for(const id of [4798,4799]){
+  test(id+' · two measured low porches, four stacks of loggias and no door through the stair glazing',()=>{
+    const b=find(id),before=structuredClone(b),s=pairShell148(b),cfg=s.pair148;
+    const [x,z]=b.p[4],[X,Z]=b.p[cfg.end],L=Math.hypot(X-x,Z-z),a=(X-x)/L,c=(Z-z)/L;
+    const station=j=>L/2+(j-4.5)*3.60;
+    const probe={...b,p:b.p.slice()};probe.p[5]=b.p[cfg.end];
+    const points=[];
+    wallPoints(probe,4,(u,y,v)=>{if(v>-2&&v<4)points.push({u,y,v});},L,true);
+    const doors=[2,7].map(station);
+    for(const mid of doors){
+      const samples=points.filter(p=>Math.abs(p.u-mid)<1.76);
+      const wall=median(samples.filter(p=>p.y>5&&p.y<13&&(p.y-.45)%2.8<.38).map(p=>p.v));
+      near(wall,id===4798?-.37:-.62,.08);
+      const cap=samples.filter(p=>p.y>2.42&&p.y<3.41&&p.v>wall+.42&&p.v<wall+2.42)
+        .map(p=>p.v-wall).sort((a,b)=>a-b);
+      assert.ok(cap.length>=35);
+      near(cap[Math.floor(cap.length*.95)],cfg.depth,.19);
+      const ground=(d1,d2)=>median(samples.filter(p=>p.y>-.5&&p.y<.56&&p.v>wall+d1&&p.v<wall+d2).map(p=>p.y));
+      near(ground(.42,.93)-ground(2.84,3.8),cfg.rise,.04);
+    }
+    const cells=cfg.front.flatMap(i=>paint(s,i));
+    const decks=cells.filter(c=>c.pair148);
+    assert.equal(decks.length,16);
+    for(const j of [0,4,5,9]){
+      const hollow=points.filter(p=>Math.abs(p.u-station(j))<1.32&&p.v<(id===4798?-1.12:-1.29));
+      assert.ok(hollow.filter(p=>Math.abs(p.y-4.76)<.84).length>=23);
+      assert.ok(hollow.filter(p=>Math.abs(p.y-7.56)<.84).length>=5);
+    }
+    assert.equal(cells.filter(c=>c.row===0&&c.panes===1).length,id===4798?18:6);
+    const rear=paint(s,cfg.rear);
+    assert.equal(rear.filter(c=>c.row===1).length,8);
+    assert.equal(rear.filter(c=>c.row===0).length,id===4798?12:9);
+    const {positions:p}=blockEntrance(s,null,terrain(s));
+    assert.deepEqual(p.map(d=>d.edge),[cfg.front[1],cfg.front[3]]);
+    const polys=[];
+    const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(q){polys.push(q);}},atlas);
+    assert.equal(polys.length,3);assert.deepEqual(polys[0],s.p);
+    const mesh=geom.children.find(o=>o.material?.name==='shopDoorArch');
+    assert.equal(mesh.count,2);
+    for(const [j,u] of doors.entries()){
+      const m=mesh.instanceMatrix.array.subarray(j*16),d=cfg.depth+.34;
+      near((m[12]-x)*a+(m[14]-z)*c,u+cfg.off);
+      near(m[13]-1.11-dem.surfaceAt(x+a*u-c*d,z+c*u+a*d),cfg.rise);
+    }
+    assert.deepEqual(b,before);
+  });
+}
+
+import {kraskovaShell149} from '../src/engine/kraskova149.js';
+test('Kraskova 619 · four roof planes meet above two residential rows',()=>{
+  const b=find(4863),s=kraskovaShell149(b);
+  assert.equal(residentialStoreys(b),2);
+  assert.equal(blockInfo(s).floors,2);
+  assert.equal(b.rf.m,'hip');near(b.h+b.rise,b.surveyRidge);
+  const street=[1,3,5].flatMap(i=>paint(s,i));
+  assert.equal(street.filter(q=>q.cellar).length,8);
+  assert.equal(street.filter(q=>q.row===0).length,12);
+  assert.equal(street.filter(q=>q.row===1).length,12);
+  assert.equal([7,11,15].flatMap(i=>paint(s,i)).filter(q=>q.balcony).length,4);
+  for(const i of [0,2,4,6,9,13])assert.deepEqual(paint(s,i),[]);
+  const {tx,tz}=blockInfo(s).edges[1],probe={...s,p:s.p.slice()};
+  for(const [i,[x,z]] of [[1,s.p[1]],[2,s.p[6]]])probe.p[i]=[x+tz*5.61,z-tx*5.61];
+  const residuals=[[],[],[],[]];
+  const local=b.rf.e.map(([x,z])=>[(x-s.p[1][0])*tx+(z-s.p[1][1])*tz,
+    (z-s.p[1][1])*tx-(x-s.p[1][0])*tz]);
+  const [left,front]=local[1],[right,back]=local[7],pitch=(front-back)/2;
+  let n=0;
+  wallPoints(probe,1,(u,h,y)=>{
+    const v=y-5.61;
+    // Alternate samples on the roof field. No proximity cut to the fitted planes.
+    if(++n%2||h<8.88||u<1.6||u>41.8)return;
+    const X=(u-1.6)*42.46/41.72,Y=(v-.27)*12.23/11.58;
+    const run=[(X-left)/b.rf.hipInset,(right-X)/b.rf.hipInset,(front-Y)/pitch,(Y-back)/pitch];
+    const factor=Math.min(...run);
+    residuals[run.indexOf(factor)].push(Math.abs(h-b.h-factor*b.rise));
+  },42.46,true);
+  for(const samples of residuals){
+    assert.ok(samples.length>200);assert.ok(median(samples)<.16,samples[samples.length>>1]);
+  }
+});
+
+test('Kraskova 619 · four and six rises between pavement and the paired dark doors',()=>{
+  const b=find(4863),before=structuredClone(b),s=kraskovaShell149(b);
+  const probe={...s,p:s.p.slice()};probe.p[2]=s.p[6];
+  const points=[];
+  wallPoints(probe,1,(u,y,v,r,g,blue)=>points.push({u,y,v,r,g,blue}),42.46,true);
+  const polys=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polys.push(p);}},atlas);
+  assert.equal(polys.length,3);assert.deepEqual(polys[0],s.p);
+  const mesh=geom.children.find(o=>o.material?.name==='shopDoorArch');
+  assert.equal(mesh.count,2);
+  const {tx,tz}=blockInfo(s).edges[1],[x,z]=s.p[1];
+  for(const [j,mid] of [12.18,32.66].entries()){
+    const stripe=points.filter(p=>Math.abs(p.u-mid)<1.02&&p.v>-.31&&p.v<.55&&
+      p.y>4.3&&p.y<8.1&&p.r>1.8*p.g&&p.r>1.2*p.blue);
+    assert.ok(stripe.length>150);
+    const m=mesh.instanceMatrix.array.subarray(j*16);
+    const u=(m[12]-x)*tx+(m[14]-z)*tz;
+    near(u,(median(stripe.map(p=>p.u))-1.6)*42.46/41.72,.13);
+    const heights=(d1,d2)=>points.filter(p=>Math.abs(p.u-mid)<.76&&p.v>d1&&p.v<d2&&p.y<1.035).map(p=>p.y);
+    const bottom=median(heights(1.95,2.52)),top=median(heights(.28,.45));
+    const steps=heights(.28,2.52);
+    for(let k=0;k<=(j?6:4);k++)assert.ok(steps.some(h=>Math.abs(h-bottom-.16*k)<.04));
+    near(top-bottom,j?.96:.64,.02);
+    const d=(j?1.59:1.29)+.53;
+    near(m[13]-1.405-dem.surfaceAt(x+u*tx-d*tz,z+u*tz+d*tx),top-bottom,.02);
+  }
+  assert.deepEqual(b,before);
+});

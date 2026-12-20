@@ -23,6 +23,11 @@ import {isSteps122,steps122} from './sobotkaSteps122.js';
 import {parallel123,parallelGable123} from './sobotkaParallel123.js';
 import {isReturn124,return124} from './sobotkaReturn124.js';
 import {isCanopy125,prepareCanopy125,canopy125} from './sobotkaCanopy125.js';
+import {isFields126,fields126} from './sobotkaFields126.js';
+import {isGables127,gables127} from './sobotkaGables127.js';
+import {isHips128,hips128} from './sobotkaHips128.js';
+import {isDormer129,dormer129} from './sobotkaDormer129.js';
+import {isTrio130,trio130} from './sobotkaTrio130.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -115,6 +120,11 @@ export function prepareSobotkaHomes(models) {
     preparePorch117(b);
     const parallel=parallel123(b);
     if(parallel)b.orthoRoofRgb=parallel.paint;
+    if(isTrio130(b))b.orthoRoofRgb=[442,1136,1860];
+    if(isDormer129(b))b.orthoRoofRgb=[1598,1777,1471];
+    if(isHips128(b))b.orthoRoofRgb=[1066,2400,3132];
+    if(isGables127(b))b.orthoRoofRgb=[695,883,903];
+    if(isFields126(b))b.orthoRoofRgb=[1111,1749,2073];
     prepareCanopy125(b);
     if(isReturn124(b))b.orthoRoofRgb=[891,1463,1647];
     if(isSteps122(b))b.orthoRoofRgb=[1533,4021,5495];
@@ -404,6 +414,26 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isCanopy125(b)&&edge.length===12){
     canopy125(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isFields126(b)){
+    fields126(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isGables127(b)){
+    gables127(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isHips128(b)){
+    hips128(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isDormer129(b)){
+    dormer129(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isTrio130(b)){
+    trio130(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

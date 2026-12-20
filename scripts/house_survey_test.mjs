@@ -65,6 +65,14 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   const b={...buildings.get(i),c:audit.get(i).category,sectionEave:sections49[i]?.h??sections48[i]?.h??sections46[i]?.h??sections[i]?.h,h:roofs[i]?.h??audit.get(i).h};
   // #3039 is now a dedicated public pavilion (pavilions48_test).
   // Check its original registered house openings at the old eave here.
+  // 2727_4 is the archived partial outline. trzna125_test.mjs
+  // checks its door and narrow window on the complete measured house.
+  if(i===2727){
+    assert.equal(key,'2727_4');
+    assert.equal(height,4.27);
+    assert.equal(audit.get(i).h,3.43);
+    b.h=height;
+  }
   if(i===3039)Object.assign(b,{c:'house',h:2.34});
   // The trade pavilion replaced a house whose two solid wall records
   // are still checked below. fresh80_test checks the emitted shop.

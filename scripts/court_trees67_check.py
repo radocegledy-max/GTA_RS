@@ -18,6 +18,14 @@ bias = np.asarray(json.loads((data/'rs-wall-alignment.json').read_text())['regis
 
 # x, z, search radius, observed P99 above the building datum
 crowns = {
+    (1286,48): [(-787.85,383.35,3.8,19.27),(-777.78,384.21,4,18.31),(-767.68,391.58,4,16.87)],
+    (1282,48): [(-725.5,375.83,4,15.37),(-707.17,331.83,4.4,17.45),(-706.18,344.55,3.8,20.01),
+                (-702.05,347.75,4.1,20.17),(-692.25,373.65,4.4,17.77),(-689.83,398.83,4.3,17.29)],
+    (3082,39): [(-378.17,703.83,3.8,12.63),(-369.17,703.17,3.6,14.39),(-347.72,682.15,5.7,21.59),
+                (-333.5,670.83,4.6,20.63),(-331.83,664.5,3.8,12.63),(-325.83,708.17,4.5,18.71),
+                (-325.17,687.5,4.5,13.75),(-321.17,688.17,3.6,14.23),(-310.83,671.5,4.8,18.07)],
+    # Check the three best exposed crowns separately in pass 40.
+    (3082,40): [(-369.17,703.17,3.6,14.39),(-347.72,682.15,5.7,21.91),(-333.5,670.83,4.6,21.11)],
     (1608,40): [(-706.17,461.83,4.21,13.98),(-701.15,456.50,5.75,14.78),
                 (-696.38,446.75,4.80,16.38)],
     (1608,48): [(-701.15,456.50,5.75,14.78),(-696.38,446.75,4.80,16.06)],
@@ -93,6 +101,8 @@ for (id_,unit), row in crowns.items():
             # At 2160 the surveyed ridge is 6.68 m and crown returns
             # begin below 8.5 m. Keep at least 0.8 m of roof clearance.
             above = 7.5 if id_==2160 else 8.5
+            # Omit roofs up to 12.36 m in the two school courtyards.
+            if id_ in (1282,1286):above=12.5
             if id_==5018:above=10.65  # ridge at 9.76
             cover = (nearest==k)&(d<r)&(h>above)
             top = np.percentile(h[cover],99)
@@ -101,6 +111,12 @@ for (id_,unit), row in crowns.items():
             if (id_==3079 and k) or (id_==1061 and k==1) or id_ in (1503,3086) or (id_==5018 and run==32):
                 stem = (d<.48)&(h>1.3)&(h<3.2)
                 assert stem.sum()>50 and np.ptp(h[stem])>1.45
+            if (id_==1282 and k in (1,2,3,4)) or (id_==3082 and run==39 and k in (2,4)):
+                stem = (d<.48)&(h>1.3)&(h<3.2)
+                assert stem.sum()>50 and np.ptp(h[stem])>1.45
+            if id_==1286:
+                stem=(d<.48)&(h>1.3)&(h<3.2)
+                assert stem.sum()>=30 and np.ptp(h[stem])>1.2
             print(id_,run,k,'samples',cover.sum(),'P99',round(top,2))
             total+=int(cover.sum())
 print('Total elevated samples',total)

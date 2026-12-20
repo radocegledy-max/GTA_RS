@@ -30,6 +30,11 @@ export function applyRoadFits(osm) {
     osm.roads[id]={...road,fitted:true,sourceP:road.sourceP??source,
       p:change?change(source):source,width,neck};
   }
+  // Okružná 98. Follow the narrow asphalt beside both surveyed
+  // posts and the wall. Retain the junction and the wider approach.
+  fit(141,-1064,868.7,5.2,p=>[p[0],p[1],[-1067.67,900.48],[-1068.79,908.52],
+    [-1070.11,915.45],[-1071.19,921.40],[-1073.10,930.24],...p.slice(3)],
+    [3.15,27,42,-1068.79,908.52]);
   // Rožňavská 3327, 3325. SRF1 ground sections put the tree line on
   // the north side and three projecting cores on the south. The original
   // axes left as little as 0.61 m between a core and the middle of a lane.

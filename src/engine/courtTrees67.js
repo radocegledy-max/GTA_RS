@@ -59,10 +59,18 @@ export const courtCrowns67=[
   // visible in GKÚ / NLC HRES, outside all the neighbouring walls.
   [-706.17,461.83,14.24,.63],[-701.15,456.50,15.03,.86],[-696.38,446.75,16.56,.73],
   [-751.5,560.83,12.89,.65],[-745.5,542.5,12.20,.76],
-  [-737,523.2,11.55,.76],[-733.5,508.83,13.29,.74]
+  [-737,523.2,11.55,.76],[-733.5,508.83,13.29,.74],
+  // Dobšinského, GKÚ/NLC HRES and SRF1 pass 48. A broad crown
+  // opposite 1282, centred on 63 returns low on the trunk.
+  [-692.25,373.65,18.36,.53],
+  // Dobšinského 38A. Pass 39 resolves the paired low crowns north
+  // of the east wing. The west return is also visible in pass 40.
+  [-378.17,703.83,12.85,.722],[-369.17,703.17,14.55,.604],
+  [-347.72,682.15,21.88,.59],[-331.83,664.50,12.97,.575],
+  [-325.17,687.50,13.89,.514],[-321.17,688.17,14.33,.519]
 ];
 
-// Narrow, tapering crowns at 3174, 5053, 1061, 3046 and 4010. The heights include a
+// Narrow, tapering crowns. The heights include a
 // correction for the depth of the stem base below the terrain.
 export const courtSpires67=[
   [146.6,29,18.48,.414],[135.5,-255,21.35,.476],
@@ -72,7 +80,16 @@ export const courtSpires67=[
   [-622.18,468.34,17.81,.475],
   // 4010. The crown spans the east roof in 1628_7. Both passes
   // give P99 at 19.58 m over the entrance datum.
-  [-649.83,530.83,19.92,.427]
+  [-649.83,530.83,19.92,.427],
+  // Three stems along the south of 1286, then the crowns near 1282.
+  // Pass 48 gives separate trunks and peaks where the old estimate
+  // represented a single tree. The rear courtyard axes are estimates.
+  [-787.85,383.35,19.86,.415],[-777.78,384.21,18.74,.423],
+  [-767.68,391.58,17.08,.433],[-707.17,331.83,17.54,.403],
+  [-706.18,344.55,20.29,.425],[-702.05,347.75,20.49,.408],
+  [-689.83,398.83,17.74,.435],
+  // Dobšinského 38A, north fence and both sides of the east wing.
+  [-333.50,670.83,20.93,.353],[-325.83,708.17,18.63,.428],[-310.83,671.50,18.40,.439]
 ];
 export const spireCards67=27;
 

@@ -1,3 +1,4 @@
+import {chimneys4086} from './chimneys4086.js';
 import earcut from 'earcut';
 import {roofBox} from './rimava.js';
 
@@ -125,9 +126,14 @@ function factory(c){
   ring([5,6,7,8,9,10,11,12,13,14,15,16],10.09);
   ring([3,4,5,16,17,18],5.6);
   ring([26,2,29,30,31],11.32);
-  ring([0,1,26,31,28,25],17.42,'roofFlatWhite');
+  // In each of the three GKÚ/NLC cycles the white sheet ends 16 m
+  // short of the chimney wing. Keep the existing measured roof levels.
+  p.push(at(p[31],p[28],.725),at(p[31],p[28],.495),at(p[1],p[26],.304));
+  ring([34,26,31,33],17.42,'roofFlatWhite');
+  ring([1,34,33,32],17.42);
+  ring([0,1,32,28,25],17.42);
   ring([29,3,18,19,27,30],11.32);
-  ring([30,27,20,21,22,23,24,28,31],28.38);
+  ring([30,27,20,21,22,23,24,28,32,33,31],28.38);
 }
 
 // Two separate vertical metal runs over the 6.7 m blue fascia of
@@ -192,7 +198,10 @@ export function renderShopRoof52(b,builder,top){
   if(b.i===942)links(c);
   if(b.i===2559)mill(c);
   if(b.i===4051){c.ring([0,1,2,3],b.h);stacks(b,builder,top);}
-  if(b.i===4086)factory(c);
+  if(b.i===4086){
+    factory(c);
+    chimneys4086(b,builder,top-b.h);
+  }
   c.close();
   return true;
 }

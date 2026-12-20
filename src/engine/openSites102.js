@@ -1,3 +1,4 @@
+import {roof4509} from './roof4509.js';
 import {treatmentSites} from './treatmentSites.js';
 import {Vector3} from 'three';
 import {rod} from './mastRod91.js';
@@ -10,6 +11,7 @@ import {localFacade47} from './retail47.js';
 // The original polygons stay in the registry. Only replace their old
 // extrusions on exactly the measured ring, including the street order.
 const sites={
+  1109:roof4509,
   ...treatmentSites,
   1041:{ring:[[-1360.9,367.8],[-1356.5,363.8],[-1367.1,351],[-1371.9,354.9]],h:2.03,render:garden},
   3263:{ring:[[626.1,902.6],[636.6,892],[632.3,887.8],[621.7,898.4]],h:0,render:island},

@@ -1,3 +1,4 @@
+import {hall4085} from './hall4085.js';
 import {shed2798} from './shed2798.js';
 import {treeIsland2797} from './treeIsland2797.js';
 import {roofBox} from './rimava.js';
@@ -9,6 +10,7 @@ import {localFacade47} from './retail47.js';
 export const extraSites102={
   2797:treeIsland2797,
   2798:shed2798,
+  4085:hall4085,
   // GKÚ Bratislava and NLC, 1st & 2nd cycle and HRES. 5937 still
   // has a roof on the older images. In HRES only the overgrown lines
   // remain. At the other five sites there is no roof in any cycle.
