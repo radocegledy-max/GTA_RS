@@ -5,8 +5,8 @@ import {schoolFace} from './schoolFronts.js';
 
 // K. Mikszátha 268/62. The SRF1 end sections and photo 5138_1 show
 // a single pair at each landing. The third pair is in the half gable.
-// The shoulders are at 9.4 m, the long eaves at 7.72. The unseen lower
-// levels of the other end are left blank where the next wing abuts it.
+// The shoulders are at 9.4 m, the long eaves at 7.72. The opposite end
+// has a separate canopy and five more openings in the SRF1 section.
 const plaster=new Color('#d5ccbd').toArray();
 const rise=1.69, inset=rise/3.24/2;
 const mix=(p,q,t)=>p.map((a,j)=>a+(q[j]-a)*t);
@@ -131,11 +131,28 @@ export function renderCivicEnd56(b,i,builder,base,dem,grid){
   const L=Math.hypot(B[0]-A[0],B[1]-A[1]),dx=(B[0]-A[0])/L,dz=(B[1]-A[1])/L;
   const key=b.i+'_'+i;
   const side=(a,c,left)=>{
-    schoolFace(b,key,builder,base,dem,null,a,c,{cells:[],color:plaster,bands:[],omitFascia:true});
+    if(i===1)schoolFace(b,key,builder,base,dem,null,a,c,{cells:[],color:plaster,bands:[],omitFascia:true});
     const p=([x,z],h=0)=>[x,base+b.h+h,z];
     builder.addTri('plasterClean',p(a),p(c),p(left?c:a,rise),[0,0],[1,0],[left?1:0,1],[-dz,0,dx],plaster);
   };
   const a=mix(A,B,inset),c=mix(B,A,inset);
+  if(i===3){
+    // There is an 11.5 m gap to 5130. The blue strip crosses both
+    // plaster and glass in the colour samples and has no depth step.
+    // Use the recesses in run 32. Two span the hip shoulder joints,
+    // so the lower wall must be cut as a single face, corner to corner.
+    const bay=(x,w,b,t,depth)=>({x,w,b,t,depth,type:'light',rail:[]});
+    const cells=[bay(3.04,2.36,1.35,2.71,.12),bay(9.95,2.36,1.35,2.71,.17),
+      bay(3.04,2.36,4.46,5.84,.17),bay(6.54,1.39,4.46,5.84,.17),
+      bay(9.95,2.36,4.46,5.84,.15)];
+    if(!schoolFace(b,key,builder,base,dem,null,A,B,{cells,color:plaster,bands:[],omitFascia:true}))return false;
+    // At ground level the central panel has no measurable recess
+    // behind the adjoining wall. Do not infer a second doorway.
+    const [x,z]=A,frame={x,z,dx,dz};
+    const at=(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d];
+    roofBox(builder,frame,6.44,.74,base+2.86,base+3.03,3.54,1.5,'anthraciteMetal');
+    grid?.addCeiling?.([at(4.67,0),at(4.67,1.49),at(8.21,1.49),at(8.21,0)],base+2.86);
+  }
   const high=[[b.h+.13,b.h+1.31]];
   // The three pairs at this end are slightly off-centre. The dark
   // band at 2.9–3.3 m has no depth change, unlike the actual glass.
@@ -143,7 +160,7 @@ export function renderCivicEnd56(b,i,builder,base,dem,grid){
   const cells=rows.flatMap(([low,t])=>[-.45,.45].map(d=>({
     x:(i===1?6.56:L*.5)-L*inset+d,w:.65,b:low,t,type:'light'
   })));
-  if(!schoolFace({...b,h:b.h+rise},key,builder,base,dem,null,a,c,{color:plaster,bands:[],cells}))return false;
+  if(!schoolFace({...b,h:b.h+rise},key,builder,base,dem,null,a,c,{color:plaster,bands:[],cells,bottom:i===3?b.h:-3}))return false;
   side(A,a,true);
   side(c,B,false);
   if(i===1)ladder5138(builder,base,A,dx,dz,grid);

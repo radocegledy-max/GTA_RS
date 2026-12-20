@@ -14,6 +14,11 @@ export function prepareWest64(models){
     const windows=[2.09,2.11,1.48,2.11,2.09,1.48,2.09,2.11,1.48,2.11,2.11,1.48]
       .map((width,j)=>[1.74+3.61*j,width]);
     const edges={...b.series.edges,
+      // Inside the elbow next to #850. In SRF1 the two orthogonal
+      // plaster planes lie 0.56 and 0.88 m behind the mapped corner.
+      // Measure from their intersection, preserving the party wall.
+      1:{windows:[[1.02,1.43]],balconies:[],surveyKey:'854_1'},
+      2:{windows:[[1.37,1.45],[4.98,1.45]],balconies:[],cellar:[1.37]},
       4:{windows,balconies:[1,3,7,9,10],surveyKey:'854_4'},
       12:{windows:[[1.98,2.08],[5.60,2.08]],balconies:[1],surveyKey:'854_12'},
       // Return towards Dr. V. Clementisa. SRF1 -19_1 shows a 3.60 m
@@ -59,6 +64,15 @@ function novomeskeho(i,source,L,H,stripe){
         hood:c.row===7,panel:gold,closed64:i===4&&!!glazed[c.axis]?.includes(c.row)||i===46&&c.axis===2&&c.row===3});
     }else bays.push({...c,skol60:true,panes:2});
   }
+  if(i===2){
+    // There is a projecting canopy over a dark, inset ground panel.
+    // The scan does not identify a new numbered entrance or steps.
+    stripe(3.47,6.18,.36,2.95,[.52,.251,.088]);
+    const vent=bays.find(c=>c.cellar);
+    if(vent)Object.assign(vent,{l:.69,r:2.05});
+    bays.push({l:4.29,r:5.68,b:.42,t:2.61,row:-1,axis:-2,kind:'servicePanel',
+      source:'survey',west64:true,panel119:true,balcony:false,deck:0});
+  }
   if(i===46){
     // Split the wall courses at both returns, above and below the ledge.
     stripe(left,right,0,3.04,[.625,.584,.541]);
@@ -95,7 +109,7 @@ function kirejevska(i,source,L,H,stripe){
 
 export function west64(b,i,source,L,H,stripe){
   if((b.i!==854&&b.i!==856)||b.c!=='cinziak'||b.series?.floors!==8||!source.length)return;
-  if(b.i===854&&([4,8,12,14,20,27,33,39,45].includes(i)||i===46&&L>15&&L<15.5))return novomeskeho(i,source,L,H,stripe);
+  if(b.i===854&&([1,2,4,8,12,14,20,27,33,39,45].includes(i)||i===46&&L>15&&L<15.5))return novomeskeho(i,source,L,H,stripe);
   if(b.i===856&&warmRows[i])return kirejevska(i,source,L,H,stripe);
 }
 
@@ -106,6 +120,14 @@ export function renderWest64(b,i,c,builder,base,box,trim,glass,iron){
   }
   if(!c.west64)return false;
   const {l,r,b:y,t}=c,w=r-l,x=(l+r)/2;
+  if(c.panel119){
+    const f=localFacade47(b,i,builder,base);
+    f.box(l,r,y,t,-.16,-.09,[.125,.127,.144]);
+    f.side(l,y,t,0,-.09,1,zinc);f.side(r,y,t,-.09,0,-1,zinc);
+    f.slab(l,r,y,0,-.09,[0,1,0],zinc);f.slab(l,r,t,-.09,0,[0,-1,0],zinc);
+    f.box(3.47,6.18,2.95,3.19,-.02,1.54,[.233,.098,.056]);
+    return true;
+  }
   if(c.niche64){
     const f=localFacade47(b,i,builder,base),d=-1.24;
     f.face(l,r,y,t,d,shade);

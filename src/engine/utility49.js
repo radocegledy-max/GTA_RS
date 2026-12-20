@@ -79,32 +79,69 @@ function bed(b,builder,dem,grid){
 }
 
 function transformer(b,builder,base,grid){
-  // The two wall photographs 4043_0 and 4043_2 show opposite grille
-  // doors, two high vents and an electrical service door. Higher points
-  // are concentrated on a vertical plane parallel to the adjacent #918.
+  // The two wall photographs 4043_0 and 4043_2 show different
+  // grilles, two high vents and a separate electrical service door.
   const p=b.p,t=base+b.h;
   grid.addPolygon(p);
   for(const [i,[x,z]] of p.entries()){
     const [a,c]=p[(i+1)%p.length],length=Math.hypot(a-x,c-z),dx=(a-x)/length,dz=(c-z)/length;
     const frame={x,z,dx,dz};
     const box=(u,d,w,th,lo,hi,k,colour)=>roofBox(builder,frame,u,d,base+lo,base+hi,w,th,k,colour);
-    builder.addQuad('plasterClean',[x,base-.5,z],[a,base-.5,c],[a,t,c],[x,t,z],
-      [0,0],[length/4,0],[length/4,1.16],[0,1.16],[-dz,0,dx],[.53,.47,.46]);
-    box(length/2,.03,length,.17,3.83,4.14,'plasterClean',[.22,.065,.065]);
-    if(i!==0 && i!==2)continue;
-    function grille(u,w,lo,hi){
-      box(u,.04,w,.08,lo,hi,'anthraciteMetal');
-      for(let y=lo+.08;y<hi-.05;y+=.135)box(u,.095,w-.1,.05,y,y+.04,'plasterClean',[.125,.128,.132]);
+    const plaster=[.53,.47,.46],red=[.21,.06,.055],soffit=[.12,.075,.08];
+    const pt=(u,v,h)=>[x+dx*u-dz*v,base+h,z+dz*u+dx*v];
+    const face=(a,b,c,d,normal,colour,w,h)=>builder.addQuad('plasterClean',a,b,c,d,
+      [0,0],[w/4,0],[w/4,h/4],[0,h/4],normal,colour);
+    const wall=(l,r,s,h)=>face(pt(l,0,s),pt(r,0,s),pt(r,0,h),pt(l,0,h),
+      [-dz,0,dx],plaster,r-l,h-s);
+    box(length/2,.03,length,.17,3.38,3.91,'plasterClean',red);
+    if(i!==0&&i!==2){wall(0,length,-.5,b.h);continue;}
+
+    // Run 5, checked against run 6. Measure from the adjacent
+    // plaster since the registration drifts across the building.
+    // The recess on the opposite end is off-centre by a different amount.
+    const front=i===0,[l,r,depth]=front?[.84,3.71,.84]:[6.03,8.89,.80];
+    const low=.03,high=3.23,mid=(l+r)/2;
+    wall(0,l,-.5,b.h);
+    wall(r,length,-.5,b.h);
+    wall(l,r,-.5,low);
+    wall(l,r,high,b.h);
+    for(const [u,sign] of [[l,1],[r,-1]]){
+      face(pt(u,0,low),pt(u,-depth,low),pt(u,-depth,high),pt(u,0,high),
+        [dx*sign,0,dz*sign],soffit,depth,high-low);
+      box(u-sign*.092,.033,.184,.16,-.18,3.39,'plasterClean',red);
     }
-    const mid=i===0?2.36:7.98;
-    grille(mid,2.31,.02,3.24);
-    for(const sign of [-1,1])box(mid+sign*1.25,.069,.17,.19,-.18,3.69,'plasterClean',[.21,.06,.055]);
-    if(i===2){
-      for(const u of [2.41,4.42])grille(u,1.02,1.39,2.27);
-    }else{
-      box(7.5,.04,1.17,.085,.02,2.54,'plasterClean',[.19,.25,.25]);
-      box(7.97,.11,.13,.06,1.06,1.1,'anthraciteMetal');
+    for(const [h,sign] of [[low,1],[high,-1]])
+      face(pt(l,0,h),pt(r,0,h),pt(r,-depth,h),pt(l,-depth,h),[0,sign,0],soffit,r-l,depth);
+
+    function grille(u,w,lo,hi,d){
+      box(u,d-.04,w,.08,lo,hi,'anthraciteMetal');
+      for(let y=lo+.08;y<hi-.05;y+=.135)
+        box(u,d+.015,w-.066,.05,y,y+.04,'plasterClean',[.125,.128,.132]);
     }
+    if(!front){
+      grille(mid,r-l,low,high,-depth);
+      for(const u of [1.91,3.74])grille(u,.91,1.39,2.27,.08);
+      continue;
+    }
+    // Photo 4043_0: a solid green leaf between the louvres.
+    // Only the coloured rectangles on the notices are legible.
+    const leaf=(u,w,h,d,offset)=>{
+      box(u,d-.04,w,.08,low,h,'plasterClean',[.105,.161,.161]);
+      box(u-w*.37,d+.036,.115,.072,1.06,1.1,'anthraciteMetal');
+      box(u+offset,d+.008,.39,.016,1.47,1.57,'plasterClean',[.85,.69,.095]);
+      box(u+offset,d+.008,.31,.016,1.91,2.2,'plasterClean',[.75,.76,.76]);
+      box(u+offset,d+.02,.17,.011,1.99,2.14,'plasterClean',[.59,.015,.025]);
+    };
+    leaf(mid,1.51,2.73,-depth,.31);
+    grille(mid,r-l,2.73,high,-depth);
+    for(const sign of [-1,1])grille(mid+sign*((r-l)/4+.3775),(r-l-1.51)/2,low,2.73,-depth);
+    leaf(7.84,1.14,2.42,.075,0);
+    // Round plate with a narrow support visible beside the service entry.
+    const centre=pt(4.56,.068,2.09);
+    const rim=a=>pt(4.56+.268*Math.cos(a),.068,2.09+.268*Math.sin(a));
+    for(let n=0;n<16;n++)builder.addTri('plasterClean',centre,rim(n*Math.PI/8),rim((n+1)*Math.PI/8),
+      [0,0],[1,0],[0,1],[-dz,0,dx],[.39,.30,.23]);
+    box(4.56,.033,.064,.06,1.33,1.95,'plasterClean',[.36,.29,.26]);
   }
   const cap=earcut(p.flat());
   for(let i=0;i<cap.length;i+=3){

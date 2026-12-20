@@ -174,3 +174,28 @@ test('2171 has three upper rows. The higher pass duplicates both the wall and th
   }
   assert.ok(Math.abs(check(b).top-15.99)<.02);
 });
+
+test('Gorkého 1675/8 has a glazed staircase flanked by recessed loggias and a six-axis yellow wing',()=>{
+  const b=get(4876);
+  assert.deepEqual(entries(b).positions.map(d=>[d.edge,d.x]),[[7,1.65]]);
+  assert.ok(atlas.photoKeys.includes('4876_7')&&atlas.photoKeys.includes('4876_11'));
+  const stair=wall(b,7),upper=stair.filter(c=>c.row>0);
+  assert.equal(upper.length,3);
+  assert.ok(upper.every(c=>c.r-c.l>2.8&&c.upperTransom&&c.transom));
+  for(const i of [5,9,13]){
+    const cells=wall(b,i),decks=cells.filter(c=>c.balcony);
+    assert.equal(decks.length,i===13?9:3);
+    assert.ok(decks.every(c=>c.row>0&&c.recess>1&&c.reach<.2));
+    if(i===13)assert.equal(cells.filter(c=>c.row===3).length,11);
+  }
+  for(const i of [3,11]){
+    const cells=wall(b,i);
+    assert.equal(cells.length,i===3?8:24);
+    assert.ok(cells.every(c=>!c.balcony));
+  }
+  assert.equal(check(b).doors,1);
+  assert.ok(Math.abs(check(b).top-13.18)<.01);
+  const once=structuredClone(b);
+  prepareEstateFacades50([b]);
+  assert.deepEqual(b,once);
+});

@@ -16,11 +16,11 @@ const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMa
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const targets=new Set([...civicRoofIds,...civicFaceKeys.map(k=>parseInt(k,10))]);
-const expected={3716:10.52,4271:14.32,4656:12.78,4753:9.77};
+const expected={3311:4.18,3716:10.52,4271:14.32,4656:12.78,4753:9.77};
 assert.deepEqual(civicRoofIds,Object.keys(expected).map(Number));
-assert.equal(targets.size,14);
+assert.equal(targets.size,15);
 const close=(a,c,id)=>assert.ok(Math.abs(a-c)<.00001,id+' '+a+' vs '+c);
-const layouts={4656:[3,0],3716:[4,2],4271:[30,1],4753:[12,0],1145:[6,0],
+const layouts={3311:[8,2],4656:[3,0],3716:[4,2],4271:[30,1],4753:[12,0],1145:[6,0],
   4926:[5,0],5266:[18,0],1812:[8,0],5054:[0,0],1593:[1,1],1607:[0,0],1608:[0,0],3301:[31,2],2910:[0,0]};
 let openings=0;
 const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
@@ -111,6 +111,6 @@ for(const id of targets){
   assert.deepEqual([glass,doors],layouts[id],id);
   openings+=glass+doors;
 }
-assert.equal(civicFaceKeys.length,24);
-assert.equal(openings,124);
+assert.equal(civicFaceKeys.length,28);
+assert.equal(openings,134);
 console.log({buildings:targets.size,roofs:civicRoofIds.length,faces:civicFaceKeys.length,openings});

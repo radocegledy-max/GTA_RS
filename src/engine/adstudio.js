@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
-import { premisesBoards67, board1949, bartokBoard } from './premisesBoards67.js';
+import { premisesBoards67, board1949, bartokBoard, millBoards } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -290,6 +290,13 @@ const DEFAULT_SLOTS = [
     w:1.2,h:3.4,viewX:257.934,viewZ:439.891,
     builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',
     bg:'#231b32',fg:'#ffffff',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  // Sedliacka 1177/44. Retain the photographed board without
+  // transcribing the partly legible lettering.
+  {id:'rs_1038_2',label:'Sedliacka 1177/44 · štít',x:-1377.996548,z:400.519752,
+    yOff:3.951666,rotY:.68319145,w:1.9,h:.9,
+    viewX:-1371.68383,viewZ:408.27537,builtin:true,enabled:true,gable:true,
+    mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false,
+    bg:'#1b6e55',fg:'#ffffff',...defaultScheduleFields('B')},
   // 1127_0. The panorama resolves a pale panel, but not its lettering.
   {id:'rs_1127_0',label:'Oblúková hala · RS 1127',x:-1265.248178,z:357.318892,
     yOff:2.931993,rotY:-2.3825042,w:6.02,h:1.88,
@@ -315,6 +322,7 @@ const DEFAULT_SLOTS = [
   {...amfiBoard70, ...defaultScheduleFields('B')},
   {...board1949, ...defaultScheduleFields('B')},
   {...bartokBoard, ...defaultScheduleFields('B')},
+  ...millBoards.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -327,6 +335,9 @@ export function surveyedPanels(id){
   return DEFAULT_SLOTS.filter(s=>s.gable&&s.id.startsWith('rs_'+id+'_'))
     .map(({x,z,yOff,rotY,w,h,bg})=>({x,z,yOff,rotY,w,h,bg}));
 }
+
+// The narrow wall frame on the low wing measures only one metre.
+const minimumWidth=s=>s.id==='rs_2802_3_1'?1:1.2;
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -484,12 +495,12 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     grp.position.set(slot.x, baseY + (Number(slot.yOff) || 4.0), slot.z);
     grp.rotation.y = Number(slot.rotY) || 0;
 
-    const w = Math.max(1.2, Math.min(28, Number(slot.w) || 8.0));
+    const w = Math.max(minimumWidth(slot), Math.min(28, Number(slot.w) || 8.0));
     const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0' ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id==='rs_1038_2' ? .015 : .12;
     const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
     housing.position.z = board ? 0 : -0.06;
     housing.castShadow = true;
@@ -523,11 +534,34 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const graphic = artwork.get(slot.id) || (slot.mode === 'image' && slot.imageData);
     const vacant = (!!board || slot.gable) && !graphic && !slot.title?.trim() && !slot.subtitle?.trim();
     if (vacant || (!graphic && typeof document === 'undefined')) {
-      if(slot.id==='rs_2774_12'&&slot.bg==='#231b32'){
+      if(slot.id==='rs_2802_3_1'&&slot.bg==='#bd9e37'){
+        // Three yellow strips separated by pale rows. No readable copy.
+        const pixels=Array.from('100001100011',s=>s==='1'?[189,158,55,255]:[190,185,173,255]);
+        const tex=new THREE.DataTexture(new Uint8Array(pixels.flat()),1,pixels.length);
+        tex.colorSpace=THREE.SRGBColorSpace;
+        tex.needsUpdate=true;
+        faceMat.map=tex;
+      }else if(slot.id==='rs_2774_12'&&slot.bg==='#231b32'){
         const tex=new THREE.DataTexture(new Uint8Array([35,27,50,255,140,41,83,255]),2,1);
         tex.colorSpace=THREE.SRGBColorSpace;
         tex.needsUpdate=true;
         faceMat.map=tex;
+      }else if(slot.id==='rs_1038_2'&&slot.bg==='#1b6e55'&&typeof document!=='undefined'){
+        // Only the original board, not the surrounding plaster. Reuse
+        // atlas_22 and upload just 39 x 18 pixels to the GPU.
+        faceMat.color.set(slot.bg);
+        const img=new Image();
+        img.onload=()=>{
+          if(meshMap.get(slot.id)?.faceMat!==faceMat||img.naturalWidth!==2048||img.naturalHeight!==2048)return;
+          const panel=document.createElement('canvas');
+          panel.width=39;panel.height=18;
+          const ctx=panel.getContext('2d');
+          if(!ctx)return;
+          ctx.drawImage(img,861+26,98+9,39,18,0,0,39,18);
+          faceMat.color.set(0xffffff);
+          applyTex(new THREE.CanvasTexture(panel));
+        };
+        img.src='/textures/scan-atlases/atlas_22.jpg?v=32';
       }else faceMat.color.set(slot.bg);
       faceMat.roughness = .78;
     } else if (graphic) {
@@ -799,7 +833,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     // raises the amfi gate and #2357, or widens the vertical sign at #2774.
     for (const {input,step,max,min} of sliders) {
       if(s.gable){
-        input.min = input === inpH ? '0.6' : input === inpW ? '1.2' : '1';
+        input.min = input === inpH ? '0.6' : input === inpW ? String(minimumWidth(s)) : '1';
         input.max = input === inpH ? '14' : input === inpW ? '28' : max;
         input.step = input === inpY ? '0.000001' : '0.001';
       }else{
@@ -1053,7 +1087,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
           if (s.gable && s.builtin) {
             // Keep the installed frame fixed for the ordinary file picker,
             // just as when dropping art onto it in the owner editor.
-            const ratio = Math.max(1.2, Math.min(28, Number(s.w)||8)) / Math.max(.6, Math.min(14, Number(s.h)||2));
+            const ratio = Math.max(minimumWidth(s), Math.min(28, Number(s.w)||8)) / Math.max(.6, Math.min(14, Number(s.h)||2));
             const fit=layoutImage(ratio,img.width,img.height,false);
             c.width=fit.w; c.height=fit.h;
             const ctx=c.getContext('2d');

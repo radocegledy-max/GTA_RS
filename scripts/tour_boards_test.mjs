@@ -4,7 +4,7 @@ import {DemField} from '../src/engine/dem.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createTourBoards} from '../src/engine/adstudio.js';
-import {premisesBoards67,bartokBoard} from '../src/engine/premisesBoards67.js';
+import {premisesBoards67,bartokBoard,millBoards} from '../src/engine/premisesBoards67.js';
 import {hostinskehoBoards65} from '../src/engine/hostinskehoBoards65.js';
 import {estateBoards67} from '../src/engine/estateBoards67.js';
 import {roadsideSlots} from '../src/engine/roadsideBoards.js';
@@ -70,7 +70,7 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
   assert.deepEqual(Object.keys(tour).sort(),['dispose','ready','setNight']);
   assert.deepEqual(transactions,[]);
   assert.equal(paints(),1);
-  for(const s of [...estateBoards67,...hostinskehoBoards65,...premisesBoards67,bartokBoard,...roadsideSlots]){
+  for(const s of [...estateBoards67,...hostinskehoBoards65,...premisesBoards67,bartokBoard,...millBoards,...roadsideSlots]){
     const panel=face(s.id);
     assert.ok(panel?.userData.vacant,s.id);
     assert.deepEqual(panel.parent.position.toArray(),[s.x,3+s.yOff,s.z]);
@@ -79,6 +79,9 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(panel.geometry.parameters.width,s.w);
     assert.equal(panel.geometry.parameters.height,s.h);
   }
+  const narrow=face('rs_2802_3_1');
+  assert.equal(narrow.material.map.image.height,12);
+  assert.equal(narrow.geometry.parameters.width,1);
   const vertical=face('rs_2774_12');
   assert.equal(vertical.userData.vacant,true);
   assert.equal(vertical.geometry.parameters.width,1.2);
@@ -158,4 +161,37 @@ test('Súp. č. 2638 · artwork replaces the vacant face',async t=>{
   assert.equal(images.length,1);
   images[0].onload();
   assert.equal(face(id).material.map.image,images[0]);
+});
+
+test('Sedliacka 1177/44 · atlas panel uses only the sign rectangle',async t=>{
+  const id='rs_1038_2',draws=[];
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
+  globalThis.document={createElement(type){
+    assert.equal(type,'canvas');
+    return {getContext(){return {
+      createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
+      fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.push(args);}
+    };}};
+  }};
+  const {tour,face,images}=openTour(t);
+  await tour.ready;
+  const atlas=images.find(img=>img.src==='/textures/scan-atlases/atlas_22.jpg?v=32');
+  assert.ok(atlas);
+  atlas.naturalWidth=atlas.naturalHeight=2048;
+  atlas.onload();
+  assert.ok(face(id)?.userData.vacant);
+  assert.deepEqual(draws,[[atlas,887,107,39,18,0,0,39,18]]);
+  assert.ok(face(id).material.map?.isCanvasTexture);
+});
+
+test('Sedliacka 1177/44 · custom panel replaces the atlas',async t=>{
+  const id='rs_1038_2',imageData='data:image/png;base64,ZW1wdHk=';
+  const next=openTour(t,{local:[{id,mode:'image',imageData}]});
+  await next.tour.ready;
+  const custom=next.images.find(img=>img.src===imageData);
+  assert.ok(custom);
+  assert.ok(!next.images.some(img=>img.src==='/textures/scan-atlases/atlas_22.jpg?v=32'));
+  custom.onload();
+  assert.equal(next.face(id).material.map.image,custom);
 });

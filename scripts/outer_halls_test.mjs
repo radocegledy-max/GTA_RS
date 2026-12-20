@@ -35,11 +35,11 @@ const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
 import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
 const reviewed=[...records.filter(q=>!q.canopy),...revised];
-assert.equal(records.length,24);
-assert.equal(revised.length,5);
+assert.equal(records.length,29);
+assert.equal(revised.length,17);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
-for(const {i,height,rise,ref,lots,arch,p,measured} of reviewed){
+for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
   const b=all.find(q=>q.i===i);
   assert.deepEqual(b.p,p);
   for(const [x,z]of p){
@@ -77,16 +77,80 @@ for(const {i,height,rise,ref,lots,arch,p,measured} of reviewed){
     }
   }
   assert(Math.abs(covered-flat(p))<.001);
-  assert.equal(slopes.size,arch?16:i===6560?3:rise?2:1);
-  if(measured){
+  assert.equal(slopes.size,arch?16:[6560,4150,4132,4161].includes(i)?3:rise?2:1);
+  if(i===4150){
+    // Isolate the highest part at the west end. The storage cells sit
+    // under their own lower roof. Confirm all five curved setbacks.
+    const {pos}=builder.buckets.get('roofSoffit');
+    const caps=[],cells=[];
+    for(let k=0;k<pos.length;k+=9){
+      const heights=[1,4,7].map(offset=>pos[k+offset]-b.y0-.14);
+      (Math.min(...heights)>45?caps:cells).push(...heights);
+    }
+    assert(caps.length && caps.every(y=>Math.abs(y-47)<.001));
+    assert(Math.abs(Math.max(...cells)-37)<.001 && Math.abs(Math.min(...cells)-35)<.001);
+    for(let j=7;j<p.length;j+=8){
+      const a=p[j],c=p[(j+8)%p.length],d=p[j+4];
+      const sag=d[1]-(a[1]+c[1])/2;
+      assert(Math.abs(sag-1.15)<.01);
+    }
+  }
+  if(measured||scanTop){
     assert.equal(b.estimate.source,'scan');
-    assert(Math.abs(high-b.y0-measured[1])<.001);
+    assert(Math.abs(high-b.y0-(scanTop??measured[1]))<.001);
   }else assert(Math.abs(high-.14-b.y0-height)<.001);
   assert.equal(hit(down(...centre)),i);
   assert(grid.contains(...centre));
   console.log({i,covered,height,slopes:slopes.size});
   total+=covered;
 }
+// A two-slope cover over the first siding. No invented vertical
+// supports can block the track, and the camera passes below 5 m.
+{
+  const b=all.find(q=>q.i===6569),builder=new BucketBuilder();
+  assert.equal(b.c,'canopy');
+  assert.equal(bu[b.i].ref,b.zbgis);
+  assert.deepEqual(map.buildings[b.i].p,b.p);
+  assert.deepEqual(links[b.i],['852422_2903/2.C']);
+  buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+  let covered=0,under=0,high=-Infinity;
+  for(const [key,{pos,nrm,col,uv}]of builder.buckets){
+    assert([pos,nrm,col,uv].every(row=>row.every(Number.isFinite)));
+    for(let k=0;k<pos.length;k+=9){
+      const tri=[0,3,6].map(j=>pos.slice(k+j,k+j+3));
+      const [x,y,z]=tri.map(v=>new THREE.Vector3(...v));
+      const normal=y.sub(x).cross(z.sub(x));
+      assert(normal.length()>1e-8 && normal.normalize().dot(new THREE.Vector3(...nrm.slice(k,k+3)))>.999);
+      high=Math.max(high,...tri.map(p=>p[1]));
+      if(key!=='roofSoffit')continue;
+      if(normal.y>0)covered-=area(tri);
+      else under+=area(tri);
+    }
+  }
+  assert(Math.abs(high-b.y0-7)<.001);
+  assert(Math.abs(under-covered)<.001 && covered>flat(b.p));
+  assert.equal(grid.ceilings.length,2);
+  assert(Math.abs(grid.ceilings.reduce((a,q)=>a+flat(q.pts),0)-covered)<.001);
+  const x=-1370,z=-975;
+  assert.equal(hit(down(x,z)),b.i);
+  assert(!grid.contains(x,z));
+  assert(grid.ceilingAlong({x,z},{x,z})-dem.heightAt(x,z)>5);
+}
+
+// Three independent industrial sidings terminate west of the silos.
+// Keep a clear 4 m corridor around each of the existing rail axes.
+let tracks=0;
+for(const {p}of osm.railways){
+  const [a,c]=p.slice(-2);
+  if(!a||Math.abs(c[0]+1435)>.8||Math.abs(c[1]+972)>6)continue;
+  const dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);
+  for(let k=0;k<=500;k++){
+    const x=a[0]+dx*k/500,z=a[1]+dz*k/500;
+    for(const d of [-2,0,2])assert(!grid.contains(x-d*dz/L,z+d*dx/L));
+  }
+  tracks++;
+}
+assert.equal(tracks,3);
 for(const {x,z}of roadsideSlots)assert(!grid.contains(x,z));
 for(const [x,z]of [...osm.trees,...cityTrees,...extraTrees])assert(!grid.contains(x,z));
 console.log('Total projected area',total);
@@ -95,7 +159,7 @@ console.log('Total projected area',total);
 // both asphalt edges with the actual game widths, including necks.
 import {streetProfile,streetWidthAt,applyRoadFits} from '../src/engine/roadFits.js';
 applyRoadFits(osm);
-for(const id of [69,560,598,714,739,970]){
+for(const id of [20,69,560,598,689,714,735,739,970]){
   const road=osm.roads[id],width=streetProfile(road)[1];
   assert.deepEqual(road.p,map.roads[id].p);
   for(let j=1;j<road.p.length;j++){

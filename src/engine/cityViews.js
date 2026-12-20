@@ -7,6 +7,21 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['mlynska-gastany','Mlynská · pagaštany a šmykľavka',2797,[133.54,-0.81,339.28],[126.79,-1.89,358.64]],
+  ['mlynska-dvor','Mlynská · voľný pozemok pri č. 2287',2828,[11.51,3.11,613.3],[-8.95,-4.91,596.58]],
+  ['zeleny-dvor','Dvor · uličné oplotenie',3042,[-615.12,8.78,661.12],[-591.44,-3.98,640.27]],
+  ['ostrov-parkovisko','Parkovisko · zelený ostrov',3263,[641.63,1.11,902.27],[629.3,-6.17,895.69]],
+  ['vedenie-hala','Vedenie nad dvorom',3979,[-903.44,3.96,-312.09],[-886.92,1.29,-308.17]],
+  ['novomeskeho-247-roh','L. Novomeského 247 · vnútorný roh',854,[-1462.64,9.12,145.94],[-1476.15,10.32,135.48]],
+  ['sedliacka-44-vikiere','Sedliacka 44 · vikiere',1038,[-1373.34,4.49,415.72],[-1377.43,2.09,399.97]],
+  ['posta-janosikova-dvor','Jánošíkova · pošta z dvora',2198,[-460.6,5.16,-35.71],[-442.44,5.56,-19.3]],
+  ['mlyn-vstup','Vstup · objekt 2802',2802,[126.18,-0.27,392.31],[114.2,0.52,384.25]],
+  ['skolska-4890','Školská · schody a prístrešky',3311,[690.97,-1.06,644.78],[700.45,-1.57,653.15]],
+  ['rozvodna-4043','Rozvodňa · zapustené brány',4043,[-1685.64,1.29,-205.97],[-1692.4,1.28,-200.8]],
+  ['obilne-sila','Obilné silá pri vlečke',4150,[-1442.1,43.53,-1049.42],[-1361,21.5,-997.1]],
+  ['kryt-vlecky','Otvorená vlečka',6569,[-1402.75,2.1,-979.71],[-1371.34,0.9,-976.6]],
+  ['gorkeho-8-vstup','Gorkého 8 · vstup a lodžie',4876,[284.34,9.85,-337.72],[268.35,11.3,-339.85]],
+  ['mikszatha-62-stit','K. Mikszátha 62 · bočná stena',5138,[-81.17,16.73,-843.45],[-74.59,18.33,-851.51]],
   ['novosadska-44','Novosadská 44 · lodžia a brána',1420,[-1010.29,-0.88,760.14],[-1021.2,-1.06,753.15]],
   ['tomasovska-55-dom','Tomašovská 55 · odkvap a okná',1438,[-1221.63,3.54,728.52],[-1214.95,0.83,715.15]],
   ['skola-3115-celo','Školská budova č. 3115 · čelo',1724,[-804.7,21.03,1053.55],[-798.5,15.03,1036.1]],

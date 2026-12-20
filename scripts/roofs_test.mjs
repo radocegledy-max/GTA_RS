@@ -1,3 +1,4 @@
+import {openSite102} from '../src/engine/openSites102.js';
 // Run with node scripts/roofs_test.mjs, after scripts/roofs_survey.py.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -13,7 +14,7 @@ const measurements = read('rs-roof-survey');
 const mats = {};
 for (const b of models) if (b.r) mats[b.r] ??= new THREE.MeshStandardMaterial();
 const grid = {addPolygon(){},addOrientedBox(){}};
-let hits = 0, faces = 0;
+let hits = 0, faces = 0, sites = 0;
 for (const model of models) {
   let seen = false;
   const wash=[];
@@ -35,7 +36,10 @@ for (const model of models) {
   buildLoD3Buildings([{...model,s:null}],dem,mats,builder,grid,null);
   // Ortho and street LiDAR show two barriers and open ground on 1094/312.C.
   // Kúpeľná 2776 is an open car park with a grass verge.
-  if(model.i===5684||model.i===2776){
+  if(openSite102(model)){
+    assert.equal(seen,false,model.i+' open ground');
+    if(measurements[model.i])sites++;
+  }else if(model.i===5684||model.i===2776){
     assert.ok(measurements[model.i]);
     assert.equal(seen,false);
   }else if(model.i===4233){
@@ -50,6 +54,6 @@ for (const model of models) {
   }else assert.equal(seen,!!roofSurvey[model.i],model.i);
   if (seen) hits++;
 }
-assert.equal(hits+3,Object.keys(measurements).length);
+assert.equal(hits+3+sites,Object.keys(measurements).length);
 assert.ok(hits>0);
 console.log({models:models.length,surveyedRoofs:hits,surveyedFaces:faces});

@@ -179,7 +179,7 @@ export function buildElevation(builder,plan,id,origin,tangent,n,len,base,h,groun
     const transom=plan.transoms!==false&&!short&&!arch&&spring-b>1.46;
     const bar=transom?spring-(spring-b)*.266:spring;
     if(transom)band(casement,l,r,bar-.035,bar+.035,d+.011,recess-.005);
-    if(plan.frostedBelow && !entry && q.floor===0 && plan.frostedBelow>b+jamb){
+    if(plan.frostedBelow && w>=(plan.frostedMinWidth??0) && !entry && q.floor===0 && plan.frostedBelow>b+jamb){
       band(tint('#bdc3c6'),l+jamb,r-jamb,b+jamb,Math.min(t-jamb,plan.frostedBelow),recess+.017,recess+.004);
     }
     const divisions=entry?2:w<.88?1:q.divisions??plan.divisions??(shop||modern?Math.max(1,Math.round(w/1.26)):w>2.42?3:2);

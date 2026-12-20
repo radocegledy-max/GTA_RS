@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [5138,['-1_-11','-2_-11'],[0,2]]
+  [5138,['-1_-11','-2_-11'],[0,2,3]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -88,6 +88,28 @@ for(const [id,tiles,edges] of [
         }
         assert.ok(Math.abs(high-(2.44-.34*d/2.02))<.002,[d,high]);
       }
+    }
+    if(j===3){
+      const median=rows=>rows.map(q=>q[1]).sort((a,b)=>a-b)[Math.floor(rows.length/2)];
+      for(const [x,low,top,depth] of [[3.04,1.44,2.52,.12],[9.95,1.44,2.52,.17],
+        [3.04,4.62,5.63,.17],[6.54,4.62,5.63,.17],[9.95,4.62,5.63,.15]]){
+        const narrow=x===6.54;
+        const row=wall.filter(([,v,h])=>Math.abs(v)<.5&&h>low&&h<top);
+        const inside=row.filter(([u])=>Math.abs(u-x)<(narrow?.65:1.08));
+        const outside=row.filter(([u])=>Math.abs(u-x)>(narrow?1:1.4)&&Math.abs(u-x)<(narrow?1.34:1.72));
+        const dz=median(outside)-median(inside);
+        console.log(edge,x,low,inside.length,outside.length,dz);
+        assert.ok(inside.length>30&&outside.length>20&&Math.abs(dz-depth)<.035);
+        for(const shift of [-.32,.32])check(x+shift,(low+top)/2,'winGlassModern',depth);
+        check(x+1.28,(low+top)/2,'plasterClean',0);
+      }
+      check(6.54,1.9,'plasterClean',0);
+      const slab=wall.filter(([u,v,h])=>u>4.65&&u<8.23&&v>.27&&v<1.6&&h>2.8&&h<3.12);
+      assert.ok(slab.length>70&&slab.filter(([,v])=>v>1.3).length>12);
+      const pos={x:x+dx*6.41-dz,z:z+dz*6.41+dx};
+      assert.ok(Math.abs(grid.ceilingAlong(pos,pos)-base-2.86)<.002);
+      assert.ok(!grid.contains(pos.x,pos.z));
+      continue;
     }
     const mids=j===0?[4.07,7.51,14.92,18.31]:[3.39,7.02,10.61,14.11,17.68];
     for(const mid of mids)for(const y of [2.41,5.44])

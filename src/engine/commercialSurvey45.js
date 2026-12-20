@@ -7,7 +7,7 @@ import {roofBox} from './rimava.js';
 import {roof2802,low2802,eave2802,peak2802} from './roof2802.js';
 import {drawSection} from './industrialRoofs.js';
 import {buildElevation} from './squareMasonry.js';
-import {measuredPaint} from './facadePlan.js';
+import {measuredPaint,perforatedWall} from './facadePlan.js';
 
 // Registered SRF1 returns in metres above the existing model street level.
 // Match continuous roof lines on multiple facades. Ignore antennas, trees,
@@ -167,7 +167,11 @@ const faces={
     ...bank([13.28,16.55,19.84],2.29,[4.53,6.21],[8.02,9.74]),
     ...windows([3.21],2.04,1.42,2.99),...windows([16.29,19.71],2.29,.74,2.69),door(7.31,2.21,3.01)],
   '2802_11':[...bank([1.37,6.82,9.94,13.07,16.19],2.21,[4.37,6.14],[7.89,9.71]),
-    ...windows([1.38,6.79,9.94,13.07],2.3,.51,2.64),...windows([4.09],1.54,.75,2.64),door(16.29,2.34,2.65)],
+    ...windows([1.38,6.79,9.94,13.07],2.3,.51,2.64),...windows([4.09],1.54,.75,2.64),door(16.29,2.34,2.65)]
+    // 2802_11. Median setbacks in passes 15 and 16, relative to
+    // the plaster strip above each bay. The last is the entrance.
+    .map((o,j)=>({...o,recess:[.21,.23,.245,.225,.22,.21,.19,.215,.20,.17,
+      .21,.225,.245,.23,.245,.58][j]})),
   // Photo 2876_0. Four broad windows below, five above and a
   // narrower pair on the stair axis. Vents are small squared groups.
   '2876_0':[...[
@@ -210,6 +214,44 @@ function skipMeasuredInfill(b,builder){
     builder.addTri(key,a,c,d,...args);
   }};
 }
+// The light field in the low wing is set back from the wall. The
+// yellow panel to its left is flush. Both are editable in adstudio.
+function lowSign2802(b,builder,base,height){
+  const f=localFacade47(b,3,builder,base);
+  const l=3.31,r=6.03,s=.66,t=2.40,d=-.32;
+  const wall=new Color('#cec7be').toArray(),shade=new Color('#908880').toArray();
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,height,[{l,r,b:s,t}],wall);
+  f.side(l,s,t,d,0,1,shade);f.side(r,s,t,d,0,-1,shade);
+  f.slab(l,r,s,d,0,[0,1,0],wall);f.slab(l,r,t,d,0,[0,-1,0],shade);
+  f.face(l,r,s,t,d,wall);
+  return true;
+}
+
+// The paired curved metal projections beside the downpipe on 2802_9.
+// Both passes resolve the outer silhouette. Their function is unknown.
+function metal2802(f){
+  const silver=new Color('#92969c').toArray(),shadow=new Color('#545963').toArray();
+  for(const sign of [-1,1]){
+    const arc=(j,r,d)=>{
+      const a=.12+j*.132;
+      return f.p(9.22+sign*r*Math.sin(a),5.66+r*.80*Math.cos(a),d);
+    };
+    const quad=(q,n,c)=>f.builder.addQuad('plasterClean',...q,
+      [0,0],[1,0],[1,1],[0,1],n,c,true);
+    for(let j=0;j<9;j++){
+      quad([arc(j,.41,.46),arc(j,.77,.46),arc(j+1,.77,.46),arc(j+1,.41,.46)],f.n,silver);
+      const a=.12+(j+.5)*.132;
+      for(const [r,m] of [[.77,1],[.41,-1]]){
+        const x=sign*m*Math.sin(a);
+        quad([arc(j,r,-.01),arc(j+1,r,-.01),arc(j+1,r,.46),arc(j,r,.46)],
+          [x*f.a,m*Math.cos(a),x*f.c],m>0?silver:shadow);
+      }
+    }
+    for(const j of [0,9])quad([arc(j,.41,-.01),arc(j,.77,-.01),arc(j,.77,.46),arc(j,.41,.46)],
+      j?[0,-1,0]:[-sign*f.a,0,-sign*f.c],shadow);
+  }
+}
+
 export function renderCommercial45(b,i,builder,base,dem){
   if(b.c!=='commercial'||b.f?.[i]&1)return false;
   const key=b.i+'_'+i,openings=faces[key];
@@ -257,7 +299,8 @@ export function renderCommercial45(b,i,builder,base,dem){
     plan.cladding={height:3.13,joints:[.71,1.22,1.74,2.25,2.77]};
     plan.floors=[{openings:openings.filter(o=>o.t<3.13)},{openings:openings.filter(o=>o.t>=3.13)}];
     if(i===11){
-      plan.frostedBelow=1.86;
+      // The narrow pair centred at 4.09 m remains clear in 2802_11.
+      plan.frostedBelow=1.86;plan.frostedMinWidth=2;
       plan.condenser=[10.94,7.03];
     }
   }
@@ -266,6 +309,8 @@ export function renderCommercial45(b,i,builder,base,dem){
     plan.transoms=false;
   }
   if(b.i===2802){
+    if(i===3)return lowSign2802(b,builder,base,h);
+    if(i===9)metal2802(localFacade47(b,i,builder,base));
     const box=(l,r,s,t,d,depth,k,color)=>roofBox(builder,{x,z,dx,dz},(l+r)/2,d,
       base+s,base+t,r-l,depth,k,color);
     if(i===8){

@@ -1,3 +1,4 @@
+import {openSite102} from '../src/engine/openSites102.js';
 import {isKupelnaCourt} from '../src/engine/kupelnaCourt99.js';
 import {catholicPlan} from '../src/engine/catholicChurch.js';
 import {reformedPlan} from '../src/engine/reformedChurch.js';
@@ -98,13 +99,14 @@ for (const b of models) {
     triangles+=mesh.count*12;
   }
   const {i,p,ho,yg,y0}=b;
+  const site=openSite102(b);
   const court=isKupelnaCourt(b);
   // The old source class still selects a surveyed roof builder. Describe
   // the rendered object, not its superseded procedural template.
-  const c=court?'openCourt':b.i===1127&&b.cloudRoof90?.barrel?'industrial':b.c;
-  const h=court?1.39:b.h;
+  const c=site?'openSite':court?'openCourt':b.i===1127&&b.cloudRoof90?.barrel?'industrial':b.c;
+  const h=site?site.h:court?1.39:b.h;
   const f = edges.get(i);
-  const source=court?'fence':b.airborneRoof||b.squareRoof||b.office4516||i===2178?'airborne':b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
+  const source=site?'scan':court?'fence':b.airborneRoof||b.squareRoof||b.office4516||i===2178?'airborne':b.square?'square':b.estimate?.source==='scan'?'scan':b.zbgis?'zbgis':b.estimate?.source ?? (b.calibrated?'bu':'model');
   const baseY = c==='canopy'?y0:yg+.14;
   report.push({i,n:raw[i]?.n,p:b.shopParts ? raw[i].p : p,ho,c,h,f,yg,y0,baseY,source,bad,triangles,storeys:residentialStoreys(b),kind:'model',renderPhotos:photos.size,added:b.outbuilding,
     buFootprint:b.buFootprint,top:high-baseY,structureTop:structure<high?structure-baseY:undefined,ridge:!!b.surveyRidge});

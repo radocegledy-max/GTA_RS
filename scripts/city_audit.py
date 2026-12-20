@@ -126,7 +126,8 @@ def report(models):
                          'bridge' if b.get('t')=='bridge' else
                          'excluded' if i in (941,3195) else
                          'small' if shape.area<14 else 'unmodelled')
-        elif not b.get('top') or b.get('bad') or b.get('triangles')==0:
+        elif (b.get('top') is None or (not b['top'] and b['c']!='openSite')
+              or b.get('bad')) or b.get('triangles')==0:
             flags.append('mesh')
         tag = bu.get(str(i),{})
         reference = None
@@ -153,7 +154,7 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
-        if row['category']=='openCourt':
+        if row['category'] in ('openCourt','openSite'):
             flags.append('open_ground')
         if points and 'rawCount' in points:
             row.update(rawCount=points['rawCount'],rawHighCells=points['rawHighCells'])

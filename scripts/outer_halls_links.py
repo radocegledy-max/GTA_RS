@@ -70,6 +70,14 @@ def main(write=False):
             assert plan.intersection(Polygon(parent)).area < .001
             iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
             assert iou == .9414
+        if i == 6569:
+            # Roof confirmed over the siding. The northern return of the
+            # BU envelope has no visible roof. Do not cover the whole plot.
+            from shapely import Polygon
+            source_plan, plan = Polygon(ordered), Polygon(r['p'])
+            iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
+            assert .61 < iou < .62 and plan.difference(source_plan).area < .001
+            ordered = r['p']
         if 'sourceStart' in r:
             from shapely import Polygon
             source_plan, plan = Polygon(ordered), Polygon(r['p'])
@@ -86,7 +94,14 @@ def main(write=False):
         bu[str(i)] = row
         old = links.get(str(i), r['lots'])
         if old != r['lots']:
-            assert i == 3862 and old == ['852422_3778/9.C']
+            assert old == [{
+                3862: '852422_3778/9.C',
+                4132: '852422_2780/18.C',
+                4130: '852422_2903/146.C',
+                4161: '852422_2830/8.C',
+                4229: '852422_2830/7.C',
+            }[i]]
+            assert set(old) < set(r['lots'])
         links[str(i)] = r['lots']
         for lot in r['lots']:
             expected[lot].append(i)
@@ -102,7 +117,7 @@ def main(write=False):
             found.add(lot)
             # Multiple measured structures can share C or E parcels.
             # Keep current occupants and add only missing references.
-            assert sorted(refs[r] for r in get_refs(row) if r in refs) == expected[lot]
+            assert sorted(refs[r] for r in get_refs(row) if r in refs) == sorted(expected[lot])
             assert all(i not in ids or i in expected[lot] for i in row['buildings'])
             for i in expected[lot]:
                 if i not in row['buildings']:

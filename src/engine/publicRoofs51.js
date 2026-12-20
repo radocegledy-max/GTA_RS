@@ -81,7 +81,6 @@ const sections={
     across(12.16,6.32,17.98,3.59),
     [...along(15.51,11.4,19.6,1.14),[0,-.34,3.55]]
   ]],
-  3042:[7,5,4.21,steel,'b79a83',[across(6.38,0,12.64,1.79)]],
   // 1621 has a raised glazing strip midway along the hall instead of
   // an all-round hip. Keep its long service wall unobstructed.
   1621:[4,3,7.78,'roofBrownTile','b49886',[

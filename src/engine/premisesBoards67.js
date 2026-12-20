@@ -25,3 +25,13 @@ export const bartokBoard={
   yOff:3.121439,rotY:1.531601,w:1.44,h:.84,viewX:21.22,viewZ:203.96,bg:'#514135',fg:'#e2cc50',
   builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false
 };
+
+// Mlynská, service wing. The measured fields on edge 3 are distinct
+// from the window films on 2802_11. No wording is resolved.
+export const millBoards=[
+  {id:'rs_2802_3_1',label:'Mlynská · zvislý pútač',x:111.596322,z:358.350699,
+    yOff:1.992106,w:1,h:1.92,bg:'#bd9e37',viewX:117.03,viewZ:348.79},
+  {id:'rs_2802_3_2',label:'Mlynská · zapustená tabuľa',x:108.850716,z:357.049478,
+    yOff:1.671609,w:2.43,h:1.45,bg:'#d3d5d9',viewX:114.28,viewZ:347.49}
+].map(s=>({...s,rotY:2.624898,fg:'#34373c',builtin:true,enabled:true,gable:true,
+  mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false}));

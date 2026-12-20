@@ -67,6 +67,9 @@ for(const [id,H,crest,edge]of [[3157,4.32,6.40,1],[3158,3.46,4.49,2]]){
 const ads=all.find(q=>q.i===3158),f=localFacade47(ads,2,null,ads.yg+.14);
 assert.equal(new Set(novaBoards74.map(s=>s.id)).size,3);
 const text=[];
+// The Sedliacka graphic is fetched by the same scene. This fixture
+// keeps image loading pending, as in tour_boards_test.
+globalThis.Image=class Image{};
 globalThis.document={createElement(type){
   assert.equal(type,'canvas');
   return {getContext(){return {
@@ -96,5 +99,5 @@ try{
   assert.ok(text.includes('PREDAJ A SERVIS ZÁHRADNEJ TECHNIKY'));
   assert.ok(text.includes('KORUNA MARKET')&&text.includes('ROSMONT'));
 }finally{
-  tour.dispose();delete globalThis.document;
+  tour.dispose();delete globalThis.document;delete globalThis.Image;
 }

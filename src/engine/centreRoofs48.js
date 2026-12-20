@@ -120,10 +120,11 @@ export function renderCentreWall48(b,i,builder,base,dem,grid){
     const surface=u=>dem.surfaceAt(x+(l+u)*dx,z+(l+u)*dz)-base;
     if(plan.floors.length){
       const side=i===0&&l===0&&Math.abs(len-37.71)<.05;
-      if(side){
+      const rear=i===5&&l===48.2&&Math.abs(len-67.42)<.05;
+      if(side||rear){
         plan.eave=5.23;
         plan.floors=plan.floors.slice(0,1);
-        postSideBands(builder,base,b.h);
+        postSideBands(builder,base,b.h,rear);
       }
       buildElevation(builder,plan,b.i,[x+l*dx,z+l*dz],[dx,dz],[-dz,0,dx],r-l,base,plan.eave*b.h/10.5,surface);
     }else{
@@ -132,6 +133,21 @@ export function renderCentreWall48(b,i,builder,base,dem,grid){
       builder.addQuad('plasterClean',at(l,-2.6),at(r,-2.6),at(r,top),at(l,top),
         [0,0],[4,0],[4,1],[0,1],[-dz,0,dx],[.29,.22,.16]);
     }
+  }
+  if(i===5&&Math.abs(len-67.42)<.05){
+    // Registered run 43 shows two dark red infills above the doors.
+    // The thin upright at U=12.59 begins below the lintel and has a
+    // lighter cap above the roof edge. Its fixings are estimated.
+    const frame={x,z,dx,dz},shift=b.h-10.5;
+    const upright=(u,d,w,t,lo,hi,rgb)=>roofBox(builder,frame,u,d,
+      base+lo+shift,base+hi+shift,w,t,'plasterClean',rgb);
+    for(const mid of [6.24,12.20])
+      upright(mid,.018,.87,.084,5.38,7.10,[.223,.042,.044]);
+    const rust=[.27,.13,.073];
+    upright(12.59,.16,.17,.19,3.54,10.64,rust);
+    upright(12.59,.16,.18,.21,10.64,11.50,[.44,.45,.51]);
+    for(const y of [3.81,7.26,10.33])
+      upright(12.59,.114,.24,.31,y,y+.069,rust);
   }
   renderCentreTrim(b,i,builder,base);
   return true;

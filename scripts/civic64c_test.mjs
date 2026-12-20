@@ -1,3 +1,4 @@
+import {millBoards} from '../src/engine/premisesBoards67.js';
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -65,6 +66,14 @@ for(const [id,tiles,edges] of [
       check(5.74,2.1,'plasterClean');
       if(j===3){
         check(5.74,4.87,null);
+        check(4.66,1.52,'plasterClean',.32);
+        for(const [j,s] of millBoards.entries()){
+          const u=j?4.67:1.64,v=j?-.18:.045;
+          assert.ok(Math.hypot(s.x-x-dx*u+dz*v,s.z-z-dz*u-dx*v)<.001);
+          assert.ok(Math.abs(dem.heightAt(s.x,s.z)+s.yOff-base-(j?1.53:1.84))<.001);
+          assert.ok(Math.abs(s.rotY-Math.atan2(-dz,dx))<.001);
+          assert.ok(!s.title&&!s.imageData);
+        }
         assert.ok(wall.filter(([a,b,y])=>a>1&&a<9&&Math.abs(b)<.58&&y>2.95&&y<3.51).length>45);
       }
     }
@@ -79,6 +88,8 @@ for(const [id,tiles,edges] of [
     }
     if(j===9){
       check(11.62,1.2,'plasterClean',0);
+      for(const u of [8.78,9.64])check(u,6.03,'plasterClean',-.46);
+      check(9.22,6.03,'plasterClean',0);
       check(16.62,2.04,'sashPane',.166);
       check(19.14,2.04,'sashPane',.166);
       check(7.86,2.39,'sashPane',.285);
@@ -95,10 +106,12 @@ for(const [id,tiles,edges] of [
     }
     if(j===11){
       check(4.27,.59,'plasterClean',0);
-      check(4.27,2.34,'sashPane',.166);
-      check(16.71,1.57,'sashPane',.285);
-      check(13.45,4.79,'sashPane',.166);
-      check(6.43,9.26,'sashPane',.166);
+      check(4.27,2.34,'sashPane',.245);
+      check(4.27,1.36,'sashPane',.245);
+      check(1.61,1.36,'plasterClean',.193);
+      check(16.71,1.57,'sashPane',.58);
+      check(13.45,4.79,'sashPane',.225);
+      check(6.43,9.26,'sashPane',.19);
     }
     console.log(edge,wall.length,'SRF1 returns');
   }

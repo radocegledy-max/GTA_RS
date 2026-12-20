@@ -109,7 +109,8 @@ for(const id of [2774,2876,1628,2528,2529,5138]){
     }
     near(Math.max(...triangles.flatMap(t=>t.p.map(q=>q.y)))-base,10.96,id);
     assert.equal(inRange(1,'winGlassModern',(_,y,d)=>d>-.17&&d<-.13).length,12);
-    assert.equal(inRange(3,'winGlassModern',(_,y,d)=>d>-.17&&d<-.13).length,4);
+    assert.equal(inRange(3,'winGlassModern',(_,y,d)=>y>7.72&&d>-.17&&d<-.13).length,4);
+    assert.equal(inRange(3,'winGlassModern',(_,y,d)=>y<6&&d>-.18&&d<-.11).length,10);
   }
 }
 console.log('Verified 6 buildings, both tunnel mouths, wall collision, canopy depths, glazing and half-hip roof area.');

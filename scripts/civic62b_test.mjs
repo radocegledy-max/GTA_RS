@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [3301,['8_8'],[0,2,3,4]], [3668,['6_-1','7_-1'],[0]]
+  [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -110,6 +110,52 @@ for(const [id,tiles,edges] of [
       assert.ok(points(18.6,22.58,3.76,4.98,.24,.71).length>=8);
       const inside=(u,d)=>grid.contains(x+u*dx-dz*d,z+u*dz+dx*d);
       assert.ok(inside(19,.87)&&!inside(19,1.01)&&!inside(17.84,.87)&&!inside(24.75,.87));
+    }else if(id===3311){
+      // A single sloping deck spans the two contrasting canopies.
+      assert.equal(b.rf.m,'flat');
+      assert.equal(b.r,'roofBitumen');
+      assert.equal(b.surveyRidge,4.18);
+      const cap=j===3?4.06:4.50;
+      const roof=wall.filter(([u,v,y])=>u>.6&&u<12.3&&v>-.48&&v<.33&&Math.abs(y-cap)<.08);
+      assert.ok(roof.length>=32,[edge,roof.length]);
+      const top=(u,d)=>{
+        const ray=new THREE.Ray(new V(x+u*dx-dz*d,base+7,z+u*dz+dx*d),new V(0,-1,0));
+        let height=-Infinity;
+        for(const {t} of tris){
+          const pt=ray.intersectTriangle(...t,false,new V());
+          if(pt)height=Math.max(height,pt.y-base);
+        }
+        return height;
+      };
+      if(j===3){
+        for(const v of [.25,2.4,5.9])
+          assert.ok(Math.abs(top(6.51,-v)-3.74-.44*v/6.5)<.004);
+        for(const u of [2.57,9.41])check(u,1.24,'shopGlass',u<4?.21:.25);
+        for(const u of [1.04,3.43,4.73,5.6,10.30])check(u,2.54,'winGlassModern',u<8?.21:.25);
+        const inside=(u,d)=>grid.contains(x+u*dx-dz*d,z+u*dz+dx*d);
+        for(const [u,d] of [[1.73,2.12],[4.59,2.12],[8.52,1.65],[12.44,1.65]]){
+          const posts=wall.filter(([a,b,h])=>Math.abs(a-u)<.23&&Math.abs(b-d)<.22&&h>2.01&&h<2.82);
+          assert.ok(posts.length>=3,[u,posts.length]);
+          assert.ok(inside(u,d));
+        }
+        for(const [l,r,d,peak] of [[1.30,4.86,2.51,2.69],[8.37,12.51,1.97,3.74]]){
+          const eave=wall.filter(([a,b,h])=>a>l&&a<r&&Math.abs(b-d)<.20&&h>2.72&&h<4.34);
+          assert.ok(eave.length>=30,[edge,l,eave.length]);
+          assert.ok(Math.abs(top((l+r)/2,d-.015)-peak)<.01);
+          // The two lower steps continue 27 and 35 cm past the eaves.
+          const stepEnd=l<2?2.78:2.32,mid=(l+r)/2;
+          assert.ok(inside(mid,stepEnd-.01)&&!inside(mid,stepEnd+.01));
+          assert.ok(Math.abs(top(mid,stepEnd-.01)-.44/3)<.001);
+        }
+        assert.ok(!inside(6.59,.77));
+      }else{
+        for(const u of [7.03,8.60,10.19,11.76]){
+          check(u,2.37,'winGlassModern',.24);
+          const recessed=wall.filter(([a,v,h])=>Math.abs(a-u)<.47&&v<-.05&&v>-.48&&h>2.12&&h<3.36);
+          assert.ok(recessed.length>=5,[edge,u,recessed.length]);
+        }
+        check(5.35,2.08,'plasterClean',0);
+      }
     }else if(edge==='3668_0'){
       for(const [a,c,count,y] of [[.008,.392,12,2.69],[.536,.992,14,2.69],[.008,.992,30,6.3]])
         for(let i=0;i<count;i++)check(len*(a+(i+.5)*(c-a)/count),y,'winGlassModern',.124);

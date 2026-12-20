@@ -1,3 +1,4 @@
+import {renderOpenSite102} from './openSites102.js';
 import {centralStacks101} from './centralStacks101.js';
 import {renderKupelnaCourt} from './kupelnaCourt99.js';
 import {skolskaRoof98,skolskaStacks98} from './skolska98.js';
@@ -53,6 +54,7 @@ import {renderPlantFace62,renderPlantRoof62} from './plant62.js';
 import {renderPlantFace62b,renderPlantRoof62b} from './plant62b.js';
 import {renderLink62} from './link62.js';
 import {renderHouseFront61} from './houseFronts61.js';
+import {sedliacka97} from './sedliacka97.js';
 import {barrel94} from './barrel94.js';
 import {renderHouseAerials61} from './houseAerials61.js';
 import {dukelMast91} from './dukelMast91.js';
@@ -510,6 +512,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.yard92&&renderYard92(b,bldBuilder,colliderGrid))continue;
     if((idx===4232||idx===4233)&&renderCukrovarska93(b,bldBuilder,colliderGrid))continue;
     if(renderOpenLot56(b,bldBuilder,dem,colliderGrid))continue;
+    if(renderOpenSite102(b,bldBuilder,dem,colliderGrid))continue;
     if(renderKupelnaCourt(b,bldBuilder,dem,colliderGrid))continue;
     if(renderEnclosure54(b,bldBuilder,colliderGrid))continue;
     if(renderPlant56b(b,bldBuilder,colliderGrid))continue;
@@ -641,6 +644,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===1038&&sedliacka97(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===1127&&barrel94(b,bldBuilder,yStreet,roofKey))continue;
     renderHouseAerials61(b,bldBuilder,yTop);
     if(idx===1484||idx===4831)flues87(b,bldBuilder,yTop);

@@ -60,7 +60,7 @@ export function emitSpire67(mesh,dummy,tint,start,x,y,z,h,w){
 // The top corner of a rotated leaf card may overshoot the measured
 // canopy by several metres. Fit the Y envelope of only the surveyed
 // crowns to their measured top, keeping a clear trunk below the branches.
-export function fitCourtCrown67(mesh,first,end,y,h){
+export function fitCourtCrown67(mesh,first,end,y,h,depth=h<11 ? .53 : .55){
   const matrix=new Matrix4();
   let bottom=Infinity,top=-Infinity;
   for(let i=first;i<end;i++){
@@ -72,7 +72,7 @@ export function fitCourtCrown67(mesh,first,end,y,h){
   }
   // Keep the smaller crown clear of the low shed behind the gate.
   // The trunk ends at 48% of H and still overlaps the lowest leaf.
-  const span=(h < 11 ? .53 : .55)*h/(top-bottom);
+  const span=depth*h/(top-bottom);
   const fit=new Matrix4().makeScale(1,span,1).setPosition(0,y+h-span*top,0);
   for(let i=first;i<end;i++){
     mesh.getMatrixAt(i,matrix);

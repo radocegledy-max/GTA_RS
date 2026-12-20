@@ -25,14 +25,18 @@ def check():
         for j in model.query(p):
             if i != j:
                 assert p.intersection(all_plans[j]).area < .001, (i,j)
+        if i in (4130,4132,4147,4150,4151,6567,6568):
+            rail = min(p.distance(LineString(q['p'])) for q in scene['railways'] if len(q['p'])>1)
+            assert rail > 2.5, (i,rail)
+            print(i, 'rail axis clearance',round(rail,2),'m')
         lane = p.distance(roads.geometries[roads.nearest(p)])
         walk = p.distance(walks.geometries[walks.nearest(p)])
-        # Two short service roads are 4.2 m wide. Check their actual
+        # These service roads are 4.2 m wide. Check their actual
         # asphalt edge and retain a positive gap to the nearest wall.
-        if i in (6563,6564):
+        if i in (4163,6563,6564):
             road_id = roads.nearest(p)
             road = read(DATA/'rimavska-sobota-osm.json')['roads'][road_id]
-            assert road_id == {6563:69,6564:739}[i] and road['t']=='service'
+            assert road_id == {4163:689,6563:69,6564:739}[i] and road['t']=='service'
             assert lane > 2.2
         else:
             assert lane > 3
@@ -41,6 +45,29 @@ def check():
         above = y-dem.height(x,z)
         near = contains_xy(p.buffer(2),x,z) & (above>.65) & (above<record['height']+1)
         near &= ~((g>1.08*r)&(g>1.1*b))
+        if i == 4163:
+            # Outer end of the east wall, excluding the gap at 3977.
+            coords = np.array(record['p'])
+            a,c = coords[1:3]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            mask = (u>14.1)&(u<14.4)&(v>1)&(v<4.8)&(above>1.3)&(above<7)
+            assert mask.sum() == 253
+            color = np.median([r[mask],g[mask],b[mask]],axis=1)
+            assert record['face'] == 2 and record['wall'] == '#%02x%02x%02x' % tuple(color.astype(int))
+            y0 = np.min(dem.height(*coords.T))
+            tops = []
+            for j in np.arange(.8,20,.2):
+                k = (v>=j)&(v<j+.2)&(u>13.95)&(u<14.5)&(y>4.)
+                if k.sum() >= 2:
+                    tops.append(np.max(y[k])-y0)
+            assert len(tops) == 28 and round(np.median(tops),2) == record['scanTop']
+            assert np.median(abs(np.array(tops)-record['scanTop'])) < .23
+            print('4163_2 SRF1',mask.sum(),'RGB samples,',len(tops),'sections, top',record['scanTop'],'m')
+        if i == 3977:
+            # The close returns fall on 4163 and 4165. Do not copy
+            # either wall finish to this intervening light cover.
+            assert not contains_xy(p.buffer(-1),x,z).any()
         if i == 6566:
             # Frame 4104_4 confirms an open strip along the wall. The
             # rising underside and bracket positions come from SRF1.

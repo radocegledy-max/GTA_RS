@@ -180,7 +180,7 @@ for(const current of models) {
   if(finish){
     // The later SRF1 pass found flat parapets. Preserve each earlier
     // measured colour reference when switching to the new material.
-    const flat={2147:'roofFlatWhite',4332:'roofFlatWhite',2618:'roofBitumen'};
+    const flat={2147:'roofFlatWhite',4332:'roofFlatWhite',2618:'roofBitumen',3311:'roofBitumen'};
     assert.equal(b.r,flat[b.i]??finish.key,b.i);
     if(flat[b.i]){
       assert.deepEqual(b.roofFinish44.refs,finish.refs);
@@ -212,6 +212,27 @@ for(const current of models) {
     assert.ok(Math.abs(Math.max(...shifted.map(p=>p[1]))-19.5-rise)<.012,b.i+' edit');
     assert.equal(renderHouseRoof44({...b,rf:{m:'flat'}}),false);
   }
+  if(b.i===2829){
+    // Both panoramas show an open gravel lot. Validate the current
+    // surface and single roadside wall, then the v44 roof on an
+    // independent editor copy outside the cadastral override.
+    const barriers=[];
+    let gravel=0,wall=0;
+    buildLoD3Buildings([b],dem,mats,{
+      addPanel(){assert.fail('2829 panel');},addTri(){assert.fail('2829 triangle');},
+      addQuad(k,a,c,d,e){
+        if(k==='roadPlain'){
+          for(const [x,y,z] of [a,c,d,e])assert.equal(y,dem.surfaceAt(x,z));
+          gravel+=area([a,c,d,e].map(([x,,z])=>[x,z]));
+        }else{assert.equal(k,'plasterClean');wall++;}
+      }
+    },{addPolygon(p){barriers.push(p);}});
+    assert.ok(Math.abs(gravel-291.28)<.001);
+    assert.equal(wall,36);
+    assert.equal(barriers.length,1);
+    assert.ok(Math.abs(area(barriers[0])-3.552)<.001);
+    b={...b,zbgis:'v44-fixture'};
+  }
   const roof=[],gable=[];
   let collisions=0;
   buildLoD3Buildings([b],dem,mats,{
@@ -226,8 +247,15 @@ for(const current of models) {
         roof.push([a,c,d]);
       }else if(key==='plasterClean')gable.push([a,c,d]);
     }
-  },{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}});
-  assert.equal(collisions,1,b.i);
+  },{addPolygon(p){
+    // 3311 has two additional landings and two lower flights.
+    if(b.i===3311 && collisions>0){
+      const size=[3.14*2.22,2.60*.56,4.20*1.76,3.66*.56][collisions-1];
+      assert.ok(Math.abs(area(p)-size)<.001);
+    }else assert.deepEqual(p,b.p);
+    collisions++;
+  }});
+  assert.equal(collisions,b.i===3311?5:1,b.i);
   assert.ok(roof.length>0,b.i);
   if(mesh){
     const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);

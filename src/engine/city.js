@@ -1,3 +1,4 @@
+import {openSite102} from './openSites102.js';
 import {kupelnaTrees,isKupelnaCourt} from './kupelnaCourt99.js';
 import {addSkolskaLines99,nearSkolskaLamp99,skolskaLines99} from './skolskaLine99.js';
 import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine96.js';
@@ -1090,8 +1091,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     // orthophoto and the high returns from passes 20 and 30.
     const kuzmanyhoCourt=[[8,-133.19,15.4,.604]];
     const courtyard=buildings3d?.some(isKupelnaCourt)?kupelnaTrees:[];
+    const island=buildings3d?.find(b=>b.i===2797);
+    const chestnuts=island?openSite102(island)?.trees??[]:[];
     const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
-      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,courtSpires67,courtyard);
+      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,chestnuts,courtSpires67,courtyard);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1178,8 +1181,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
-      if(i>=firstSpire-courtCrowns67.length)
-        fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th);
+      if(i>=firstSpire-courtCrowns67.length-chestnuts.length)
+        fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,
+          i>=firstSpire-chestnuts.length ? .837 : undefined);
     }
     trunkInst.instanceMatrix.needsUpdate = true;
     shInst.instanceMatrix.needsUpdate = true;

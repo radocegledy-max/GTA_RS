@@ -118,7 +118,18 @@ function janosikova(b){
 export function prepareEstateFacades54(models){
   for(const b of models){
     if(b.c!=='cinziak')continue;
-    if(b.i===4386){
+    if(b.i===4876&&b.p.length===16){
+      // Gorkého 1675/8. The door is under the broad stair glazing,
+      // between the recessed stacks, not on the yellow wing.
+      const edges={...b.series?.edges};
+      edges[3]=grid([1.86,5.46],2.22,[],'4876_3');
+      edges[5]=grid([2.50],2.20,[0]);
+      edges[7]={...grid([1.65],2.91,[],'4876_7'),entryAxes:[0]};
+      edges[9]=grid([2.10],2.16,[0],'4876_9');
+      edges[13]=grid(repeat(11,2.38,3.60),2.18,[6,7,8]);
+      b.series={...b.series,edges,floors:4,pitch:2.84,sill:1.75,
+        entrances:[entry(7,1.65)],gorkeho121:true};
+    }else if(b.i===4386){
       // Čerenčianska 220/22, Rimavská Sobota. The nine broad openings
       // repeat on three storeys. The short strip below is a basement.
       const edges={...b.series?.edges};
@@ -211,6 +222,7 @@ function bandedTower(i,bays,L,H,stripe){
 export function paintEstateFacades54(b,i,source,L,H,stripe,end){
   if(b.c!=='cinziak'||!b.series?.facade54)return;
   let paint=chalk,bays=source;
+  if(b.series.gorkeho121)return gorkeho121(i,source,L,H,stripe);
   if(b.i===4386){
     const grey=[.395,.394,.422],dark=[.164,.152,.162];
     if(i===2){
@@ -357,5 +369,40 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
     stripe(x-2.67,x+2.67,.36,H,ash);
     for(let k=0;k<4;k++)stripe(0,L,6.26+k*3.12,6.51+k*3.12,chalk);
   }else return;
+  return {paint,bays};
+}
+
+// The three upper rows of loggias have clear returns 1.1–1.35 m
+// behind the wall on SRF1 3_-5. Keep the two ground panels below
+// the loggias solid. No stair count can be read under the glass.
+function gorkeho121(i,source,L,H,stripe){
+  const orange=[.807,.431,.204],yellow=[.865,.603,.236],white=[.791,.79,.78];
+  const paint=[5,6,7,8,9].includes(i)?white:[2,12,14].includes(i)?orange:yellow;
+  stripe(0,L,0,.68,[.489,.335,.291]);
+  if(i===7){
+    const bays=source.filter(c=>c.row>0).map(c=>{
+      const y=4.05+2.69*(c.row-1);
+      return {...c,b:y,t:y+2.65,skol60:true,panes:2,asymmetric:true,
+        transom:true,transomHeight:.78,upperTransom:1.66};
+    });
+    for(const x of [.54,2.76])bays.push({...opening(x,.69,.46,2.23,-1,-1),
+      skol60:true,panes:1,transom:true,transomHeight:.82});
+    bays.push({...opening(1.65,2.91,2.49,3.25,-2,-1),skol60:true,panes:3});
+    return {paint,bays};
+  }
+  const bays=[];
+  for(const c of source){
+    const rear=i===13;
+    if(!c.row&&(i===5||i===9||rear&&c.axis>=6&&c.axis<=8))continue;
+    if(c.balcony){
+      const x=(c.l+c.r)/2,y=3.90+2.84*(c.row-1);
+      const w=rear?3.29:3.37;
+      bays.push({...c,l:x-w/2,r:x+w/2,b:y,t:y+2.57,deck:w+.03,
+        skol60:true,panes:3,reach:.14,recess:rear?1.27:1.15,
+        paint:[.55,.508,.47],panel:rear?[.39,.404,.421]:white,slabPaint:white});
+    }else{
+      bays.push({...c,skol60:true,panes:i===11?3:2});
+    }
+  }
   return {paint,bays};
 }

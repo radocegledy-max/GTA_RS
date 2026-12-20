@@ -49,7 +49,7 @@ function scan(tile,inspect){
   for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz);
 }
 
-const surfaces={854:[4,8,12,14,20,27,33,39,45],856:[1,5,9,13,17,21,25,27,33,39,45,51,57,63]};
+const surfaces={854:[1,4,8,12,14,20,27,33,39,45],856:[1,5,9,13,17,21,25,27,33,39,45,51,57,63]};
 test('Novomeského 247 has 12 window axes, recessed loggias and unglazed lift cores',()=>{
   const b=find(854),front=paint(b,4),end=paint(b,12);
   assert.equal(blockInfo(b).sill,4.2);
@@ -88,7 +88,7 @@ test('Novomeského 247 has 12 window axes, recessed loggias and unglazed lift co
   for(const edge of [15,16,17,18,21,28,34,40])assert.equal(apartmentLayout(b,edge,()=>0).length,0);
 });
 
-test('All 23 registered surfaces have eight identical rows and measured entrance counts',()=>{
+test('All 24 registered surfaces have eight identical rows and measured entrance counts',()=>{
   for(const id of [854,856]){
     const b=find(id);
     for(const i of surfaces[id]){
@@ -199,4 +199,31 @@ test('Novomeského return to Clementisa has two deep loggias between end windows
   // 4 x 8 apartments, two service openings and one glazed loggia front.
   assert.equal(panes.length,35);
   assert.equal(panes.filter(p=>Math.abs(p.u-13.22)<.01&&p.v< -1.29).length,9);
+});
+
+test('Novomeského inner corner has one photographed stack and two perpendicular stacks',()=>{
+  const b=find(854),info=blockInfo(b);
+  assert.ok(atlas.photoKeys.includes('854_1'));
+  assert.equal(paint(b,0).length,0);
+  for(const [i,shift,depth,count] of [[1,.88,-.56,1],[2,-.56,-.88,2]]){
+    const [x,z]=b.p[i],{tx,tz}=info.edges[i],cells=paint(b,i);
+    const apertures=cells.filter(c=>c.row>=0),hits=apertures.map(()=>0);
+    assert.equal(apertures.length,count*8);
+    assert.ok(apertures.every(c=>c.skol60&&!c.balcony&&c.panes===2));
+    assert.equal(cells.filter(c=>c.cellar).length,1);
+    let canopy=0;
+    scan('-19_1',(a,h,d)=>{
+      const u=(a-x)*tx+(d-z)*tz-shift,v=(d-z)*tx-(a-x)*tz-depth,y=h-b.yg-.14;
+      if(i===2&&u>3.47&&u<6.18&&y>2.91&&y<3.27&&v>.42&&v<1.92)canopy++;
+      if(v>-.118||v<-.65)return;
+      for(const [j,c] of apertures.entries()){
+        if(c.l<u&&u<c.r&&c.b<y&&y<c.t)hits[j]++;
+      }
+    });
+    assert.ok(hits.every(n=>n>=4),i+' / '+hits.join(','));
+    if(i===2){
+      assert.ok(canopy>=25);
+      assert.equal(cells.filter(c=>c.panel119).length,1);
+    }
+  }
 });

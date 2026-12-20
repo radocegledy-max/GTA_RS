@@ -1,0 +1,104 @@
+import {treeIsland2797} from './treeIsland2797.js';
+import {roofBox} from './rimava.js';
+import {localFacade47} from './retail47.js';
+
+// Exact ring guards in openSites102 keep the measured surfaces out of
+// user-edited plans. Geometry is checked in scripts/extra_sites102_check.py.
+// Source polygons remain independently selectable even on continuous ground.
+export const extraSites102={
+  2797:treeIsland2797,
+  54:{ring:[[-1552.2,1071.6],[-1557,1074.1],[-1552.7,1081.1],[-1548,1078.6]],h:0,render:slab},
+  525:{ring:[[1043,1083.7],[1039.9,1081.3],[1029.6,1094.1],[1032.7,1096.6]],h:0,render:lawn},
+  585:{ring:[[-1391.2,321.9],[-1394.4,318],[-1399.5,321.5],[-1395.8,325.8]],h:0,render:yard},
+  2828:{c:'commercial',ring:[[-20.6,608.2],[-7,615.8],[13.2,579.2],[2,573.1],[-12.1,598.5],
+    [-30.1,588.5],[-34.6,596.6],[-18.9,605.2]],h:0,render:lot},
+  2829:{ring:[[1.7,602.8],[7.9,606.2],[20.7,583.2],[14.5,579.7]],h:1.75,render:lot},
+  3042:{c:'commercial',raw:'industrial',ring:[[-543,655.2],[-540.5,644.3],[-620.7,624.6],[-621,626.2],
+    [-624.1,625.4],[-626.6,636.1],[-543.4,656.6]],h:2.08,render:boundary},
+  5703:{c:'garage',zbgis:'1C5CAFF1-3164-406D-8FAD-6EFBAA09EE73',
+    ring:[[620.9594,-125.5244],[626.3135,-119.8826],[629.5208,-122.9738],[624.1436,-128.6642]],
+    h:0,render:lawn},
+};
+
+// Subdivide and drape the two ground triangles of each rectangular strip
+// over the same DEM as the wheels. UVs stay aligned across adjacent strips.
+function strip(f,dem,key,l,r,s,t,tint){
+  const nx=Math.ceil((r-l)/2),nz=Math.ceil((t-s)/2);
+  const p=(u,v)=>{
+    const [x,z]=f.at(u,v);
+    return [x,dem.surfaceAt(x,z),z];
+  };
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    const a=l+(r-l)*i/nx,b=a+(r-l)/nx,c=s+(t-s)*j/nz,d=c+(t-s)/nz;
+    f.builder.addQuad(key,p(a,c),p(a,d),p(b,d),p(b,c),
+      [a/5,c/5],[a/5,d/5],[b/5,d/5],[b/5,c/5],[0,1,0],tint);
+  }
+}
+function slab(b,builder,dem){
+  // The concrete rectangle itself survives in both the overhead photo
+  // and 235 near-grade samples. There is no upright perimeter.
+  const f=localFacade47(b,0,builder,0);
+  strip(f,dem,'roadPlain',0,f.L,-8.14,0,[1.55,1.52,1.44]);
+}
+function lawn(b,builder,dem){
+  const f=localFacade47(b,0,builder,0);
+  strip(f,dem,'parkLawn',0,f.L,b.i===525?-16.42:-4.44,0);
+}
+function yard(b,builder,dem,grid){
+  const f=localFacade47({p:[b.p[2],b.p[1]]},0,builder,0);
+  strip(f,dem,'grass',0,f.L,.02,5.22,[.88,.75,.49]);
+  // One strip of vegetation along the parking side, not a closed house.
+  const a=f.at(0,-.12),c=f.at(f.L,-.55);
+  const hedge=localFacade47({p:[a,c]},0,builder,0);
+  const levels=[2.5,2.1,2.29];
+  levels.forEach((v,i)=>{
+    const s=i*hedge.L/3,t=(i+1)*hedge.L/3;
+    const floor=dem.surfaceAt(...hedge.at((s+t)/2,0));
+    const {x,z,a:dx,c:dz}=hedge;
+    roofBox(builder,{x,z,dx,dz},(s+t)/2,0,floor-.2,floor+v,t-s,.52,'grass',[.41,.54,.27]);
+  });
+  barrier(hedge,grid,0,hedge.L,.26);
+}
+function barrier(f,grid,s,t,d){
+  grid.addPolygon([f.at(s,-d),f.at(s,d),f.at(t,d),f.at(t,-d)]);
+}
+
+function lot(b,builder,dem,grid){
+  // 1776945838.086187 and 1776945843.982514 look across both former
+  // footprints. Follow the measured gravel field up to the street wall.
+  const f=localFacade47({p:[[-7,615.8],[13.2,579.2]]},0,builder,0);
+  const surface=(a,c,l,r)=>strip(f,dem,'roadPlain',a,c,l,r,[1.34,1.03,.82]);
+  if(b.i===2828){
+    surface(.22,41.72,-12.73,.02);
+    surface(3.21,12.58,-32.73,-12.73);
+    return;
+  }
+  surface(7.46,33.94,.02,11.02);
+  const edge=localFacade47(b,1,builder,0);
+  const wall=localFacade47({p:[edge.at(4,2.72),edge.at(26.2,2.74)]},0,builder,0);
+  // Keep the low gap next to the drive. The brush above the wall is
+  // discontinuous and must not become a 4 m wall.
+  for(let i=0;i<6;i++){
+    const s=wall.L*i/6,t=wall.L*(i+1)/6;
+    const floor=dem.surfaceAt(...wall.at((s+t)/2,0));
+    wall.box(s,t,floor-.24,floor+1.75,-.08,.08,[.21,.17,.14]);
+  }
+  barrier(wall,grid,0,wall.L,.08);
+}
+function boundary(b,builder,dem,grid){
+  const f=localFacade47(b,5,builder,0);
+  strip(f,dem,'parkLawn',.17,85.45,-11.86,-.41);
+  // Two narrow returns, running along the road and perpendicular at the
+  // west end. 11 separate longitudinal profiles support the slight skew.
+  const corner=f.at(.09,-.27);
+  for(const end of [f.at(85.44,-.45),f.at(.11,-10.51)]){
+    const face=localFacade47({p:[corner,end]},0,builder,0);
+    const count=Math.ceil(face.L/8);
+    for(let i=0;i<count;i++){
+      const s=face.L*i/count,t=face.L*(i+1)/count;
+      const floor=dem.surfaceAt(...face.at((s+t)/2,0));
+      face.box(s,t,floor-.35,floor+2.08,-.095,.095,[.21,.26,.18]);
+    }
+    barrier(face,grid,0,face.L,.095);
+  }
+}

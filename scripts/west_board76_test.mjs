@@ -8,6 +8,7 @@ const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.
 const b=get('rs-buildings-3d').find(q=>q.i===5847),dem=new DemField(get('rimavska-sobota-dem'));
 const close=(a,b)=>assert.ok(Math.abs(a-b)<.001,a+' vs '+b);
 const f=localFacade47(b,0,null,b.yg+.14);
+globalThis.Image=class Image{};
 globalThis.document={createElement(type){
   assert.equal(type,'canvas');
   return {getContext(){return {
@@ -29,5 +30,5 @@ try{
   assert.ok(3.42+h/2<3.90&&3.42-h/2>2.87);
   console.log({id:'rs_5847_12_1',w,h,x,z});
 }finally{
-  tour.dispose();delete globalThis.document;
+  tour.dispose();delete globalThis.document;delete globalThis.Image;
 }

@@ -20,14 +20,14 @@ export function addOuterHalls(models,raw,dem){
   if(raw.length<halls[0].i||halls.some(q=>raw[q.i]))return;
   const ids=new Set(models.map(b=>b.i)),refs=new Set(models.map(b=>b.zbgis));
   if(halls.some(q=>ids.has(q.i)||refs.has(q.ref)))return;
-  for(const record of [...halls,...revised]){
+  for(const record of [...revised,...halls]){
     const old=record.sourceStart!=null ? models.find(b=>b.i===record.i) : null;
     if(record.sourceStart!=null && (!old||old.p[0][0]!==record.sourceStart||!raw[record.i]))continue;
     const {i,height,rise,ref}=record;
     const p=record.p.map(q=>q.slice()),g=p.map(q=>dem.heightAt(...q));
     const yg=g.reduce((s,n)=>s+n,0)/p.length,y0=Math.min(...g);
     if(record.canopy){
-      const parent=models.find(b=>b.i===record.canopy);
+      const parent=models.find(b=>b.i===(record.canopy==='rail'?4150:record.canopy));
       models.push(loadingCanopy(record,p,y0,yg,parent));
       raw[i]={p,t:'canopy',n:'',h:height,zbgis:ref};
       continue;
@@ -36,11 +36,15 @@ export function addOuterHalls(models,raw,dem){
     // the eave lines and crest, which disagree with the cadastral top.
     // Measured ordinates are relative to the lowest ground, before
     // application of the game's 14 cm street offset. Keep BU unaltered.
-    const top=record.measured ? record.measured[1]-(yg+.14-y0) : height-(yg-y0);
+    // On 4163_2 two sections of the same pale brown wall have matching
+    // high returns. Use the median top from the laser rather than the
+    // lower, rounded BU reading. Roof surfaces behind it are estimated.
+    const scanTop=record.scanTop??record.measured?.[1];
+    const top=scanTop!=null ? scanTop-(yg+.14-y0) : height-(yg-y0);
     const patch={i,p,yg,y0,h:top-rise,rise,surveyRidge:top,calibrated:true,
       zbgis:ref,outerHall:record,c:'industrial',f:record.f.slice(),l:0,
       rf:rise?{m:'hip',e:p}:{m:'flat'},w:'industrialWall',r:'roofSoffit',x:'#ced1d2'};
-    if(record.measured)patch.estimate={source:'scan',h:patch.h};
+    if(scanTop!=null)patch.estimate={source:'scan',h:patch.h};
     if(old)Object.assign(old,patch,{buFootprint:old.p});
     else models.push(patch);
     raw[i]={...raw[i],...(old?{buFootprint:raw[i].p}:{}),
@@ -77,7 +81,37 @@ function section(b){
     side:([x,,z])=>x*tx+z*tz-lo-(arch?width/2:mid)};
 }
 
+// C 2903/23, GKÚ Bratislava/NLC. In the south view of the orthophoto
+// the elevator at the west end stands above the five cells. BU gives
+// 47 m for the highest part only. Relative parallax of the eaves and
+// the cap is about 106:143, so use 35 m for the lower eave. The lower
+// pitch and the 1.15 m setbacks between cells are estimates.
+// C 2780/18 has three individually surveyed top elevations.
+// Keep all three rail lines open. The legal 12 m polygon extends over
+// the tracks, whereas its enclosed wing stops at the BU wall break.
+function grainSilo(b,builder){
+  const {p,outerHall:record}=b;
+  const {silo}=record;
+  const tower=[p[3],p[4],p[5],p[6]];
+  const cells=[...p.slice(0,4),...p.slice(6)];
+  const base=b.yg+.14;
+  const lower=b.h-record.height+silo.eave;
+  const tint=paint(silo.tint);
+  for(let i=0;i<p.length;i++){
+    const f=localFacade47(b,i,builder,base);
+    const tall=i>=3 && i<=5;
+    f.face(0,f.L,b.y0-base-.5,tall?b.h:lower,0,tint);
+  }
+  // The return of the elevator is exposed above the lower pitched roof.
+  const side=localFacade47({p:tower},3,builder,base);
+  side.face(0,side.L,lower,b.h,0,tint);
+  roofPart({...b,p:tower,outerHall:{tones:[silo.cap]}},builder,base);
+  roofPart({...b,p:cells,h:lower,rise:silo.crest-silo.eave,
+    outerHall:{...record,ends:[3,4,0,1]}},builder,base);
+}
+
 export function drawOuterHall(b,builder){
+  if(b.outerHall.silo)return grainSilo(b,builder);
   const base=b.yg+.14;
   for(let i=0;i<b.p.length;i++){
     const f=localFacade47(b,i,builder,base);
@@ -85,7 +119,40 @@ export function drawOuterHall(b,builder){
     f.face(0,f.L,b.y0-base-.5,b.h,0,sample);
   }
   const {p,outerHall:record}=b;
-  if(b.i===6560){
+  if(b.i===4161){
+    // GKÚ/NLC, red shed on C 2830/8. The three light extensions have
+    // separate roofs terminating just below the main section. Locate
+    // both short returns perpendicular to the long southwest eave.
+    const ux=p[16][0]-p[14][0],uz=p[16][1]-p[14][1];
+    const project=(a,c,q)=>{
+      const dx=c[0]-a[0],dz=c[1]-a[1];
+      const f=((q[0]-a[0])*ux+(q[1]-a[1])*uz)/(dx*ux+dz*uz);
+      return [a[0]+f*dx,a[1]+f*dz];
+    };
+    const x=p[13][0]-p[14][0],z=p[13][1]-p[14][1];
+    const t=((p[11][0]-p[14][0])*x+(p[11][1]-p[14][1])*z)/(x*x+z*z);
+    const a=[p[14][0]+t*x,p[14][1]+t*z],c=project(p[5],p[6],p[3]);
+    const main=[...p.slice(0,4),c,p[6],p[7],p[10],p[11],a,...p.slice(14)];
+    roofPart({...b,p:main,outerHall:{...record,ends:[9,10,2,4]}},builder,base);
+    for(const wing of [[...p.slice(3,6),c],p.slice(7,11),[...p.slice(11,14),a]]){
+      roofPart({...b,p:wing,rise:0,outerHall:{tones:record.annex}},builder,base);
+    }
+  }else if(b.i===4128){
+    // Visible repair seam a little east of the midpoint.
+    const mix=(a,c,f)=>a.map((v,k)=>v+f*(c[k]-v));
+    const a=mix(p[0],p[1],.54),c=mix(p[4],p[3],.714);
+    roofPart({...b,p:[p[0],a,c,p[4]]},builder,base);
+    roofPart({...b,p:[a,...p.slice(1,4),c],outerHall:{tones:record.annex}},builder,base);
+  }else if(b.i===4132){
+    // Ridge of the white hall runs parallel to the tracks. Split off
+    // the narrow return where it meets the two taller concrete silos.
+    const t=((p[2][0]-p[3][0])*(p[0][1]-p[3][1])-(p[2][1]-p[3][1])*(p[0][0]-p[3][0]))/
+      ((p[2][0]-p[3][0])*(p[0][1]-p[8][1])-(p[2][1]-p[3][1])*(p[0][0]-p[8][0]));
+    const cut=p[0].map((x,j)=>x+t*(p[8][j]-x));
+    const end=[...p.slice(0,4),cut];
+    roofPart({...b,p:end,outerHall:{...record,ends:[0,1,2,4]}},builder,base);
+    roofPart({...b,p:[...p.slice(3),cut],rise:0},builder,base);
+  }else if(b.i===6560){
     // C 3713/4. The orange annex terminates at the step in the BU
     // perimeter. End the pitched silo roof here, keeping the outer
     // corners intact. The roof edge and the cap use the same vertex.
@@ -106,10 +173,12 @@ export function drawOuterHall(b,builder){
 
 function roofPart(b,builder,base){
   const profile=section(b),tones=b.outerHall.tones.map(paint);
+  if(b.outerHall.silo)profile.fullHeightFaces=new Set([3]);
   const roof={
     addTri(k,a,c,d,u,v,w,n,_rgb,geometric){
       const second=profile.side && profile.side(a)+profile.side(c)+profile.side(d)>0;
       let color=n[1]===0?wall:tones[second?1:0];
+      if(n[1]===0 && b.outerHall.silo)color=paint(b.outerHall.silo.tint);
       if(n[1]===0 && b.outerHall.measured){
         const i=b.outerHall.face,l=b.p[i],r=b.p[(i+1)%b.p.length];
         if(n[0]*(l[1]-r[1])+n[2]*(r[0]-l[0])>1)color=paint(b.outerHall.wall);

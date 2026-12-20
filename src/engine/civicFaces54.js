@@ -119,6 +119,58 @@ function stair3301(b,builder,base,dem,grid,plan){
 }
 add(2910,[18],'ede3c9',[],[band(2.57,2.78,'dac69d'),band(6.76,6.94,'dac69d'),band(11.25,11.48,'dac69d')]);
 
+// Školská 4890, adjoining the rear stair on 3301. The four deep
+// uprights on wall 5 resolve in run 22. Beneath the two different
+// canopies the door leaves reach the landings, not the pavement.
+add(3311,[1,2],'ebc3a9',[]);
+add(3311,[3],'efbca9',[
+  light(1.04,.82,2.03,2.99),
+  light(2.57,.82,.44,2.91,'door'),light(3.43,.83,1.52,2.91),
+  light(5.25,1.54,1.51,3.07),
+  light(9.41,.84,.44,3.06,'door'),light(10.30,.87,1.51,3.06)
+].map(q=>({...q,depth:q.x>8?.25:.21,rail:[],mullions:q.x===5.25?[5.25]:[]})),
+  [...stone,band(.41,3.65,'c85340',1.49,4.27),band(.38,3.68,'af3236',8.10),
+    band(1.28,1.63,'f1bc96',10.87,12.41)]);
+add(3311,[5],'a63e40',row([7.03,8.60,10.19,11.76],1.01,[1.72,3.04])
+  .map(q=>({...q,depth:.24,rail:[]})),[...stone,band(1.55,3.19,'ab8981',6.32,12.49)]);
+
+function porches3311(builder,grid,frame,base){
+  const {x,z,dx,dz}=frame;
+  const point=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+  const slab=(l,r,s,t,lo,hi,rgb,k='plasterClean')=>
+    roofBox(builder,frame,(l+r)/2,(s+t)/2,base+lo,base+hi,r-l,t-s,k,rgb);
+  const paving=color('afa399');
+  for(const [l,r,d,feet,canopy,lo,hi,tint] of [
+    [1.73,4.59,2.12,2.22,2.51,3.69,2.69,'bf5c4c'],
+    [8.52,12.44,1.65,1.76,1.97,3.74,3.74,'942c32']
+  ]){
+    const paint=color(tint),L=l-.14,R=r+.14;
+    const rect=(a,c,s,t)=>[point(a,s),point(a,t),point(c,t),point(c,s)];
+    // The .44 m rise and outside edge are observed. Three equal
+    // rises and the partly screened landing ends are estimates.
+    slab(L,R,0,feet,-.72,.44,paving);
+    for(let i=1;i<=2;i++)
+      slab(l+.13,r-.13,feet+.28*(i-1),feet+.28*i,-.72,.44*(1-i/3),paving);
+    grid?.addPolygon(rect(L,R,0,feet));
+    grid?.addPolygon(rect(l+.13,r-.13,feet,feet+.56));
+    for(const u of [l,r])slab(u-.106,u+.106,d-.105,d+.105,-.2,lo+(hi-lo)*d/canopy-.06,paint);
+    // Closed canopy. The front rim of the first hood falls one metre.
+    const corners=rect(L-.11,R+.11,0,canopy);
+    const at=(j,y)=>[corners[j][0],base+(j===0||j===3?lo:hi)+y,corners[j][1]];
+    const quad=(p,n,k,rgb)=>builder.addQuad(k,...p,[0,0],[1,0],[1,1],[0,1],n,rgb);
+    const m=(lo-hi)/canopy,n=Math.hypot(m,1);
+    const normal=[-dz*m/n,1/n,dx*m/n];
+    quad([0,1,2,3].map(j=>at(j,0)),normal,'anthraciteMetal');
+    quad([3,2,1,0].map(j=>at(j,-.13)),normal.map(t=>-t),'plasterClean',paving);
+    const normals=[[-dx,0,-dz],[-dz,0,dx],[dx,0,dz],[dz,0,-dx]];
+    for(let j=0;j<4;j++){
+      const k=(j+1)%4;
+      quad([at(j,-.13),at(k,-.13),at(k,0),at(j,0)],normals[j],'plasterClean',paint);
+    }
+    grid?.addCeiling?.(corners,base+Math.min(lo,hi)-.13);
+  }
+}
+
 export const civicFaceKeys=Object.freeze([...plans.keys()]);
 const ids=new Set(civicFaceKeys.map(k=>parseInt(k,10)));
 export function renderCivicFace54(b,i,builder,base,dem,grid){
@@ -149,6 +201,7 @@ export function renderCivicFace54(b,i,builder,base,dem,grid){
     face('plasterClean',l,r,.05,q.t-.57,-.15,color('60443c'));
     face('plasterClean',q.x-.026,q.x+.026,.05,q.t-.57,-.13,color('392825'));
   }
+  if(key==='3311_3')porches3311(builder,grid,{x,z,dx,dz},base);
   if(key==='3301_3'){
     // The vertical steel access ladder at U=10.2. The protective
     // cage projects just over a metre. Stop at the roof in this LOD.

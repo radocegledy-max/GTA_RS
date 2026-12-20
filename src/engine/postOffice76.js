@@ -94,15 +94,25 @@ export function postRoofEquipment(builder,frame,base,box){
 // The same 15 fins run down across the next storey of wall 0. The lower
 // row has narrower dividers. Both have four solid panels, each separated
 // from the next by a group of four panes. Keep the shop level independent.
-export function postSideBands(builder,base,h){
+// Rear, photo 2198_5 and runs 25/43. The 16 exposed groups under
+// the long upper wall occupy modules 5–20 in the same survey frame.
+// Their fin centres continue straight down into the orange spandrel.
+export function postSideBands(builder,base,h,rear=false){
   const frame={x:-450.385,z:37.473,dx:.757634,dz:-.65268};
-  const n=18.45,f=37.5,pitch=(f-n)/16;
+  const f=rear?24.63:37.5,pitch=rear?25.01/21:19.05/16,n=rear?f-16*pitch:18.45;
   const level=y=>base+y*(h+.03)/10.53;
   function band(left,right,back,front,bottom,top,color,key='plasterClean'){
-    roofBox(builder,frame,-.38-(front+back)/2,-(left+right)/2,
-      level(bottom),level(top),front-back,right-left,key,color);
+    const v=(front+back)/2,u=(left+right)/2;
+    if(rear)roofBox(builder,frame,u,-37.5-v,level(bottom),level(top),right-left,front-back,key,color);
+    else roofBox(builder,frame,-.38-v,-u,level(bottom),level(top),front-back,right-left,key,color);
   }
-  band(n-.04,f+.27,-.67,-.55,5.22,10.53,infill);
+  if(rear){
+    // Close the recess back to the parcel on the two ends and sill.
+    band(n-.28,n-.10,-.62,.26,5.22,10.53,plaster);
+    band(f-.04,f+.09,-.62,.30,5.22,10.53,plaster);
+    band(n-.12,f+.03,-.62,.31,5.21,5.28,light);
+    band(n-.13,f+.09,-.67,-.55,5.22,10.53,infill);
+  }else band(n-.04,f+.27,-.67,-.55,5.22,10.53,infill);
   band(n,f,-.61,0,5.217,5.36,light);
   band(n,f,-.61,0,7.12,8.74,plaster);
   band(n,f,-.61,0,10.35,10.53,plaster);
@@ -110,7 +120,7 @@ export function postSideBands(builder,base,h){
     const v=n+i*pitch;
     const end=i===0||i===16;
     const half=end?.116:.1225;
-    band(v-half,v+half,-.6,end?.116:.289,7.13,10.545,light);
+    band(v-half,v+half,-.6,end?.116:rear?.343:.289,7.13,10.545,light);
     band(v-.061,v+.061,-.6,-.021,5.32,7.15,light);
     if(i===16)break;
     const panel=i%5===0;

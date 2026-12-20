@@ -1,3 +1,4 @@
+import albedo from '../data/roof-albedo.json' with {type:'json'};
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs along the surveyed edge. Both axes start at the minima
@@ -7,6 +8,10 @@ const along=(u,lo,hi,rise)=>across(u,lo,hi,rise).map(([,s,y])=>[s,0,y]);
 const felt='roofBitumen';
 // [vertices, reference edge, eave, top material, gable finish, planes]
 const sections={
+  // Školská 4890 between 3301 and 3297. Run 22, raw Y=4.06 on
+  // wall 3 and 4.50 on 5, pavement +.32. Continuous gray strip
+  // in GKÚ HRES. Interpolate the fall over the 6.50 m span.
+  3311:[6,3,3.74,felt,'a73a38',[[[0,-.44/6.5,.44]]]],
   // SRF1 parapet above the fourth row of windows. Continuous felt in the ortho.
   4656:[6,5,12.78,felt,'d9cdb6',[]],
   // The two ends have asymmetric gables. Preserve the exposed upper
@@ -39,9 +44,15 @@ export function prepareCivicRoofs54(models){
     const wings=planes.map(wing=>wing.map(([s,t,h])=>[s,-t,eave+h-s*u-t*v]));
     b.estimate={h:eave,source:'scan'};
     b.calibrated=false;
-    b.rf={m:b.i===3716?'gable':planes.length?'hip':'flat'};
+    b.rf={m:b.i===3716?'gable':planes.length&&b.i!==3311?'hip':'flat'};
     b.h=eave;
     b.r=material;
+    if(b.i===3311&&b.roofFinish44){
+      // Preserve the measured linear albedo across the material change.
+      const f=b.roofFinish44;
+      if(f.key!==material)b.roofFinish44={...f,key:material,
+        rgb:f.rgb.map((v,j)=>v*albedo[f.key][j]/albedo[material][j])};
+    }
     b.civicRoof54=squareMesh(b,{edge,eave,wings});
     b.surveyRidge=Number(b.civicRoof54.top.toFixed(2));
     b.rise=Number((b.surveyRidge-eave).toFixed(2));
