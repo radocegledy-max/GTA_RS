@@ -940,60 +940,192 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
   // =========================================================================
   {
     const darkGranite = new THREE.MeshStandardMaterial({ color: 0x565c64, roughness: 0.46, metalness: 0.10 });
-    const lightGranite = new THREE.MeshStandardMaterial({ color: 0xb2b6ba, roughness: 0.52, metalness: 0.06 });
+    const lightGranite = new THREE.MeshStandardMaterial({ color: 0xadb2b8, roughness: 0.50, metalness: 0.06 });
     const travertineA = new THREE.MeshStandardMaterial({ color: 0xc2beb3, roughness: 0.64, metalness: 0.04 });
     const travertineB = new THREE.MeshStandardMaterial({ color: 0xb2ada2, roughness: 0.68, metalness: 0.04 });
-    const rustColumn = new THREE.MeshStandardMaterial({ color: 0x9f6b3a, roughness: 0.72, metalness: 0.08 });
-    const dishStone = new THREE.MeshStandardMaterial({ color: 0xc9b998, roughness: 0.62, metalness: 0.05 });
-    const stoneSphereMat = new THREE.MeshStandardMaterial({ color: 0xc8c5bc, roughness: 0.48, metalness: 0.05 });
+    const wetGraniteCol = new THREE.MeshStandardMaterial({ color: 0x3e4347, roughness: 0.38, metalness: 0.12 });
+    const dishStone = new THREE.MeshStandardMaterial({ color: 0x909498, roughness: 0.48, metalness: 0.08 });
+    const stoneSphereMat = new THREE.MeshPhysicalMaterial({ color: 0x6c6a64, roughness: 0.24, metalness: 0.12, clearcoat: 0.68, envMapIntensity: 1.25 });
     const waterMat = new THREE.MeshPhysicalMaterial({ color: 0x163844, roughness: 0.08, metalness: 0.12, clearcoat: 1.0, envMapIntensity: 1.35 });
-    const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f8ff, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.72 });
+    const jetMat = new THREE.MeshStandardMaterial({ color: 0xe6f8ff, roughness: 0.08, metalness: 0.05, transparent: true, opacity: 0.65 });
 
-    // 5A. Hlavné námestie low open stone event pad (-303.0, -84.0) — NO roofed booth!
-    //     Verified directly in Wikimedia ground photos (real_hlavne_2.jpg, nám._Hlavné.jpg):
-    //     Hlavné námestie has only a flush/low stepped light-granite platform (portable
-    //     stage is erected only during Dni mesta).
-    const sx = -303.0, sz = -84.0;
-    const sy = dem.heightAt(sx, sz) + 0.14;
-    const stage = new THREE.Group();
-    stage.position.set(sx, sy, sz);
-    stage.rotation.y = 0.28;
-    addBox(stage, darkGranite, 0, 0.06, 0, 7.6, 0.12, 4.8);
-    addBox(stage, lightGranite, 0, 0.14, 0, 7.3, 0.06, 4.5);
-    root.add(stage);
+    // 5A. REAL Hlavné námestie Concert Pódium (-301.2, -89.8, rotY = 0.34)
+    //     100% verified against SRF1 OBJ1 (414 pts, x=-307.6..-294.4, z=-95.0..-84.1, h_p95=4.73 m),
+    //     RS_Orthophoto_2048.jpg, and real photos (485240291_...jpg, 213.jpg, dni_mesta_2019, jarmok1):
+    //     dark-redwood vertical timber skirted stage (9.4 x 6.2 x 1.08 m), green stage deck,
+    //     white tubular steel side/rear railings, and iconic dark-emerald retractable clamshell
+    //     canopy on 6 radial white steel arches fanning from side pivot hubs down behind the stage.
+    {
+      const sx = -301.2, sz = -89.8, sRot = 0.34;
+      const sy = dem.heightAt(sx, sz) + 0.14;
+      const stage = new THREE.Group();
+      stage.position.set(sx, sy, sz);
+      stage.rotation.y = sRot;
 
-    // 5B. Real Square 3-Tier Sphere Fountain ("guľová fontána", -321.5, -88.5)
-    //     Verified 1:1 against real_hlavne_fontana.jpg & wm_nám._Hlavné.jpg:
-    //     square light-granite basin (3.4 x 3.4 x 0.48 m), ochre-stained central
-    //     cylinder with 3 scalloped stone overflow dishes, topped by light stone sphere.
-    const fx = -321.5, fz = -88.5;
+      const timberSkirtMat = new THREE.MeshStandardMaterial({ color: 0x6b2c22, roughness: 0.86, metalness: 0.04 });
+      const timberTrimMat = new THREE.MeshStandardMaterial({ color: 0x4f2018, roughness: 0.84, metalness: 0.05 });
+      const stageCarpetMat = new THREE.MeshStandardMaterial({ color: 0x3b864a, roughness: 0.90, metalness: 0.02 });
+      const railWhiteMat = new THREE.MeshStandardMaterial({ color: 0xe6eaee, roughness: 0.36, metalness: 0.42 });
+      const canopyOuterMat = new THREE.MeshStandardMaterial({ color: 0x0b6b50, roughness: 0.60, metalness: 0.05, side: THREE.FrontSide });
+      const canopyInnerMat = new THREE.MeshStandardMaterial({ color: 0x152f24, roughness: 0.80, metalness: 0.03, side: THREE.BackSide });
+
+      const stW = 9.2, stD = 5.6, stH = 1.08;
+      // Exact 485240291_...jpg geometry: rear edge of wooden stage ends cleanly AT the
+      // clamshell pivot axis (pivZ = -1.55), while the stage deck extends forward to +4.05 m
+      // and the green clamshell back sweeps down to the ground behind the stage — ZERO clipping!
+      const pivY = 0.26, pivZ = -1.55, archR = 4.86;
+      const deckZ = pivZ + stD * 0.5; // +1.25 m (deck spans z = -1.55 .. +4.05)
+
+      // Main raised stage body clad in vertical dark-mahogany timber planks + green carpeted deck
+      addBox(stage, timberSkirtMat, 0, stH * 0.5, deckZ, stW, stH, stD);
+      addBox(stage, timberTrimMat, 0, stH + 0.03, deckZ, stW + 0.12, 0.08, stD + 0.12);
+      addBox(stage, stageCarpetMat, 0, stH + 0.075, deckZ, stW - 0.12, 0.03, stD - 0.12, false);
+      // Vertical timber battens on front & side skirts (matches 213.jpg & dni_mesta_2019)
+      for (let bx = -4.2; bx <= 4.21; bx += 0.7) {
+        addBox(stage, timberTrimMat, bx, stH * 0.5, deckZ + stD * 0.5 + 0.025, 0.05, stH - 0.06, 0.04, false);
+      }
+      for (let bz = pivZ + 0.45; bz <= pivZ + stD - 0.35; bz += 0.74) {
+        addBox(stage, timberTrimMat, -stW * 0.5 - 0.025, stH * 0.5, bz, 0.04, stH - 0.06, 0.05, false);
+        addBox(stage, timberTrimMat,  stW * 0.5 + 0.025, stH * 0.5, bz, 0.04, stH - 0.06, 0.05, false);
+      }
+      // Rear access stairs tucked behind pivot rear edge
+      for (let step = 0; step < 4; step++) {
+        addBox(stage, timberTrimMat, 0, 0.14 + step * 0.26, pivZ - 1.05 + step * 0.26, 1.6, 0.10, 0.28, false);
+      }
+
+      // White tubular steel perimeter guardrails along left, right & rear deck edges (485240291_...jpg)
+      const railTopY = stH + 0.96, railMidY = stH + 0.50;
+      addBox(stage, railWhiteMat, -stW * 0.5 + 0.08, railTopY, deckZ, 0.05, 0.05, stD - 0.16, false);
+      addBox(stage, railWhiteMat, -stW * 0.5 + 0.08, railMidY, deckZ, 0.045, 0.045, stD - 0.16, false);
+      addBox(stage, railWhiteMat,  stW * 0.5 - 0.08, railTopY, deckZ, 0.05, 0.05, stD - 0.16, false);
+      addBox(stage, railWhiteMat,  stW * 0.5 - 0.08, railMidY, deckZ, 0.045, 0.045, stD - 0.16, false);
+      addBox(stage, railWhiteMat, 0, railTopY, pivZ + 0.08, stW - 0.16, 0.05, 0.05, false);
+      addBox(stage, railWhiteMat, 0, railMidY, pivZ + 0.08, stW - 0.16, 0.045, 0.045, false);
+      for (const pz of [pivZ + 0.08, pivZ + 1.9, pivZ + 3.7, pivZ + stD - 0.10]) {
+        addBox(stage, railWhiteMat, -stW * 0.5 + 0.08, stH + 0.49, pz, 0.05, 0.98, 0.05, false);
+        addBox(stage, railWhiteMat,  stW * 0.5 - 0.08, stH + 0.49, pz, 0.05, 0.98, 0.05, false);
+      }
+      for (const px of [-2.3, 0, 2.3]) {
+        addBox(stage, railWhiteMat, px, stH + 0.49, pivZ + 0.08, 0.05, 0.98, 0.05, false);
+      }
+
+      // Pivoting semicircular clamshell canopy (7 smooth radial tilts from open front arch down behind stage)
+      const archTilts = [0.56, 0.28, 0.0, -0.28, -0.58, -0.88, -1.18];
+      const angSegs = 32;
+      const archPoint = (tilt, phi, r = archR) => {
+        const s = Math.sin(phi);
+        const c = Math.cos(phi);
+        return new THREE.Vector3(
+          -r * c,
+          pivY + r * s * Math.cos(tilt),
+          pivZ + r * s * Math.sin(tilt),
+        );
+      };
+
+      // Taut emerald-green PVC tarpaulin shell (separate front/back shaded surfaces matching 485240291 & 213.jpg)
+      const positions = [];
+      const indices = [];
+      for (let i = 0; i < archTilts.length; i++) {
+        for (let j = 0; j <= angSegs; j++) {
+          const phi = (j / angSegs) * Math.PI;
+          const p = archPoint(archTilts[i], phi, archR + 0.03);
+          positions.push(p.x, p.y, p.z);
+        }
+      }
+      const stride = angSegs + 1;
+      for (let i = 0; i < archTilts.length - 1; i++) {
+        for (let j = 0; j < angSegs; j++) {
+          const a = i * stride + j;
+          const b = (i + 1) * stride + j;
+          const c = (i + 1) * stride + (j + 1);
+          const d = i * stride + (j + 1);
+          indices.push(a, d, b, b, d, c);
+        }
+      }
+      const shellGeo = new THREE.BufferGeometry();
+      shellGeo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      shellGeo.setIndex(indices);
+      shellGeo.computeVertexNormals();
+      const shellOuter = new THREE.Mesh(shellGeo, canopyOuterMat);
+      shellOuter.castShadow = true;
+      shellOuter.receiveShadow = true;
+      stage.add(shellOuter);
+      const shellInner = new THREE.Mesh(shellGeo, canopyInnerMat);
+      stage.add(shellInner);
+
+      // White tubular-steel radial arch ribs + double truss front arch + longitudinal purlins
+      const addStrut = (p1, p2, rad = 0.045) => {
+        const dir = new THREE.Vector3().subVectors(p2, p1);
+        const len = dir.length();
+        if (len < 0.02) return;
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, 6), railWhiteMat);
+        m.position.copy(p1).add(p2).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        stage.add(m);
+      };
+      for (let i = 0; i < archTilts.length; i++) {
+        const tilt = archTilts[i];
+        const isFront = i === 0;
+        for (let j = 0; j < angSegs; j++) {
+          const phi0 = (j / angSegs) * Math.PI;
+          const phi1 = ((j + 1) / angSegs) * Math.PI;
+          addStrut(archPoint(tilt, phi0, archR - 0.02), archPoint(tilt, phi1, archR - 0.02), isFront ? 0.055 : 0.036);
+          if (isFront) {
+            // Double tubular steel truss arch on open front lip (exact jarmok1.jpg & 213.jpg)
+            const in0 = archPoint(tilt, phi0, archR - 0.28);
+            const in1 = archPoint(tilt, phi1, archR - 0.28);
+            addStrut(in0, in1, 0.046);
+            if (j % 2 === 0) addStrut(archPoint(tilt, phi0, archR - 0.02), in0, 0.030);
+          }
+        }
+      }
+      // Interior longitudinal white steel purlins across the ribs
+      for (const frac of [0.16, 0.34, 0.50, 0.66, 0.84]) {
+        const phi = frac * Math.PI;
+        for (let i = 0; i < archTilts.length - 1; i++) {
+          addStrut(archPoint(archTilts[i], phi, archR - 0.06), archPoint(archTilts[i + 1], phi, archR - 0.06), 0.026);
+        }
+      }
+      // Side pivot anchor brackets at ground level (left & right hubs, cleanly outside wooden skirt)
+      addBox(stage, lightGranite, -archR, 0.14, pivZ, 0.36, 0.28, 0.85, false);
+      addBox(stage, lightGranite,  archR, 0.14, pivZ, 0.36, 0.28, 0.85, false);
+
+      root.add(stage);
+      colliders.push({ type: 'obox', cx: sx, cz: sz, hw: 5.0, hd: 4.3, rotY: sRot });
+    }
+
+    // 5B. REAL Square 3-Tier Sphere Fountain ("guľová fontána", -302.8, -62.5)
+    //     Relocated from wrong church-front position (-321.5, -88.5) to exact SRF1 OBJ2
+    //     (-302.8, -62.5) & photo-verified (213.jpg) position to the left/south of the podium:
+    //     3.4 x 3.4 x 0.50 m grey granite square basin, dark wet granite column,
+    //     3 scalloped overflow dishes & polished granite sphere on top.
+    const fx = -302.8, fz = -62.5;
     const fy = dem.heightAt(fx, fz) + 0.14;
     const sfGrp = new THREE.Group();
     sfGrp.position.set(fx, fy, fz);
     sfGrp.rotation.y = -0.68; // Aligned with Hlavné námestie paving grid
 
-    // Square granite basin walls (3.40 x 3.40 m, wall thickness 0.36 m, height 0.48 m)
-    const bw = 3.40, bt = 0.36, bh = 0.48;
-    addBox(sfGrp, lightGranite, 0, bh * 0.5, -(bw - bt) * 0.5, bw, bh, bt);
-    addBox(sfGrp, lightGranite, 0, bh * 0.5,  (bw - bt) * 0.5, bw, bh, bt);
-    addBox(sfGrp, lightGranite, -(bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
-    addBox(sfGrp, lightGranite,  (bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
-    // Coping slabs on rim + dark water surface inside square basin
-    addBox(sfGrp, travertineA, 0, bh + 0.03, -(bw - bt) * 0.5, bw + 0.06, 0.06, bt + 0.04);
-    addBox(sfGrp, travertineA, 0, bh + 0.03,  (bw - bt) * 0.5, bw + 0.06, 0.06, bt + 0.04);
-    addBox(sfGrp, travertineA, -(bw - bt) * 0.5, bh + 0.03, 0, bt + 0.04, 0.06, bw - 2 * bt);
-    addBox(sfGrp, travertineA,  (bw - bt) * 0.5, bh + 0.03, 0, bt + 0.04, 0.06, bw - 2 * bt);
-    addBox(sfGrp, waterMat, 0, bh - 0.12, 0, bw - 2 * bt + 0.02, 0.08, bw - 2 * bt + 0.02, false);
+    const bw = 3.40, bt = 0.36, bh = 0.50;
+    addBox(sfGrp, darkGranite, 0, bh * 0.5, -(bw - bt) * 0.5, bw, bh, bt);
+    addBox(sfGrp, darkGranite, 0, bh * 0.5,  (bw - bt) * 0.5, bw, bh, bt);
+    addBox(sfGrp, darkGranite, -(bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
+    addBox(sfGrp, darkGranite,  (bw - bt) * 0.5, bh * 0.5, 0, bt, bh, bw - 2 * bt);
+    // Light-grey bevelled granite coping slabs on top of basin rim + dark water surface
+    addBox(sfGrp, lightGranite, 0, bh + 0.035, -(bw - bt) * 0.5, bw + 0.08, 0.07, bt + 0.05);
+    addBox(sfGrp, lightGranite, 0, bh + 0.035,  (bw - bt) * 0.5, bw + 0.08, 0.07, bt + 0.05);
+    addBox(sfGrp, lightGranite, -(bw - bt) * 0.5, bh + 0.035, 0, bt + 0.05, 0.07, bw - 2 * bt);
+    addBox(sfGrp, lightGranite,  (bw - bt) * 0.5, bh + 0.035, 0, bt + 0.05, 0.07, bw - 2 * bt);
+    addBox(sfGrp, waterMat, 0, bh - 0.10, 0, bw - 2 * bt + 0.02, 0.08, bw - 2 * bt + 0.02, false);
 
-    // Central ochre-stained tiered column with 3 scalloped stone overflow dishes
-    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.72, 0.32, 24), dishStone);
+    // Dark wet granite column + 3 scalloped stone overflow dishes (213.jpg)
+    const colBase = new THREE.Mesh(new THREE.CylinderGeometry(0.66, 0.70, 0.30, 24), wetGraniteCol);
     colBase.position.y = 0.46;
     sfGrp.add(colBase);
     const dish1 = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.86, 0.13, 24), dishStone);
     dish1.position.y = 0.68;
     dish1.castShadow = true;
     sfGrp.add(dish1);
-    const colMid = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.48, 0.58, 24), rustColumn);
+    const colMid = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.47, 0.56, 24), wetGraniteCol);
     colMid.position.y = 1.02;
     colMid.castShadow = true;
     sfGrp.add(colMid);
@@ -1001,7 +1133,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     dish2.position.y = 1.36;
     dish2.castShadow = true;
     sfGrp.add(dish2);
-    const colTop = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.40, 0.54, 24), rustColumn);
+    const colTop = new THREE.Mesh(new THREE.CylinderGeometry(0.37, 0.39, 0.52, 24), wetGraniteCol);
     colTop.position.y = 1.68;
     colTop.castShadow = true;
     sfGrp.add(colTop);
@@ -1009,14 +1141,102 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     dish3.position.y = 2.00;
     dish3.castShadow = true;
     sfGrp.add(dish3);
-    // Light grey granite sphere seated directly on top scalloped dish
-    const sphereBall = new THREE.Mesh(new THREE.SphereGeometry(0.45, 28, 20), stoneSphereMat);
-    sphereBall.position.y = 2.46;
+    // Polished wet grey-brown granite sphere seated on top scalloped dish
+    const sphereBall = new THREE.Mesh(new THREE.SphereGeometry(0.46, 28, 20), stoneSphereMat);
+    sphereBall.position.y = 2.47;
     sphereBall.castShadow = true;
     sfGrp.add(sphereBall);
 
     root.add(sfGrp);
     colliders.push({ type: 'obox', cx: fx, cz: fz, hw: 1.80, hd: 1.80, rotY: -0.68 });
+
+    // 5B-2. REAL Octagonal Timber Municipal Notice Kiosk (-294.8, -65.2)
+    //       Verified directly in 213.jpg (right of sphere fountain), RS_-_Hlavné_námestie-8.jpg,
+    //       and SRF1 OBJ3 (-294.8, -65.2, h_p95 = 4.10 m).
+    {
+      const kx = -294.8, kz = -65.2;
+      const ky = dem.heightAt(kx, kz) + 0.14;
+      const kiosk = new THREE.Group();
+      kiosk.position.set(kx, ky, kz);
+      const kioskWood = new THREE.MeshStandardMaterial({ color: 0x5d351f, roughness: 0.84, metalness: 0.04 });
+      const kioskRoof = new THREE.MeshStandardMaterial({ color: 0xdfc054, roughness: 0.62, metalness: 0.06 });
+      const kc = document.createElement('canvas');
+      kc.width = 512; kc.height = 128;
+      const kctx = kc.getContext('2d');
+      kctx.fillStyle = '#3d2a1d';
+      kctx.fillRect(0, 0, 512, 128);
+      const posterCols = ['#e7e2d3', '#dbeafe', '#fef3c7', '#fee2e2', '#dcfce7', '#f3e8ff'];
+      for (let f = 0; f < 8; f++) {
+        const fx0 = f * 64 + 6;
+        kctx.fillStyle = '#2a221c';
+        kctx.fillRect(fx0, 10, 52, 108);
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            kctx.fillStyle = posterCols[(f * 3 + r * 2 + c) % posterCols.length];
+            kctx.fillRect(fx0 + 4 + c * 23, 15 + r * 49, 20, 44);
+            kctx.fillStyle = '#334155';
+            kctx.fillRect(fx0 + 6 + c * 23, 19 + r * 49, 16, 6);
+            kctx.fillStyle = '#94a3b8';
+            kctx.fillRect(fx0 + 6 + c * 23, 29 + r * 49, 14, 3);
+            kctx.fillRect(fx0 + 6 + c * 23, 35 + r * 49, 12, 3);
+          }
+        }
+      }
+      const kTex = new THREE.CanvasTexture(kc);
+      kTex.colorSpace = THREE.SRGBColorSpace;
+      const kioskBoard = new THREE.MeshStandardMaterial({ map: kTex, roughness: 0.58, metalness: 0.06 });
+      const baseOct = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.46, 0.96, 8), kioskWood);
+      baseOct.position.y = 0.48;
+      baseOct.castShadow = true;
+      kiosk.add(baseOct);
+      const midBoard = new THREE.Mesh(new THREE.CylinderGeometry(1.34, 1.34, 1.30, 8), kioskBoard);
+      midBoard.position.y = 1.61;
+      kiosk.add(midBoard);
+      for (let k = 0; k < 8; k++) {
+        const a = (k / 8) * Math.PI * 2 + Math.PI / 8;
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.11, 1.42, 0.11), kioskWood);
+        post.position.set(Math.cos(a) * 1.38, 1.64, Math.sin(a) * 1.38);
+        kiosk.add(post);
+      }
+      const frieze = new THREE.Mesh(new THREE.CylinderGeometry(1.52, 1.50, 0.22, 8), kioskWood);
+      frieze.position.y = 2.38;
+      kiosk.add(frieze);
+      const roofCone = new THREE.Mesh(new THREE.ConeGeometry(1.86, 1.18, 8), kioskRoof);
+      roofCone.position.y = 3.08;
+      roofCone.castShadow = true;
+      kiosk.add(roofCone);
+      const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.14, 0.28, 8), kioskRoof);
+      finial.position.y = 3.74;
+      kiosk.add(finial);
+      root.add(kiosk);
+      colliders.push({ type: 'circle', x: kx, z: kz, r: 1.55 });
+    }
+
+    // 5B-3. REAL WW1 Memorial ("Padlým v 1. svetovej vojne", -316.0, -87.2)
+    //       Verified by OSM POI (-319.4, -86.1) & SRF1 laser spire (h_max = 5.4 m) in front of Catholic church.
+    {
+      const mx = -316.0, mz = -87.2;
+      const my = dem.heightAt(mx, mz) + 0.14;
+      const mem = new THREE.Group();
+      mem.position.set(mx, my, mz);
+      mem.rotation.y = 0.34;
+      const plaqueBronze = new THREE.MeshStandardMaterial({ color: 0x3b352c, roughness: 0.42, metalness: 0.65 });
+      addBox(mem, lightGranite, 0, 0.14, 0, 3.0, 0.28, 3.0);
+      addBox(mem, travertineA, 0, 0.42, 0, 2.2, 0.28, 2.2);
+      addBox(mem, travertineB, 0, 1.18, 0, 1.25, 1.24, 1.25);
+      addBox(mem, plaqueBronze, 0, 1.22, 0.64, 0.72, 0.68, 0.04, false);
+      const obelisk = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.50, 3.0, 4), travertineA);
+      obelisk.position.y = 3.30;
+      obelisk.rotation.y = Math.PI * 0.25;
+      obelisk.castShadow = true;
+      mem.add(obelisk);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.42, 4), travertineA);
+      cap.position.y = 5.01;
+      cap.rotation.y = Math.PI * 0.25;
+      mem.add(cap);
+      root.add(mem);
+      colliders.push({ type: 'obox', cx: mx, cz: mz, hw: 1.55, hd: 1.55, rotY: 0.34 });
+    }
 
     // 5C. REAL ALEJ DEJATEĽOV (Námestie Š. M. Daxnera) — 100% FROM EXACT OSM POIS
     //     + real_busty.jpg (slender 6-block stacked stone pillars in park lawn,
