@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.85, Wave F: see-through SRF1 fences & living hedges, Malohontská road fix + central živý plot, +3,524 real SRF1 trees & +4,200 shrubs, Multi-Brand AI & Higgsfield Billboard Studio)
-const CACHE_NAME = 'gta-rs-3d-v42.85';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.86, Real PDF design manual parser via pdfjs-dist + Drag&Drop multi-PDF support + auto color/font/cover extraction in AI Billboard Studio)
+const CACHE_NAME = 'gta-rs-3d-v42.86';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

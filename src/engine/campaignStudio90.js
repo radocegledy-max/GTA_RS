@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { parsePdfDesignManual, extractColorsFromText } from './pdfManualParser90.js';
 
 /**
  * AI Kampaň & Higgsfield Billboard Studio (Multi-Brand Design Manual -> City-Wide 3D Billboards & Panelák Gable Megaboards)
@@ -571,6 +572,12 @@ export function createCampaignStudio90({ scene, dem, onTeleport, onToast }) {
       .cs90-slots { display:flex; flex-wrap:wrap; gap:6px; max-height:110px; overflow:auto; }
       .cs90-chip { font-size:11px; padding:4px 8px; border-radius:999px; background:rgba(255,255,255,0.09); border:1px solid rgba(255,255,255,0.12); color:#e2e8f0; cursor:pointer; }
       .cs90-chip:hover { background:rgba(59,130,246,0.35); }
+      .cs90-drop { border:1.5px dashed rgba(148,163,184,0.45); border-radius:10px; padding:10px 12px; cursor:pointer;
+        background:rgba(255,255,255,0.04); transition:border-color .15s, background .15s; display:flex; align-items:center; gap:10px; }
+      .cs90-drop:hover, .cs90-drop.over { border-color:#60a5fa; background:rgba(59,130,246,0.16); }
+      .cs90-pdf-card { display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px;
+        background:rgba(34,197,94,0.12); border:1px solid rgba(74,222,128,0.35); font-size:12px; }
+      .cs90-pdf-thumb { width:44px; height:58px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.2); flex:none; background:#fff; }
       .cs90-status { font-size:12px; color:#93c5fd; margin-left:auto; }
     `;
     document.head.appendChild(st);
@@ -640,15 +647,33 @@ export function createCampaignStudio90({ scene, dem, onTeleport, onToast }) {
               <label class="cs90-field"><span>Text</span><input type="color" id="cs90-c4" value="${cur.text}"></label>
             </div>
             <div class="cs90-row">
-              <label class="cs90-field">
-                <span>Nahrať logo (PNG/JPG/SVG)</span>
-                <input type="file" id="cs90-logo" accept="image/*" style="font-size:12px;">
-              </label>
-              <label class="cs90-field">
-                <span>Nahrať dizajnmanuál (TXT/MD/JSON/PDF pozn.)</span>
-                <input type="file" id="cs90-manual-file" accept=".txt,.md,.json,.pdf" style="font-size:12px;">
-              </label>
+              <div class="cs90-field">
+                <span>Logo firmy (PNG / JPG / SVG / WebP)</span>
+                <label class="cs90-drop" id="cs90-logo-drop">
+                  ${cur.logoData ? `<img src="${cur.logoData}" alt="Logo" style="height:34px;max-width:68px;object-fit:contain;background:#fff;padding:3px;border-radius:6px;">` : '<span style="font-size:20px;">🖼️</span>'}
+                  <span style="flex:1;font-size:12px;color:#e2e8f0;">${cur.logoData ? 'Logo načítané · klikni pre zmenu' : 'Vybrať logo z disku'}</span>
+                  <input type="file" id="cs90-logo" accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg" hidden>
+                </label>
+              </div>
+              <div class="cs90-field">
+                <span>Dizajnmanuál z disku (PDF / TXT / MD / JSON)</span>
+                <label class="cs90-drop" id="cs90-manual-drop">
+                  <span style="font-size:20px;">📄</span>
+                  <span style="flex:1;font-size:12px;color:#e2e8f0;">Pretiahni sem PDF alebo klikni pre výber (aj viac PDF)</span>
+                  <input type="file" id="cs90-manual-file" accept="application/pdf,.pdf,text/plain,.txt,.md,.json" multiple hidden>
+                </label>
+              </div>
             </div>
+            ${cur.manualFileName ? `
+              <div class="cs90-pdf-card">
+                ${cur.manualPreview ? `<img class="cs90-pdf-thumb" src="${cur.manualPreview}" alt="Náhľad PDF">` : '<span style="font-size:24px;">📄</span>'}
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;color:#bbf7d0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">✓ ${cur.manualFileName}</div>
+                  <div style="color:#cbd5e1;margin-top:2px;">${cur.manualPages ? `${cur.manualPages} strán · ` : ''}Farby a pravidlá automaticky vytiahnuté do manuálu</div>
+                </div>
+                <button class="cs90-btn ghost" id="cs90-clear-manual" style="padding:5px 9px;font-size:11px;">Odstrániť</button>
+              </div>
+            ` : ''}
             <label class="cs90-field">
               <span>Pravidlá dizajnmanuálu &amp; vizuálny štýl (pre Higgsfield AI)</span>
               <textarea id="cs90-style" placeholder="Farby, typografia, nálada, zakázané prvky...">${(cur.manualNotes || '')}</textarea>
@@ -750,35 +775,127 @@ export function createCampaignStudio90({ scene, dem, onTeleport, onToast }) {
         renderModal();
       };
     }
+    const clearManualBtn = el.querySelector('#cs90-clear-manual');
+    if (clearManualBtn) {
+      clearManualBtn.onclick = () => {
+        bindBrandInputs();
+        cur.manualFileName = '';
+        cur.manualPages = 0;
+        cur.manualPreview = '';
+        saveBrands();
+        renderModal();
+      };
+    }
     el.querySelector('#cs90-logo').onchange = (e) => {
       const f = e.target.files?.[0];
       if (!f) return;
+      bindBrandInputs();
       const fr = new FileReader();
       fr.onload = () => {
         cur.logoData = String(fr.result || '');
         saveBrands();
+        renderModal();
         onToast?.(`Logo pre ${cur.name} načítané.`);
       };
       fr.readAsDataURL(f);
     };
-    el.querySelector('#cs90-manual-file').onchange = async (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      if (f.name.toLowerCase().endsWith('.pdf')) {
-        cur.manualNotes = `${cur.manualNotes ? cur.manualNotes + '\n' : ''}PDF dizajnmanuál: ${f.name} (použi farby a logo značky).`;
-      } else {
-        const txt = await f.text();
-        cur.manualNotes = txt.slice(0, 1400);
-        // Auto-extract any hex colors from uploaded design manual!
-        const hexes = [...new Set((txt.match(/#[0-9a-fA-F]{6}/g) || []).slice(0, 3))];
-        if (hexes[0]) cur.primary = hexes[0];
-        if (hexes[1]) cur.accent = hexes[1];
-        if (hexes[2]) cur.secondary = hexes[2];
+
+    const handleManualFiles = async (fileList) => {
+      const files = [...(fileList || [])].filter(Boolean);
+      if (!files.length) return;
+      bindBrandInputs();
+      const stEl = el.querySelector('#cs90-status');
+
+      for (let idx = 0; idx < files.length; idx++) {
+        const f = files[idx];
+        const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf');
+        let target = cur;
+        // Selecting multiple PDFs at once imports the 1st into current brand and creates new brands for the rest!
+        if (idx > 0) {
+          const nid = 'brand_' + Date.now() + '_' + idx;
+          target = {
+            id: nid,
+            name: f.name.replace(/\.(pdf|txt|md|json)$/i, '').replace(/[_-]+/g, ' ').trim() || `Firma ${idx + 1}`,
+            tagline: 'Rimavská Sobota',
+            primary: '#1e293b',
+            secondary: '#334155',
+            accent: '#f59e0b',
+            text: '#ffffff',
+            style: 'moderný plagát podľa firemného dizajnmanuálu',
+            manualNotes: '',
+            logoData: '',
+            active: true,
+            claims: [],
+          };
+          brands.push(target);
+          selectedBrandId = nid;
+        }
+
+        if (stEl) stEl.textContent = `Načítavam "${f.name}"…`;
+
+        try {
+          if (isPdf) {
+            const parsed = await parsePdfDesignManual(f);
+            target.manualFileName = parsed.fileName;
+            target.manualPages = parsed.pageCount;
+            target.manualPreview = parsed.previewDataUrl || '';
+            target.manualNotes = parsed.notes;
+            if (parsed.primary) target.primary = parsed.primary;
+            if (parsed.secondary) target.secondary = parsed.secondary;
+            if (parsed.accent) target.accent = parsed.accent;
+            if (parsed.textColor) target.text = parsed.textColor;
+            if (parsed.fonts?.length) {
+              target.style = `firemný štýl (${parsed.fonts.join(', ')}), farby ${parsed.colors.join(', ')}`;
+            }
+            if ((target.name === 'Nová firma' || idx > 0) && parsed.suggestedName) {
+              target.name = parsed.suggestedName;
+            }
+            if (!target.claims?.length) {
+              target.claims = [0, 1, 2].map((k) => inventWildCampaign(target, k).claim);
+            }
+            onToast?.(`PDF "${f.name}" načítané (${parsed.pageCount} str.${parsed.colors.length ? `, ${parsed.colors.length} farieb` : ''}).`);
+          } else {
+            const txt = await f.text();
+            target.manualFileName = f.name;
+            target.manualPages = 0;
+            target.manualPreview = '';
+            target.manualNotes = txt.slice(0, 1600);
+            const hexes = extractColorsFromText(txt);
+            if (hexes[0]) target.primary = hexes[0];
+            if (hexes[1]) target.accent = hexes[1];
+            if (hexes[2]) target.secondary = hexes[2];
+            onToast?.(`Dizajnmanuál "${f.name}" načítaný pre ${target.name}.`);
+          }
+        } catch (err) {
+          console.error('Manual load error:', err);
+          onToast?.(`Nepodarilo sa prečítať "${f.name}": ${err?.message || 'neznáma chyba'}`);
+        }
       }
       saveBrands();
       renderModal();
-      onToast?.(`Dizajnmanuál "${f.name}" načítaný pre ${cur.name}.`);
     };
+
+    const manualInput = el.querySelector('#cs90-manual-file');
+    manualInput.onchange = (e) => {
+      handleManualFiles(e.target.files);
+      manualInput.value = '';
+    };
+    const manualDrop = el.querySelector('#cs90-manual-drop');
+    const cardEl = el.querySelector('.cs90-card');
+    for (const targetZone of [manualDrop, cardEl]) {
+      targetZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        manualDrop.classList.add('over');
+      });
+      targetZone.addEventListener('dragleave', () => manualDrop.classList.remove('over'));
+      targetZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        manualDrop.classList.remove('over');
+        if (e.dataTransfer?.files?.length) handleManualFiles(e.dataTransfer.files);
+      });
+    }
     el.querySelector('#cs90-ai-claims').onclick = () => {
       bindBrandInputs();
       cur.claims = [0, 1, 2, 3].map((k) => inventWildCampaign(cur, k + Math.floor(Math.random() * 6)).claim);
