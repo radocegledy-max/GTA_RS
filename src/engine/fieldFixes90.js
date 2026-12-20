@@ -480,6 +480,22 @@ export function prepareFieldFixes90(models) {
       // 3207 is the five-bay garage in houseFronts60. The upper tail
       // behind its 4.84 m fascia is canopy, not an apartment roof.
       // 3338 is the low wing beside the mono-pitch roof of 3339.
+      case 5387:
+        // Orthophoto verified narrow 1-storey industrial storage/garage row beside warehouse hall
+        // at (367, -936) — previously misclassified as a 13.8 m 4-storey cinziak on hillside.
+        b.c = 'industrial';
+        b.h = 3.80;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 3.80 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
       case 2194:
       case 2196:
       case 2197:

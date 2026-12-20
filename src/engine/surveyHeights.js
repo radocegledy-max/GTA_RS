@@ -565,6 +565,34 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   preparePlavaren90(models);
   prepareFieldFixes90(models);
   prepareCourt90(models);
+  // Post-survey ZBGIS BU pass for remaining uncalibrated OSM fallback models
+  // (e.g. Tulipánová, Narcisová, Pokoradzká, Na Chrenovisku villas and misclassified
+  // industrial/office buildings) that had no SRF1/photo/hand-measured profile.
+  for (const b of models) {
+    if (b.calibrated || b.estimate || b.zbgis || b.sectionEave != null || b.roof46 ||
+        b.cloudRoof90 || b.airborneRoof || b.surveyedComplex || b.roofMesh44 ||
+        b.roofMesh45 || b.series || b.west || b.square || b.ringHeights ||
+        b.c === 'canopy' || !Number.isFinite(b.yg)) continue;
+    const m = survey[b.i];
+    if (!m || m.iou < 0.65 || (m.iou < 0.75 && m.h > 24)) continue;
+    if (b.c === 'cinziak' && m.use === 'industrial' && m.h <= 10) {
+      b.c = 'industrial'; b.w = 'industrialWall'; b.rf = { m: 'flat' };
+    } else if (b.c === 'cinziak' && m.use === 'office' && m.h <= 10) {
+      b.c = 'commercial'; b.rf = { m: 'flat' };
+    } else if (b.c === 'commercial' && m.use === 'individualResidence' && m.h <= 12) {
+      b.c = 'house';
+      if (!b.rf || b.rf.m === 'flat') b.rf = { m: 'hip', e: b.p };
+    } else if (b.c === 'house' && m.use === 'trade' && b.h >= 9 && m.h <= 6) {
+      b.c = 'commercial'; b.rf = { m: 'flat' };
+    }
+    const peak = m.h - Math.max(0, b.yg - b.y0);
+    if (m.iou >= 0.70 && m.h <= 4.5 && peak >= 1.8 && peak - roofRise(b) < 2.1 &&
+        !ridges[b.i] && b.c !== 'garage') b.rf = { m: 'flat' };
+    const h = peak - roofRise(b);
+    if (h < 1.38 || h > 60) continue;
+    b.h = Math.round(h * 100) / 100;
+    b.calibrated = true;
+  }
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

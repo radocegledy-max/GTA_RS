@@ -390,20 +390,25 @@ function renderVubBank2468(b, builder, base, dem, triangulateEarcut) {
     f.quad('plasterClean', 0, len, base + 3.45, yTop, 0, WALL);
     f.quad('plasterClean', 0, len, yTop - 0.28, yTop, 0.04, COPING);
 
-    if (len < 3.6 || (b.f?.[i] & 1)) continue;
+    const isParty = Boolean(b.f?.[i] & 1);
+    // e15 touches 13.3 m #5050 (true full-height party wall); e5 only touches 1-storey 3.8 m #2469,
+    // so storeys 2–4 (y=4.1..13.8 m) are completely exposed above the roof!
+    if (len < 2.8 || (isParty && i !== 5)) continue;
     const pad = Math.min(0.85, len * 0.08);
-    // Ground-floor bank glazing + VÚB fascia stripe
-    f.quad('shopGlass', pad, len - pad, base + 0.35, base + 2.95, 0.015);
-    f.quad('plasterClean', pad, len - pad, base + 2.95, base + 3.24, 0.035, VUB_NAVY);
-    f.quad('plasterClean', pad, len - pad, base + 3.24, base + 3.38, 0.04, VUB_ORANGE);
-    const gBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
-    for (let k = 0; k <= gBays; k++) {
-      const u = pad + ((len - 2 * pad) * k) / gBays;
-      f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.35, base + 2.95, 0.03, FRAME);
+    if (!isParty) {
+      // Ground-floor bank glazing + VÚB fascia stripe
+      f.quad('shopGlass', pad, len - pad, base + 0.35, base + 2.95, 0.015);
+      f.quad('plasterClean', pad, len - pad, base + 2.95, base + 3.24, 0.035, VUB_NAVY);
+      f.quad('plasterClean', pad, len - pad, base + 3.24, base + 3.38, 0.04, VUB_ORANGE);
+      const gBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
+      for (let k = 0; k <= gBays; k++) {
+        const u = pad + ((len - 2 * pad) * k) / gBays;
+        f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.35, base + 2.95, 0.03, FRAME);
+      }
     }
 
     // 3 upper administrative storeys with paired crisp windows
-    const count = Math.max(2, Math.round((len - 2 * pad) / 2.6));
+    const count = Math.max(1, Math.round((len - 2 * pad) / 2.6));
     const step = (len - 2 * pad) / count;
     for (const [ya, yb] of upperRows) {
       for (let k = 0; k < count; k++) {
