@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import {schoolSurface} from './schoolTracks122.js';
 
 // Real OSM sports pitches in Mestská záhrada & Futbalový štadión MŠK Rimavská Sobota:
 // - park[163] (-1193.9, -247.5): 3 clay tennis courts (36.0 x 47.7 m)
@@ -234,15 +235,118 @@ function triangulateClayBase(builder, dem, pts, triangulatePolyXZ) {
   }
 }
 
+// OSM park[108] by P. Dobšinského. A robust fit to the GKÚ/NLC
+// orthophoto gives a 19.33 m mean radius and a 46.17 m straight.
+// The two older image cycles confirm the same alignment. The white
+// paint has faded considerably since the second cycle.
+function dobsinskeho108(builder,dem,grid){
+  const x=-845.931,z=360.029,a=-55.589,c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);
+  const chalk=[.82,.835,.81],faint=[.56,.585,.57],slate=[.255,.295,.316];
+  const {line,point}=schoolSurface(builder,dem,x,z,a,-19.48,18.64,-13.68,13.83,slate);
+  const L=23.085;
+  // No lane dividers are visible on the clay. The shoulders are darker.
+  const band=[[-2.24,-2.08,[.295,.215,.145]],[-2.08,-1.69,[.42,.288,.175]],[-1.69,0,[.61,.425,.26]],
+              [0,1.69,[.62,.432,.265]],[1.69,2.08,[.435,.305,.184]],[2.08,2.24,[.295,.215,.145]]];
+  // Lower the last 16 cm of each shoulder into the actual terrain.
+  const level=r=>Math.abs(r-19.33)>2.1 ? -.046 : .041;
+  function section(at,n){
+    for(let i=0;i<n;i++)for(const [r0,r1,color] of band){
+      const A=at(i/n,19.33+r0),B=at((i+1)/n,19.33+r0);
+      const C=at((i+1)/n,19.33+r1),D=at(i/n,19.33+r1);
+      const length=Math.hypot(B[0]-A[0],B[2]-A[2]);
+      builder.addQuad('plasterClean',A,B,C,D,[i*length/3,r0/3],[(i+1)*length/3,r0/3],
+        [(i+1)*length/3,r1/3],[i*length/3,r1/3],[0,1,0],color);
+    }
+  }
+  for(const sign of [-1,1]){
+    section((t,r)=>point((2*t-1)*L,sign*r,level(r)),26);
+    section((t,r)=>point(sign*(L+r*Math.sin(t*Math.PI)),r*Math.cos(t*Math.PI),level(r)),40);
+  }
+  // Narrow paved run-up and dark cover on the western side of the loop.
+  schoolSurface(builder,dem,x,z,a,-34.35,-7.2,-27.69,-26.30,[.47,.45,.40]);
+  schoolSurface(builder,dem,x,z,a,-7.2,3.8,-30.05,-24.12,[.115,.155,.20]);
+
+  for(const u of [-9.66,8.38])line(u,-8.08,u,9.88,.117,chalk);
+  for(const v of [-8.08,9.88])line(-18.62,v,17.30,v,.117,chalk);
+  for(const v of [-11.04,12.80])line(-18.62,v,17.30,v,.09,faint);
+  line(-.68,-11.04,-.68,12.80,.112,chalk);
+  line(-.83,.92,-.53,.92,.30,[1,1,1]);
+
+  const steel=[.095,.105,.115],enamel=[.435,.465,.456];
+  function fixture(u,v,y0,y1,w,d,col){
+    const [,base]=point(u,v,.051);
+    const box=(U,V,b,t,W,D,color)=>{
+      const [X,,Z]=point(U,V,0);
+      addBox(builder,'plasterClean',X,Z,base+b,base+t,W,D,c,s,-s,c,color);
+    };
+    box(u,v,y0,y1,w,d,col);
+    return box;
+  }
+  const obstacle=(u,v,r)=>{
+    const [X,,Z]=point(u,v,0);
+    grid?.addCircle(X,Z,r);
+  };
+  // Two 6 m arcs meet the flat 3 m segment. Both goals and the
+  // cross-court uprights appear in the aerial views. Heights and
+  // frame sections use nominal dimensions. No net was identifiable.
+  for(const sign of [-1,1]){
+    const u=sign>0 ? 17.30 : -18.62;
+    line(u,-8.08,u,9.88,.107,faint);
+    line(u,.92,sign>0 ? 8.38 : -9.66,.92,.156,chalk);
+    line(u-sign*7,.38,u-sign*7,1.46,.14,chalk);
+    line(u-sign*6,-.58,u-sign*6,2.42,.117,chalk);
+    const box=fixture(u,.92,2,2.08,.085,3.16,enamel);
+    for(const side of [-1,1]){
+      const v=.92+1.5*side;
+      for(let j=0;j<16;j++){
+        const p=j*Math.PI/32,q=(j+1)*Math.PI/32;
+        line(u-sign*6*Math.cos(p),v+side*6*Math.sin(p),
+             u-sign*6*Math.cos(q),v+side*6*Math.sin(q),.117,chalk);
+      }
+      box(u,v,-.13,2,.08,.08,enamel);
+      box(u+sign*.38,v,-.021,.067,.78,.073,steel);
+      box(u+sign*.38,v,1.88,1.95,.78,.06,steel);
+      box(u+sign*.74,v,.067,1.90,.06,.06,steel);
+      obstacle(u,v,.084);
+      obstacle(u+sign*.74,v,.074);
+    }
+  }
+  // The posts flank the southwest half only. The two boards face
+  // each other across the short dimension of the asphalt.
+  for(const [u,v,side] of [[-10.57,-14.46,1],[-11.65,14.06,-1]]){
+    const back=v+side*2.35;
+    const box=fixture(u,v,-.15,3.52,.105,.105,steel);
+    box(u,v+side*1.17,3.39,3.49,.12,2.34,steel);
+    box(u,back,2.9,3.96,1.78,.075,enamel);
+    for(const q of [-1,1])box(u+q*.284,back+side*.044,3.04,3.48,.036,.012,chalk);
+    for(const t of [3.04,3.46])box(u,back+side*.044,t,t+.036,.60,.012,chalk);
+    box(u,back+side*.12,3,3.05,.15,.17,steel);
+    const rim=[.545,.108,.042];
+    const y=point(u,v,.051)[1]+3.05;
+    for(let i=0;i<16;i++){
+      const p=2*Math.PI*i/16,q=p+Math.PI/8;
+      const at=(t,r)=>[x+c*(u+r*Math.cos(t))-s*(back+side*.41+r*Math.sin(t)),y,
+        z+s*(u+r*Math.cos(t))+c*(back+side*.41+r*Math.sin(t))];
+      addFlatQuad(builder,'plasterClean',at(p,.21),at(q,.21),at(q,.24),at(p,.24),rim);
+    }
+    obstacle(u,v,.106);
+  }
+}
+
 /**
  * Render real OSM sports pitches (clay tennis courts + football stadium pitches)
  * in Mestská záhrada & Štadión. Returns true if the park polygon's ground surface
  * was fully rendered (so city.js should skip drawing plain parkLawn on top).
  */
-export function renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ) {
+export function renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ, grid) {
   if (pk.t !== 'pitch' || pts.length < 4) return false;
   const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+
+  if(pts.length===4 && Math.hypot(cx+846.1,cz-360.4)<2){
+    dobsinskeho108(roadBuilder,dem,grid);
+    return true;
+  }
 
   // 1. Mestská záhrada 3-court clay tennis complex (park[163], c ≈ (-1193.9, -247.5))
   if (Math.hypot(cx + 1193.9, cz + 247.5) < 10 && pts.length === 4) {

@@ -100,6 +100,7 @@ import {prepareHouseSections48} from './houseSections48.js';
 import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
+import {prepareSkolska2021} from './skolska2021.js';
 import {prepareSkolska2781} from './skolska2781.js';
 import {prepareSkolska2784} from './skolska2784.js';
 import {prepareWorkshop2790} from './workshop2790.js';
@@ -324,11 +325,13 @@ function applyRoofSections(models) {
   }
 }
 
-// Entries matched to the enlarged outlines on J. Kráľa and Okružná
+// Entries matched to the enlarged outlines of the four houses
 // cannot calibrate the earlier partial models in a standalone load.
 function surveyForPlan(b,survey) {
   const match=survey[b.i];
   if (!b.zbgis && (
+    (b.i===4626 && match?.ref==='2D0593E4-DD0E-448F-A861-8A40C9055AA3') ||
+    (b.i===1570 && match?.ref==='6F3CF358-F70A-453D-8C3E-BF7C065A2FF2') ||
     (b.i===1476 && match?.ref==='48F432F7-57E0-454F-8B04-301EAA4E84EF') ||
     (b.i===1710 && match?.ref==='334D3824-9191-464C-9B7D-916BDC81724F')
   )) return;
@@ -653,6 +656,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareWorkshop2790(models);
   prepareSkolska2784(models);
   prepareSkolska2781(models);
+  prepareSkolska2021(models);
   prepareRoofPairs116(models);
   prepareYard2058(models);
   prepareDukel118(models);

@@ -1,3 +1,4 @@
+import {prepareNarcisovaWorks} from './narcisovaWorks.js';
 import {prepareNarcisova} from './narcisova.js';
 import {openSite102} from './openSites102.js';
 import {prepare1949} from './dobsinskeho1949.js';
@@ -325,6 +326,7 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 5264:
+        if(prepareNarcisovaWorks(b))break;
         // Narcisová hillside industrial hall (súp. č. 2679): lift base & height so
         // the roof sits cleanly above the Narcisová hillside grade instead of sinking.
         b.yg = Math.max(b.yg || 19.5, 22.8);
@@ -340,6 +342,7 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 5265:
+        if(prepareNarcisovaWorks(b))break;
         // Narcisová upper hillside hall (súp. č. 2678): lift base & height cleanly
         // above Narcisová street datum so it never submerges into the slope.
         b.yg = Math.max(b.yg || 25.8, 27.6);
@@ -475,6 +478,7 @@ export function prepareFieldFixes90(models) {
       // behind its 4.84 m fascia is canopy, not an apartment roof.
       // 3338 is the low wing beside the mono-pitch roof of 3339.
       case 5387:
+        if(prepareNarcisovaWorks(b))break;
         // Orthophoto verified narrow 1-storey industrial storage/garage row beside warehouse hall
         // at (367, -936) — previously misclassified as a 13.8 m 4-storey cinziak on hillside.
         b.c = 'industrial';

@@ -73,7 +73,10 @@ export class DemField {
     const h10 = h[i00 + 1];
     const h01 = h[i00 + cols];
     const h11 = h[i00 + cols + 1];
-    return (h00 * (1 - fu) + h10 * fu) * (1 - fv) + (h01 * (1 - fu) + h11 * fu) * fv;
+    const base = (h00 * (1 - fu) + h10 * fu) * (1 - fv) + (h01 * (1 - fu) + h11 * fu) * fv;
+    // The local city mesh adds a triangular correction without changing
+    // any of the survey registration grid samples.
+    return this.narcisovaGround ? base + this.narcisovaGround.delta(x,z) : base;
   }
 
   /** Ground height including cobblestone plaza / asphalt road surface offset (+0.15m). */

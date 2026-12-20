@@ -1,9 +1,10 @@
+import {prepareNovomeskeho150} from './novomeskeho150.js';
 import {paintApproach147} from './estateApproaches147.js';
 import {localFacade47} from './retail47.js';
 
 const cream=[.872,.747,.552],salmon=[.723,.341,.202],peach=[.848,.656,.54];
 const rose=[.72,.408,.4],slate=[.243,.199,.175],garnet=[.255,.047,.044];
-const grey=[.56,.542,.503],white=[.873,.844,.808],ochre=[.61,.39,.115];
+const grey=[.56,.542,.503],white=[.873,.844,.808];
 const doors=(...v)=>v.map(([edge,x])=>({edge,x,confirmed:true}));
 const wall=(xs,w=1.5,other={})=>({windows:xs.map(x=>[x,w]),balconies:[],...other});
 
@@ -77,8 +78,7 @@ export function prepareEstateFacades58(models){
       edges[11]={...edges[11],entryAxes:[1,4,10]};
       b.series={...series,edges,entrances:doors([11,5.68],[11,16.04],[11,35.63])};
     }else if(b.i===931&&n===26){
-      // L. Novomeského 1735. Only these two doors are legible.
-      b.series={...series,entrances:doors([5,5.52],[15,1.78])};
+      prepareNovomeskeho150(b);
     }else if(b.i===936&&n===85){
       // Česká 375. Four red entry recesses along the stepped elevation
       // (936_32 is photographed, _8, _20, _44 resolved in SRF1).
@@ -210,10 +210,10 @@ export function paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle){
 }
 
 export function renderEstateCanopy58(b,edge,u,ground,builder){
-  if(![2522,2985,931,936,855,944].includes(b.i))return false;
+  if(![2522,2985,936,855,944].includes(b.i))return false;
   if(!b.series?.entrances?.some(d=>d.edge===edge&&Math.abs(d.x-u)<.02))return false;
   const f=localFacade47(b,edge,builder,ground);
-  const tint=b.i===931?ochre:b.i===2985?rose:b.i===2522||b.i===944?grey:garnet;
+  const tint=b.i===2985?rose:b.i===2522||b.i===944?grey:garnet;
   const half=Math.min(b.i===2522 ? .82 : 1.48,u-.06,f.L-u-.06);
   const depth=b.i===944?1.24:.86;
   f.box(u-half,u+half,2.38,2.54,.01,depth,tint);

@@ -8,7 +8,7 @@ const halfPi=Math.PI/2;
 
 // The courtyards fall 0.35–0.60 m along their lengths. Subdivide both
 // the slab and the paint so that the paint remains above the slab.
-function surface(builder,dem,x,z,degrees,u0,u1,v0,v1){
+export function schoolSurface(builder,dem,x,z,degrees,u0,u1,v0,v1,tint=pad){
   const a=degrees*Math.PI/180,c=Math.cos(a),s=Math.sin(a);
   function point(u,v,h){
     const X=x+c*u-s*v,Z=z+s*u+c*v;
@@ -20,7 +20,7 @@ function surface(builder,dem,x,z,degrees,u0,u1,v0,v1){
       const l=u+(w-u)*i/n,r=u+(w-u)*(i+1)/n;
       const b=v+(t-v)*j/m,d=v+(t-v)*(j+1)/m;
       builder.addQuad('plasterClean',point(l,b,.051),point(r,b,.051),point(r,d,.051),point(l,d,.051),
-        [l/3,b/3],[r/3,b/3],[r/3,d/3],[l/3,d/3],up,pad);
+        [l/3,b/3],[r/3,b/3],[r/3,d/3],[l/3,d/3],up,tint);
     }
   }
   function edge(u,v,w,t,nx,nz){
@@ -30,7 +30,7 @@ function surface(builder,dem,x,z,degrees,u0,u1,v0,v1){
       const l=u+(w-u)*i/n,r=u+(w-u)*(i+1)/n;
       const b=v+(t-v)*i/n,d=v+(t-v)*(i+1)/n;
       builder.addQuad('plasterClean',point(l,b,-.035),point(r,d,-.035),point(r,d,.051),point(l,b,.051),
-        [0,0],[.5,0],[.5,.04],[0,.04],normal,pad);
+        [0,0],[.5,0],[.5,.04],[0,.04],normal,tint);
     }
   }
   patch(u0,u1,v0,v1);
@@ -40,14 +40,14 @@ function surface(builder,dem,x,z,degrees,u0,u1,v0,v1){
   edge(u1,v0,u1,v1,1,0);
 
   const mark=(u,v)=>point(u,v,.069);
-  function line(u,v,w,t,width=.15){
+  function line(u,v,w,t,width=.15,ink=paint){
     const len=Math.hypot(w-u,t-v),n=Math.ceil(len/1.4);
     const du=(t-v)*width/(2*len),dv=(u-w)*width/(2*len);
     for(let i=0;i<n;i++){
       const l=u+(w-u)*i/n,r=u+(w-u)*(i+1)/n;
       const b=v+(t-v)*i/n,d=v+(t-v)*(i+1)/n;
       builder.addQuad('plasterClean',mark(l-du,b-dv),mark(r-du,d-dv),mark(r+du,d+dv),mark(l+du,b+dv),
-        [0,0],[len/n,0],[len/n,width],[0,width],up,paint);
+        [0,0],[len/n,0],[len/n,width],[0,width],up,ink);
     }
   }
   function arc(u,v,r,start){
@@ -56,14 +56,14 @@ function surface(builder,dem,x,z,degrees,u0,u1,v0,v1){
       line(u+r*Math.cos(a),v+r*Math.sin(a),u+r*Math.cos(b),v+r*Math.sin(b),.15);
     }
   }
-  return {line,arc};
+  return {line,arc,point};
 }
 
 function west(builder,dem){
   // Origin at the southwest corner of the school end wall 1280_6.
   // The return along the shaded pavilion and the edges beneath the
   // broad crown are inferred continuations of the visible markings.
-  const {line,arc}=surface(builder,dem,-807.3,341.5,33.6,4.63,23.79,.23,22.72);
+  const {line,arc}=schoolSurface(builder,dem,-807.3,341.5,33.6,4.63,23.79,.23,22.72);
   line(6.23,.67,22.38,.67);
   arc(22.38,1.71,1.04,3);
   line(23.42,1.71,23.42,19.82);
@@ -84,7 +84,7 @@ function west(builder,dem){
 function east(builder,dem){
   // 4923/38A. The painted street exits west. Its bypass and the
   // two sets of narrow stripes are separate from the dashed axes.
-  const {line,arc}=surface(builder,dem,-317.5,676.8,.9,-7.55,20.35,-2.86,10.48);
+  const {line,arc}=schoolSurface(builder,dem,-317.5,676.8,.9,-7.55,20.35,-2.86,10.48);
   line(-7.3,.51,-5.9,.51);
   line(-7.3,1.75,-5.9,1.75);
   line(-5.9,.51,-5.9,-.75);

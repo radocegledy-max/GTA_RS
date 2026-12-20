@@ -120,7 +120,7 @@ test('Česká 3457 has mirrored angular windows, true deep loggias and three por
 
 test('Service level, entrance axes and industrial gable stay distinct',()=>{
   for(const i of [3324,3326,3330])assert.equal(blockInfo(find(i)).floors,10,i);
-  for(const [id,edges] of [[855,[2,14,48,52,56,60,64,68,72]],[931,[5,15]],[936,[8,20,32,44,54,63,67,71,75,79,83]]]){
+  for(const [id,edges] of [[855,[2,14,48,52,56,60,64,68,72]],[931,[5,15,23,23,23,24]],[936,[8,20,32,44,54,63,67,71,75,79,83]]]){
     const b=find(id);
     assert.deepEqual(blockEntrance(b,null,terrain(b)).positions.map(p=>p.edge),edges);
   }

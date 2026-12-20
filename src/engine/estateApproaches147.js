@@ -1,3 +1,4 @@
+import {paintNovomeskeho150,novomeskehoEntry150} from './novomeskeho150.js';
 import {prepareKraskova149,paintKraskova149,entry149} from './kraskova149.js';
 import {preparePair148,paintPair148,entry148,rear148} from './paired148.js';
 import {localFacade47} from './retail47.js';
@@ -27,6 +28,7 @@ export function prepareApproaches147(models){
 }
 
 export function paintApproach147(b,i,source,L,H,stripe){
+  if(b.novomeskeho150)return paintNovomeskeho150(i,L,H,stripe);
   if(b.kraskova149)return paintKraskova149(i,L,H,stripe);
   if(b.pair148)return paintPair148(b,i,source,L,H,stripe);
   if(b.i!==2482)return;
@@ -54,6 +56,7 @@ function light(f,x,w,b,t,d){
 }
 
 export function entry147(b,i,x,builder,base,dem,grid,addDoor){
+  if(b.novomeskeho150)return novomeskehoEntry150(b,i,x,builder,base,dem,grid,addDoor);
   if(b.kraskova149)return entry149(b,i,x,builder,base,dem,grid,addDoor);
   if(b.pair148)return entry148(b,i,x,builder,base,dem,grid,addDoor);
   if(b.i!==2482||i!==3)return false;

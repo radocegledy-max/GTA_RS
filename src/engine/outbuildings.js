@@ -14,6 +14,8 @@ import {addChapel} from './chapel.js';
 import {addYard895} from './yard895.js';
 import {addRimavaCanopy} from './rimavaCanopy.js';
 import {addHalls2730} from './halls2730.js';
+import {addKrajna129} from './krajna129.js';
+import {addZahradnicka128} from './zahradnicka128.js';
 import {addGorkeho127} from './gorkeho127.js';
 import {addTrzna125} from './trzna125.js';
 import {addKrala124} from './krala124.js';
@@ -28,6 +30,7 @@ import places from '../data/place-labels.json' with {type:'json'};
 import {addSouthernBuildings} from './southBuildings.js';
 import {addMinorStructures} from './minorStructures.js';
 import {addSobotka} from './sobotka.js';
+import {rebaseNarcisova} from './narcisovaGround.js';
 import {rebaseGarageZone} from './garageGrade.js';
 import {prepareBodona} from './bodona.js';
 // Reviewed gaps in rs-buildings-3d. Plans come directly from OSM. The
@@ -148,6 +151,7 @@ function fitLowRoofs(models) {
 
 export function addOutbuildings(models, osmBuildings, dem) {
   rebaseGarageZone(models,dem);
+  rebaseNarcisova(models,dem);
   fitLowRoofs(models);
   const existing = new Set(models.map(b => b.i));
   for (const [i,c,colour,street,peak,iou] of reviewed) {
@@ -193,6 +197,8 @@ export function addOutbuildings(models, osmBuildings, dem) {
   addKrala124(models,osmBuildings);
   addTrzna125(models,osmBuildings);
   addGorkeho127(models,osmBuildings);
+  addZahradnicka128(models,osmBuildings);
+  addKrajna129(models,osmBuildings);
   preparePremises51(models,osmBuildings,dem);
   prepareCukrovarska59(models,osmBuildings,dem);
   prepareWestGable60(models,osmBuildings,dem);

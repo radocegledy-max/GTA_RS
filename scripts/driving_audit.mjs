@@ -5,6 +5,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
+import {garageTreeCollisions} from '../src/engine/garageTrees112.js';
 import {SpatialCollisionGrid,buildRimavskaSobotaCity} from '../src/engine/city.js';
 import {VEHICLE_SPECS,createVehicleGround} from '../src/engine/vehicles.js';
 import {vehicleHull,canOccupy,safePlacement,exitSpot} from '../src/engine/drivingCollision.js';
@@ -37,6 +38,7 @@ globalThis.document={createElement:()=>({getContext:()=>ctx})};
 const mats=new Proxy({}, {get(target,key){return target[key]??=new THREE.MeshStandardMaterial({name:key,map:new THREE.Texture()})}});
 const {colliders}=buildRimavskaSobotaLandmarks(new THREE.Scene(),dem,mats,null,bu[2351]?.h ?? 5);
 const grid=new SpatialCollisionGrid();
+garageTreeCollisions(grid);
 for(const c of colliders)grid.addBox(c);
 const scan=fitFronts(models,atlas,()=>{});
 const builder={addQuad(){},addTri(){},addPanel(){}};

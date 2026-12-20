@@ -21,8 +21,8 @@ export function prepareNarcisova(b){
   if(!match(b))return;
   const q=plans[b.i];
   b.narcisova=true;
-  b.yg=q.yg;
-  b.h=+(q.tip-b.yg-.14-.42).toFixed(2);
+  if(!b.narcisovaGrade)b.yg=q.yg;
+  b.h=+(q.tip-b.yg-.14-.42).toFixed(6);
   b.rf={m:'flat'};
   b.r='roofFlatWhite';
   b.estimate={source:'scan',h:b.h};

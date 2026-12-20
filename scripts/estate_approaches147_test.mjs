@@ -232,3 +232,75 @@ test('Kraskova 619 · four and six rises between pavement and the paired dark do
   }
   assert.deepEqual(b,before);
 });
+
+import {novomeskehoShell150} from '../src/engine/novomeskeho150.js';
+test('L. Novomeského 1735 · four glazed stair strips beside blind lifts, two low driveway hoods',()=>{
+  const b=find(931),s=novomeskehoShell150(b);
+  assert.equal(s.blockRoof.rooms.length,4);assert.equal(residentialStoreys(s),8);
+  const probe={...s,p:s.p.slice()};probe.p[2]=s.p[22];
+  const points=[];
+  wallPoints(probe,1,(u,y,v,r,g,blue)=>{
+    // The survey front runs 0.3 m behind the p[1]–p[22] line
+    // at its far end. Compare in the local plaster plane.
+    points.push({u,y,d:v+.05+.0048*u,r,g,blue});
+  },66,true);
+  for(const [j,i] of [3,7,11,19].entries()){
+    assert.ok(atlas.facades['931_'+i]);
+    const x=[9.1,23.5,41.5,55.9][j],stairs=paint(s,i);
+    assert.equal(stairs.length,j===0||j===3?9:8);
+    assert.ok(stairs.every(c=>c.r<2.0&&c.panes===1&&c.transom===true||c.row===8&&c.r<2));
+    const scan=points.filter(p=>Math.abs(p.u-x)<1.9&&p.y>4&&p.y<25);
+    const glazed=scan.filter(p=>p.u<x&&p.d>.8&&p.d<1.92&&p.blue-p.r>15);
+    assert.ok(glazed.length>50,[i,glazed.length]);
+    assert.ok(scan.filter(p=>p.u>x+.12&&p.d>.8&&p.d<1.92&&p.blue-p.r>15).length<glazed.length/5);
+    near(median(glazed.map(p=>p.u)),x-2+(stairs[0].l+stairs[0].r)/2,.32);
+    const solid=scan.filter(p=>p.u>x+.1&&p.r>p.blue+24);
+    assert.ok(solid.length>300);
+    near(median(solid.map(p=>p.d)),1.68,.22);
+  }
+  for(const [i,x] of [[5,16.3],[15,48.7]]){
+    assert.ok(atlas.facades['931_'+i]);
+    const strip=points.filter(p=>Math.abs(p.u-x)<1.72);
+    assert.ok(strip.filter(p=>p.y>2.42&&p.y<2.71&&p.d>.55&&p.d<1.85).length>20);
+    const above=strip.filter(p=>p.y>3&&p.y<24);
+    assert.ok(above.length>500);
+    near(median(above.map(p=>p.d)),0,.16);
+    assert.ok(above.filter(p=>p.d>1.12&&p.d<2).length<above.length*.003);
+  }
+  const front=[1,5,9,13,15,17,21].flatMap(i=>paint(s,i));
+  assert.equal(front.filter(c=>c.cellar).length,12);
+  for(let k=0;k<8;k++)assert.equal(front.filter(c=>c.row===k).length,14);
+});
+
+test('L. Novomeského 1735 · four red portals below the projecting balconies, no interpolated door',()=>{
+  const b=find(931),before=structuredClone(b),s=novomeskehoShell150(b);
+  const backs=[23,24,25].flatMap(i=>paint(s,i));
+  assert.equal(backs.filter(c=>c.nov150&&c.ext).length,32);
+  assert.equal(backs.filter(c=>c.nov150&&!c.ext).length,32);
+  assert.equal(backs.filter(c=>c.cellar).length,10);
+  assert.deepEqual(blockEntrance(s,null,terrain(s)).positions.map(v=>v.edge),[5,15,23,23,23,24]);
+  assert.ok(atlas.facades['931_23']&&atlas.photoKeys.includes('931_24'));
+  const polys=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polys.push(p);}},atlas);
+  assert.equal(polys.length,7);assert.deepEqual(polys[0],s.p);
+  const mesh=geom.children.find(o=>o.material?.name==='shopDoorArch');
+  assert.equal(mesh.count,6);
+  const probe={...s,p:s.p.slice()};probe.p[24]=s.p[0];
+  const points=[];
+  wallPoints(probe,23,(u,y,d,r,g,blue)=>points.push({u,y,d:d+.005*u,r,g,blue}),66,true);
+  const {tx,tz}=blockInfo(probe).edges[23],[x,z]=s.p[23];
+  for(const [j,a] of [10.3,24.7,42.7,57.1].entries()){
+    const m=mesh.instanceMatrix.array.subarray((2+j)*16);
+    near((m[12]-x)*tx+(m[14]-z)*tz,a,.03);
+    const front=points.filter(p=>Math.abs(p.u-a)<1.94&&p.y>3.1&&p.y<25&&p.d>.84&&p.d<2.12&&p.r>p.blue+30);
+    assert.ok(front.length>500,[a,front.length]);
+    // Use the flanking plaster as a reference. There is a 0.1–0.35 m
+    // residual registration offset along the garden elevation.
+    const flank=points.filter(p=>p.y>3&&p.y<25&&Math.abs(a-p.u)>2.35&&Math.abs(a-p.u)<3.54);
+    near(median(front.map(p=>p.d))-median(flank.map(p=>p.d)),1.47,.16);
+    const porch=points.filter(p=>Math.abs(p.u-a)<.68&&p.d<1.37&&p.d>.20&&p.y<2.18);
+    assert.ok(porch.length>4,[a,porch.length]);
+    assert.ok(porch.filter(p=>p.y>.16).length<=3);
+  }
+  assert.deepEqual(b,before);
+});

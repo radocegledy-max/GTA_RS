@@ -4,6 +4,7 @@ import {kupelnaTrees,isKupelnaCourt} from './kupelnaCourt99.js';
 import {addOkruznaLine126,nearOkruznaPost126,hasOkruznaLine126} from './okruznaLine126.js';
 import {addSkolskaLines99,nearSkolskaLamp99,skolskaLines99} from './skolskaLine99.js';
 import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine96.js';
+import {garageTrees,garageTreeCollisions} from './garageTrees112.js';
 import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
 import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
@@ -476,10 +477,11 @@ export class SpatialCollisionGrid {
         const dx = pos.x - ci.x;
         const dz = pos.z - ci.z;
         const d2 = dx * dx + dz * dz;
-        if (d2 < minR * minR && d2 > 1e-8) {
+        if (d2 < minR * minR) {
+          // A map jump can put a pedestrian exactly on a pole or stem.
           const d = Math.sqrt(d2);
-          const nx = dx / d;
-          const nz = dz / d;
+          const nx = d ? dx / d : 1;
+          const nz = d ? dz / d : 0;
           const push = minR - d;
           pos.x += nx * push;
           pos.z += nz * push;
@@ -517,8 +519,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const step = span / (res - 1);
     const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
     const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
-    const pos = new Float32Array(cols * rows * 3);
-    const uv = new Float32Array(cols * rows * 2);
+    const inset=dem.narcisovaGround;
+    const count=cols*rows+(inset?.vertices??0);
+    const pos = new Float32Array(count * 3);
+    const uv = new Float32Array(count * 2);
     const idx = [];
 
     for (let r = 0; r < rows; r++) {
@@ -536,6 +540,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < cols - 1; c++) {
+        if(inset?.replaces(-half+(c-extra)*step,-half+r*step))continue;
         const i00 = r * cols + c;
         const i10 = i00 + 1;
         const i01 = i00 + cols;
@@ -543,6 +548,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         idx.push(i00, i01, i11, i00, i11, i10);
       }
     }
+    inset?.append(dem,pos,uv,idx,cols,rows,extra);
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
@@ -971,7 +977,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
     if (!inWorld(cx,cz)) continue;
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
-    if (renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ)) continue;
+    if (renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ, colliderGrid)) continue;
     // Alej dejateľov includes the paths on Daxnera. Its original 100 m
     // triangles crossed the paths up to 55 cm above the pavers. Subdivide
     // along the longest edge to keep the lawn on grade between the walks.
@@ -1082,11 +1088,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 4. Tree crowns from the orthophoto and registered SRF1 returns.
   // =========================================================================
   {
-    let seed = 4201;
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647;
-      return (seed - 1) / 2147483646;
-    };
+    function sequence(seed){
+      return ()=>{
+        seed=(seed*16807)%2147483647;
+        return (seed-1)/2147483646;
+      };
+    }
+    const originalRandom=sequence(4201),garageRandom=sequence(7711);
+    garageTreeCollisions(colliderGrid);
 
     const plazaTrees = [
       // NW side lawns (lush round green clusters framing the corner!)
@@ -1109,7 +1118,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const chestnuts=island?openSite102(island)?.trees??[]:[];
     const lowCrowns=chestnuts.concat(schoolTrees);
     const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
-      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,lowCrowns,courtSpires67,courtyard);
+      bartokCourtyardTrees,kuzmanyhoCourt,garageTrees,courtCrowns67,lowCrowns,courtSpires67,courtyard);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1121,6 +1130,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
     const firstSpire=maxTrees-courtSpires67.length-courtyard.length;
+    const afterGarages=firstSpire-courtCrowns67.length-lowCrowns.length;
+    const firstGarage=afterGarages-garageTrees.length;
     const cards=firstSpire*CARDS_PER_TREE+(courtSpires67.length+courtyard.length)*spireCards67;
     const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, cards);
     leafInst.castShadow = true;
@@ -1151,6 +1162,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     let cardIdx = 0;
     for (let i = 0; i < maxTrees; i++) {
+      // Keep the earlier tree silhouettes and colours stable.
+      const rand=i>=firstGarage&&i<afterGarages?garageRandom:originalRandom;
+      const paletteIndex=i>=afterGarages?i-garageTrees.length:i;
       // Tržná courtyard. Reuse the two existing trees and their RNG
       // positions. The axes below the measured crowns are approximate.
       const [ox,oz]=treePts[i];
@@ -1200,14 +1214,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         dummy.scale.set(cardScale, cardScale, 1);
         dummy.updateMatrix();
         leafInst.setMatrixAt(cardIdx, dummy.matrix);
-        leafColor.setHex(leafPalette[(i + c) % leafPalette.length]);
+        leafColor.setHex(leafPalette[(paletteIndex + c) % leafPalette.length]);
         if (layer === 2) leafColor.multiplyScalar(1.14);
         else if (layer === 0) leafColor.multiplyScalar(0.88);
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
       if(yard2775)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,yard2775[4]);
-      else if(link1282||i>=firstSpire-courtCrowns67.length-lowCrowns.length)
+      else if(link1282||i>=firstGarage)
         fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,
           i>=firstSpire-lowCrowns.length ? .837 : undefined);
     }

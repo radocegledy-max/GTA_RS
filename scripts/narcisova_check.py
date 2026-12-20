@@ -16,3 +16,15 @@ for i,n,top,span in [(1,570,30.13,24),(3,19,24.41,6)]:
     assert select.sum()==n and abs(y[select].max()-top)<.006
     runs=sh.line_locate_point(wall,points[select])
     assert np.ptp(runs)>span
+
+# Compare absolute registered heights, independently of the DMR correction.
+models={q['i']:q for q in read(DATA/'rs-buildings-3d.json') if q['i']in (5264,5265,5387,5782)}
+assert [bu[str(i)]['h'] for i in [5264,5265,5782]]==[7,8,3]
+assert '5387' not in bu
+for i,q in zip(models,sources(list(models.values()))):
+    boundary=sh.Polygon(models[i]['p']).boundary
+    near=sh.dwithin(boundary,sh.points(q[:,0],q[:,2]),1)
+    assert near.sum()=={5264:1526,5265:1,5387:0,5782:0}[i]
+    if i==5264:
+        assert abs(q[near,1].max()-25.95)<.006
+    print(i,near.sum(),'within one metre of the walls')

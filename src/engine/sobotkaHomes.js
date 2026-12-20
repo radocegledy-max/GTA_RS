@@ -28,6 +28,10 @@ import {isGables127,gables127} from './sobotkaGables127.js';
 import {isHips128,hips128} from './sobotkaHips128.js';
 import {isDormer129,dormer129} from './sobotkaDormer129.js';
 import {isTrio130,trio130} from './sobotkaTrio130.js';
+import {isRails131,prepareRails131,rails131} from './sobotkaRails131.js';
+import {isSlate132,slate132} from './sobotkaSlate132.js';
+import {isJoints133,joints133,prepareJoints133} from './sobotkaJoints133.js';
+import {isWest134,west134,prepareWest134} from './sobotkaWest134.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -120,6 +124,10 @@ export function prepareSobotkaHomes(models) {
     preparePorch117(b);
     const parallel=parallel123(b);
     if(parallel)b.orthoRoofRgb=parallel.paint;
+    prepareWest134(b);
+    prepareJoints133(b);
+    if(isSlate132(b))b.orthoRoofRgb=[1570,1653,1451];
+    prepareRails131(b);
     if(isTrio130(b))b.orthoRoofRgb=[442,1136,1860];
     if(isDormer129(b))b.orthoRoofRgb=[1598,1777,1471];
     if(isHips128(b))b.orthoRoofRgb=[1066,2400,3132];
@@ -434,6 +442,22 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isTrio130(b)){
     trio130(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isRails131(b)&&edge.length===13){
+    rails131(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isSlate132(b)){
+    slate132(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isJoints133(b)&&edge.length===8){
+    joints133(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isWest134(b)&&edge.length===10){
+    west134(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);
