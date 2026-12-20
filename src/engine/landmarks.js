@@ -834,7 +834,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       root.add(spruce);
       colliders.push({ type: 'circle', x: spx, z: spz, r: 0.95 * scale });
     };
-    addOrganicSpruce(-327.0, -62.5, 1.0);  // Hlavné námestie central spruce!
+    // Real twin spruces SW of Kostol sv. Jána Krstiteľa (SRF1 OBJ6/OBJ7 & photo-verified)
+    addOrganicSpruce(-324.2, -74.5, 1.55);
+    addOrganicSpruce(-329.0, -69.5, 1.30);
     // Jánošíkova street spruces on the front lawn verge 3.7 m clear of #2203 walls & balconies!
     addOrganicSpruce(-439.5, -92.5, 1.15);
     addOrganicSpruce(-451.2, -83.2, 1.25);
@@ -903,13 +905,13 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     // 7) Iconic City-Wide Brand & Civic Fascia Signboards (Pošta 1, Kaufland, Lidl, Billa, Tesco + COOP Jednota, Gymnázium, Župný dom, Polícia, Zimný štadión, Plaváreň, OC — exact OSM outward normals!)
     const brandSigns = [
       { text: 'SLOVENSKÁ POŠTA', sub: 'Rimavská Sobota 1 • 979 01', x: -451.5, z: -11.9, rot: -2.428, y: 6.2, bg: '#facc15', fg: '#1e3a8a', w: 9.6, h: 1.45 },
-      { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.4, z: -7.3, rot: -2.399, y: 6.4, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.1 },
-      { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.2, z: -268.9, rot: 2.536, y: 5.8, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 2.0 },
+      { text: 'KAUFLAND', sub: 'Rimavská Sobota', x: -101.4, z: -7.3, rot: -2.399, y: 5.95, bg: '#dc2626', fg: '#ffffff', w: 12.0, h: 2.0 },
+      { text: 'LIDL', sub: 'Sídlisko Západ', x: -803.2, z: -268.9, rot: 2.536, y: 3.95, bg: '#1d4ed8', fg: '#facc15', w: 7.4, h: 1.65 },
       { text: 'BILLA', sub: 'Supermarket', x: 105.6, z: 324.5, rot: -0.519, y: 5.8, bg: '#facc15', fg: '#dc2626', w: 8.6, h: 1.9 },
       { text: 'TESCO', sub: 'Hypermarket Rimavská Sobota', x: -1419.9, z: -363.6, rot: -0.467, y: 5.2, bg: '#f8fafc', fg: '#1d4ed8', w: 11.5, h: 2.0 },
       { text: 'GYMNÁZIUM IVANA KRASKA', sub: 'Obchodná akadémia • P. Hostinského', x: -43.5, z: 554.8, rot: 1.149, y: 8.2, bg: '#1e293b', fg: '#f8fafc', w: 11.8, h: 1.45 },
       { text: 'ŽUPNÝ DOM', sub: 'Námestie Mihálya Tompu', x: 42.0, z: -154.3, rot: -0.800, y: 9.2, bg: '#1e293b', fg: '#facc15', w: 7.6, h: 1.25 },
-      { text: 'DAŇOVÝ ÚRAD', sub: 'Rimavská Sobota', x: 33.1, z: -14.3, rot: -0.879, y: 7.2, bg: '#172554', fg: '#ffffff', w: 7.4, h: 1.2 },
+      { text: 'DAŇOVÝ ÚRAD', sub: 'Rimavská Sobota', x: 33.1, z: -14.3, rot: -0.879, y: 6.65, bg: '#172554', fg: '#ffffff', w: 7.4, h: 1.2 },
       { text: 'POLÍCIA', sub: 'Okresné riaditeľstvo PZ', x: -16.8, z: 257.9, rot: 1.130, y: 9.8, bg: '#1e3a8a', fg: '#facc15', w: 7.0, h: 1.3 },
       { text: 'ZIMNÝ ŠTADIÓN', sub: 'Rimavská Sobota', x: -1429.1, z: -37.6, rot: 0.842, y: 5.0, bg: '#0f172a', fg: '#38bdf8', w: 10.5, h: 1.65 },
       { text: 'MESTSKÁ PLAVÁREŇ', sub: 'Relax & Plávanie', x: -1263.1, z: -29.4, rot: -0.476, y: 5.0, bg: '#0284c7', fg: '#ffffff', w: 9.6, h: 1.55 },
@@ -919,8 +921,8 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       { text: 'OC PRIMUM', sub: 'Obchodná galéria • Rimavská Sobota', x: -1398.3, z: -452.7, rot: -0.625, y: 5.0, bg: '#1e293b', fg: '#f8fafc', w: 10.6, h: 1.65 },
       { text: 'ÚRAD PRÁCE', sub: 'Soc. vecí a rodiny • Rimavská Sobota', x: -450.1, z: -635.6, rot: 2.486, y: 6.7, bg: '#172554', fg: '#ffffff', w: 9.2, h: 1.35 },
       { text: 'CBA POTRAVINY', sub: 'Supermarket • Sídlisko Západ', x: -629.2, z: -263.4, rot: -0.839, y: 3.5, bg: '#b91c1c', fg: '#ffffff', w: 8.2, h: 1.3 },
-      { text: 'VŠEOBECNÁ ZDRAVOTNÁ POISŤOVŇA', sub: 'Pobočka Rimavská Sobota', x: 10.8, z: -38.2, rot: -0.850, y: 14.0, bg: '#0369a1', fg: '#ffffff', w: 10.2, h: 1.35 },
-      { text: 'ORBIS', sub: 'Kino & Kultúrne centrum', x: -2.2, z: -36.8, rot: 0.716, y: 7.4, bg: '#18181b', fg: '#facc15', w: 7.2, h: 1.25 },
+      { text: 'VŠEOBECNÁ ZDRAVOTNÁ POISŤOVŇA', sub: 'Pobočka Rimavská Sobota', x: 10.8, z: -38.2, rot: -0.850, y: 13.75, bg: '#0369a1', fg: '#ffffff', w: 10.2, h: 1.35 },
+      { text: 'ORBIS', sub: 'Kino & Kultúrne centrum', x: -2.2, z: -36.8, rot: 0.716, y: 7.05, bg: '#18181b', fg: '#facc15', w: 7.2, h: 1.25 },
       { text: 'DOM OSVETY', sub: 'Rimavská Sobota', x: 69.7, z: -369.7, rot: 1.045, y: 6.2, bg: '#3f523a', fg: '#f8fafc', w: 9.0, h: 1.25 },
       { text: 'HOTEL CARRERA', sub: 'Reštaurácia & Ubytovanie', x: 730.1, z: -267.0, rot: -0.878, y: 7.6, bg: '#292524', fg: '#f59e0b', w: 8.4, h: 1.3 },
       { text: 'HVEZDÁREŇ A PLANETÁRIUM', sub: 'M. Hella • Rimavská Sobota', x: -1266.1, z: 942.2, rot: -2.223, y: 4.9, bg: '#0f172a', fg: '#38bdf8', w: 9.4, h: 1.35 },
@@ -1514,14 +1516,18 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       addPoetStatue(-2.5, -227.9, 2.35, true);  // Sándor Petőfi (exact OSM)
       addPoetStatue(22.0, -227.3, -2.35, false); // Mihály Tompa (exact OSM)
 
-      // 2) Circular cantilevered concrete fountain with conical basalt-rock mound (28.5, -234.5)
-      //    Verified 1:1 against Wikimedia Námestie Mihálya Tompu (1) & (2) + orthophoto
+      // 2) Circular cantilevered concrete fountain with planted marigold flowerbed ring &
+      //    conical wet dark basalt-rock mound (28.5, -234.5) — verified 1:1 against real photo 203.jpg!
       const tfx = 28.5, tfz = -234.5;
       const tfy = dem.heightAt(tfx, tfz) + 0.14;
       const tf = new THREE.Group();
       tf.position.set(tfx, tfy, tfz);
-      const concMat = new THREE.MeshStandardMaterial({ color: 0xbeb9ae, roughness: 0.82, metalness: 0.04 });
-      const basaltMat = new THREE.MeshStandardMaterial({ color: 0x454340, roughness: 0.90, metalness: 0.06 });
+      const concMat = new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.86, metalness: 0.04 });
+      const innerCurbMat = new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: 0.74, metalness: 0.04 });
+      const basaltMat = new THREE.MeshStandardMaterial({ color: 0x26282a, roughness: 0.52, metalness: 0.12 });
+      const bedGreenMat = new THREE.MeshStandardMaterial({ color: 0x386e2c, roughness: 0.88, metalness: 0.02 });
+      const marigoldOrg = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.75 });
+      const marigoldYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 });
       // Support piers under cantilevered circular rim
       for (let k = 0; k < 10; k++) {
         const ang = (k / 10) * Math.PI * 2;
@@ -1530,30 +1536,55 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         pier.rotation.y = -ang;
         tf.add(pier);
       }
-      // Cantilevered circular concrete basin + inner water disc
-      const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(3.75, 3.55, 0.56, 32), concMat);
+      // Cantilevered circular concrete rim + planted outer soil/greenery ring + white inner basin curb
+      const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(3.80, 3.60, 0.56, 32), concMat);
       outerRim.position.y = 0.66;
       outerRim.castShadow = true;
       outerRim.receiveShadow = true;
       tf.add(outerRim);
-      const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(3.38, 3.38, 0.08, 32), waterMat);
-      waterPool.position.y = 0.92;
+      const flowerBed = new THREE.Mesh(new THREE.CylinderGeometry(3.62, 3.62, 0.14, 32), bedGreenMat);
+      flowerBed.position.y = 0.96;
+      tf.add(flowerBed);
+      const innerCurb = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.13, 8, 28), innerCurbMat);
+      innerCurb.rotation.x = Math.PI * 0.5;
+      innerCurb.position.y = 1.04;
+      tf.add(innerCurb);
+      const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.98, 1.98, 0.10, 28), waterMat);
+      waterPool.position.y = 0.98;
       tf.add(waterPool);
-      // Central conical stacked dark volcanic-basalt rock mound
+      // Lush green shrub clusters + orange/yellow marigold blooms ringing the cantilevered planter (203.jpg)
+      for (let k = 0; k < 28; k++) {
+        const ang = (k / 28) * Math.PI * 2;
+        const rr = 2.86 + (k % 3 - 1) * 0.28;
+        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36 + (k % 2) * 0.08, 0), bedGreenMat);
+        bush.scale.set(1.15, 0.65, 1.15);
+        bush.position.set(Math.cos(ang) * rr, 1.12, Math.sin(ang) * rr);
+        tf.add(bush);
+        const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), k % 2 === 0 ? marigoldOrg : marigoldYel);
+        bloom.position.set(Math.cos(ang + 0.08) * (rr + 0.10), 1.32 + (k % 3) * 0.04, Math.sin(ang + 0.08) * (rr + 0.10));
+        tf.add(bloom);
+      }
+      // Central conical stacked dark wet volcanic-basalt rock mound + craggy boulders + top water plume
       const moundTiers = [
-        [1.42, 1.18, 0.42, 1.14],
-        [1.15, 0.90, 0.40, 1.52],
-        [0.88, 0.62, 0.38, 1.88],
-        [0.58, 0.26, 0.36, 2.22],
+        [1.42, 1.18, 0.44, 1.16],
+        [1.16, 0.90, 0.42, 1.54],
+        [0.88, 0.60, 0.40, 1.92],
+        [0.58, 0.34, 0.36, 2.26],
       ];
       for (const [rBot, rTop, th, ty] of moundTiers) {
-        const tier = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, th, 11), basaltMat);
+        const tier = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, th, 9), basaltMat);
         tier.position.y = ty;
+        tier.rotation.y = ty * 1.3;
         tier.castShadow = true;
         tf.add(tier);
       }
+      const crownJet = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), jetMat);
+      crownJet.scale.set(0.85, 1.45, 0.85);
+      crownJet.position.y = 2.58;
+      tf.add(crownJet);
+      animatedFountainJets.push({ mesh: crownJet, phase: 1.7 });
       root.add(tf);
-      colliders.push({ type: 'circle', x: tfx, z: tfz, r: 3.85 });
+      colliders.push({ type: 'circle', x: tfx, z: tfz, r: 3.90 });
     }
 
     // Cast-iron benches & historic globe lamps neatly aligned along Hlavné námestie walkways
@@ -1575,7 +1606,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
 
     const lampSpots = [
       [-364, -84], [-324, -64], [-306, -50], [-288, -68],
-      [-286, -92], [-306, -118], [-334, -128], [-360, -104],
+      [-286, -92], [-301, -124], [-334, -128], [-360, -104],
       [-312, -88], [-332, -84],
     ];
     for (const [lx, lz] of lampSpots) {
