@@ -1,3 +1,4 @@
+import {prepareOffice4657} from './office4657.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs parallel to the longest measured wall. V increases to its left
@@ -73,6 +74,7 @@ const sections={
 export const civicRoofIds=Object.keys(sections).map(Number);
 export function prepareCivicRoofs50(models){
   for(const b of models){
+    if(b.i===4657)prepareOffice4657(b);
     const s=sections[b.i];
     if(!s||b.p.length!==s[0]||b.ho?.length||b.airborneRoof||b.centreRoof48||b.sectionEave)continue;
     const [,edge,eave,material,,planes]=s;

@@ -73,3 +73,16 @@ for(const [k,[x,z]] of trees.entries()){
 }
 assert.equal(card,leaves.count);
 console.log('Verified',trees.length,'crowns, including',courtSpires67.length,'tapering profiles');
+
+// Repositioned garden trees use the same eight cards as before.
+for(const [x,z,height] of [[209.599,460.314,5.23],[202.751,460.901,6.99]]){
+  const i=stems.findIndex(p=>Math.hypot(p.x-x,p.z-z)<.002);
+  assert.ok(i>=0);
+  const points=[];
+  for(let j=8*i;j<8*i+8;j++){
+    leaves.getMatrixAt(j,M);
+    for(let k=0;k<4;k++)points.push(new V().fromBufferAttribute(leaves.geometry.attributes.position,k).applyMatrix4(M));
+  }
+  const box=new THREE.Box3().setFromPoints(points);
+  assert.ok(Math.abs(box.max.y-models.find(b=>b.i===2775).yg-.14-height)<.01);
+}

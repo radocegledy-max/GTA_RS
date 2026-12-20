@@ -15,7 +15,8 @@ export function prepareCloudRoofs90(models){
     // eave instead of the rounded inventory's 3.89 m. Guard both inputs.
     const resampled=b.i===1188 && b.h===3.88 && s?.previous===3.89 &&
       Math.abs(b.yg+2.95670071)<1e-5;
-    if(!s || b.zbgis || b.square ||
+    const extended=b.i===1690&&b.okruzna121;
+    if(!s || (b.zbgis&&!extended) || b.square ||
        (b.sectionEave && b.cloudRoof90!==s) || b.roof46 || b.roofMesh44 ||
        b.roofMesh45 || b.airborneRoof || b.surveyedComplex || b.west ||
        b.ringHeights || b.ho?.length ||

@@ -106,3 +106,31 @@ export function dobsEntry88(b,i,u,builder,yStreet,ground,grid,box,trim,frame){
   if(red)f.box(centre-1.25,centre-.28,level+.32,level+.917,.045,.15,[.591,.145,.116]);
   return level;
 }
+
+// SRF1 t_-4_7 and t_-4_8, elevation 2376_2. Both stair cores
+// carry four narrow channels behind the coloured render. The grille
+// returns are 16–32 cm behind the plane of the surrounding plaster.
+// Leave the backing opaque. No residential openings on either strip.
+const centres=[9.56,27.56],reveal=[.296,.202,.149],rib=[.764,.611,.463];
+export function rear1096(b,i,paint,bays,stripe){
+  if(!b.dobs88||b.i!==2376||i!==2||b.h<24.5)return;
+  const low=1.62,top=24.13,half=.58,depth=.22;
+  for(const x of centres)stripe(x-half,x+half,low,top,reveal);
+  function returns(model,edge,H,builder,base,bottom,quad){
+    const f=localFacade47(model,edge,builder,base);
+    for(const x of centres){
+      const l=x-half,r=x+half;
+      f.side(l,low,top,0,-depth,1,rib);
+      f.side(r,low,top,-depth,0,-1,rib);
+      f.slab(l,r,low,0,-depth,[0,1,0],ash);
+      f.slab(l,r,top,-depth,0,[0,-1,0],rib);
+      for(const u of [x-.29,x,x+.29])f.box(u-.062,u+.062,low,top,-depth,-.006,rib);
+    }
+    // A single pale unit is visible by the first core, with returns
+    // around 0.48 m ahead of the plaster. Do not mirror it on the other.
+    f.box(7.96,8.90,14.74,15.53,.036,.47,[.693,.70,.70]);
+    for(const x of [8.14,8.77])f.box(x-.04,x+.04,14.65,14.74,-.015,.42,ash);
+    return (l,r,s,t,d,col)=>quad(l,r,s,t,col===reveal?-depth:d,col);
+  }
+  return {paint,bays,step46:returns};
+}

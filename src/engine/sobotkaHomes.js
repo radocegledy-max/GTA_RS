@@ -13,6 +13,9 @@ import {isWings112,wings112} from './sobotkaWings112.js';
 import {isTerrace113,terrace113} from './sobotkaTerrace113.js';
 import {isSouth114,south114} from './sobotkaSouth114.js';
 import {preparePair115,pairedRoof115} from './sobotkaPair115.js';
+import {isValley116,valley116} from './sobotkaValley116.js';
+import {isPorch117,preparePorch117,porch117} from './sobotkaPorch117.js';
+import {isDormers118,dormers118} from './sobotkaDormers118.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -101,6 +104,9 @@ export function prepareSobotkaHomes(models) {
     if(isHip111(b))b.orthoRoofRgb=[943,2408,3336];
     if(isWings112(b))b.orthoRoofRgb=[515,830,1377];
     if(isTerrace113(b))b.orthoRoofRgb=[736,1317,1770];
+    if(isValley116(b))b.orthoRoofRgb=[1367,2078,2064];
+    preparePorch117(b);
+    if(isDormers118(b))b.orthoRoofRgb=[868,1685,2445];
     if(isSouth114(b))b.orthoRoofRgb=[2474,2616,2048];
     // The footprint-based slope can consume most of a low measured
     // building. Retain the BU top and cap the estimated rise so that
@@ -342,6 +348,18 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(b.sobotkaPair115){
     pairedRoof115(b,builder,vertices,plan.faces,yTop,key,rgb,slope);
+    return true;
+  }
+  if(isValley116(b)){
+    valley116(builder,vertices,key,rgb,slope);
+    return true;
+  }
+  if(isPorch117(b)&&edge.length===6){
+    porch117(b,builder,vertices,key,rgb,slope);
+    return true;
+  }
+  if(isDormers118(b)){
+    dormers118(b,builder,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

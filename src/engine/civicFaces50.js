@@ -1,4 +1,5 @@
 import {Color} from 'three';
+import {officeFront4657} from './office4657.js';
 import {roofBox} from './rimava.js';
 import {schoolFace} from './schoolFronts.js';
 
@@ -250,6 +251,7 @@ function iceCourt(b,builder,base,collision){
 export function renderCivicFace50(b,i,builder,base,dem,collision){
   if(!ids.has(b.i))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
+  if(b.office4657&&i>=3&&i<=7)return i!==3||officeFront4657(b,builder,base,dem,collision,plan);
   if(!plan)return false;
   const wall=(j,k,options,model=b)=>schoolFace(model,key,builder,base,dem,null,b.p[j],b.p[k],options);
   if(key==='1285_0'&&b.civicRoof50?.wallLevels?.[0]){

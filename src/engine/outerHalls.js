@@ -27,6 +27,9 @@ import {drawSection} from './industrialRoofs.js';
 // without overlapping the two adjoining garage models.
 // C 358/4: a light flat roof. The 5 cm correction at 5006 uses its
 // registered joint. Do not extend the older BU across all three neighbours.
+// The low ancillary building on C 3803/12 and /13 has a uniform
+// red roof in Ortofoto_hres (GKÚ Bratislava and NLC). BU gives 2 m.
+// The flat profile is an estimate. No SRF1 returns at this address.
 // Do not generate doors, shopfronts, windows or other unseen details.
 export function addOuterHalls(models,raw,dem){
   if(raw.length<halls[0].i||halls.some(q=>raw[q.i]))return;
@@ -54,7 +57,7 @@ export function addOuterHalls(models,raw,dem){
     const scanTop=record.scanTop??record.measured?.[1];
     const top=scanTop!=null ? scanTop-(yg+.14-y0) : height-(yg-y0);
     const patch={i,p,yg,y0,h:top-rise,rise,surveyRidge:top,calibrated:true,
-      zbgis:ref,outerHall:record,c:['office','commerceAndServices'].includes(record.use)?'commercial':'industrial',f:record.f.slice(),l:0,
+      zbgis:ref,outerHall:record,c:i===6574?'ancillary':['office','commerceAndServices'].includes(record.use)?'commercial':'industrial',f:record.f.slice(),l:0,
       rf:rise?{m:'hip',e:p}:{m:'flat'},w:'industrialWall',r:'roofSoffit',x:'#ced1d2'};
     if(scanTop!=null)patch.estimate={source:'scan',h:patch.h};
     if(old)Object.assign(old,patch,{buFootprint:old.p});

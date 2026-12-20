@@ -81,6 +81,17 @@ export function prepareRoznavska(models) {
         }
       }
     });
+    if(b.i===3333&&b.p.length===13){
+      // 862/32–34, west side. Anchor the 3.60 m grid to the two
+      // entrance positions, removing the local +0.8 m scan shift.
+      // The middle pair on 3333_5 have three lights in every row.
+      for(const [i,start,count] of [[0,3.33,3],[5,1.66,6],[9,1.89,3]]){
+        const balconies=count===6?[1,4]:[1];
+        const windows=Array.from({length:count},(_,j)=>
+          [start+j*3.60,balconies.includes(j)?2.04:j===0||j===count-1?1.39:1.93]);
+        edges[i]={windows,balconies,west862:true};
+      }
+    }
     // 3333 west and 3327 north have clearly separated ground-level
     // entrances on the projecting bays themselves. Only a doorway is
     // allowed there. Other entrances are estimated beside these bays.

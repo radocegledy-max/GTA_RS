@@ -69,19 +69,58 @@ export function courtyardWall74(b,i,L,stripe){
   return {paint,bays};
 }
 
+// Edge, first plinth light, horizontal module, count, sill and balcony
+// centres. 4045_5 shows the light infill in front of a green wall. The
+// coloured returns on the other seven faces separate the two planes.
+// On 26 only the two left recesses are resolved below the foliage.
+const sections={
+  1: [.47,1.79,8,2.34,[4.90,8.50]],
+  5: [.92,1.77,4,2.34,[5.37]],
+  13:[1.60,1.80,4,2.26,[2.32]],
+  18:[.99,1.77,8,2.23,[5.42,9.02]],
+  22:[1.06,1.76,8,2.21,[5.57,9.17]],
+  26:[1.54,1.61,2,2.19,[5.84]],
+  32:[.79,1.77,8,2.34,[5.18,8.83]],
+  36:[.95,1.79,8,2.34,[5.32,9.05]]
+};
+
+export function courtyardSection74(b,i,source,L,stripe){
+  if(!slab(b)||!sections[i]||b.series?.floors!==5)return;
+  const [first,step,n,low,axes]=sections[i];
+  const stacks=source.filter(c=>c.balcony&&c.row===1).map(c=>c.axis);
+  if(stacks.length!==axes.length||first+(n-1)*step+.33>L||axes.at(-1)+1.73>L)return;
+  stripe(0,L,0,low+.76,[.317,.352,.419]);
+  for(const x of axes)stripe(x-1.73,x+1.73,3.21,b.h,green);
+  const bays=source.filter(c=>!c.cellar).map(c=>{
+    if(c.balcony){
+      const x=axes[stacks.indexOf(c.axis)],w=(c.r-c.l)/2;
+      return {...c,l:x-w,r:x+w,deck:3.34,court138:true};
+    }
+    // Light horizontal panels below rows two and four on the wings.
+    if(c.row===1||c.row===3)stripe(c.l-.06,c.r+.06,c.b-1.18,c.b-.19,mint);
+    return {...c,skol60:true,panes:3};
+  });
+  for(let k=0;k<n;k++){
+    const x=first+k*step;
+    bays.push({axis:-1-k,row:-1,cellar:true,l:x-.29,r:x+.29,b:low,t:low+.55,
+      kind:'window',source:'survey',skol60:true,panes:1,deck:0,balcony:false});
+  }
+  return {paint,bays};
+}
+
 // The two outer screens on 4045_32 are visible over the left pair
 // of infill panels in the registered colour section. Depth returns
 // at rail height and in front of the glass line up within 10 cm.
 // Keep ambiguous higher returns open, including those hidden by trees.
 export function cukrovarskaDeck74(b,i,c,builder,base,box,trim){
-  if(!slab(b)||i!==32||!c.balcony)return false;
+  if(!slab(b)||!sections[i]||!c.balcony||(i!==32&&!c.court138))return false;
   const f=localFacade47(b,i,builder,base),x=(c.l+c.r)/2;
   const y=c.b-.04,top=y+2.85-.15,left=x-1.73,right=x+1.73;
   const w=right-left,d=.97;
   box(trim,x,y-.075,d/2,w,.15,d);
   if(c.row===4)box(trim,x,top+.075,d/2,w,.15,d);
   for(const edge of [left+.05,right-.05])box(trim,edge,(y+top)/2,d/2,.10,top-y,d);
-  const closed=c.axis===1&&(c.row===1||c.row===2);
+  const closed=i===32&&c.axis===1&&(c.row===1||c.row===2);
   const metal=closed?white:frame;
   for(const u of [left+.11,x,right-.11])f.box(u-.03,u+.03,y+.05,y+1.02,d-.085,d,metal);
   for(const h of [y+.065,y+1.01])f.box(left+.09,right-.09,h,h+.055,d-.085,d,metal);

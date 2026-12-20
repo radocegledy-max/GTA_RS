@@ -1,3 +1,5 @@
+import {yardFace2058} from './yard2058.js';
+import {renderRoofPairs116} from './roofPairs116.js';
 import {yardFront104} from './yard104.js';
 import {fucikova108} from './fucikova108.js';
 import {sedliackaRoof105} from './sedliacka105.js';
@@ -37,7 +39,10 @@ import {houseFace69,renderFeature69} from './houseFeatures69.js';
 import {houseGround68,houseTrim68,housePitch68} from './housePitches68.js';
 import {renderBalconyEnd66} from './balconyEnds66.js';
 import {houseSide67,sideTrim67} from './houseSides67.js';
+import {okruznaWall121} from './okruzna121.js';
 import {dobsinskeho119} from './dobsinskeho119.js';
+import {renderHall3130} from './hall3130.js';
+import {renderTrzna2775} from './trzna2775.js';
 import {renderTrzna117} from './trzna117.js';
 import {houseFace66,housePitch66} from './houseFronts66.js';
 import {renderBottova65} from './bottova65.js';
@@ -216,6 +221,7 @@ import {renderBartok64} from './bartok64.js';
 import {renderBartok} from './bartok.js';
 import {renderHouseRoof44} from './houseRoofs44.js';
 import {renderStreetHouse} from './streetHouses.js';
+import {roof4657} from './office4657.js';
 import {renderCivicRoof50} from './civicRoofs50.js';
 import {renderCivicFace50} from './civicFaces50.js';
 import {renderServiceWing81} from './serviceWing81.js';
@@ -661,6 +667,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===3130&&renderHall3130(b,bldBuilder,yStreet,roofKey))continue;
+    if(idx===2775&&renderTrzna2775(b,bldBuilder,yStreet,colliderGrid,roofKey))continue;
+    if(b.roofPair116&&renderRoofPairs116(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===2723&&renderTrzna117(b,bldBuilder,yStreet,dem,colliderGrid,roofKey,roofRgb))continue;
     if(idx===1038&&sedliacka97(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===1127&&barrel94(b,bldBuilder,yStreet,roofKey))continue;
@@ -770,12 +779,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(idx===2058&&yardFace2058(b,i,bldBuilder,yStreet))continue;
       if(idx===4733&&renderOsvetaWall62(b,i,bldBuilder,yStreet,dem,mats))continue;
       if(idx===2605&&mladezeWall89(b,i,bldBuilder,yStreet))continue;
       if(idx===2602&&lowWing59(b,i,bldBuilder,yStreet,dem,addDoor))continue;
       if(renderCourtGate59(b,i,bldBuilder,yStreet,dem))continue;
       if(renderAnnexHallFace59(b,i,bldBuilder,yStreet))continue;
       if(renderMarkusaFace58(b,i,bldBuilder,yStreet,dem))continue;
+      if((idx===1690||idx===1694||idx===6575)&&okruznaWall121(b,i,bldBuilder,yStreet,sectionWalls))continue;
       if(idx===4272&&renderBuFront60(b,i,bldBuilder,yStreet,sectionWalls,colliderGrid))continue;
       if(renderStreetFace55(b,i,bldBuilder,yStreet,sectionWalls))continue;
       if(renderCentreWall55(b,i,bldBuilder,yStreet)) continue;
@@ -1255,6 +1266,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderPlantRoof62b(b,bldBuilder,yTop,pitchTriangle,roofKey,roofRgb))continue;
     if(b.bartok46){renderBartok46Roof(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.centreRoof49){renderCentreRoof49(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
+    if(b.office4657){roof4657(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof50){renderCivicRoof50(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof54){renderCivicRoof54(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
     if(b.civicRoof53){renderCivicRoof53(b,bldBuilder,yTop,roofKey,roofRgb);continue;}
@@ -1284,6 +1296,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if((idx===4595||idx===4596)&&mikszath88(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderCloudRoof90(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(idx===4572)hatvanihoLights103(b,bldBuilder,yTop);
+    if(idx===6575&&b.okruzna121&&renderHouseSection({...b,c:'house'},yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,gablePaint70(b,wallRgb)))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);

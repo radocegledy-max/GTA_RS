@@ -2,7 +2,7 @@ import {localFacade47} from './retail47.js';
 
 const hatvani=[9.67,27.81,45.80,63.95,81.97,100];
 const ochre=[.805,.315,.095], sand=[.85,.674,.412], buff=[.9,.813,.606];
-const slate=[.193,.229,.274], lime=[.205,.461,.068], silver=[.56,.618,.685];
+const slate=[.193,.229,.274], ivory=[.853,.846,.802], silver=[.56,.618,.685];
 
 // I. Hatvaniho 1602/1–11. The six stairwell centrelines in 2201_21
 // agree with the roof rooms. SRF1 shows the individual treads clearly
@@ -147,6 +147,9 @@ export function renderEstateDeck56(b,i,c,builder,base,box,trim,iron){
   const w=c.deck+(open ? .24 : .12),d=open ? (b.i===2202 ? .72 : .89) : .96;
   box(trim,x,y-.075,d*.5,w,.15,d);
   if(open){
+    // A final continuous slab at h=13.99…14.15 m over each
+    // stack on 862/32 and 34. No additional inhabited row.
+    if(c.west862&&c.top56)box(trim,x,14.07,d/2,3.64,.16,d);
     steelRail(box,iron,x,y,d-.036,w-.08);
     for(const s of [-1,1]){
       const u=x+s*(w/2-.055);
@@ -159,7 +162,7 @@ export function renderEstateDeck56(b,i,c,builder,base,box,trim,iron){
   for(const s of [-1,1])box(trim,x+s*(w/2-.064),y+(pitch-.15)/2,d/2,.128,pitch-.15,d);
   if(c.top56)box(trim,x,y+pitch-.075,d/2,w,.15,d);
   const f=localFacade47(b,i,builder,base);
-  panelRail(f,box,iron,x,y,d-.048,w-.264,b.i===4045?lime:b.i===2201?sand:silver);
+  panelRail(f,box,iron,x,y,d-.048,w-.264,b.i===4045?ivory:b.i===2201?sand:silver);
   return true;
 }
 

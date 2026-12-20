@@ -1,3 +1,5 @@
+import {prepareYard2058} from './yard2058.js';
+import {prepareRoofPairs116} from './roofPairs116.js';
 import {prepareYard104} from './yard104.js';
 import {prepareHatvaniho103} from './hatvaniho103.js';
 import {prepareOkruzna92} from './okruzna92.js';
@@ -98,9 +100,12 @@ import {prepareHouseSections48} from './houseSections48.js';
 import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
+import {prepareHall3130} from './hall3130.js';
+import {prepareTrzna2775} from './trzna2775.js';
 import {prepareTrzna117} from './trzna117.js';
 import {prepareDukel118} from './dukel118.js';
 import {prepareDobsinskeho119} from './dobsinskeho119.js';
+import {prepareOkruzna121} from './okruzna121.js';
 import {prepareHouseFronts47} from './houseFronts47.js';
 import {prepareGarageProfiles47} from './garageProfiles47.js';
 import {prepareYardSections54} from './yardSections54.js';
@@ -317,6 +322,7 @@ function applyRoofSections(models) {
 // The reference stage is also used to compare older facade datums with
 // later fitted sections, using the same measurements and plan geometry.
 export function prepareSurveyBase(models,survey,facades,estimates={}) {
+  prepareOkruzna121(models);
   // An existing fitted section keeps its registered eave, rise and ridge
   // on a second pass. Applying generic BU and atlas estimates over it
   // can lower only the walls and leave a gap below the roof.
@@ -624,6 +630,10 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareSolidWalls113(models);
   prepareHouseReturns114(models);
   prepareTrzna117(models);
+  prepareTrzna2775(models);
+  prepareHall3130(models);
+  prepareRoofPairs116(models);
+  prepareYard2058(models);
   prepareDukel118(models);
   // Dukelských hrdinov 8A. SRF1 covers the NE hip but loses the
   // opposite end behind the garden. Keep the registered plan and the

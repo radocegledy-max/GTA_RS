@@ -35,7 +35,7 @@ const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
 import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
 const reviewed=[...records.filter(q=>!q.canopy),...revised];
-assert.equal(records.length,31);
+assert.equal(records.length,32);
 assert.equal(revised.length,58);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
@@ -47,7 +47,12 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
     assert(Number.isFinite(dem.heightAt(x,z)));
   }
   assert.deepEqual(map.buildings[i].p,p);
-  if(i===4100){
+  if(i===6574){
+    assert.equal(b.c,'ancillary');
+    assert.equal(bu[i].use,'ancillary');
+    assert.equal(raw[i].t,'ancillary');
+    assert.ok(Math.abs(flat(p)-29.04)<.01);
+  }else if(i===4100){
     assert.equal(b.c,'commercial');
     assert.equal(bu[i].use,'commerceAndServices');
     assert.equal(raw[i].t,'commercial');

@@ -161,3 +161,43 @@ test('Five landing doors, steps, canopy clearances and collision hulls use the s
     assert.deepEqual(b,before);
   }
 });
+
+import {renderEstateDeck56} from '../src/engine/estateFacades56.js';
+test('Rožňavská 862: three regular sections, four balcony stacks with separately measured covers',()=>{
+  const b=find(3333),shell=approachShell73(b);
+  let rails=0,caps=0;
+  for(const [i,n] of [[0,3],[5,6],[9,3]]){
+    const bays=paint(shell,i),scan=[];
+    wallPoints(b,i,(u,h,v)=>{if(v>-.30&&v<1.6)scan.push([u,h]);});
+    for(let row=0;row<5;row++){
+      const cells=bays.filter(c=>c.row===row);
+      assert.equal(cells.length,n);
+      for(let j=1;j<n;j++){
+        const a=cells[j-1],z=cells[j];
+        assert.ok(Math.abs((z.l+z.r-a.l-a.r)/2-3.6)<.001);
+      }
+      if(row===0){
+        assert.ok(cells.every(c=>!c.balcony));
+        assert.deepEqual(cells.map(c=>c.panes),n===3?[2,3,2]:[2,3,3,3,3,2]);
+      }
+    }
+    for(const c of bays.filter(q=>q.balcony)){
+      const centre=(c.l+c.r)/2+.80;
+      const front=scan.filter(([x,h])=>Math.abs(x-centre)<1.86&&h>c.b-.21&&h<c.b+1.30).map(([x])=>x);
+      assert.ok(front.length>=25&&Math.max(...front)-Math.min(...front)>3.10);
+      const parts=[],box=(pool,u,y,d,w,h,t)=>parts.push({u,y,w,h,t});
+      assert.ok(renderEstateDeck56(shell,i,c,builder,b.yg+.14,box,'trim','iron'));
+      assert.ok(parts.some(p=>Math.abs(p.w-3.54)<.01&&p.t>.86));
+      rails++;
+      const top=parts.find(p=>p.y===14.07);
+      assert.equal(!!top,c.row===4);
+      if(top){
+        const ceiling=scan.filter(([x,h])=>Math.abs(x-centre)<1.95&&Math.abs(h-top.y)<.13);
+        assert.ok(ceiling.length>=14&&top.w>3.6&&top.h===.16);
+        caps++;
+      }
+    }
+  }
+  assert.equal(rails,16);
+  assert.equal(caps,4);
+});

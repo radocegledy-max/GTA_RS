@@ -120,7 +120,27 @@ test('Družstevná 839/8: the four lights beneath three-pane windows stay clear 
   });
   assert.ok(centre.length>180&&flanks.length>180);
   assert.ok(median(centre)-median(flanks)>.13);
-  assert.equal(paint(b,2).filter(c=>Math.abs((c.l+c.r)/2-entry.x)<1.70).length,0);
+  const rear=paint(b,2),upper=rear.filter(c=>c.row===1);
+  assert.equal(upper.length,5);
+  const mid=rear.filter(c=>Math.abs((c.l+c.r)/2-entry.x)<1.70);
+  assert.equal(mid.length,1);
+  const light=mid[0],x=(light.l+light.r)/2;
+  assert.ok(Math.abs(x-entry.x)<.02&&light.b>6&&light.panes===2);
+  assert.ok(upper.filter(c=>c!==light).every(c=>Math.abs(light.t-c.t-.60)<.01));
+  // The pane must remain visible through both the projected core and
+  // backing wall. The rendering test below checks its glass transform.
+  const [X,Z]=b.p[2],{tx,tz}=blockInfo(b).edges[2];
+  const y0=b.yg+.14,faces=[];
+  buildLoD3Buildings([b],dem,mats,{...builder,addQuad(key,...args){
+    if(key!=='plasterClean')return;
+    const p=args.slice(0,4).map(([a,y,z])=>[(a-X)*tx+(z-Z)*tz,y-y0,(z-Z)*tx-(a-X)*tz]);
+    if(p.every(q=>q[2]>=-.01&&q[2]<.22))faces.push(p);
+  }},grid,atlas);
+  const blocked=(u,h)=>faces.some(p=>p.some(q=>q[0]<u)&&p.some(q=>q[0]>u)&&
+    p.some(q=>q[1]<h)&&p.some(q=>q[1]>h));
+  assert.equal(blocked(x+.22,(light.b+light.t)/2),false);
+  assert.ok(blocked(x,light.b-.18)&&blocked(x,light.t+.18));
+  assert.ok(blocked(light.l-.16,6.65)&&blocked(light.r+.16,6.65));
 });
 
 test('Dobšinského 44/46: both raised gables line up with the red vertical fields, including service lights',()=>{

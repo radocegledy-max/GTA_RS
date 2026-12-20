@@ -6,7 +6,7 @@ import {prepareBartok78,paintBartok78} from './estateApproaches78.js';
 import {janosikova77} from './estateApproaches77.js';
 import {malohontska76} from './estateApproaches76.js';
 import {westLanding75} from './estateApproaches75.js';
-import {courtyardWall74} from './estateApproaches74.js';
+import {courtyardWall74,courtyardSection74} from './estateApproaches74.js';
 import {prepareApproaches73,approachWall73} from './estateApproaches73.js';
 import {prepareSidlisko97,paintSidlisko97} from './estateSidlisko97.js';
 import {prepareApproaches90} from './estateApproaches90.js';
@@ -266,10 +266,29 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       break;
     }
     case 3333:
-      if(i!==10)return normal();
-      stripe(4.79,7.56,1.81,H,rose);
+      // 3333_0, _5 and _9 show an uninterrupted darker ground
+      // storey below four rows of open, red-backed balconies.
+      if(b.series?.edges?.[i]?.west862){
+        paint=b.series.tint[i];
+        for(const c of bays)if(c.balcony&&c.row===1){
+          const x=(c.l+c.r)/2;
+          stripe(x-1.80,x+1.80,2.95,H,b.series.loggia);
+        }
+        bays=bays.map(c=>c.balcony?{...c,deck:3.30,west862:true}:
+          {...c,skol60:true,panes:c.r-c.l>1.8?3:2});
+      }else if(i===10){
+        stripe(0,L,2.95,8.56,[.59,.66,.68]);
+        stripe(4.42,7.32,2.95,H,rose);
+      }else return normal();
+      stripe(0,L,0,2.95,[.51,.56,.41]);
       break;
     case 4045:{
+      const court=courtyardSection74(b,i,bays,L,stripe);
+      if(court){
+        bays=court.bays;
+        paint=court.paint;
+        break;
+      }
       paint=stone;
       const green=(a,c,d,e)=>end(a,c,d,e,lightGreen);
       if(i===6||i===12||i===27){

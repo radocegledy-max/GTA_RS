@@ -25,6 +25,12 @@ def score_roofs(verbose=False):
     sections = read(Path(__file__).resolve().parent.parent / 'src/data/cloud-roofs90.json')
     ids = [int(k) for k in sections]
     raw = {b['i']: b for b in read(DATA / 'rs-buildings-3d.json') if b['i'] in ids}
+    # Tomášová 38/2 + 38/3. Use the complete live BU footprint,
+    # retaining the original street elevation of the registered scan.
+    scene = read(DATA / 'rs-city-map.json')['buildings'][1690]
+    assert scene['zbgis'] == '09C30018-96F7-4542-A13D-A3248166EB99'
+    assert scene['p'] == sections['1690']['ring']
+    raw[1690]['p'] = scene['p']
     rows = [dict(id=i, p=raw[i]['p'], area=sh.Polygon(raw[i]['p']).area, baseY=round(raw[i]['yg'] + 0.14, 4)) for i in ids]
     dem = Dem(read(DATA / 'rimavska-sobota-dem.json'))
 

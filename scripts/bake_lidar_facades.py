@@ -117,11 +117,29 @@ def building_plans():
         for record in json.load(f):
             i = record['i']
             hall = audit.get(i)
-            category = 'canopy' if record.get('canopy') else 'industrial'
+            category = ('canopy' if record.get('canopy') else
+                        'ancillary' if i == 6574 else 'industrial')
             if not hall or hall['p'] != record['p'] or hall['category'] != category:
                 raise ValueError(f"Rebuild city audit for outer hall {i}")
             yg = hall['baseY'] if category == 'canopy' else hall['baseY']-.14
             models.append(dict(i=i, p=hall['p'], f=record['f'], c=category, yg=yg, h=hall['h']))
+    # The two parcels on Okružná have a single continuous roof. The
+    # adjoining outbuilding is clipped to the two party walls of 1478/98.
+    with open(os.path.join(ROOT, "src/data/okruzna121.json")) as f:
+        house, shed = json.load(f)
+    home = next(b for b in models if b['i'] == house['i'])
+    for record, flags, category in [(house, home['f'], 'house'),
+                                    (shed, [0,0,0,1,1,0,0], 'ancillary')]:
+        row = audit.get(record['i'])
+        if not row or row['p'] != [[round(v, 4) for v in pt] for pt in record['p']] or row['category'] != category:
+            raise ValueError(f"Rebuild city audit for Okružná {record['i']}")
+        values = dict(p=row['p'], f=flags, c=category, yg=row['baseY']-.14, h=row['h'])
+        if record is house:
+            if home['p'] != house['old'] or row.get('buFootprint') != home['p']:
+                raise ValueError("Check original plan for Okružná C 38/2")
+            home.update(values)
+        else:
+            models.append(dict(i=record['i'], **values))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

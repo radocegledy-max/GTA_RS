@@ -121,6 +121,17 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(audit.get(i).h,cloud[i].h,key);
     if(!roofs[i])b.h=cloud[i].previous;
   }
+  if(i===3130){
+    // The parking wall is solid at both datums. The current mono-pitch
+    // is measured in hall3130_check.py and exercised in hall3130_test.
+    assert.equal(audit.get(i).h,4.16,key);
+    assert.equal(audit.get(i).top,5.18,key);
+    assert.equal(edge,2,key);
+    assert.equal(height,4.88,key);
+    assert.deepEqual(openings,[],key);
+    assert.equal(door,null,key);
+    b.h=4.88;
+  }
   if(i===3173){
     // Historical blank wall. The replacement garage door and the new
     // 3.26 m roof are measured separately in yard92_test.

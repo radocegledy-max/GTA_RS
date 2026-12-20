@@ -171,6 +171,31 @@ for(const current of models) {
       assert.equal(b.cloudRoof90.crest,7.6085);
       assert.equal(b.r,'roofStanding85');
       assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[3.95317,4.04687,1.80820]});
+    }else if([4293,4826,5372,5739].includes(b.i)){
+      // RoofPairs116 uses HRES albedo on these four exact footprints.
+      // On the shared pair the caps extend .30 m above the ridge.
+      const [rise,tip,colour]={
+        4293:[1.75,5.55,[1.800,1.536,1.239]],
+        4826:[3.20,10.06,[4.029,2.827,1.807]],
+        5372:[3.20,10.07,[4.082,2.865,1.861]],
+        5739:[2.40,5.96,[2.785,2.237,1.766]],
+      }[b.i];
+      assert.equal(b.roofPair116,true);
+      assert.equal(b.r,'roofSlate');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb:colour});
+      assert.equal(b.rise,rise);
+      assert.equal(audit.get(b.i).h,b.h);
+      assert.equal(roofPeak(audit.get(b.i)),tip);
+    }else if(b.i===2775||b.i===3130){
+      // Independent sloping metal roof surveys, after the v44 table.
+      // trzna2775 and hall3130 also check the emitted slope and footprint.
+      const [eave,peak,colour]=b.i===2775?[2.81,4.57,0xbe4447]:[4.16,5.18,0x373b44];
+      assert.equal(b.r,'roofFlatWhite');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb:new THREE.Color(colour).toArray()});
+      assert.equal(b.h,eave);
+      assert.equal(b.surveyRidge,peak);
+      assert.equal(audit.get(b.i).h,eave);
+      assert.equal(roofPeak(audit.get(b.i)),peak);
     }else if(b.i===4652||b.i===4655){
       // Two surveyed adjoining roofs have a common slate finish. The
       // paired_roof99 test also checks their joint and chimney geometry.

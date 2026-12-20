@@ -36,6 +36,10 @@ import { courtyardFlues } from './hurbanova2629.js';
 import { buildLoD3Buildings } from './buildings3d.js';
 import { addSidewalk, frontageWidths } from './sidewalks.js';
 
+// Soffits and surveyed sheet roofs share one untextured material.
+// Unpainted faces retain the original soffit colour. A white multiplier
+// on the material lets measured roof colours reach the shader unchanged.
+const lining=new THREE.Color(0xd9d3c7).toArray();
 export class BucketBuilder {
   constructor() {
     this.buckets = new Map();
@@ -74,6 +78,7 @@ export class BucketBuilder {
     bucket.pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
     bucket.nrm.push(useN[0], useN[1], useN[2], useN[0], useN[1], useN[2], useN[0], useN[1], useN[2]);
     bucket.uv.push(uva[0], uva[1], uvb[0], uvb[1], uvc[0], uvc[1]);
+    if (!rgb && key==='roofSoffit') rgb=lining;
     if (rgb) {
       bucket.hasCol = true;
       bucket.col.push(rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2], rgb[0], rgb[1], rgb[2]);
@@ -85,6 +90,7 @@ export class BucketBuilder {
 
   addPanel(key,positions,uv,index,n,rgb) {
     const bucket=this._get(key),base=bucket.pos.length/3;
+    if (!rgb && key==='roofSoffit') rgb=lining;
     bucket.hasCol=!!rgb || bucket.hasCol;
     for(let i=0;i<positions.length;i++){
       bucket.pos.push(...positions[i]);
@@ -1139,7 +1145,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
     let cardIdx = 0;
     for (let i = 0; i < maxTrees; i++) {
-      const [tx, tz, th, width = 1] = treePts[i];
+      // Tržná courtyard. Reuse the two existing trees and their RNG
+      // positions. The axes below the measured crowns are approximate.
+      const [ox,oz]=treePts[i];
+      const yard2775=ox===211.5&&oz===461.5 ? [209.599,460.314,5.596,1.12,.65] :
+        ox===204.5&&oz===461.5 ? [202.751,460.901,7.344,.48,.8] : null;
+      const [tx, tz, th, width = 1] = yard2775??treePts[i];
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
@@ -1184,7 +1195,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
-      if(i>=firstSpire-courtCrowns67.length-chestnuts.length)
+      if(yard2775)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,yard2775[4]);
+      else if(i>=firstSpire-courtCrowns67.length-chestnuts.length)
         fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,
           i>=firstSpire-chestnuts.length ? .837 : undefined);
     }

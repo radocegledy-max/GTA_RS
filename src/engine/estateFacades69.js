@@ -68,7 +68,22 @@ function druzstevna(i,source,L,H,stripe,f){
   }else if(i===2){
     // SRF1: U=6.7…9.9 m, medians 0.13…0.18 m vs -0.07 m
     // at the wings. Leave the existing ground-level door unobstructed.
-    f.box(6.72,9.91,2.74,H-.09,-.004,.21,paint);
+    // 1778481982.863755, 1778481988.160460, 1778481993.657031
+    // and 1778481996.655161 show the upper 2+1+2 above the fence.
+    // The shorter centre light is ~0.6 m higher at the head. Cut
+    // through both the projection and the backing render. The lower
+    // entrance itself is still hidden, so it remains an estimate.
+    for(const c of bays)if(c.row===1){
+      const x=(c.l+c.r)/2;
+      Object.assign(c,{l:x-.65,r:x+.65,b:5.22,t:6.52});
+    }
+    const l=7.68,r=8.97,t=Math.min(7.12,H-.23),s=t-.94;
+    bays.push({axis:4,row:1,kind:'window',source:'survey',l,r,b:s,t,
+      skol60:true,panes:2,balcony:false,deck:0});
+    f.box(6.72,9.91,2.74,s,-.004,.21,paint);
+    f.box(6.72,l,s,t,-.004,.21,paint);
+    f.box(r,9.91,s,t,-.004,.21,paint);
+    f.box(6.72,9.91,t,H-.09,-.004,.21,paint);
     f.box(6.72,7.39,.38,2.74,-.004,.21,paint);
     f.box(9.27,9.91,.38,2.74,-.004,.21,paint);
   }

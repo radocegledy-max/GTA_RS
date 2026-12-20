@@ -149,3 +149,35 @@ test('All fourteen doors and both glazed balconies reach the renderer while the 
   assert.equal(b.p.length,shell.p.length);
   for(const i of [1,5,7,9,11,13,18,22,26,28,32,36])assert.deepEqual(paint(shell,i),paint(b,i));
 });
+
+test('Cukrovarská 1604: short cellar lights, green back walls and pale outer rails',()=>{
+  let lights=0,decks=0;
+  for(const i of [1,5,13,18,22,26,32,36]){
+    const bays=paint(shell,i),low=bays.filter(c=>c.cellar);
+    const rear=[],rail=[],recess=[];
+    wallPoints(b,i,(u,h,v,r,g,blue)=>{
+      if(h>2.16&&h<3.04&&v<-.52&&v> -1)recess.push(u);
+      if(h<3.4||h>17.5||!bays.some(c=>c.row===1&&c.balcony&&Math.abs(u-(c.l+c.r)/2)<1.17))return;
+      if(g>r+16&&g>blue+8&&v<-.3&&v> -1.3)rear.push(v);
+      if(v>.12&&v<.56&&Math.abs(g-r)<16&&Math.abs(blue-r)<22&&r>124)rail.push(v);
+    });
+    assert.ok(rear.length>=16&&rail.length>20&&median(rail)-median(rear)>.63,i);
+    assert.equal(low.length,i===26?2:i===5||i===13?4:8);
+    for(const c of low){
+      assert.ok(c.b>=2.18&&c.t<3&&c.panes===1);
+      assert.ok(Math.abs((c.r-c.l)-(c.t-c.b))<.04);
+      lights++;
+    }
+    if(i===5)for(const c of low)assert.ok(recess.filter(u=>u>=c.l-.10&&u<=c.r+.10).length>=2);
+    for(const c of bays.filter(c=>c.balcony)){
+      const colors=[];
+      const mesh={...builder,addQuad(key,...args){colors.push(args[9]);}};
+      assert.ok(cukrovarskaDeck74(shell,i,c,mesh,b.yg+.14,()=>{},'trimWhite'));
+      assert.ok(colors.some(c=>c?.[0]>.8&&c[1]>.8&&c[2]>.77));
+      assert.ok(!colors.some(c=>c?.[1]>c[0]+.15));
+      decks++;
+    }
+  }
+  assert.equal(lights,50);
+  assert.equal(decks,65);
+});

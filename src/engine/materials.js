@@ -289,6 +289,10 @@ export function createEnvironmentRig(renderer, scene) {
   };
 }
 
+export function roofLiningMaterial() {
+  return new THREE.MeshStandardMaterial({vertexColors:true, roughness:0.88, metalness:0});
+}
+
 export function createMaterialLibrary(renderer) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const loader = new THREE.TextureLoader();
@@ -886,7 +890,7 @@ export function createMaterialLibrary(renderer) {
       });
     })(),
     balconyIron: new THREE.MeshStandardMaterial({ color: 0x1e2229, roughness: 0.42, metalness: 0.72 }),
-    roofSoffit: new THREE.MeshStandardMaterial({ color: 0xd9d3c7, roughness: 0.88, metalness: 0.0 }),
+    roofSoffit: roofLiningMaterial(),
 
     // Suburban Slovak Rodinné Domy (clean dedicated 1-2 story family house facade — NEVER downtown palaces!)
     familyCream: makeStd('T_RS_FamilyHouse.jpg', 'T_RS_FamilyHouse_N.jpg', { roughness: 0.85, color: 0xffffff, nScale: 0.42 }),

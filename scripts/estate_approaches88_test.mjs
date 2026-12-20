@@ -169,3 +169,32 @@ for(const id of [2376,3081]){
    assert.deepEqual(b,before);
  });
 }
+
+test('Dobšinského 1096: four grooves per rear core and one asymmetric projecting unit',()=>{
+  const b=find(2376),s=dobsShell88(b),base=b.yg+.14;
+  const i=2,[x,z]=s.p[i],{tx,tz}=blockInfo(s).edges[i];
+  const sample=[],faces=[];
+  wallPoints(b,i,(u,h,v)=>sample.push([u,h,v]));
+  const mesh={...builder,addQuad(key,...args){
+    if(key!=='plasterClean')return;
+    const points=args.slice(0,4).map(([a,y,d])=>[(a-x)*tx+(d-z)*tz,y-base,(d-z)*tx-(a-x)*tz]);
+    if(Math.max(...points.map(p=>p[2]))-Math.min(...points.map(p=>p[2]))<.001)faces.push(points);
+  }};
+  buildLoD3Buildings([b],dem,mats,mesh,grid,atlas);
+  const surface=(u,h)=>Math.max(...faces.filter(f=>f.some(p=>p[0]<u)&&f.some(p=>p[0]>u)&&
+    f.some(p=>p[1]<h)&&f.some(p=>p[1]>h)).map(f=>f[0][2]));
+  for(const centre of [9.56,27.56]){
+    const hind=sample.filter(([a,h,d])=>Math.abs(a-centre)<.58&&h>1.62&&h<24.13&&d<-.53&&d> -1.2);
+    assert.ok(hind.length>270);
+    for(const h of [2.83,6.56,13.43,22.58]){
+      for(const shift of [-.435,-.145,.145,.435])near(surface(centre+shift,h),-.22);
+      for(const shift of [-.29,0,.29])near(surface(centre+shift,h),-.006);
+    }
+    near(surface(centre+.145,24.61),0);
+    near(surface(centre+.145,1.42),0);
+  }
+  const fittings=sample.filter(([u,h,d])=>u>7.90&&u<8.98&&h>14.66&&h<15.54&&d>-.125&&d<.10);
+  assert.ok(fittings.length>=15);
+  near(surface(8.43,15.13),.47);
+  near(surface(26.43,15.13),0);
+});

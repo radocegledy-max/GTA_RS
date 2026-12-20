@@ -1,4 +1,4 @@
-import {paintDobs88} from './estateApproaches88.js';
+import {paintDobs88,rear1096} from './estateApproaches88.js';
 import {prepareHostinskeho87,frontage87} from './estateApproaches87.js';
 import {prepareDobsinskeho86,openings86} from './estateApproaches86.js';
 import {pair85,openings85} from './estateApproaches85.js';
@@ -244,7 +244,11 @@ export function paintEstateFacades51(b,i,bays,L,H,stripe,end,quad){
       }
     }
     stripe(0,L,0,2.77,grey);
-    if(b.dobs88)bays=paintDobs88(b,i,bays,L,stripe);
+    if(b.dobs88){
+      bays=paintDobs88(b,i,bays,L,stripe);
+      const rearWall=rear1096(b,i,paint,bays,stripe);
+      if(rearWall)return rearWall;
+    }
   }else if(id===2384){
     // Registered #10 and #30 and matching #1, #7 and #33 show a
     // vermilion band between stacked panes and below the eaves.

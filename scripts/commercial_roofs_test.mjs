@@ -161,6 +161,13 @@ for(const b of reviewed) {
     close(b.surveyRidge,measured,id);
     close(b.h+b.rise,measured,id);
     pitched++;
+  } else if(id===4657){
+    assert.equal(b.rf.m,'gable');
+    assert.equal(b.office4657.outer.length,7);
+    close(b.office4657.top,19.06,id);
+    close(b.surveyRidge,section.crest,id);
+    close(b.h+b.rise,section.crest,id);
+    pitched++;
   } else if (section.crest) {
     close(b.h+b.rise,section.crest,id);
     assert.deepEqual(b.rf.k.map(([deck])=>deck),section.rings,id);
@@ -168,6 +175,7 @@ for(const b of reviewed) {
   } else assert.equal(b.rf.m,'flat',id);
   let maxY=-Infinity,covered=0;
   let lowerArea=0,upperArea=0;
+  const canopy=[];
   // The steep cheeks of the vestibule and the small high return on
   // Dom osvety are plaster. Count only those triangles that also occur
   // in the clipped roof, without admitting any other masonry.
@@ -181,7 +189,13 @@ for(const b of reviewed) {
   // Validate the actual generated game roof including all sloped skirts,
   // with no missing or doubled triangle area on a multi-wing footprint.
   buildLoD3Buildings([{...b,s:null}],dem,mats,{
-    addPanel(){},addQuad(){},
+    addPanel(){},
+    addQuad(key,p,q,r,s,u,v,w,z,n){
+      if(id===4657&&key==='plasterClean'&&n[1]>.8&&p[1]-b.yg-.14>4.8){
+        const surface=area([p,q,r,s].map(([x,,z])=>[x,z]));
+        if(surface>10)canopy.push(surface);
+      }
+    },
     addTri(key,p,q,r,u,v,w){
       const cheek=key==='plasterClean' && cheeks.size>0 && cheeks.delete(signature(p,q,r));
       if(!cheek&&(!key.toLowerCase().includes('roof') || key==='roofSoffit'))return;
@@ -218,7 +232,17 @@ for(const b of reviewed) {
   }
   close(maxY-b.yg-.14,cloud ? Math.max(...cloud.v.map(q=>q[2])) : id===2561?13.1:id===1664?22.84:id===2362?5.90:id===3108?7.64:workshop[id]?.[2]??profiles54[id]??(id===2435?10.92:id===5069?18.79:id===1617?8.02:id===4120?12.79:id===2811?12.42:b.centreRoof48?.top??oblique[id]?.[1]??measured??section.crest??b.h+.08),id);
   assert.equal(cheeks.size,0,id+' missing roof transition');
-  if(id===4731){
+  if(id===4657){
+    // Stair apron excluded from the high roof. The lower awning
+    // also overhangs the long return and both landings.
+    const [x,z]=b.p[3],[a,c]=b.p[4],f=22.78/Math.hypot(a-x,c-z);
+    const apron=area([[x+f*(a-x),z+f*(c-z)],...b.p.slice(4,9)]);
+    close(apron,25.83106367,id);
+    close(covered,648.01393633,id);
+    close(covered+apron,area(b.p),id);
+    assert.equal(canopy.length,3);
+    for(const [j,n] of [72.2304,18.5176,21.0456].entries())close(canopy[j],n,id);
+  }else if(id===4731){
     const landing=area([...b.p.slice(12,15),b.roof52.v[b.roof52.steps86.cut].slice(0,2)]);
     close(landing,16.78906708,id);
     close(covered+landing,area(b.p),id);
