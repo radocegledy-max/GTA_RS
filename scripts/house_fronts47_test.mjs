@@ -20,7 +20,10 @@ for(const [key,wall] of Object.entries(fronts)){
   const b=models.find(q=>q.i===id);
   assert.ok(b.c==='house' && !b.square && !isShop(b,true,edge),key);
   if(old[key])assert.ok(openings.length>0 && door===old[key][2],key);
-  assert.equal(b.h,height,key);
+  // A later SRF1 roof fit can move the eaves. Its source datum must
+  // match this facade and the emitted openings must retain metric sills.
+  assert.equal(b.cloudRoof90?.previous??b.h,height,key);
+  if(b.cloudRoof90)assert.equal(b.sectionEave,b.h,key);
   // Hatvaniho area. The later section survey placed both windows
   // precisely on the same sill. Test the revised metric apertures.
   const registered=key==='2653_11'

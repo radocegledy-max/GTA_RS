@@ -16,7 +16,7 @@ const mats=new Proxy({},{get:(cache,key)=>cache[key]??=new THREE.MeshStandardMat
 const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
 },0))*.5;
-const ids=[934,1225,1861,1862,2075,3051,4056,4057,4165,4076,4077,4223,4226,4227,4228,4231,4235];
+const ids=[934,1225,1861,1862,2075,3051,4056,4057,4165,4076,4077,4223,4226,4227,4228,4231,4235,4232,4233,1278,2566];
 const tops={1225:6.76,1861:7.24,1862:5.94,4057:9.16,4165:7.83};
 let walls=0,panels=0,boards=0,glazing=0;
 for(const id of ids){
@@ -95,6 +95,18 @@ for(const id of ids){
   for(const s of [8.7,14.7,20.7])assert.ok(collision(s,-1.02));
   for(const s of [1.5,8.7,14.7,20.7,27.5])assert.ok(grid.contains(...at(s,-1.7)),'missing pier or return '+s);
 }
+// The visible red door at the loading side belongs to the single
+// louvred service bay, not a second glazed shopping entrance.
+const side=[];
+const kaufland=blocks.get(2075);
+assert.ok(renderRetail47(kaufland,6,{addPanel(k,p){side.push(p);},addQuad(k){
+  assert.ok(!k.toLowerCase().includes('glass'));
+}},kaufland.yg+.14,dem));
+assert.equal(side.length,1);
+assert.equal(side[0].length,12);
+const along=p=>Math.hypot(p[0]-kaufland.p[6][0],p[2]-kaufland.p[6][1]);
+assert.ok(Math.abs(Math.min(...side[0].slice(4).map(along))-33.9)<.001);
+assert.ok(Math.abs(Math.max(...side[0].slice(4).map(along))-36.05)<.001);
 assert.equal(walls,retail47Faces.length);
 assert.equal(boards,29);
 console.log({buildings:ids.length,walls,boards,roofs:Object.keys(tops).length,glazing,panels,bays:4});

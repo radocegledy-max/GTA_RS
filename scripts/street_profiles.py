@@ -19,7 +19,9 @@ def envelope(triangles, axis, low, high, base):
     coords = triangles[:,:,[0,2]] @ axis
     x = (coords-low)*(WIDTH/(high-low))
     y = triangles[:,:,1]-base
-    top = np.zeros(WIDTH)
+    # Survey bases can sit above a cleared pad. Keep actual signed heights
+    # separate from columns where the projected model has no surface.
+    top = np.full(WIDTH, -np.inf)
     for k in range(3):
         a,b = x[:,k],x[:,k-1]
         l,r = np.minimum(a,b),np.maximum(a,b)
@@ -42,14 +44,16 @@ def projection(plan, samples, triangles, axis, b):
     roof = envelope(triangles,axis,low,high,b['baseY'])
     limit = b.get('structureTop',b['top'])+5
     scale = max(limit,roof.max(),b['referenceTop'] or 0)+.25
-    bottom = min(-.5,samples[:,1].min()-.05)
+    present = np.isfinite(roof)
+    bottom = min(-.5,samples[:,1].min()-.05,roof[present].min()-.05)
     def row(y):
         return np.clip(((y-bottom)*HEIGHT/(scale-bottom)).astype(int),0,HEIGHT-1)
     column = np.clip(((samples[:,[0,2]]@axis-low)*WIDTH/(high-low)).astype(int),0,WIDTH-1)
     pixel = np.zeros((HEIGHT,WIDTH),dtype=np.uint8)
     pixel[row(samples[:,1]),column] = 1
     mask = np.packbits(pixel,bitorder='little')
-    bins = np.where(roof>0,row(roof)+1,0).astype(np.uint8)
+    bins = np.zeros(WIDTH, dtype=np.uint8)
+    bins[present] = row(roof[present])+1
     assert np.any(bins) and np.any(mask), b['id']
     return [round(high-low,2),round(bottom,3),round(scale,3),
             base64.b64encode(bins.tobytes()+mask.tobytes()).decode()]
@@ -57,7 +61,7 @@ def projection(plan, samples, triangles, axis, b):
 
 def main():
     rows = [r for r in read(DATA/'rs-city-audit.json')['buildings']
-            if r['status']=='review' and r['count'] and r['top']]
+            if r['status']=='review' and r['count'] and r['top'] is not None]
     points = [[] for _ in rows]
     def collect(j,x,y,z):
         points[j].append(np.column_stack((x,y-rows[j]['baseY'],z)))
@@ -66,7 +70,7 @@ def main():
     for start in range(0,len(rows),32):
         group = rows[start:start+32]
         raw = subprocess.check_output(['node','scripts/airborne_mesh.mjs'],cwd=ROOT,
-            input=json.dumps([dict(id=r['id'],baseY=r['baseY'],minimumHeight=0) for r in group]).encode())
+            input=json.dumps([dict(id=r['id'],baseY=r['baseY'],minimumHeight=min(0,r['top']-.50)) for r in group]).encode())
         mesh = np.frombuffer(raw,'<f8').reshape(-1,10)
         for j,b in enumerate(group,start):
             key = str(b['id'])

@@ -74,6 +74,21 @@ function inside(x,z){
   }
   return ok;
 }
+// All high LAS echoes inside the same 60 cm setback above the
+// florist. No upper limit, crop in church coordinates or colour filter.
+// Measure to the neighbouring church mesh, including vertical faces.
+const overShop=[];
+for(let i=0;i<buf.length;i+=stride){
+  const x=origin[0]+step*buf.readUInt16LE(i),z=origin[2]+step*buf.readUInt16LE(i+4);
+  if(x < -372||x > -352||z < -40||z > -25)continue;
+  const y=origin[1]+step*buf.readUInt16LE(i+2);
+  if(y>shopTop+1.5&&inside(x,z))overShop.push(error(local(x,y,z)));
+}
+const highLAS=summary(overShop);
+console.log('Airborne points over the florist, distance to the church',highLAS);
+assert.equal(highLAS.n,105);
+assert.ok(highLAS.median<.04&&highLAS.p95<.13&&highLAS.max<.22);
+
 const [bx,bz]=json('data/rs-wall-alignment.json').registration.bias;
 const street=[],cells=new Map();
 for(const tile of json('scan-tiles/index.json').tiles){

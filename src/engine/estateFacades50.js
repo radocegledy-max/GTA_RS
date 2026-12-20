@@ -8,6 +8,8 @@ import {westLanding75} from './estateApproaches75.js';
 import {courtyardWall74} from './estateApproaches74.js';
 import {prepareApproaches73,approachWall73} from './estateApproaches73.js';
 import {prepareApproaches90} from './estateApproaches90.js';
+import {svobodu91} from './svobodu91.js';
+import {svobodu90} from './svobodu90.js';
 import {prepareSvobodu72,svobodu72} from './estateFacades72.js';
 import {prepareNovomeskeho71,novomeskeho71} from './estateFacades71.js';
 import {prepareVansovej70,vansovej70} from './estateFacades70.js';
@@ -185,6 +187,13 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
+  if(b.series?.svobodu90||b.series?.svobodu91){
+    const decorate=b.series.svobodu91?svobodu91:svobodu90;
+    const wall=decorate(b,i,bays,L,H,stripe);
+    if(!wall)return normal();
+    wallCourses(L,bottom,H,wall.bays,patches,wall.paint,quad);
+    return wall.bays;
+  }
   const update=gorkehoWall84(b,i,bays,L,stripe)??roznavskaWall83(b,i,bays,L,H,stripe)??paintZeleznicna82(b,i,bays,L,stripe)??paintBartok78(b,i,bays,L,H,stripe)??janosikova77(b,i,bays,L,H,stripe,builder,base)??malohontska76(b,i,bays,L,H,stripe)??westLanding75(b,i)??courtyardWall74(b,i,L,stripe)??approachWall73(b,i,L,stripe)??svobodu72(b,i,bays,L,H,stripe)??novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
     const face=update.cladding71 ? (a,c,y,h,d,col)=>

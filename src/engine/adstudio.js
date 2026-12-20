@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
-import { premisesBoards67 } from './premisesBoards67.js';
+import { premisesBoards67, board1949 } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -291,6 +291,14 @@ const DEFAULT_SLOTS = [
     builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',
     bg:'#231b32',fg:'#ffffff',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
   ...novaBoards74.map(slot => ({...slot, ...defaultScheduleFields('B')})),
+  // 3159_4 / 3159_7. Transverse roof sign, centre Y=2.565 m.
+  // Leave the partially visible wording unfilled. The frame measures
+  // 2.19 x 1.73 m including the 12 cm inset on each side.
+  {id:'rs_3159_7',label:'Súp. č. 2019 · strešná tabuľa',
+    x:464.766835,z:516.169024,rotY:.930439862,yOff:6.302595,w:1.95,h:1.49,
+    viewX:477.30,viewZ:525.51,builtin:true,enabled:true,gable:true,
+    bg:'#c3c4bc',fg:'#182027',mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false,
+    ...defaultScheduleFields('B')},
   // Súp. č. 2847, dark sign over the glass frontage. Passes 5 and 6
   // locate the frame. The wording is not legible in the colour samples.
   {id:'rs_5847_12_1',label:'Západ · súp. č. 2847 · nad vstupom',
@@ -299,6 +307,7 @@ const DEFAULT_SLOTS = [
     bg:'#292638',fg:'#eeeae5',mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false,
     ...defaultScheduleFields('B')},
   {...amfiBoard70, ...defaultScheduleFields('B')},
+  {...board1949, ...defaultScheduleFields('B')},
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),

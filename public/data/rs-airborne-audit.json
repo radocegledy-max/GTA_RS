@@ -54,10 +54,10 @@
     "supportPct": 37.0,
     "points": 13770,
     "cells": 699,
-    "medianCm": 5.0,
-    "p90Cm": 30.5,
-    "biasCm": 2.0,
-    "within50Pct": 96.7
+    "medianCm": 2.0,
+    "p90Cm": 7.0,
+    "biasCm": -0.0,
+    "within50Pct": 100.0
   },
   "2156": {
     "coveragePct": 100.0,
@@ -354,10 +354,10 @@
     "supportPct": 67.4,
     "points": 37950,
     "cells": 1769,
-    "medianCm": 3.1,
-    "p90Cm": 23.7,
-    "biasCm": 0.1,
-    "within50Pct": 94.9
+    "medianCm": 2.9,
+    "p90Cm": 15.9,
+    "biasCm": -0.1,
+    "within50Pct": 99.8
   },
   "2201": {
     "coveragePct": 16.7,
@@ -440,7 +440,7 @@
     "within50Pct": 100.0
   },
   "2383": {
-    "coveragePct": 3.0,
+    "coveragePct": 3.2,
     "supportPct": 0.0,
     "points": 0,
     "cells": 0,

@@ -1,3 +1,5 @@
+import {prepareSvobodu90,porchPaint90} from './svobodu90.js';
+import {prepareSvobodu91} from './svobodu91.js';
 import {roofBox} from './rimava.js';
 import shell from '../data/bodona.json' with {type:'json'};
 
@@ -82,6 +84,8 @@ export function prepareBodona(models,raw,dem) {
       basement:profile.accent.map(c=>c*.64),
       edges:{},tint:{},loggia:profile.loggia,entrances:[],rooms:[]};
     for(let i=0;i<b.p.length;i++)section(b,i,profile);
+    if(b.i===5872)prepareSvobodu90(b);
+    if(b.i===5724||b.i===5783)prepareSvobodu91(b);
   }
 }
 
@@ -110,10 +114,12 @@ function aerials(b,builder,cap) {
 
 // Narrow painted risers above the measured entrances. The original structural
 // wall stays intact, including below this shallow trim and between sections.
-export function renderBodona(b,builder,base) {
+export function renderBodona(b,builder,base,entries=[]) {
   const profile=plans[b.i];
   if(!profile || !b.series?.entrances || b.h<4.2)return;
+  if(b.series.svobodu90)return porchPaint90(b,builder,base,entries);
   if(b.i===shell.id)aerials(b,builder,base+b.h+.42+profile.cap-profile.rim);
+  if(b.series.svobodu91)return;
   for(const {edge,x:centre} of b.series.entrances){
     const [x,z]=b.p[edge],[u,v]=b.p[(edge+1)%b.p.length];
     const len=Math.hypot(u-x,v-z),dx=(u-x)/len,dz=(v-z)/len;

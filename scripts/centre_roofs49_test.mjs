@@ -1,3 +1,5 @@
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
 import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
@@ -57,3 +59,26 @@ for(const model of adjusted){
     }
   }
 }
+
+// Exercise the actual glass-pavilion rendering path. The earlier override
+// hid the measured crown under an unrelated flat cap.
+const pavilion=models.find(b=>b.i===3144);
+assert.ok(pavilion.glassPavilion90);
+assert.equal(pavilion.estimate.source,'airborne');
+const base=pavilion.yg+.14;
+let cap=-Infinity,projected=0,glazing=0;
+const builder={
+  addQuad(key){if(key==='shopGlass')glazing++},
+  addTri(key,...values){
+    const tri=values.slice(0,3);
+    cap=Math.max(cap,...tri.map(p=>p[1]-base));
+    if(values[8]===true)projected+=area(tri.map(([x,,z])=>[x,z]));
+  }
+};
+const outlines=[];
+buildLoD3Buildings([pavilion],new DemField(read('rimavska-sobota-dem')),
+  new Proxy({},{get:(_,name)=>({name})}),builder,{addPolygon:p=>outlines.push(p)});
+assert.deepEqual(outlines,[pavilion.p]);
+assert.equal(glazing,4);
+assert.ok(Math.abs(projected-area(pavilion.p))<.003);
+assert.ok(Math.abs(cap-8.17)<.02);

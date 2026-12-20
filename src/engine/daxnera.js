@@ -6,8 +6,9 @@ import { Color } from 'three';
 // Real exterior geometry verified against SRF1 & ground photography:
 // - 2-storey white ribbed modernist podium (7.65 m) with continuous horizontal ribbon glazing,
 //   ground-floor colonnade pillars, and dark-bronze projecting entrance canopy.
-// - 6-bay tower with continuous diagonal white sloped roofline rising smoothly across ALL bays
-//   to the sharp triangular peak (36.1 m) + central rooftop elevator core (38.1 m) & antenna mast.
+// - Six stepped roof bays. SRF1 has a second copy of the same edges
+//   ~5 m higher, shifted laterally ~1 m. Keep the lower continuous
+//   profile. The mast tip is an estimate, not the top of the lift core.
 // - Recessed open hotel loggias on every floor with projecting white concrete slabs,
 //   dark forest-green balcony railings, and pale sage-cream recessed room walls.
 const eave = 33.4, peak = 38.1;
@@ -28,7 +29,7 @@ export function prepareDaxnera(models) {
     b.h = eave;
     b.rf = { m: 'flat' };
     b.surveyRidge = peak;
-    b.rise = 4.7;
+    b.rise = +(peak - eave).toFixed(2);
     b.calibrated = false;
     b.estimate = { source: 'scan', h: eave };
   }
@@ -149,7 +150,7 @@ export function renderDaxnera(b, builder) {
   const bayTopH = i => 10.14 + BAY_FLOORS[i] * 2.83;
   // Each bay i=0..5 has a stepped white right-triangle sawtooth gable (low on right uL, high on left uR)
   const gableLo = i => bayTopH(i) + (i === 5 ? 2.55 : 0.72);
-  const gableHi = i => bayTopH(i) + (i === 5 ? 6.45 : 3.72);
+  const gableHi = i => Math.min(eave, bayTopH(i) + (i === 5 ? 6.45 : 3.72));
 
   for (let i = 0; i < 7; i++) {
     const u = axis(i);
@@ -231,19 +232,21 @@ export function renderDaxnera(b, builder) {
     builder.addQuad('roofBitumen', ...roof, [0, 0], [0, 4], [1, 4], [1, 0], up, null, true);
   }
 
-  // 3. Recessed white rooftop elevator core behind bays 4–5 (NO giant yellow front square!) + slender antenna mast
-  const core = rect(13.90, 19.85, -1.85, 5.20);
-  solid(core, 28.20, 35.80, plaster, C_WHITE);
+  // The face at u=13.9, v=-1.3..8.0 is visible to 33.3 m. The
+  // offset upper returns extend to v=9.3 beyond the south slab.
+  const core = rect(13.90, 19.85, -1.34, 8.00);
+  solid(core, 28.20, eave - .35, plaster, C_WHITE);
   cap(core, 28.20, 'roofSoffit', [0, -1, 0]);
-  const coping = rect(13.82, 19.93, -1.93, 5.28);
-  solid(coping, 35.80, 36.15, 'roofFlatWhite');
+  const coping = rect(13.82, 19.93, -1.42, 8.08);
+  solid(coping, eave - .35, eave, 'roofFlatWhite');
+  cap(coping, eave - .35, 'roofSoffit', [0, -1, 0]);
   // Subtle gold crest ONLY on the east/right side return as in real_fontana_daxnera.jpg
   walls(core, (side, L, face) => {
     if (side === 0) {
-      face(plaster, 33.4, 34.9, 0.05, L * 0.30, L * 0.70, C_GOLD);
+      face(plaster, eave - 1.94, eave - .44, 0.05, L * 0.30, L * 0.70, C_GOLD);
     }
   });
   // Slender rooftop steel communications lattice mast (clearly visible in zoom_zlaty_byk.jpg)
   const mast = rect(16.65, 16.87, 1.65, 1.87);
-  solid(mast, 36.15, 42.2, metal);
+  solid(mast, eave, peak, metal);
 }

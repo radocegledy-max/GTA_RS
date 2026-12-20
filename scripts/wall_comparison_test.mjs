@@ -60,7 +60,8 @@ for(const [key,crop] of Object.entries({...reviews,...blends})){
     j+=2+image.readUInt16BE(j+2);
   }
   const h=image.readUInt16BE(j+5),w=image.readUInt16BE(j+7);
-  assert.ok(w>50 && h>50 && Math.abs(view.aspect*h-w)<(1+view.aspect)*.501,key);
+  if(key==='5759_2')assert.equal(h,50,'Retain the native resolution of the short wall');
+  assert.ok(w>50 && (h>50 || key==='5759_2') && Math.abs(view.aspect*h-w)<(1+view.aspect)*.501,key);
   for(const [xu,t] of [[-1,left],[1,right]]) for(const [yv,h] of [[-1,base],[1,top]]){
     const location=t+(crop.shiftAlong??0)/Math.hypot(u-x,v-z);
     const pt=new THREE.Vector3(x+(u-x)*location,b.yg+.14+h,z+(v-z)*location);
@@ -113,3 +114,13 @@ for(const [key,crop] of Object.entries(reviews)){
   assert.ok(wallCamera(b,edge,{...crop,eye:null}).camera.isOrthographicCamera);
 }
 assert.ok(reviews['2757_0'].eye[0]<0);
+
+// A wider crop must be supported by an explicit surveyed extension.
+{
+  const face=reviews['2793_7'],b=originals.get(2793);
+  assert.ok(face.left<0 && face.extensionBefore===3.24);
+  for(const before of [0,-1,3.2,Infinity,NaN]) {
+    assert.equal(wallCamera(b,7,{...face,extensionBefore:before}),null);
+  }
+  assert.equal(wallCamera(b,7,{...face,modelPlane:[NaN,0]}),null);
+}

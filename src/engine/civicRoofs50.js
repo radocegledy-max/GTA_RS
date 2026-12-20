@@ -123,46 +123,46 @@ export function renderCivicRoof50(b,builder,yTop,key,color){
     return;
   }
   drawSquareRoof(builder,{...b,squareRoof:b.civicRoof50,square:{color:'#'+sections[b.i][4]}},yTop,key,color);
-  if(b.i===3113&&b.civicRoof50?.cells){
-    const {cells,eave,x,z,tx,tz}=b.civicRoof50;
-    const world=([u,v],h)=>[x+tx*u+tz*v,yTop+(h-eave),z+tz*u-tx*v];
-    const frameCol=[.95,.95,.94], sillCol=[.32,.35,.39], trimCol=[.86,.48,.28];
-    for(const [poly,f] of cells){
-      const topH=f[2];
-      if(topH<eave+2.4)continue;
-      const cx=poly.reduce((s,p)=>s+p[0],0)/poly.length;
-      const cz=poly.reduce((s,p)=>s+p[1],0)/poly.length;
-      for(let i=0;i<poly.length;i++){
-        const a=poly[i], c=poly[(i+1)%poly.length];
-        const du=c[0]-a[0], dv=c[1]-a[1], L=Math.hypot(du,dv);
-        if(L<5.0)continue;
-        const ut=du/L, vt=dv/L;
-        // Outward normal in (u,v) pointing away from cell centroid
-        let un=-vt, vn=ut;
-        const mu=(a[0]+c[0])/2, mv=(a[1]+c[1])/2;
-        if(un*(mu-cx)+vn*(mv-cz)<0){un=-un;vn=-vn;}
-        const p=(s,d,h)=>world([a[0]+ut*s+un*d,a[1]+vt*s+vn*d],h);
-        const w0=p(0,0,eave), w1=p(L,0,eave);
-        const wdx=w1[0]-w0[0], wdz=w1[2]-w0[2], wl=Math.hypot(wdx,wdz)||1;
-        // World outward normal matching (un, vn)
-        const wn=[tx*un+tz*vn,0,tz*un-tx*vn];
-        // Dark coping band at top of 2nd-floor parapet + cheerful terracotta accent stripe
-        builder.addQuad('anthraciteMetal',p(0,.04,topH-.22),p(L,.04,topH-.22),p(L,.04,topH+.04),p(0,.04,topH+.04),[0,0],[L/4,0],[L/4,.1],[0,.1],wn);
-        builder.addQuad('plasterClean',p(0,.025,eave+.12),p(L,.025,eave+.12),p(L,.025,eave+.44),p(0,.025,eave+.44),[0,0],[L/4,0],[L/4,.1],[0,.1],wn,trimCol);
-        // 2nd-floor kindergarten windows every ~2.65 m along the facade
-        const nWin=Math.max(2,Math.floor((L-1.6)/2.65));
-        const step=(L-1.2)/nWin;
-        for(let k=0;k<nWin;k++){
-          const sc=.6+(k+.5)*step;
-          const hw=Math.min(.92,step*.38);
-          const yb=eave+.92, yt=eave+2.58;
-          // Crisp white window surround
-          builder.addQuad('plasterClean',p(sc-hw-.08,.03,yb-.06),p(sc+hw+.08,.03,yb-.06),p(sc+hw+.08,.03,yt+.08),p(sc-hw-.08,.03,yt+.08),[0,0],[1,0],[1,1],[0,1],wn,frameCol);
-          // Glass pane
-          builder.addQuad('winGlassModern',p(sc-hw,.045,yb),p(sc+hw,.045,yb),p(sc+hw,.045,yt),p(sc-hw,.045,yt),[0,0],[1,0],[1,1],[0,1],wn);
-          // Sill
-          builder.addQuad('plasterClean',p(sc-hw-.12,.06,yb-.10),p(sc+hw+.12,.06,yb-.10),p(sc+hw+.12,.06,yb-.02),p(sc-hw-.12,.06,yb-.02),[0,0],[1,0],[1,1],[0,1],wn,sillCol);
-        }
+  if(b.i===3113)gardenWindows3113(b,builder,yTop);
+}
+
+// MŠ Sídlisko Rimava. Roof cells are clipped triangles, not facade
+// boundaries. The constant term of a steep transition plane is its
+// intercept, sometimes more than 1 km above the building. Follow the
+// eight exterior sides of the raised wings only. Keep the low link
+// clear. Sash spacing remains an estimate where the trees hide it.
+function gardenWindows3113(b,builder,yTop){
+  const {outer,wings,eave}=b.civicRoof50;
+  const frame=[.95,.95,.94],sill=[.32,.35,.39],trim=[.86,.48,.28];
+  for(const [wing,edges] of [[0,[0,1,2,11]],[1,[4,5,6,7]]]){
+    for(const i of edges){
+      const j=(i+1)%outer.length,[x,z]=b.p[i],[a,c]=b.p[j];
+      const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
+      const normal=[-dz,0,dx];
+      const p=(s,d,h)=>[x+dx*s-dz*d,yTop+h,z+dz*s+dx*d];
+      const planes=wings[wing].map(([m,n,h])=>[i,j].map(k=>m*outer[k][0]+n*outer[k][1]+h-eave));
+      const height=s=>Math.min(...planes.map(([l,r])=>l+(r-l)*s/len));
+      const strip=(key,l,r,d,b,t,tint)=>builder.addQuad(key,
+        p(l,d,b),p(r,d,b),p(r,d,t),p(l,d,t),[0,0],[1,0],[1,1],[0,1],normal,tint);
+      // The short returns terminate on the sloping transitions. Split
+      // the coping where the flat top and each transition intersect.
+      const rise=b.civicRoof50.top-eave,cuts=[0,len];
+      for(const [l,r] of planes)if((l-rise)*(r-rise)<0)cuts.push(len*(rise-l)/(r-l));
+      cuts.sort((l,r)=>l-r);
+      for(let k=1;k<cuts.length;k++){
+        const l=cuts[k-1],r=cuts[k],hl=height(l),hr=height(r);
+        builder.addQuad('anthraciteMetal',p(l,.04,hl-.22),p(r,.04,hr-.22),
+          p(r,.04,hr),p(l,.04,hl),[0,0],[(r-l)/4,0],[(r-l)/4,.1],[0,.1],normal);
+      }
+      strip('plasterClean',0,len,.025,.12,.44,trim);
+      const count=Math.max(2,Math.floor((len-1.6)/2.65));
+      const step=(len-1.2)/count,half=Math.min(.92,step*.38);
+      for(let k=0;k<count;k++){
+        const centre=.6+(k+.5)*step,l=centre-half,r=centre+half;
+        if(Math.min(height(l-.08),height(r+.08))<2.88)continue;
+        strip('plasterClean',l-.08,r+.08,.03,.86,2.66,frame);
+        strip('winGlassModern',l,r,.045,.92,2.58);
+        strip('plasterClean',l-.12,r+.12,.06,.82,.9,sill);
       }
     }
   }

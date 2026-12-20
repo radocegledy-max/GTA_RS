@@ -265,7 +265,7 @@ export function createReformedChurch(dem, mats, height=churchTips[2099]) {
 
 // The editor, city and Blender export share these nine models. Heights here
 // include the highest point of the roof, with the ground as the local origin.
-export const civicTops={2046:museumTop,2166:25,2168:pavilionTop,3055:bankTop,
+export const civicTops={2046:museumTop,2166:20.25,2168:pavilionTop,3055:bankTop,
   3868:6.54,3897:6.96,...civicSurveyTops};
 
 export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[]){
@@ -395,11 +395,13 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
           east.box(stucco, z, 5.5, 0.42, 0.72, 11.0, 0.84);
         }
       });
-      // Recessed rooftop technical / stage fly-tower cube (SRF1 H=16..24 m at U=-14.6..+1.3, V=6..26)
+      // The two SRF1 copies of the fly tower are offset by ~4.7 m
+      // vertically and ~1 m along V. The face at V=24.9 reaches 20.25 m,
+      // consistent with the lower hall and BU. Do not mix it with V=25.9.
       addBox(dk, stucco, 11.55, 13.6, 14.5, 19.7, 5.0, 17.5);
       addBox(dk, roof, 11.55, 16.22, 14.5, 19.96, .26, 17.76);
-      addBox(dk, stucco, -6.6, 17.4, 15.8, 16.0, 12.6, 19.6);
-      addBox(dk, mats.roofBitumen, -6.6, 23.82, 15.8, 16.34, .24, 19.94);
+      addBox(dk, stucco, -6.6, 15.555, 15.10, 16.0, 8.91, 19.6);
+      addBox(dk, mats.roofBitumen, -6.6, 20.13, 15.10, 16.34, .24, 19.94);
       const sign = makeSignboard('DOM KULTÚRY', 'Rimavská Sobota', '#0f172a', '#f8fafc', 9.0, 1.4);
       sign.position.set(0, 8.2, -23.3);
       sign.rotation.y = Math.PI;

@@ -12,7 +12,7 @@ const models=read('rs-buildings-3d');
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,new DemField(read('rimavska-sobota-dem')));
 useMeasuredHeights(models,read('rs-bu'),read('rs-scan-facades').facades,read('rs-height-estimates'));
 
-const tops={2229:22.69,2230:22.83,2231:22.72,2232:23.21,2233:23.02,
+const tops={2383:10.16,2229:22.69,2230:22.83,2231:22.72,2232:23.21,2233:23.02,
   607:20.86,2542:21.27,4605:17.45,4347:14.40,4707:12.78};
 function render(b){
   const structure=new BucketBuilder(),aerial=new BucketBuilder();
@@ -47,6 +47,7 @@ test('Roof details respect the measured walls, street datum and aerial distincti
     count++;
     assert.ok(Math.abs(cap-tops[b.i])<.001,b.i+' roof '+cap);
     if(b.i===4347)assert.ok(Math.abs(antenna-20.75)<.001);
+    else if(b.i===2383)assert.ok(Math.abs(antenna-12.99)<.001);
     else assert.equal(antenna,null);
     assert.ok(Math.abs(render({...b,h:b.h+.75})[0]-cap-.75)<.001);
     assert.deepEqual(render({...b,rf:{m:'hip'}}),[null,null]);

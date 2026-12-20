@@ -13,7 +13,7 @@ assert.deepEqual(bu,original);
 const projected=city.filter(b=>b.industrialRoof);
 console.log('Roof profiles',projected.map(b=>b.i));
 assert.equal(projected.length,35);
-for(const [id,peak] of [[1217,20.15],[5070,8.81],[4107,12.4],[3872,6.45],[4110,7.17],[4171,15.7]]){
+for(const [id,peak] of [[1217,20.48],[5070,8.81],[4107,12.4],[3872,6.45],[4110,7.17],[4171,15.7]]){
   assert.equal(projected.find(b=>b.i===id)?.surveyRidge,peak);
 }
 const originals=read('rs-buildings-3d').filter(b=>projected.some(p=>p.i===b.i));
@@ -47,6 +47,28 @@ for(const b of projected){
   assert.ok(Math.abs(plan-area)<1e-5,'coverage '+b.i);
   assert.ok(Math.abs(peak-b.surveyRidge-17)<1e-6,'crest '+b.i);
   assert.ok(walls>0);
+  if(b.i===1217){
+    const t=-64.587*Math.PI/180,tx=Math.cos(t),tz=Math.sin(t);
+    const origin=Math.min(...b.p.map(([x,z])=>x*tx+z*tz));
+    const spans=new Set();
+    let redArea=0;
+    industrialRoof(b,{addTri(key,a,c,d){
+      if(key==='plasterClean')return;
+      const area=((c[2]-a[2])*(d[0]-a[0])-(c[0]-a[0])*(d[2]-a[2]))/2;
+      if(key==='roofTerra'){
+        assert.ok(area>0);
+        redArea+=area;
+      }else{
+        assert.equal(key,'roofFlatWhite');
+        for(const [x,y,z] of [a,c,d]){
+          assert.ok(y-17<=15.53+1e-6);
+          if(y-17>15.4)spans.add(+(x*tx+z*tz-origin).toFixed(2));
+        }
+      }
+    }},b.h+17,b.r);
+    assert.deepEqual([...spans].sort((a,b)=>a-b),[11.55,28.1,44.88]);
+    assert.ok(Math.abs(redArea-10.81*6.1)<1e-6,'local hip only');
+  }
   if(b.i===3872){
     // Both pale strips must cover exactly one metre either side of
     // their respective ridge. Their projected area is part of the roof.

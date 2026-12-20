@@ -30,7 +30,42 @@ function hostinskeho(b){
       edges[edge+1]=grid([]);
     }else edges[edge]={...grid([x],1.29),entryAxes:[0],cellar:[]};
   }
-  b.series={...b.series,edges,entrances,floors:4,pitch:2.99,sill:3.58,basement:stone};
+  // 2321_4 has no atlas frame. SRF1 returns on the two ends of
+  // the 127.66 m elevation repeat at 3.60 m. Centre the seven groups
+  // on the footprint: runs 20/24 are offset even on the same sill.
+  // The obscured middle is a continuation, not a surveyKey.
+  const rear=repeat(35,len(b,4)/2-17*3.60,3.60);
+  edges[4]={...grid(rear,rear.map((_,j)=>j%5===2?1.50:2.12)),cellar:[]};
+  b.series={...b.series,edges,entrances,floors:4,pitch:2.85,sill:3.58,basement:stone};
+}
+
+// A short half-landing light between two pairs of wide windows.
+// Use only the four pairs of basement vents visible at the ends.
+// The merged SRF1 has two different heights for the eastern plinth.
+function hostinskehoRear(b,source){
+  const bays=source.filter(c=>!c.cellar).map(c=>c.axis%5===2
+    ?{...c,b:c.b-1.11,t:c.b+.01}:c);
+  for(const j of [0,1,33,34]){
+    const x=b.series.edges[4].windows[j][0];
+    for(const dx of [-.90,.90])bays.push({
+      ...opening(x+dx,.65,1.56,2.01,-1-j*2-(dx>0?1:0),-1),cellar:true
+    });
+  }
+  return bays;
+}
+
+// Atlas 2321_2/6 and _11/16/20/24/28/33. SRF1 has back walls
+// ~1.25 m behind the neighbouring windows, not projecting decks.
+// Lower infill is applied only at visible front window frames.
+const filled2321={6:[0],11:[1],16:[1],20:[1],24:[1,2],28:[1],33:[1,2]};
+function hostinskehoFront(i,c){
+  if(c.cellar||c.row<0)return c;
+  if(!c.balcony)return {...c,skol60:true,panes:3};
+  const u=(c.l+c.r)/2,base={...c,l:u-1.36,r:u+1.36,skol60:true,panes:3};
+  if(c.row===0&&filled2321[i]?.includes(c.axis))
+    return {...base,b:c.b+.83,balcony:false,deck:0,panes:i===11||i===16?4:3};
+  return {...base,recess:1.25,reach:.16,deck:2.79,slabPaint:chalk,
+    panel:chalk,paint:[.728,.428,.216]};
 }
 
 // Long face, the two end panels and the three stair projections. The
@@ -168,7 +203,10 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
     const approach=[0,8,9,13,14,18,22,26,30,31].includes(i);
     stripe(0,L,0,2.41,stone);
     if(approach)stripe(0,L,0,5.05,honey);
-    if(i===4)stripe(0,L,2.41,2.83,ash);
+    if(i===4){
+      stripe(0,L,2.41,2.83,ash);
+      return {paint,bays:hostinskehoRear(b,source)};
+    }
     const vents={11:[1.35,2.79,4.41,6.57,8.37,10.53,12.06],
       16:[1.17,2.79,4.23,6.21,7.92,10.71],20:[1.08,2.88,6.30,8.37,10.35,11.70],
       24:[1.62,3.24,5.67,7.83,9.36,11.07],28:[2.16,6.84,8.46,11.34,12.69],
@@ -179,6 +217,7 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
       bays=source.filter(q=>!q.cellar);
       vents.forEach((x,j)=>bays.push({...opening(x,.72,1.22,1.75,-1-j,-1),cellar:true}));
     }else bays=source.map(q=>q.cellar?{...q,b:1.22,t:1.75}:q);
+    if(vents||i===2||i===6)bays=bays.map(c=>hostinskehoFront(i,c));
   }else if(b.i===2203){
     const upgraded=janosikova79(b,i,source,L,H,stripe);
     if(upgraded)return upgraded;

@@ -16,9 +16,20 @@ const ids=new Set();
 let windows=0,solid=0,doors=0,views=0;
 for(const [key,wall] of Object.entries(fronts)){
   const [id,edge]=key.split('_').map(Number),[height,openings,door,source]=wall;
-  const b=models.find(q=>q.i===id);
+  let b=models.find(q=>q.i===id);
+  if(id===4232){
+    // Preserve the original registration as a fixture. The commercial
+    // hall now uses a separate renderer on the very same plan.
+    assert.equal(b.c,'commercial');
+    assert.equal(b.h,4.65);
+    assert.deepEqual(b.sectionWindows[edge],wall);
+    b={...b,c:'house',h:3.9};
+  }
   assert.ok(b.c==='house' && !b.square && !isShop(b,true,edge),key);
-  assert.equal(b.h,height,key);
+  // A later SRF1 roof fit can move the eaves. Its source datum must
+  // match this facade and the emitted openings must retain metric sills.
+  assert.equal(b.cloudRoof90?.previous??b.h,height,key);
+  if(b.cloudRoof90)assert.equal(b.sectionEave,b.h,key);
   assert.deepEqual(b.sectionWindows[edge],wall,key);
   assert.equal(source,photos.has(key)?'photo+SRF1':'SRF1',key);
   if(photos.has(key))views++;

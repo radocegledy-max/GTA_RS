@@ -72,6 +72,21 @@ def building_plans():
         raise ValueError("Rebuild city audit for the industrial hall at 2830/15")
     models.append(dict(i=6535, p=depot['p'], f=[1, 1, 0, 1, 1, 0, 0, 0, 0],
                        c=depot['category'], yg=depot['baseY']-.14, h=depot['h']))
+    wing = audit.get(6536)
+    if not wing or len(wing['p']) != 5 or wing['category'] != 'industrial':
+        raise ValueError("Rebuild city audit for the industrial hall at 833/142–143")
+    models.append(dict(i=6536, p=wing['p'], f=[2, 0, 0, 0, 1],
+                       c=wing['category'], yg=wing['baseY']-.14, h=wing['h']))
+    yard = audit.get(6537)
+    if not yard or len(yard['p']) != 4 or yard['category'] != 'garage':
+        raise ValueError("Rebuild city audit for Dostojevského C 428")
+    models.append(dict(i=6537, p=yard['p'], f=[0, 0, 2, 0],
+                       c=yard['category'], yg=yard['baseY']-.14, h=yard['h']))
+    chapel = audit.get(6538)
+    if not chapel or len(chapel['p']) != 17 or len(chapel.get('buFootprint', ())) != 6:
+        raise ValueError("Rebuild city audit for the chapel at 494/36")
+    models.append(dict(i=6538, p=chapel['p'], f=[2]+[0]*16,
+                       c=chapel['category'], yg=chapel['baseY']-.14, h=chapel['h']))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

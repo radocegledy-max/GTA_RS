@@ -58,7 +58,9 @@ const configs = {
   927: {
     vertices: 56,
     floors: 8,
-    street: [1, 5, 13, 17, 35],
+    street: [1, 5, 13, 17, 26, 35],
+    keepExisting: true,
+    glazed: true,
     profile: [1.48, 2.40, 1.00, 0, 0, .29],
   },
   // Rožňavská 856/8–12 and 857/14–18: 5-step recessed entrance flights
@@ -96,14 +98,17 @@ function matchConfig(b) {
 export function prepareApproaches90(models) {
   for (const b of models) {
     const cfg = matchConfig(b);
-    if (!cfg || b.approach90) continue;
+    // Upstream profiles can rebuild entrances on reload. Reapply the measured
+    // flags to the current doors even when the block has already been prepared.
+    if (!cfg) continue;
     const baseSeries = b.series ?? {floors: cfg.floors, edges: {}};
     const edges = {...(baseSeries.edges ?? {})};
     if (cfg.keepExisting) {
       const entrances = (baseSeries.entrances ?? []).map(d =>
         cfg.street.includes(d.edge) ? {...d, approach90: true} : d
       );
-      for (const edge of cfg.street) edges[edge] = {windows: [], cellar: [], balconies: []};
+      // Vansovej has offset landing glazing above the six flights.
+      if (!cfg.glazed) for (const edge of cfg.street) edges[edge] = {windows: [], cellar: [], balconies: []};
       b.series = {...baseSeries, edges, entrances};
       b.approach90 = true;
       continue;

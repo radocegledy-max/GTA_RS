@@ -112,7 +112,7 @@ for(const id of new Set([...ids,...Object.keys(sections).map(Number)])){
 }
 const count=new Set([...ids,...Object.keys(sections).map(Number)]).size;
 console.log({houses:count,walls:Object.keys(fronts).length,windows,upper,units,views:poses.size,faces,roofs:Object.keys(sections).length});
-assert.deepEqual([count,Object.keys(fronts).length,windows,upper,units,poses.size,Object.keys(sections).length],[38,47,108,12,2,43,12]);
+assert.deepEqual([count,Object.keys(fronts).length,windows,upper,units,poses.size,Object.keys(sections).length],[38,48,109,12,2,44,12]);
 const countField=field=>Object.values(fronts).filter(wall=>wall[field]).length;
 assert.deepEqual([countField('door'),countField('gate'),countField('rail')],[3,1,4]);
 assert.equal(fronts['2785_3'].windows.length,21);

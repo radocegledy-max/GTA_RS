@@ -15,7 +15,10 @@ export function wallCamera(source,edge,crop){
   u+=(offset+slope*span)*nx;v+=(offset+slope*span)*nz;
   const {left=0,right=1,base=0,top=source.h}=crop??{};
   const length=Math.hypot(u-x,v-z),width=length*(right-left),height=top-base;
-  if(!(left>=0 && right<=1 && width>0 && height>0 &&
+  // A surveyed wing can extend the line before the cadastral vertex.
+  const before=crop?.extensionBefore??0;
+  if(!Number.isFinite(before)||before<0||before>span)return null;
+  if(!(left*span>=-before && right<=1 && width>0 && height>0 &&
       [length,height,source.yg,base].every(Number.isFinite)))return null;
   // The source is rectified onto a plane. Recreate the same rays from
   // the measured camera centre. An off-axis frustum keeps the reference

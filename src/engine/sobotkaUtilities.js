@@ -2,6 +2,7 @@
 // ground. OSM supplies outlines only for the other two structures.
 // Preserve the footprint, edge order and ID used by parcels and collision.
 const sites = {
+  6183: {ref:'bu/502D0178-F817-47C4-B58E-A3A4309994D7', shape:'splitRow', top:4},
   6186: {ref:'bu/52064507-8C3E-454E-BBA5-D2A88D788555', shape:'service', top:2},
   6433: {ref:'bu/E446C55D-0AA0-4C19-BA1F-9A6A2ABE28DC', shape:'tank', top:3},
   6481: {ref:'osm/109512657', shape:'row', proxy:5.4},
@@ -13,7 +14,7 @@ export function prepareSobotkaUtilities(models) {
     const site=sites[b.i];
     if (!site || b.west!==site.ref) continue;
     b.sobotkaUtility=site.shape;
-    b.c=site.shape==='service' ? 'civic' : 'industrial';
+    b.c=site.shape==='service' ? 'civic' : site.shape==='splitRow' ? 'commercial' : 'industrial';
     b.rf={m:'flat'};
     b.w='plasterClean';
     b.r=site.shape==='service' ? 'roofBitumen' : 'plasterClean';
@@ -69,6 +70,7 @@ export function renderSobotkaUtilities(b,builder,dem) {
   const p=b.p, base=b.yg+.14, top=base+b.h;
   const bottom=Math.min(b.y0,...p.map(([x,z])=>dem.heightAt(x,z)))-.35;
   const shell='plasterClean', concrete=[.48,.46,.41];
+  if (b.sobotkaUtility==='splitRow')return sobotkaRow(builder,p,bottom,top);
   if (b.sobotkaUtility==='ring') {
     // OSM abandoned=yes. In Ortofotomozaika SR (GKÚ Bratislava, NLC)
     // soil and vegetation show through the entire 15.5 m circular outline.
@@ -114,4 +116,53 @@ export function renderSobotkaUtilities(b,builder,dem) {
   band(builder,p,base+.18,top-.12,shell,colour);
   band(builder,p,top-.12,top,tank?'plinthArch':'anthraciteMetal');
   cap(builder,p,top,tank?shell:'roofBitumen',tank?colour:undefined);
+}
+
+// ZBGIS C 2849/101–102, /104–108, /123, /129 on the west side and 2848/4–11
+// on the east. There are nine and eight parcels respectively. Fifteen
+// MV SR address points lie in the two rows. Only the roof sheet changes
+// are resolved in GKÚ/NLC Ortofoto_hres. No generic shop windows, signs,
+// assumed gates or residential entrances on the unseen ground-floor walls.
+const westStops=[0,3.10,6.50,9.80,13.10,16.50,19.80,23.10,26.40,30.46];
+const eastStops=[0,3.80,7.50,11.30,15.10,18.90,22.70,26.50,30.46];
+const white=[.82,.86,.86],grey=[.22,.26,.28],slate=[.115,.13,.14];
+const westSheets=[grey,white,grey,white,grey,grey,grey,slate,slate];
+const eastSheets=[white,white,[.91,.94,.95],[.91,.94,.95],[.91,.94,.95],[.91,.94,.95],
+  [.55,.61,.64],[.55,.61,.64]];
+
+// Roof-edge survey Building.2618087 on C 2848/12 and /17, 40.51 m².
+// The red sheet abuts the north-east corner. Only a roof is evidenced,
+// with no measured elevation. Align the sheet to the existing eave as a
+// visual estimate. Keep the BU wall ring, collisions and height unchanged.
+const returnRoof=[[-2235.2596,-684.4695],[-2234.5025,-676.7528],
+  [-2233.449,-676.8598],[-2229.303,-677.2633],[-2230.06,-684.98],[-2234.8125,-684.5179]];
+function sobotkaRow(builder,p,bottom,top){
+  const lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  const at=(u,v)=>lerp(lerp(p[0],p[1],u),lerp(p[3],p[2],u),v/30.46);
+  const base=[.51,.50,.47],trim=[.27,.28,.28];
+  band(builder,p,bottom,top-.10,'plasterClean',base);
+  band(builder,p,top-.10,top,'anthraciteMetal');
+  for(const [left,right,stops,sheets] of [[8.20/14.21,1,westStops,westSheets],[0,8.20/14.21,eastStops,eastSheets]]){
+    for(let i=0;i<sheets.length;i++){
+      const lo=stops[i],hi=stops[i+1];
+      cap(builder,[at(left,lo),at(right,lo),at(right,hi),at(left,hi)],top,'plasterClean',sheets[i]);
+      if(!i)continue;
+      // A narrow joint denotes the cadastral split. It does not imply
+      // any measured opening width, depth or colour.
+      const west=right===1,u=west?1.001:-.001;
+      const a=at(u,lo+(west?-.025:.025)),b=at(u,lo+(west?.025:-.025));
+      const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      builder.addQuad('plasterClean',[a[0],bottom,a[1]],[b[0],bottom,b[1]],
+        [b[0],top-.1,b[1]],[a[0],top-.1,a[1]],[0,0],[.02,0],[.02,1],[0,1],
+        [(a[1]-b[1])/len,0,(b[0]-a[0])/len],trim);
+    }
+  }
+  band(builder,returnRoof,top-.085,top,'anthraciteMetal');
+  cap(builder,returnRoof,top,'plasterClean',[.50,.205,.157]);
+  const c=centre(returnRoof);
+  for(let i=0;i<returnRoof.length;i++){
+    const a=returnRoof[i],b=returnRoof[(i+1)%returnRoof.length];
+    const pt=([x,z])=>[x,top-.085,z];
+    builder.addTri('roofSoffit',pt(b),pt(a),pt(c),[0,0],[1,0],[.5,1],[0,-1,0]);
+  }
 }

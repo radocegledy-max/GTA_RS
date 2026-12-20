@@ -557,11 +557,11 @@
     },
     "t_-2_5.srf.gz": {
       "source": "31d47274848732ce421aa8c4b456279b27daedd0b241138f0fe855b477b7839b",
-      "key": "22addc432714571227ac7079d7b455ded9843fb051c981540842379bfba320e0",
+      "key": "3c61ca00e8e7862d93c28ecbd7950412bb2bbf6cb74248e65eebac8c16c15f91",
       "n": 260000,
-      "changed": 20784,
+      "changed": 32663,
       "minCm": 0,
-      "maxCm": 364
+      "maxCm": 526
     },
     "t_-2_8.srf.gz": {
       "source": "b953ba89d20e82077c7587c5d9a91a8c555bbb5cab50213fbcd45e5fdd728520",
@@ -597,19 +597,19 @@
     },
     "t_-3_5.srf.gz": {
       "source": "96ca739eba22b9bcc1a6d3471220c93078d3efe06af34be881e777843b777586",
-      "key": "aece15604a2f91951f2dcf2200063876dee0375044b4368fed1b8c1fdfc40041",
+      "key": "7bc6e4c3c8383685c103072a564b47b867ffc3dfe94dbd2139802c2b40b2b9ac",
       "n": 260000,
-      "changed": 1180,
+      "changed": 3041,
       "minCm": 0,
       "maxCm": 351
     },
     "t_-3_7.srf.gz": {
       "source": "e2bb394b3312da0b0c617b087d3d258062a04a6c509fd80192fe4139fa3e6b3f",
-      "key": "ad5d0253a64df054b797d99acdefc1d20c5807ec3a83daa09fa25190d3a857d8",
+      "key": "bad0ed6677f53598d7df4af492f913872677f084fc81cc898287615c18181af4",
       "n": 260000,
-      "changed": 5550,
+      "changed": 5958,
       "minCm": 0,
-      "maxCm": 563
+      "maxCm": 688
     },
     "t_-3_8.srf.gz": {
       "source": "2f6454438f783111b081606ecc8c89832c1c54aa1f47e03f33d8b2ff5d717040",
@@ -890,6 +890,141 @@
       "changed": 3832,
       "minCm": 0,
       "maxCm": 506
+    },
+    "t_-3_6.srf.gz": {
+      "source": "3a755994d22222e0d2a78d35cdba73e49eee832fd349cb9961ee55fa26b1887c",
+      "key": "8048623a3fce0c4a69513659b38ad4addc41ee34c3c6282dc1bbc70427620660",
+      "n": 260000,
+      "changed": 98,
+      "minCm": 0,
+      "maxCm": 496
+    },
+    "t_-2_6.srf.gz": {
+      "source": "c9014044f57ece541f6b47c3cf0493ecc522f33029e8134e7875eb14dce1d257",
+      "key": "27ab16d74c5d27cb9d89e7ba41a9ce9355d6afe50b3c8eff7a7a92ca95482b7a",
+      "n": 260000,
+      "changed": 20381,
+      "minCm": 0,
+      "maxCm": 673
+    },
+    "t_-2_7.srf.gz": {
+      "source": "4fa7a301e59ab8170f430c241c01a169490cd57d9c5e0516d6c41a49093eff81",
+      "key": "f4d6df416b92081db1b3cc2c9c69896e91a70dec59e0fdecb1ff741f838f6757",
+      "n": 260000,
+      "changed": 20436,
+      "minCm": 0,
+      "maxCm": 728
     }
+  },
+  "paired": {
+    "pairs": 1304,
+    "holdouts": [
+      [
+        {
+          "total": 29,
+          "supported": 21,
+          "game": {
+            "beforeP90": 5.422,
+            "p50": 0.036,
+            "p90": 0.08,
+            "medianBias": 3.633
+          },
+          "dmr": {
+            "beforeP90": 3.915,
+            "p50": 0.033,
+            "p90": 0.092,
+            "medianBias": 3.842
+          }
+        },
+        {
+          "total": 29,
+          "supported": 21,
+          "game": {
+            "beforeP90": 6.879,
+            "p50": 0.063,
+            "p90": 0.135,
+            "medianBias": 5.073
+          },
+          "dmr": {
+            "beforeP90": 5.401,
+            "p50": 0.04,
+            "p90": 0.103,
+            "medianBias": 5.268
+          }
+        }
+      ],
+      [
+        {
+          "total": 49,
+          "supported": 38,
+          "game": {
+            "beforeP90": 4.649,
+            "p50": 0.084,
+            "p90": 0.143,
+            "medianBias": 2.302
+          },
+          "dmr": {
+            "beforeP90": 3.927,
+            "p50": 0.055,
+            "p90": 0.11,
+            "medianBias": 3.689
+          }
+        },
+        {
+          "total": 49,
+          "supported": 38,
+          "game": {
+            "beforeP90": 6.102,
+            "p50": 0.062,
+            "p90": 0.152,
+            "medianBias": 3.738
+          },
+          "dmr": {
+            "beforeP90": 5.385,
+            "p50": 0.045,
+            "p90": 0.164,
+            "medianBias": 5.05
+          }
+        }
+      ]
+    ],
+    "flank": [
+      {
+        "total": 115,
+        "supported": 88,
+        "game": {
+          "beforeP90": 5.423,
+          "p50": 0.045,
+          "p90": 0.118,
+          "medianBias": 3.533
+        },
+        "dmr": {
+          "beforeP90": 3.91,
+          "p50": 0.034,
+          "p90": 0.087,
+          "medianBias": 3.812
+        }
+      },
+      {
+        "total": 115,
+        "supported": 88,
+        "game": {
+          "beforeP90": 6.887,
+          "p50": 0.037,
+          "p90": 0.108,
+          "medianBias": 4.973
+        },
+        "dmr": {
+          "beforeP90": 5.39,
+          "p50": 0.032,
+          "p90": 0.097,
+          "medianBias": 5.272
+        }
+      }
+    ],
+    "passNumber": 24,
+    "surfacePairs": 1750,
+    "added": 55063,
+    "tiles": 6
   }
 }

@@ -1,3 +1,4 @@
+import {prepareShop630,shop630Front,shop630Roof} from './shop630.js';
 import {mill64Face,mill64Plan} from './mill64.js';
 import {eastGable64} from './bartok64.js';
 import {Color} from 'three';
@@ -20,7 +21,19 @@ const door=(l,r,t,n=1)=>[l,r,null,t,n];
 // the cadastral footprint shared with the side walls. The bottom sill
 // is obscured at the far end, so carry the visible level across.
 const clinicAxes=[1.44,3.69,5.94,8.18,10.43,12.67,14.92,17.16,19.41];
+// The pavement in the registered composite sits 1.25 m above the DEM
+// along 2362_13. Measure opening heights from that pavement. The two
+// short returns have different local offsets. See dobsinskeho1949_check.py.
+const axes1949=[2.55,4.12,5.65,7.19,8.76,10.29,11.85,13.41];
+const depths1949=[.28,.24,.31,.30,.32,.36,.44,.44];
 const plans={
+  '2362_0':[4.22,[-409.9,456.7,-405.8,449.9],pale,[
+    [.94,'deb0a3',[]],[2.45,'ebe4ce',[]],[3.32,'865e55',[]],[null,'ebe4ce',[]]]],
+  '2362_11':[4.22,[-436.1,440.8,-428.2,445.7],pale,[[null,'c6c7ce',[]]]],
+  '2362_13':[4.22,[-430.1,448.7,-416.9,456.7],brown,[
+    [1.32,'988883',[]],[4.51,'c5bab6',row(axes1949,1.10,1.55,4.30)],
+    [5.82,'c5bab6',[]]]],
+  '2362_15':[4.22,[-415.1,453.7,-409.9,456.7],brown,[[null,'794c50',[]]]],
   '2570_3':[5.82,[9.4,206.9,9.8,196.7]],
   '2570_4':[5.82,[9.8,196.7,4.2,196.6],brown,[
     [1.36,'9b736b',[]],[null,'dac6ac',[[2.32,4.03,2.11,3.83,2,3.37]]]]],
@@ -40,21 +53,12 @@ const plans={
     [4.23,'c52336',[]],[null,'ccc9c3',[...row([6.14,8.95,11.76,14.57,17.38,20.19],1.98,5.71,7.9,2)]]]],
   '2396_6':[7.24,[-491.2,37.5,-468.9,62.8]],
   '2396_1':[7.24,[-466,66.1,-455.1,56.6],pale,[
-    [null,'eeeae5',[[2.61,7.18,1.06,2.99,4,2.56],[8.51,11.26,1.02,2.94,3,2.52],
-      door(11.64,12.72,2.79),[12.98,13.66,.78,2.84],[2.51,7.01,4.51,6.31,4],[8.32,12.73,4.51,6.31,3]]]]],
+    [3.1,'eeeae5',[[2.61,7.18,1.06,2.99,4,2.56,rgb('e52129')],[8.51,11.26,1.02,2.94,3,2.52],
+      door(11.64,12.72,2.79),[12.98,13.66,.78,2.84]]],
+    [null,'eeeae5',[[2.51,7.01,4.51,6.31,4],[8.32,12.73,4.51,6.31,3]]]]],
   '2397_0':[7.36,[-447.1,65.9,-456.5,74.2],pale,[
     [null,'e5cbba',[[.78,1.29,2.43,3.11],[2.79,4.23,2.43,3.11],[5.75,6.17,2.43,3.11],
       door(6.77,8.17,2.88,2),[9.22,11.24,1.2,2.68],[.97,5.55,4.97,6.54,4]]]]],
-  // 2397_1 and 2397_3: Malohontská street shopfront matching scan atlas photos 2397_1 & 2397_3.
-  '2397_1':[7.36,[-456.5,74.2,-443.5,89.2],pale,[
-    [3.55,'e7d3c2',[
-      [1.15,5.35,1.02,3.18,3,2.68],[6.05,11.85,1.02,3.18,4,2.68],
-      door(12.25,13.85,3.18,2),[14.25,18.75,1.02,3.18,3,2.68]]],
-    [null,'efe2d6',[
-      [1.15,5.35,4.58,6.22,3],[6.05,11.85,4.58,6.22,4],[13.15,18.75,4.58,6.22,4]]]]],
-  '2397_3':[7.36,[-444.5,90.1,-439.0,96.4],pale,[
-    [3.55,'e7d3c2',[[.85,3.65,1.02,3.18,2,2.68],door(4.35,6.15,3.18,2),[6.45,7.75,1.02,3.18,1,2.68]]],
-    [null,'efe2d6',[[.85,3.65,4.58,6.22,2],[4.65,7.75,4.58,6.22,2]]]]],
   '2397_6':[7.36,[-436.6,97.1,-427.2,89],pale,[
     [null,'ead5c4',[[.52,2.94,1.14,3.4,2,2.97],door(9.84,11.72,3.1,2)]]]],
   // 2397_7. The view crops the upper floor. SRF1 shows three high
@@ -104,6 +108,7 @@ export function prepareCentreFaces56(models){
   // Continuous coping heights in sections 2382_1/_2/_3 and 4736_3/_4/_5/_8.
   // Leave the single 15 m cluster on Jesenského as a separate roof room.
   for(const b of models){
+    if(b.i===2397)prepareShop630(b);
     // 2115_4. The 4.35 m estimate passed through fifteen independent
     // tilted racks. Measure the coping and the rack tops separately.
     if(b.i===2115 && b.c==='commercial' && b.h===4.35 && b.p.length===5 && !b.surveyRidge &&
@@ -256,6 +261,8 @@ function solarRacks(f){
 // Median depths in the raw section are about 2.2 m at street level
 // and 1.85 m above the lintels. The raised pavement, the red backing
 // and three entrance canopies are separate from the window ribbons.
+// Edge 6 faces away from the cantilevers in 2396_3. Its seven posts and
+// red back panels are resolved separately in the SRF1 section of this wall.
 function malohontska(f,base,dem,grid){
   const upper=[[.06,1.17,4.68,6.23],[2.67,7.19,4.68,6.23,4],
     [8.98,13.23,4.68,6.23,4],[14.86,19.26,4.68,6.23,4],
@@ -264,7 +271,7 @@ function malohontska(f,base,dem,grid){
     [6.38,7.16,1.02,2.74],[8.95,9.76,1.02,2.74],door(9.89,12.12,2.74,2),
     [12.26,13.19,1.02,2.74],[14.86,19.22,1.02,2.74,4],
     door(20.86,22.26,2.74),door(23.86,25.62,2.74,2),
-    [26.83,31.42,.97,2.87,4,2.46],[32.96,33.64,.97,2.87,1,2.46]];
+    [26.83,31.42,.97,2.87,4,2.46,red],[32.96,33.64,.97,2.87,1,2.46,red]];
   for(const [cells,bottom,top,d] of [[upper,3.19,6.92,-1.84],[lower,.37,3.19,-2.14]]){
     const wall=localFacade47({p:[f.at(0,d),f.at(f.L,d)]},0,f.builder,base);
     const openings=cells.map(([l,r,b,t,n=1,rail,cover])=>({l,r,b:b??.403,t,n,rail,cover,entry:b==null}));
@@ -280,10 +287,17 @@ function malohontska(f,base,dem,grid){
   f.face(0,f.L,-3,.37,0,slate);
   f.slab(0,f.L,.37,-2.14,0,up,slate);
 
-  // Sleek cantilevered shop entrance canopies matching atlas photo 2396_3.
-  for(const [l,r,d] of [[3.91,6.38,.62],[9.78,12.36,.62],[19.94,26.64,.74]]){
-    f.box(l,r,2.98,3.18,-2.14,d,pale);
-    f.box(l-.03,r+.03,3.18,3.24,-1.84,d+.04,steel);
+  // The frames at U=4..6 and 10..12 are narrow. A third, wider
+  // canopy has one intermediate support. Treads fit local DEM.
+  for(const [l,r,d,posts] of [[3.91,6.38,.94,[4.04,6.23]],[9.78,12.36,.98,[9.93,12.19]],
+    [19.94,26.64,1.54,[20.11,23.28,26.43]]]){
+    f.box(l,r,2.89,3.24,-2.14,d,steel);
+    f.box(l-.03,r+.03,3.24,3.3,-1.84,d+.06,slate);
+    for(const u of posts){
+      const v=d-.22;
+      f.box(u-.065,u+.065,-1.5,2.89,v-.065,v+.065,steel);
+      grid?.addPolygon([f.at(u-.065,v-.065),f.at(u+.065,v-.065),f.at(u+.065,v+.065),f.at(u-.065,v+.065)]);
+    }
     const foot=dem.surfaceAt(...f.at((l+r)*.5,.87))-base;
     if(foot<.28){
       for(let j=0;j<3;j++)
@@ -294,6 +308,7 @@ function malohontska(f,base,dem,grid){
 }
 
 export function renderCentreFace56(b,i,builder,base,dem,grid){
+  if(b.i===2397&&shop630Front(b,i,builder,base,recess))return true;
   if(mill64Plan(b)&&b.h===8.83)return mill64Face(b,i,builder,base,recess);
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan || b.h!==plan[0] || !matches(b,i,plan[1]) || (b.sectionEave && !(b.i===5069 && b.roof53)))return false;
@@ -320,8 +335,18 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
     const bays=openings.map(([l,r,y,t,n=1,rail,cover])=>({
       l,r,b:y??(dem.surfaceAt(...f.at((l+r)/2,0))-base-.04),t,n,rail,cover,entry:y==null,
     }));
-    perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,L,base,bottom,top,bays,rgb(col));
-    for(const q of bays)recess(f,q,plan[2],q.entry && b.i===2570,key==='5361_1'?-.26:undefined);
+    // On 2396_1 the upper glass lies in front of the ground floor.
+    // The two registered sweeps resolve both the step and the recess.
+    const d=key==='2396_1'?(bottom<0?.18:.52):0;
+    const wall=d?localFacade47({p:[f.at(0,d),f.at(L,d)]},0,builder,base):f;
+    perforatedWall(builder,[wall.x,wall.z],[f.a,f.c],f.n,L,base,bottom,top,bays,rgb(col));
+    for(const [j,q] of bays.entries())recess(wall,q,plan[2],q.entry && b.i===2570,
+      key==='2362_13'?-.01-depths1949[j]:
+      key==='5361_1'?-.26:d?(bottom<0?-.14:-.21):undefined);
+    if(d){
+      f.side(0,bottom,top,0,d,-1,pale);
+      f.side(L,bottom,top,0,d,1,pale);
+    }
     bottom=top;
   }
   if(b.i===2570){
@@ -334,11 +359,24 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
     box(0,L,4.24,4.37,-.014,.18,pale);
     if(i===1)box(0,L,4.11,4.22,.025,.18,red);
   }
-  if(b.i===2396){
-    box(1.34,L,3.05,3.16,0,.18,pale);
-    box(1.32,L,4.24,4.37,0,.19,pale);
-    box(7.13,7.98,3.31,3.87,.01,.37,reveal);
-    for(let k=0;k<5;k++)face(7.18,7.86,3.38+k*.083,3.42+k*.083,.384,steel);
+  if(key==='2362_11'){
+    // This horizontal dark field is visible in the cropped photo, but
+    // individual panel joints and wording cannot be resolved.
+    face(2.78,L,2.38,3.39,.015,rgb('694954'));
+  }else if(key==='2362_13'){
+    for(let j=0;j<=8;j++){
+      const u=1.81+1.54*j;
+      box(u-.12,u+.12,1.36,4.5,-.012,.077,pale);
+    }
+    face(.8,1.57,0,5.7,.012,rgb('684849'));
+  }
+  if(key==='2396_1'){
+    f.slab(0,L,3.1,.18,.52,down,pale);
+    f.slab(0,L,b.h,0,.52,up,pale);
+    box(1.34,L,3.05,3.16,.19,.56,pale);
+    box(1.32,L,4.24,4.37,.521,.58,pale);
+    box(7.13,7.98,3.31,3.87,.51,.88,reveal);
+    for(let k=0;k<5;k++)face(7.18,7.86,3.38+k*.083,3.42+k*.083,.894,steel);
   }
   if(key==='2397_7'){
     for(const [a,c] of [[0,9.92],[11.58,20.21],[21.14,24.83],[26.24,L]])
@@ -349,9 +387,6 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
     }
     box(0,L,3.17,3.39,0,.17,steel);
     box(9.12,12.01,3.49,4.22,0,.105,rgb('67abae'));
-  }else if(key==='2397_1'||key==='2397_3'){
-    face(0,L,-2,1.02,.009,rgb('c3916b'));
-    box(0,L,3.34,3.52,0,.12,steel);
   }else if(b.i===2397){
     const u=i===0?6.34:5.82;
     box(u-.22,u+.22,1.76,b.h,0,.063,pink);
@@ -382,6 +417,7 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
 
 export function renderCentreDeck56(b,builder,base){
   if(b.rf?.m!=='flat'||b.ho?.length)return;
+  if(b.i===2397&&b.source630)shop630Roof(b,builder,base);
   if(b.i===2115 && b.h===3.78 && b.surveyRidge===4.64 && matches(b,4,plans['2115_4'][1]))
     solarRacks(localFacade47(b,4,builder,base));
   if(b.i===4736 && b.h===11.75 && matches(b,3,[-8.5,-319.5,10.3,-304])){

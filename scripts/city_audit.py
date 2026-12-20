@@ -27,6 +27,7 @@ FLAGS = {
     'overlap':'Významný prienik pôdorysov',
     'mesh':'Chýbajúca alebo neplatná geometria',
     'higher_points':'Skupina bodov nad modelom, overiť pri pohľade',
+    'roof_scan':'Odchýlka strechy od bodov uličného skenu',
     'height':'Výrazný rozdiel oproti výške ZBGIS',
 }
 HEIGHTS = {
@@ -156,7 +157,7 @@ def report(models):
             mixed = [e for e in row['photoCrops'] if f'{i}_{e}' in blends]
             if mixed:
                 row['blendedCrops'] = mixed
-        if b.get('buFootprint') or i == 6535:
+        if b.get('buFootprint') or i in (6535,6536,6537):
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
             # Snap each original vertex with GEOS as for shape above.
@@ -199,8 +200,21 @@ def report(models):
                 flag = 'duplicate' if duplicate else 'overlap'
                 if flag not in record['flags']: record['flags'].append(flag)
                 record['overlaps'].append(dict(id=other['id'],area=round(area,2),ratio=round(ratio,4)))
+    # Compare the live fitted surfaces against the same registered cloud.
+    # A sparse sample is not a measured disagreement, nor a verification.
+    from cloud_roofs90_check import score_roofs
+    scores = score_roofs()
     for r in rows:
+        fit = scores.pop(r['id'], None)
+        if fit is not None:
+            reasons = fit['flags']
+            r.update(roofSamples=fit['n'], roofMedianCm=fit['med_cm'],
+                     roofWithin30Pct=fit['pct30'], roofChecks='|'.join(reasons))
+            if ('footprint' in reasons or 'uncovered' in reasons or
+                    (reasons and 'sparse' not in reasons)):
+                r['flags'].append('roof_scan')
         r['status'] = 'missing' if r['kind']=='missing' else 'review' if r['flags'] else 'ok'
+    assert not scores, f'Missing cloud roof IDs: {list(scores)}'
     for r in rows:
         assert r['area']>0 and sh.Polygon(r['p'],r['ho']).is_valid, r['id']
         assert 0<=r['photoWalls']<=r['scanWalls'], r['id']
@@ -224,7 +238,8 @@ def write(payload,check=False):
     print(collections.Counter(k for r in rows for k in r['flags']))
 
     fields = ['id','name','address','category','kind','status','x','z','lat','lon','area','h','top','referenceTop','heightSource',
-              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop','rawCount','rawHighCells']
+              'baseY','count','highCells','streetWalls','scan','scanWalls','photoWalls','renderPhotos','flags','overlaps','aerial','westPlan','nearestCameraM','structureTop','rawCount','rawHighCells',
+              'roofSamples','roofMedianCm','roofWithin30Pct','roofChecks']
     import io
     with io.StringIO(newline='') as f:
         writer=csv.DictWriter(f,fieldnames=fields,extrasaction='ignore')

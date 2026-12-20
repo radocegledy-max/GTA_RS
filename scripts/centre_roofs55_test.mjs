@@ -20,7 +20,7 @@ const area=ps=>Math.abs(ps.reduce((n,[x,z],i)=>{
 },0))*.5;
 const expected=[
   // eave datum, ridge or parapet, highest geometry, elevated flues
-  [3339,6.72,9.02,9.8,2],[2353,5.68,6.10,6.10,0],
+  [3338,3.8,3.88,3.88,0],[3339,6.72,9.02,9.8,2],[2353,5.68,6.10,6.10,0],
   [3075,2.82,8.7961,8.7961,0],[1627,6.48,6.9,11.9,4]
 ];
 for(const [id,h,ridge,top,flues] of expected){
@@ -68,6 +68,11 @@ for(const [id,h,ridge,top,flues] of expected){
   assert.equal(collisions,1,id);
   assert.ok(Math.abs(high-top)<.01);
   assert.equal(stack,flues);
+  if(id===3338){
+    assert.ok(Math.abs(crest-ridge)<.01);
+    assert.ok(Math.abs(roof-area(b.p))<.001);
+    assert.equal(panes,0);
+  }
   if(id===3339||id===3075){
     assert.ok(Math.abs(crest-ridge)<.01);
     assert.ok(Math.abs(roof-area(b.p))<.001);
@@ -75,7 +80,7 @@ for(const [id,h,ridge,top,flues] of expected){
     assert.equal(holes,panes);
   }
   if(id===3075)assert.equal(vents,32);
-  if(id===3339 || id===2353){
+  if(id===3338 || id===3339 || id===2353){
     for(const delta of [{p:[...old.p.slice(1),old.p[0]]},{h:12},{square:true},{zbgis:true}]){
       const edited={...old,...delta};
       prepareCentreRoofs55([edited]);

@@ -250,6 +250,12 @@ export async function openEditor(embedded) {
       support.p.some((_,i)=>photos.has(id+'_'+i) || (!offline && reviews[id+'_'+i])) || refs.some(([ref])=>scan.atlases[ref]?.startsWith('detail_') || typeof ref==='string') ? 'K dispozícii je panoráma' : refs.length ? 'K dispozícii je farebný sken' : 'Model s typovými materiálmi';
     if(b.housesBu60 && id===4272){
       el('#origin').textContent='Cukrovarská 38 · pôdorys ZBGIS, tri okná a samostatná brána podľa fotografie a skenu. Porovnanie zachováva pôvodný rozsah záberu.';
+    }else if(id===2362&&b.premises1949){
+      el('#origin').textContent='P. Dobšinského · súp. č. 1949. Osem otvorov a bočná stena podľa skenu. Fotografia zachytáva iba časť steny 11. Dve úrovne strechy podľa skenu a ortofotomapy. Vstupy a obsah tabule ostávajú neisté.';
+    }else if(id===2397&&b.source630){
+      el('#origin').textContent='Súp. č. 630 · priečelie s ôsmimi hornými oknami podľa jázd 25 a 43. Rebrík a strešné prvky podľa bodov skenu, presné členenie výkladov je odhadnuté.';
+    }else if(id===2383&&b.source4620){
+      el('#origin').textContent='Súp. č. 4620 · kratšia čelná stena a dva rady okien podľa jázd 25 a 43. Pôvodný obrys ostáva v evidencii. Tvary strešných zariadení sú približné.';
     }else if(id===610){
       el('#origin').textContent='Športová 1 · výšky podľa skenu, skladba striech podľa ortofotomapy. Skryté fasády a vstupy sú odhadnuté.';
     }else if(id===2166){

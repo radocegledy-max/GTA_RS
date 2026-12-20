@@ -12,7 +12,7 @@ const glazedLandings = {
   855: [6,10,18],
   // The left stair strip alone is glazed. SRF1 confirms its depth
   // separately from the solid lift on the right, see estateFacades70.
-  927: [1,5,13,26,35],
+  927: [1,5,13,17,26,35],
   929: [21,33,37,41,45,49,53],
   // The eight landing strips and the south loggias on 1751 are
   // separately verified in SRF1. Split balcony faces are opened

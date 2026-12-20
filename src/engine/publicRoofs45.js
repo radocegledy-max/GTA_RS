@@ -17,7 +17,27 @@ const profiles={
 
 // Both levels are modelled by schoolFronts, including measured openings.
 // Do not fill the upper openings with the default vertical roof skirt.
-export const courtyard4501=new Set([3,4,16,21,26,38,42]);
+export const courtyard4501=new Set([3,4,5,6,7,8,9,13,14,15,16,21,26,38,42]);
+
+// I. Hatvaniho 13, run 36. Both floors of the garden wings lie on
+// continuous lines (V=35.8 and 35.6), including behind the former
+// cadastral projections. Position the intermediate vertices on solid
+// piers so the two rows of glazing can cross the old corners. The
+// parcel, editor and survey IDs retain their original unmodified ring.
+export const gardenAxes45={5:0,6:5.45,7:11.46,8:30.02,9:42.05,10:47.30,
+  13:60.51,14:66.95,15:79.04,16:84.39};
+
+export function hatvanihoShell45(b){
+  if(b.i!==4501||!b.publicRoof45||b.garden45)return b;
+  const {x,z,dx,dz}=frame(b,profiles[4501].angle);
+  const p=b.p.map((pt,i)=>{
+    const u=gardenAxes45[i];
+    if(u==null)return pt;
+    const v=i<11?35.85-.0014*u:35.61-.004*(u-60.51);
+    return [x+dx*u-dz*v,z+dz*u+dx*v];
+  });
+  return {...b,p,garden45:true};
+}
 
 export function preparePublicRoofs45(models) {
   for(const b of models) {
@@ -66,6 +86,14 @@ export function renderPublicRoof45(b,builder,yTop,key,rgb){
     return true;
   }
   if(b.i===4501){
+    // Five slender uprights above the two parapets. Run 36 resolves
+    // heights but not the diameters. Exclude isolated foliage returns.
+    for(const [u,v,h] of [[.13,22.54,8.76],[.09,35.69,8.88],[11.32,35.56,8.65],
+      [23.82,35.54,8.54],[84.28,22.43,8.76]]){
+      const y=base+7.77;
+      roofBox(builder,F,u,v,y-.01,y+.09,.15,.15,'anthraciteMetal');
+      roofBox(builder,F,u,v,y+.09,base+h,.047,.047,'anthraciteMetal');
+    }
     // The low single-storey link lies between the two painted wings.
     // Ground bias +0.3 to +0.4 m, roof traces at 4.65 and 8.09 m.
     return drawSection(b,builder,yTop,key,rgb,{angle,fullHeightFaces:courtyard4501,

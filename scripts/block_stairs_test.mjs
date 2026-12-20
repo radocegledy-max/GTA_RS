@@ -94,8 +94,14 @@ test('115 scanned or repeated entrances have aligned landings, rails, doors and 
   }
 });
 
+test('Rožňavská 856/8–12 has three documented five-step flights',()=>{
+  const b=models.find(q=>q.i===3328),d=blockEntrance(b,null,()=>0);
+  assert.deepEqual(d.positions.map(p=>p.edge),[1,5,10]);
+  assert.ok(d.stairs.every(s=>s.count===5&&Math.abs(s.base-s.ground-.85)<.001));
+});
+
 test('Leave unconfirmed rises at pavement level',()=>{
-  for(const id of [857,2310,2314,3328]){
+  for(const id of [857,2310,2314]){
     const b=models.find(q=>q.i===id),d=blockEntrance(b,null,()=>0);
     assert.equal(d.stairs?.some(Boolean)??false,false);
   }

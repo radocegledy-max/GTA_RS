@@ -3,7 +3,7 @@ import {readFileSync as file} from 'node:fs';
 import * as THREE from 'three';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {DemField} from '../src/engine/dem.js';
-import {preparePublicRoofs45,renderPublicRoof45} from '../src/engine/publicRoofs45.js';
+import {preparePublicRoofs45,renderPublicRoof45,hatvanihoShell45} from '../src/engine/publicRoofs45.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 
 const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.url)));
@@ -43,12 +43,13 @@ for(const [id,top] of tops){
     addQuad(k,a,c,d,e){collect(k,a,c,d,e);},
     addPanel(k,p){collect(k,...p);}
   };
-  const cut=renderPublicRoof45(b,geometry,deck,b.r);
+  const shell=hatvanihoShell45(b);
+  const cut=renderPublicRoof45(shell,geometry,deck,b.r);
   const expect=(limit=top)=>assert.ok(Math.abs(Math.max(...ys)-limit)<.001,id+' '+Math.max(...ys)+' / '+limit);
-  expect();
+  expect(id===4501?8.88:top);
   if(cut){
-    const footprint=Math.abs(b.p.reduce((s,[x,z],i)=>{
-      const [u,v]=b.p[(i+1)%b.p.length];
+    const footprint=Math.abs(shell.p.reduce((s,[x,z],i)=>{
+      const [u,v]=shell.p[(i+1)%shell.p.length];
       return s+(x*v-z*u)/2;
     },0));
     assert.ok(Math.abs(area-footprint)<.0001,id+' '+area+' vs '+footprint);
@@ -58,9 +59,15 @@ for(const [id,top] of tops){
   assert.equal(cut,[1123,2803,4501].includes(id));
   roofOnly=false;
   ys.length=0;
-  buildLoD3Buildings([b],dem,mats,geometry,{addPolygon(p){if(p===b.p)collision=true;}},survey);
+  buildLoD3Buildings([b],dem,mats,geometry,{addPolygon(p){
+    if(id===4501){
+      assert.deepEqual(p,shell.p);
+      assert.notDeepEqual(p,b.p);
+      collision=true;
+    }else if(p===b.p)collision=true;
+  }},survey);
   // The original ridge stays at 6.48 m. The three upper stacks on 2803 reach 7.91 m.
-  expect(id===2803?7.91:top);
+  expect(id===2803?7.91:id===4501?8.88:top);
   assert.ok(collision,id);
   console.log(id,top,ys.length);
 }

@@ -1,9 +1,10 @@
+import {serviceEnd4620} from './service4620.js';
 import {localFacade47} from './retail47.js';
 
 const run=(x,n,w)=>Array.from({length:n},(_,k)=>[x+3*k,w]);
 const profile=(windows,surveyKey)=>({windows,balconies:[],surveyKey});
 
-// Preserve the footprint, eaves, floor datums and registered edge IDs.
+// Preserve eaves, floor datums and registered edge IDs.
 // The image of 2383_3 includes a narrow adjacent return on the left.
 // On the actual long wall the 11 upper lights start at 4.96 m. All
 // eleven recesses are distinguishable from the piers in the SRF1 data.
@@ -17,6 +18,7 @@ export function prepareFacades69(models){
       edges[1]=profile([[.65,.96],...run(2.86,5,2.40)],'2383_1');
       edges[3]=profile(run(4.96,11,2.39),'2383_3');
       edges[5]=profile(run(10.50,2,2.40),'2383_5');
+      serviceEnd4620(b,edges);
     }else if(id===3341&&b.p.length===4){
       // The photograph shows four basement lights and no door on 0.
       // Keep one inferred entrance between the two pairs on 2. Do not
@@ -75,7 +77,7 @@ function druzstevna(i,source,L,H,stripe,f){
 
 export function paintFacades69(b,i,source,L,H,stripe,builder,base){
   if(b.c!=='cinziak')return;
-  if(b.i===2383&&b.p.length===8&&[1,2,3,5].includes(i)&&H>7.72){
+  if(b.i===2383&&b.p.length===8&&(b.source4620?[1,2,3,4,5]:[1,2,3,5]).includes(i)&&H>7.72){
     return service(i,source,L,stripe,localFacade47(b,i,builder,base));
   }
   if(b.i===3341&&b.p.length===4&&H>7.12){

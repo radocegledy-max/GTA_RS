@@ -39,7 +39,7 @@ export function prepareHouseSections(models) {
   }
 }
 
-function triangle(builder,key,rgb,a,b,c,stepped=false) {
+function triangle(builder,key,rgb,a,b,c,steepMaterial=null) {
   const x=b[0]-a[0], y=b[1]-a[1], z=b[2]-a[2];
   const u=c[0]-a[0], v=c[1]-a[1], w=c[2]-a[2];
   // Fix one UV frame to the plane's horizontal and uphill directions.
@@ -47,7 +47,7 @@ function triangle(builder,key,rgb,a,b,c,stepped=false) {
   if (Math.abs(det)<1e-8) return;
   const gx=(y*w-z*v)/det, gz=(x*v-y*u)/det;
   const tilt=Math.hypot(gx,gz);
-  if(stepped && tilt>12){key="plasterClean";rgb=undefined;}
+  if(steepMaterial && tilt>12){key=steepMaterial;rgb=undefined;}
   const uv=([px,py,pz])=>tilt<1e-6 ? [px/3.2,pz/3.2] :
     [(px*gz-pz*gx)/(3.2*tilt),py*Math.hypot(1,tilt)/(3.2*tilt)];
   builder.addTri(key,a,b,c,uv(a),uv(b),uv(c),[0,1,0],rgb,true);
@@ -134,7 +134,10 @@ export function renderHouseSection(b,yTop,builder,key,rgb,walls,ironPool) {
   const s=b.balconyEnd66?b.roof46:sections[b.i]??b.roof46;
   if (!s || !b.sectionEave || b.c!=='house') return false;
   const vertices=s.v.map(([x,z,y])=>[x,yTop+(y-s.h),z]);
-  for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c],b.i===828||b.i===1155||b.i===1703);
+  // The raised street end at Jarná 9 has two stucco cheeks.
+  const steep=b.i===5036&&b.cloudRoof90===s?'roofFlatWhite':
+    (b.i===828||b.i===1155||b.i===1703?'plasterClean':null);
+  for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c],steep);
   if(b.i===2141)bottovaDetails63(b,builder,yTop-b.h,vertices,walls);
   closeGables(b,yTop,builder,vertices,walls,ironPool);
   if(b.i===5473)dormers(b,yTop,builder,key,rgb);

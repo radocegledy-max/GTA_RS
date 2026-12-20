@@ -35,10 +35,10 @@ prepareReviewedRoofs(protectedRows);
 assert.deepEqual(protectedRows,saved);
 
 const upper={
-  4648:14.14,1145:10.76,2022:16.92,2383:8.48,
+  4648:14.14,1145:10.76,2022:16.92,2383:12.99,
   941:11.05,1605:31.3,2157:20.3,3195:9.94,3209:7.15,1220:7.54,
   1229:7.31,1409:18.05,1593:5.06,2198:20.19,2203:21.08,2354:20.13,
-  2414:12.58,2570:9.51,2799:14.75,2596:6.95,2795:23.04,2800:12.36,3118:13.19,
+  2414:12.58,2570:9.51,2799:14.75,2596:7.85,2795:23.04,2800:12.36,3118:13.19,
   3667:25.17,4053:9.27,4885:23.7,4926:15.45,5560:8.65
 };
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
@@ -46,7 +46,15 @@ const check=(x,y,id)=>assert.ok(Math.abs(x-y)<1e-5,id+' '+x+' vs '+y);
 let faces=0;
 for(const b of models.filter(b=>ids.has(b.i)||b.reviewedEave!=null)){
   const id=b.i;
-  assert.deepEqual(plans.get(id),b.p);
+  if(id===2383){
+    assert.deepEqual(plans.get(id),b.source4620);
+    for(const i of [0,1,2,3,6,7])assert.deepEqual(plans.get(id)[i],b.p[i]);
+    for(const i of [4,5]){
+      const [x,z]=b.p[i];
+      check((x+384.1)*.65079137+(z-76.4)*.7592566,36.85,id);
+    }
+    check(b.h+.42,8.48,id);
+  }else assert.deepEqual(plans.get(id),b.p);
   assert.equal(materials.get(id),b.r,id);
   let equipment=false,structure=-Infinity;
   let min=Infinity,top=-Infinity,ceiling=Infinity,collisions=0;
@@ -67,6 +75,7 @@ for(const b of models.filter(b=>ids.has(b.i)||b.reviewedEave!=null)){
   },null);
   const base=b.yg+.14;
   check(top-base,upper[id]??b.surveyRidge??b.h+(b.c==='garage'?.08:.42),id);
+  if(id===2383)check(structure-base,10.16,id);
   if(id===2198)check(structure-base,18.17,id);
   if(id===3209){
     assert.equal(collisions,0);

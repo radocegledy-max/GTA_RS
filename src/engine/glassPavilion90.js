@@ -1,8 +1,9 @@
+import { renderCentreRoof49 } from './centreRoofs49.js';
 import { Color } from 'three';
 
 // Nám. Š. M. Daxnera low modern glass pavilion (#3144, súp. č. 4760, 6.34 x 29.9 m)
 // alongside Knižnica Mateja Hrebendu (#2169): full-height dark-framed glass curtain
-// wall with rhythmic anthracite vertical mullions, low stone plinth, and flat dark coping.
+// wall with rhythmic anthracite vertical mullions, low stone plinth, and dark coping.
 
 const PLINTH_DARK = new Color('#474b52').toArray();
 const FASCIA_DARK = new Color('#30363f').toArray();
@@ -83,7 +84,9 @@ export function renderGlassPavilion90(b, builder, base, dem, colliderGrid, trian
     }
   }
 
-  // Flat roof slab
+  if (b.centreRoof49) return renderCentreRoof49(b, builder, yTop, b.r, null);
+
+  // Flat roof slab only for the fallback without flight data.
   const { indices, allPts } = triangulateEarcut(pts);
   for (let t = 0; t < indices.length; t += 3) {
     const a = allPts[indices[t]], bb = allPts[indices[t + 1]], c = allPts[indices[t + 2]];

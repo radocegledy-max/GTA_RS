@@ -5,7 +5,7 @@ import { Color } from 'three';
 // - #2008: 2-storey white modernist shopping pavilion beside Hotel Zlatý býk
 // - #2424: Kino Orbis (Francisciho 752) — warm fluted ochre upper fascia & glazed cinema lobby
 // - #2423: Všeobecná zdravotná poisťovňa (Francisciho 11) — 4-storey (14.65 m) stone-grey office block
-// - #2425: Daňový úrad (Francisciho 9) — 2-storey light-stone civic administrative building
+// - #2425: Daňový úrad (Francisciho 1912/11) — 2-storey light-stone civic administrative building
 // - #487:  Včelinec utility substation beside the red cycleway (3.15 m eave, 4.13 m terracotta roof)
 
 const col = hex => new Color(hex).toArray();
@@ -243,14 +243,12 @@ function renderVszp2423(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #2425: Daňový úrad (Francisciho 9) — verified 1:1 against real photo
-// (wm_Rimavská_Sobota_-_Francisciho_9_-a.jpg): 3-storey yellow-ochre ceramic tile
-// building (10.6 m), 2 continuous upper bands of paired white windows separated by
-// dark-brown piers, flat projecting ochre canopy, wide terracotta-pink entrance steps.
+// #2425: Daňový úrad, Francisciho 1912/11. The register distinguishes
+// this two-storey wing from 752/9 next door. The entrance finish is
+// approximate. Only the street face carries the canopy and flags.
 function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
-  const h = b.h || 10.6;
-  const yTop = base + h;
+  const yTop = base + b.h + .42;
   const OCHRE_TILE = col('#c8b37e');
   const OCHRE_SHADE = col('#b29b67');
   const DARK_PIER = col('#584739');
@@ -258,10 +256,7 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
   const COPING = col('#4a4640');
   const WHITE_FRAME = col('#f2f4f6');
 
-  const upperRows = [
-    [4.20, 5.85],
-    [7.25, 8.95],
-  ];
+  const upperRows = [[4.20, 5.85]];
 
   for (let i = 0; i < pts.length; i++) {
     const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
@@ -301,7 +296,7 @@ function renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut) {
     }
 
     // Ground floor: full 3D projecting flat ochre entrance canopy, wide terracotta steps & white-framed glass lobby
-    if (len > 14) {
+    if (i === 2 && len > 14) {
       const c0 = pad + 1.2, c1 = len - pad - 1.2;
       const canD = 1.55;
       f.quad('plasterClean', c0, c1, base + 2.95, base + 3.55, canD, OCHRE_TILE);
@@ -425,75 +420,6 @@ function renderVubBank2468(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-// #4731: Daxnerova 470/2 facing Námestie M. Tompu park (scan photos 4731_0 & 4731_21)
-// Cream-white 2-storey historic civic building with framed tall windows & terracotta hip roof.
-function renderTompu4731(b, builder, base, dem) {
-  const pts = b.p;
-  const h = b.h || 8.4;
-  const ridge = b.surveyRidge || 11.4;
-  const yTop = base + h;
-  const yPeak = base + ridge;
-  const CREAM = col('#ebe6dc');
-  const PLINTH = col('#7c7972');
-  const TRIM = col('#f8f6f0');
-  const CORNICE = col('#d8d1c4');
-  const DOOR_WOOD = col('#4b382c');
-
-  let cx = 0, cz = 0;
-  for (const [x, z] of pts) { cx += x; cz += z; }
-  cx /= pts.length; cz /= pts.length;
-
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    if (len < 0.25) continue;
-    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
-    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
-
-    f.quad('plasterClean', 0, len, g0, base + 0.85, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 0.85, yTop, 0, CREAM);
-    f.quad('plasterClean', 0, len, base + 4.15, base + 4.42, 0.035, CORNICE);
-    f.quad('plasterClean', 0, len, yTop - 0.30, yTop, 0.06, CORNICE);
-
-    if (len >= 4.2 && !(b.f?.[i] & 1)) {
-      const pad = 1.1;
-      const count = Math.max(2, Math.round((len - 2 * pad) / 2.75));
-      const step = (len - 2 * pad) / count;
-      for (let k = 0; k < count; k++) {
-        const uc = pad + (k + 0.5) * step;
-        const hw = Math.min(0.62, step * 0.26);
-        const isPortal = len > 16 && k === Math.floor(count / 2);
-        if (isPortal) {
-          f.quad('plasterClean', uc - 0.92, uc + 0.92, base + 0.10, base + 3.25, 0.02, DOOR_WOOD);
-          f.quad('trimWhite', uc - 1.05, uc + 1.05, base + 3.22, base + 3.40, 0.05, TRIM);
-        } else {
-          f.quad('shopGlass', uc - hw, uc + hw, base + 1.35, base + 3.35, 0.012);
-          f.quad('trimWhite', uc - hw - 0.09, uc + hw + 0.09, base + 3.33, base + 3.45, 0.04, TRIM);
-          f.quad('trimWhite', uc - hw - 0.08, uc + hw + 0.08, base + 1.27, base + 1.36, 0.04, TRIM);
-        }
-        // 2nd storey classic tall framed window
-        f.quad('shopGlass', uc - hw, uc + hw, base + 4.95, base + 7.15, 0.012);
-        f.quad('trimWhite', uc - hw - 0.09, uc + hw + 0.09, base + 7.13, base + 7.26, 0.04, TRIM);
-        f.quad('trimWhite', uc - hw - 0.08, uc + hw + 0.08, base + 4.87, base + 4.96, 0.04, TRIM);
-        f.quad('trimWhite', uc - 0.03, uc + 0.03, base + 4.95, base + 7.15, 0.028, TRIM);
-      }
-    }
-
-    // Crisp terracotta hip roof triangle meeting ridge apex
-    const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
-    const nx = mx - cx, nz = mz - cz;
-    const nl = Math.hypot(nx, nz) || 1;
-    const rn = [nx / nl * 0.45, 0.89, nz / nl * 0.45];
-    builder.addTri(
-      'roofTerra',
-      [x0, yTop, z0], [x1, yTop, z1], [cx, yPeak, cz],
-      [0, 0], [len / 3.0, 0], [len / 6.0, 2.2],
-      rn
-    );
-  }
-  return true;
-}
-
 // #5660: Železničiarska 5628/2A (Šibeničný vrch) — clean modern 2-storey commercial/office building
 function renderSibenicny5660(b, builder, base, dem, triangulateEarcut) {
   const pts = b.p;
@@ -527,60 +453,6 @@ function renderSibenicny5660(b, builder, base, dem, triangulateEarcut) {
       f.quad('plasterClean', uc - hw - 0.05, uc + hw + 0.05, base + 2.63, base + 2.70, 0.028, FRAME);
       f.quad('shopGlass', uc - hw, uc + hw, base + 4.15, base + 5.75, 0.012);
       f.quad('plasterClean', uc - hw - 0.05, uc + hw + 0.05, base + 5.73, base + 5.80, 0.028, FRAME);
-    }
-  }
-  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
-  return true;
-}
-
-// #2075: Kaufland Rimavská Sobota (P. Hostinského 3795/5, scan photos 2075_3 & 2075_6)
-// Silver-grey corrugated hypermarket facade, signature red parapet fascia, glazed red main entrance portal.
-function renderKaufland2075(b, builder, base, dem, triangulateEarcut) {
-  const pts = b.p;
-  const h = b.h || 6.8;
-  const yTop = base + h;
-  const PANEL = col('#cfd3d9');
-  const PANEL_RIB = col('#bfc4cc');
-  const KAUF_RED = col('#c82420');
-  const PLINTH = col('#64686e');
-  const FRAME = col('#2b3036');
-  const ORANGE_DOOR = col('#d85020');
-
-  for (let i = 0; i < pts.length; i++) {
-    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
-    const len = Math.hypot(x1 - x0, z1 - z0);
-    if (len < 0.25) continue;
-    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
-    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
-
-    // Silver-grey industrial cladding + signature Kaufland red parapet frieze
-    f.quad('plasterClean', 0, len, g0, base + 0.45, 0, PLINTH);
-    f.quad('plasterClean', 0, len, base + 0.45, yTop - 1.05, 0, PANEL);
-    f.quad('plasterClean', 0, len, yTop - 1.05, yTop, 0.04, KAUF_RED);
-    f.quad('plasterClean', 0, len, yTop - 0.14, yTop, 0.07, FRAME);
-
-    // Subtle vertical cladding seams matching scan photo 2075_6
-    const ribs = Math.min(40, Math.floor(len / 2.2));
-    for (let r = 1; r < ribs; r++) {
-      const u = (len * r) / ribs;
-      f.quad('plasterClean', u - 0.03, u + 0.03, base + 0.45, yTop - 1.05, 0.015, PANEL_RIB);
-    }
-
-    // Main street/parking front (edge 3 or longest parking-facing edge >= 45 m): red glazed entrance portal
-    if ((i === 3 || len > 55) && len >= 20) {
-      const uc = len * 0.42;
-      const pw = Math.min(18.0, len * 0.34);
-      f.quad('plasterClean', uc - pw * 0.5, uc + pw * 0.5, base + 0.15, yTop + 0.65, 0.18, KAUF_RED);
-      f.quad('shopGlass', uc - pw * 0.42, uc + pw * 0.42, base + 0.15, base + 3.45, 0.22);
-      const bays = Math.max(4, Math.round(pw / 2.1));
-      for (let k = 0; k <= bays; k++) {
-        const u = uc - pw * 0.42 + (pw * 0.84 * k) / bays;
-        f.quad('plasterClean', u - 0.05, u + 0.05, base + 0.15, base + 3.45, 0.24, FRAME);
-      }
-      // Subtle red-orange fire exit door along side wall (matching 2075_6)
-    } else if (len >= 18) {
-      const uc = len * 0.5;
-      f.quad('plasterClean', uc - 0.65, uc + 0.65, base + 0.15, base + 2.45, 0.03, ORANGE_DOOR);
     }
   }
   flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
@@ -817,9 +689,8 @@ export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulat
     case 2423: return renderVszp2423(b, builder, base, dem, triangulateEarcut);
     case 2425: return renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut);
     case 2468: return renderVubBank2468(b, builder, base, dem, triangulateEarcut);
-    case 4731: return renderTompu4731(b, builder, base, dem);
     case 5660: return renderSibenicny5660(b, builder, base, dem, triangulateEarcut);
-    case 2075: return renderKaufland2075(b, builder, base, dem, triangulateEarcut);
+
     case 487:  return renderVcelinecHut487(b, builder, base, dem);
     default: return false;
   }

@@ -169,7 +169,9 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
   if(base+2.67>b.h || base<at(0,0)+(b.i===2985||b.i===3333||b.i===4045&&rise<=.35 ? .27 : .4))return;
   // Include the complete canopy and clearance to each side. Clamp
   // narrow returns where an entrance is split across map segments.
-  let half=Math.min(span/2,u-.16,length-u-.16);
+  // The two narrowest Vansovej approaches have an 8 cm left margin.
+  const margin=b.i===927 ? .08 : .16;
+  let half=Math.min(span/2,u-margin,length-u-margin);
   for(const c of cells){
     const deck=c.balcony?c.deck/2:0;
     const axis=(c.l+c.r)/2;

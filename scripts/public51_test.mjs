@@ -34,11 +34,14 @@ for(const id of targets){
   preparePublicRoofs51([b]);
   assert.deepEqual(b,before);
   let glass=0,doors=0,high=-Infinity;
+  const canopies=[];
   const rings=[];
   const point=([x,y,z])=>{assert.ok(Number.isFinite(x+y+z));high=Math.max(high,y-b.yg-.14);};
   const collector={
     addPanel(k,p){p.forEach(point);},
-    addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass'||k==='garageWall');},
+    addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);
+      if(id===2425&&[a,c,d,e].every(p=>Math.abs(p[1]-b.yg-.14-3.55)<.001))canopies.push([a,c,d,e]);
+      glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass'||k==='garageWall');},
     addTri(k,a,c,d){[a,c,d].forEach(point);}
   };
   buildLoD3Buildings([b],dem,mats,collector,{addPolygon(p){rings.push(p);}},survey);
@@ -46,6 +49,16 @@ for(const id of targets){
   if(layouts[id])assert.deepEqual([glass,doors],layouts[id],id);
   const old=glass+doors;
   close(high,expected[id],id);
+  if(id===2425){
+    assert.equal(bu[id].h,8);
+    close(b.h,7.43,id);
+    close(high-b.h,.42,id);
+    assert.equal(canopies.length,1);
+    const [x,z]=b.p[2],[a,c]=b.p[3],L=Math.hypot(a-x,c-z);
+    const depth=canopies[0].map(([p,,q])=>((q-z)*(a-x)-(p-x)*(c-z))/L);
+    close(Math.max(...depth),1.55,id);
+    close(Math.min(...depth),0,id);
+  }
   if(b.publicRoof51){
     // Include vertical transition strips of the hospital service bays.
     // They are steep plaster facets, not flat roofing material.

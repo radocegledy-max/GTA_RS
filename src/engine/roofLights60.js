@@ -59,6 +59,16 @@ export function renderRoofLights60(b,builder,base){
                            [6.06,-2.35,.90,1.21],[9.51,-2.30,.82,.81]])
       light(builder,at,u,v,w,h);
   }
+  if(b.i===2751&&b.cloudRoof90?.crest===7.9388&&b.h===3.77&&b.p.length===12&&
+     b.p[10][0]===212.2&&b.p[10][1]===500&&b.p[11][0]===221.2&&b.p[11][1]===483.7){
+    // Tržná 993/6. The left skylight is clear in 1776946636.788964.
+    // 1776946634.590333 shows the right one beyond the chimney. Both
+    // clusters of bright SRF1 returns lie on the same street pitch.
+    const f=localFacade47(b,10,builder,base);
+    const at=(u,v,h)=>f.p(u,4.202204+.0063415*u-.765483*v+h,v);
+    light(builder,at,2.81,-1.18,.76,.82);
+    light(builder,at,14.24,-1.38,.76,.67);
+  }
   if(b.i===4928&&b.roof52&&b.h===5.15&&b.p.length===11&&x===387.1&&z===-233.7)
     solar(b,builder,base);
   if(b.i===1225&&b.retail47&&b.h===4.65&&b.p.length===7&&x===-1594.5&&z===146.8){

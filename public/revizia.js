@@ -254,7 +254,14 @@ const geometry71 = new Set([
   1280,1281,1282,2057,2082,2356,2363,2376,2378,2605,2621,2652,2771,2772,2788,2841,2876,2877,2924,2937,3023,3081,3082,3129,
   4440,4731,5002,5003,5847,6497,
 ]);
+const geometry96 = new Set([
+  13,481,821,908,927,1033,1042,1158,1188,1199,1217,1414,1433,1438,1444,1484,1531,1556,1906,2040,2075,2119,2132,2134,
+  2166,2198,2321,2362,2364,2383,2396,2397,2425,2531,2561,2596,2599,2687,2709,2718,2723,2726,2736,2751,2793,2874,2876,2901,
+  3014,3076,3112,3113,3144,3159,3173,3174,3207,3338,4181,4232,4233,4375,4501,4529,4595,4596,4622,4731,4831,4933,5033,5036,
+  5138,5331,5340,5434,5718,5724,5759,5783,5872,5942,6082,6183,6536,6537,6538,
+]);
 const sources = {
+  opravy96: ['42.56 · úpravy modelov', b => geometry96.has(b.id)],
   opravy71: ['42.31 · úpravy modelov', b => geometry71.has(b.id)],
   opravy70: ['42.30 · úpravy modelov', b => geometry70.has(b.id)],
   opravy69: ['42.29 · úpravy modelov', b => geometry69.has(b.id)],
@@ -297,6 +304,8 @@ const sources = {
   sobotka_homes: ['Sobôtka a okolie · rodinné domy', b => b.westPlan && b.category === 'house'],
   sobotka_scan: ['Sobôtka a okolie · s bodmi v pôdoryse', b => b.westPlan && b.count > 0],
   sobotka_near: ['Sobôtka a okolie · kamera do 50 m', b => b.westPlan && b.nearestCameraM <= 50],
+  strechy_srf: ['Strechy porovnané s uličným skenom', b => b.roofSamples != null],
+  riedke_strechy: ['Strechy s malým počtom bodov', b => b.roofChecks?.includes('sparse')],
   airborne: ['S leteckým skenom', b => !!b.aerial],
   roof_error: ['Medián odchýlky strechy nad 1 m', roofError],
   roofs: ['Strechy upravené podľa leteckého skenu', b => b.heightSource==='airborne'],
@@ -1705,7 +1714,7 @@ for(const [id,note] of Object.entries({
   "5847": "Súp. č. 2847. Jazdy 5, 6, 7 a 14 a ortofoto ukazujú krídla s celkovou plochou 478,37 m². Zasklenie, terasa, schody, markíza, dva slnečníky a strešný výduch vo výške 9,54 m. Rozmery tabule sú 2,93 × 0,84 m. Obsah nie je čitateľný. Skrytý roh a rozstup stupňov sú odhad.",
   "6497": "Vnútri obrysu je podľa leteckej snímky a skenu otvorený dvor s oplotením. Predošlú plnú stavbu s plochou 8 642 m² nahradila čiastočne doložená zástavba s plochou 339 m². Zadná časť je neúplná. Identifikátor a zdrojový obrys ostávajú.",
   "2527": "Zábery 54 a 74 zachytávajú horné okná školy cez konáre. Spodné podlažia na nich nie sú viditeľné.",
-  "5872": "Na štíte 3 je zelený obdĺžnik, dolný roh fotografie čiastočne zakrýva strom. Porovnanie zachytáva iba jeden štít.",
+  "5872": "Na štíte 3 je zelený obdĺžnik, dolný roh fotografie čiastočne zakrýva strom. Nové porovnanie zahŕňa aj druhý štít.",
   "2004": "Záber predného traktu Kúpeľnej 8 bol priradený ku garáži nesprávne. Z porovnania garáže je vyradený.",
   "2151": "Koruny v okolí sú doplnené podľa jázd cez centrum. Druh stromu a poloha kmeňa pod korunou sú približné.",
   "2070": "Koruny v okolí sú doplnené podľa jázd cez centrum. Druh stromu a poloha kmeňa pod korunou sú približné.",
@@ -1718,7 +1727,108 @@ for(const [id,note] of Object.entries({
 })) {
   observations[id]=[observations[id],note].filter(Boolean).join(' ');
 }
-const views = {2937:'fucikova-17',2924:'tompova-8',2652:'nova-2a',2877:'terasa-4170',2057:'garaz-4457',2376:'dobsinskeho-44',2356:'dobsinskeho-26',2605:'mladeze-3',2772:'kupelna-16',2771:'kupelna-8',3023:'bakulinyho-4-stity',2788:'skolska-4b',3158:'nova-reklamy',3157:'nova-ihrisko',1379:'fresh-1968',2379:'hostinskeho-20',2796:'mlynska-2a',2709:'nova-19',3102:'bartoka-roh',2619:'brana-2303',2358:'dobsinskeho-1527',2361:'dobsinskeho-1529',4801:'daxnerova-42',4731:'daxnerova-2',4657:'urad-schody',2015:'kridlo-2015',4030:'amfiteater-zapad',4007:'amfiteater-vychod',5069:'zeleznicna-stanica',2542:'bartoka-1057',2416:'technologia-2416',2627:'garaze-6018',2672:'nova-24-strecha',2685:'dukel-15-strecha',5558:'benko',1724:'lodzie-3115',5045:'kridlo-2627',2105:'hurbanova-kominy',3082:'dobsinskeho-38a',2384:'malohontska-1545',2357:'vitriny-1943',5473:'cintorinska-2a',2879:'dukel-38',4428:'pristavba-3211',1664:'kastiel-tomasovska',2749:'trzna-19-lodzia',2724:'mladeze-30-stit',3074:'mlynska-13-lodzia',4540:'hatvaniho-2a',2364:'rimava-banner',2577:'skolska-15-vstup',930:'svobodu-1751-lodzie',2529:'druzstevna-9-schody',1282:'dobsinskeho-triedy-1282',4558:'tomasikova-4-komin',2009:'dukelskych-9-stit',2073:'dukelskych-30-strecha',2570:'bartoka-40',2799:'mlynska-2',2802:'solarna-2802',2604:'nova-2',2477:'stanica-pasaz',2769:'kupelna-9-kridlo',4936:'zeleznicna-29',2087:'policia-rampa',3341:'druzstevna-8',2202:'janosikova-panely',3108:'stanica-obchody',2601:'skolska-30-trakt',2874:'dukelskych-32',2078:'billa-rampa',2396:'malohontska-16a',2844:'dukelskych-12',4733:'dom-osvety',2391:'bartoka-8',561:'tomasovska-2',856:'kirejevska-1173',3668:'druzstevna-3',2634:'skolska-8',2618:'pekaren-2021',6353:'sobotka-5116',916:'rybarska-1634',3111:'srobarova-11',4933:'zeleznicna-37',3207:'garaze-6092',5412:'cerencianska-20a',5120:'prevadzka-404',1736:'okruzna-50',5057:'hurbanova-1a',672:'dom-672',1837:'stit-1837',4954:'dostojevskeho-1',4272:'cukrovarska-38',2670:'mladeze-27',2190:'knihkupectvo',2020:'kvety',2189:'namestie-19',2188:'namestie-16',2392:'bartoka-jedalen',2393:'bartoka-balkon',2613:'skolska-30',3326:'roznavska-balkony',4501:'hatvaniho-13',2602:'mladeze-1',2752:'mlynska-3',1560:'krajna-4',4739:'povstania-7',944:'ceska-3457',2623:'trzna-1',2985:'skolska-3',1797:'telocvicna-4466',4927:'zeleznicna-9',4926:'zeleznicna-23',2638:'mladeze-14',2702:'nova-7',2851:'dukel-18',2754:'trzna-10',4189:'cukrovarska-2461',3115:'stanica-nastupistia',5112:'markusa-7',5116:'markusa-9',2841:'dukelskych-16',2660:'nova-26',2819:'bottova-9',4529:'skultetyho-lodzie',4922:'zeleznicna-1',2352:'druzstevny',4322:'mikszatha-47',2141:'bottova-2',2160:'kupelna-14',2653:'nova-4',2757:'kupelna-2',2770:'dukelskych-3',2201:'hatvaniho-vstup',2381:'malohontska-2',2774:'podjazd',5138:'mikszi-62',5070:'vrata-4061',4736:'jesenskeho-1',2675:'mladeze-19',2758:'kupelna-1',2734:'trzna-3',2843:'dukelskych-8',3129:'mlynska-1b',2042:'nova-29',3075:'kupelna-stit',2825:'trhove-4',2990:'skolska-1',2136:'mlynska-stit',2527:'skolska-7',2321:'hostinskeho-6',3328:'roznavska-3',2910:'skola-2910',6346:'sobotka-dielna',2405:'nemocnica-okna',2564:'bartoka-22',5103:'markusa-11',4567:'mikszatha-3',6199:'garaze-zapad',2813:'trhova-brana',2483:'druzstevna-20',2597:'skolska-26',3050:'dve-schodiska',908:'plavaren',5579:'hotel-celo',3852:'dielne-1864',1920:'biele-brany',3943:'modre-haly',4048:'cukrovarska-43',4858:'dom-2016',3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-kridlo',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-svobodu',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
+for(const [id,note] of Object.entries({
+  "5872": "L. Svobodu 1670/13–16. Fotografia štítu a farebné skeny oboch strán potvrdili zelený geometrický motív. Osem obytných radov s opravenou úrovňou parapetov, 48 vystupujúcich lodžií, štyri plné šachty nad schodiskami, nižšie okná a orámovanie vstupov. Presné odtiene a vnútorné členenie okien sú odhadnuté.",
+  "5724": "L. Svobodu 1680/17–20. Farebný sken ukázal posunutý raster. Osem opravených radov s nižšími oknami, 48 vystupujúcich balkónov, limetkové polia a štíty. Pri zakrytom spodku jedného poľa je použitý protiľahlý štít. Bez samostatnej fotografie.",
+  "5783": "Tomášová C 833/70. Všetky tri diely majú upravenú úroveň okien, spolu 96 vystupujúcich balkónov a šesť plných pásov nad vchodmi. Obe bočné steny podľa farebného skenu. Náter jednotlivých zábradlí odvodený z opakovania, bez samostatnej fotografie.",
+  "2321": "P. Hostinského 1037, 6 – 18. Na hrane 4 sa podľa koncov v SRF1 opakuje sedem sekcií po piatich osiach s rozstupom 3,60 m. Schodiskové okná ležia nižšie medzi dvoma pármi širokých okien. Na hranách 2, 6, 11, 16, 20, 24, 28, 33 sú v atlase a hĺbkovom profile doložené zapustené lodžie v 14 zvislých radoch. Stred hrany 4 je odvodený z rytmu a polohy siedmich vstupov. Chýba súvislá čelná snímka tejto strany a horných lodžií za stromami. Pred úpravou absolútnych výšok treba vyrovnať jazdy 20 a 24, miestny rozdiel je približne 4,18 m.",
+  "927": "T. Vansovej 1750. SRF1 potvrdzuje šesť schodísk na hranách 1, 5, 13, 17, 26 a 35. Na každej je v nameranom reze klesajúci profil vonkajších schodov a nad vstupom úzky pás okien vedľa plnej výťahovej steny. Na hrane 11 ostáva samostatný spodný vstup z fotografie 927_11. Doplnenie siedmeho vstupu na hrane 26 vychádza z geometrie, priame fotografie hrán 13, 17, 26 a 35 chýbajú.",
+  "4529": "Škultétyho 350. Priestor pod prejazdom medzi stenami 15 a 32/33 má podľa SRF1 zostať voľný do výšky 3,24 m. Odstránené interpolované portály podľa počtu adries, ktoré doň zasahovali. Priechodnosť po úprave overená lúčmi v troch bočných polohách a štyroch výškach. Na ďalšie vstupy treba doložiť ich polohu.",
+  "2166": "Dom kultúry. Dolná vrstva SRF1 v lokálnom profile V=24,90 m končí pri 20,25 m nad základňou. Druhá takmer súbežná vrstva pri V=25,90 m siaha po 24,98 m. Posun opačných profilov vyžaduje registráciu jázd, použitá je prvá vrstva, bližšia evidovanej výške ZBGIS 19 m. Členenie okien zostáva približné.",
+  "2119": "Hotel Zlatý býk. Na líci výťahového jadra pri U=13,9 m končia husté návraty SRF1 okolo 33,3 m. V druhej vrstve sú šikmé hrany aj stena posunuté asi o 5 m vyššie. Použitá výška plného jadra je 33,4 m. Vrchol antény 38,1 m je odhad. Pre kontrolu treba výškovo zjednotené meranie a fotografiu strechy.",
+  "2425": "Francisciho 1912/11. V pôdoryse je 150 bodov SRF1 po 7,95 m, vrátane pásma do 50 cm od pôdorysu 300 bodov s rovnakým maximom. Evidovaná výška ZBGIS je 8 m. Použitá atika 7,85 m a dve podlažia. Zdvojený vstup odstránený. Presná poloha a vzhľad vstupu aj ostatné strany potrebujú čelné zábery priradené k tejto budove.",
+  "481": "Včelinec č. 25. Výška odkvapu 4,35 m a hrebeň vo výške 6,4 m sa kombinujú so zameraným sklonom oboch koncov. Odtieň krytiny podľa ortofota.",
+  "821": "Pôvodný rez zachováva merané ostenia na stenách 0 a 7. Novší odhad výšky 2,94 m zasahoval do horného okraja oboch radov okien. Na overenie odkvapu treba priečny rez.",
+  "908": "Mestská plaváreň. Zábery 15, 18 a 19 a sken potvrdzujú dve samostatné šikmé čelá. Medzera je 5,6 m, viditeľných je 42 a 6 okenných polí. Horná úroveň 12,32 m. Presné členenie za sklom nie je známe.",
+  "1042": "Merané skrátenie hrebeňa a koncový sklon. Podiel bodov bližšie ako 30 cm od strechy stúpol z 90,2 na 98,8 %. Pri zmene tvaru sa zachoval odtieň podľa ortofota.",
+  "1158": "Horná hrana otvoru na stene 7 je podľa záznamu 6,24 m nad základňou. Zachovaný odkvap 6,59 m. Nízky variant strechy pretínal okno.",
+  "1217": "Malohontská č. 2293. Tri svetlé sedlové časti s rozstupom 16,7 m a červená valba na konci prvého poľa. Na valbe vychádza vrchol 20,48 m. Medián odchýlky 3 970 bodov klesol zo 7,36 na 0,43 m. V skene sú tri prekrývajúce sa vrstvy. Ich posun treba overiť.",
+  "1484": "Letná 8. Dve telesá nad krytinou podľa meraní najvyšších hrán. Samostatné rozptýlené odrazy ostávajú neurčené.",
+  "1906": "Okružná 41. Záber 1, farebný sken a ortofoto ukazujú sedlovú strechu, dva vikiere, balkón, päť strešných okien, komín a otvorenú krytú terasu. Pri miestnom posune o 61 cm je v tolerancii 30 cm spolu 5 623 z 9 918 bodov. Rozmery dreva a polohy bočných podpier sú približné.",
+  "2040": "Zameraná strecha s komínovou hlavicou vo výške 10,68 m. Pri výmene strechy za všeobecný rez komín mizol. Ponechaný pôvodný podrobný model konca a komína.",
+  "2075": "Kaufland na P. Hostinského. Presklený vstup je na červenom čele, bočné dvere a vetranie na šedej strane vo vzdialenosti 33,9 až 36,05 m od rohu. Nad strechou sú samostatné technické prvky. Neopakujú sa portály na všetkých dlhých stenách.",
+  "2132": "Stred strechy má spád od 9,10 do 8,76 m. Za svetlíkmi je nadstavba na 11,76 m. V siedmich pásoch zodpovedá 2 949 z 3 004 leteckých bodov povrchu do 10,5 cm. Tvary koncov potrubí a výška pravého vedenia sú približné.",
+  "2198": "Na pošte je vo výške 15,72 m obvodová atika. Strešná plocha je nižšie na 14,84 m. Dve vyvýšeniny a stredná nadstavba vychádzajú z leteckého skenu. V piatich kontrolných pásoch je medián odchýlky 2 až 5,5 cm.",
+  "2364": "Na P. Dobšinského sa zachovala plochá atika, merané otvory a stĺpiky podľa pôvodného skenu. Odlišné výšky v jednotlivých jazdách treba zosúladiť. Päť buniek obsahuje odrazy vysoko nad stavbou.",
+  "2383": "Súp. č. 4620. Koniec budovy je v jazdách 43 a 25 pri 36,85 a 36,86 m od začiatku. Skrátená aj kolízia. Dva rady po štyroch zahĺbeniach. Technika hore je orientačná. Chýba fotografia koncovej steny č. 4.",
+  "2396": "Malohontská 1931/16A. Fotografie 1 a 2 a dve jazdy skenera potvrdili štyri červené výplne vedľa výkladu. Horná časť vystupuje oproti sklu na prízemí o 44 až 46 cm. Na opačnej strane sú samostatné podpery. Nápis nad bočnými dverami nie je čitateľný.",
+  "2397": "Malohontská č. 630. Počas prejazdov 25 a 43 bolo viditeľných osem horných otvorov a rovná uličná stena. Prvých šesť metrov je bez presklenia. Rebrík, dvojkrídlové dvere a strešné prvky podľa skenu. Spodné výklady a zariadenia ostávajú čiastočné. Fotografie pokrývajú steny 0 a 6.",
+  "2531": "Horný okraj otvoru na stene 3 je 5,46 m nad základňou. Zachovaná pôvodná výška vrátane priestoru nad rámom. Výšku odkvapu pri tomto otvore treba potvrdiť.",
+  "2561": "Na B. Bartóka sa červená strecha lomí a pokračuje kolmým krídlom. Odstránené prekrytie 15,44 m². Štyri merania predného hrebeňa ležia vo výške 11,99 až 12,12 m. Zadný hrebeň 13,1 m ostáva odhadom.",
+  "2596": "Rožňavská 29. Sken dokladá päť prvkov nad krytinou po 7,85 m. Hlavná plocha strechy zostáva vo výške 6,95 m.",
+  "2599": "Nízke krídlo č. 1445. Strecha má výšku 4,61 až 4,93 m. Odrazy nad dvorom vo výške 10,9 m tvoria úzke trasy vedení. Vidno zamurovaný otvor, skrinku, mreže a stupne. Vnútro prevádzky a ďalšie texty sa zo záberov nedajú určiť.",
+  "2687": "Zábery 1 a 3. Ponechané dve malé okná, plná bočná stena s parabolou aj zvodom. Presné členenie časti za plotom nie je viditeľné.",
+  "2709": "Záber 4 potvrdzuje dvojicu komínov. Výška hlavíc 8,20 a 8,36 m, nad jednou je úzka koncovka. Prierez vedenia je približný.",
+  "2718": "Stena 0 podľa fotografie. Dve oddelené skupiny okien, otvor v streche a komín s rohovým lemom. Chýba zadný pohľad.",
+  "2723": "Vrátený detail bočného priečelia podľa zameraného rezu. Poloha otvorov je viazaná na pôvodný odkvap, treba doplniť pohľad na celú strechu.",
+  "2726": "Fotografie 0 a 1. Zachované otvory na priečelí, zvislé profily a komínová hlavica pri 9,99 m. Vyššia poloha spodného okraja strechy odporovala rezu steny.",
+  "2736": "Obnovené samostatné priečelie podľa fotozáznamu a jeho pôvodnej výškovej úrovne. Predchádzajúca zmena odkvapu vypla detaily otvorov.",
+  "2751": "Tržná 993/6. Krátky hrebeň 7,94 m, nižší hrebeň 6,66 m a komín na zábere 10. Zhoda do 30 cm sa na 5 354 bodoch zlepšila zo 63,6 na 96,7 %. Nižšia časť v dvore potrebuje doplniť meranie.",
+  "2793": "Tržná 4. Predná prístavba s plochou 14,52 m², dve okná, plná bočná stena, zvod, komín a napojenie strechy podľa záberov 6 a 7. Na prístavbe leží 495 z 555 bodov do 28 cm od strechy.",
+  "2874": "Na fotografii 12 je hnedá škridla na prepojených valbách. Farba omietky vychádza zo záberu 14.",
+  "2876": "Dukelských hrdinov. Nad atikou vo výške 9,12 m je stožiar so šiestimi lanami v dvoch úrovniach po 20,65 m. Vo vzdialenosti 11,45 m od stožiara ostáva 13 ďalších vysokých odrazov neznámeho pôvodu.",
+  "2901": "Fučíkova 20. Tri komíny, stožiar, garážová brána a dve steny s oknami vychádzajú zo skenu. Do 30 cm od strechy je po oprave 3 172 zo 4 298 bodov, pôvodne 202.",
+  "3076": "Na stene 0 je obnovený podrobný profil otvorov podľa zamerania. Zmena odkvapu predtým znemožnila použitie fotopodkladov.",
+  "3112": "Na B. Bartóka sú na stenách 0 a 2 podľa dvoch fotografií po jednom úzkom otvore. Vrátený letecký rez strechy s hrebeňom 8,55 m. Medián odchýlky v 46 bunkách klesol zo 43,4 na 5,4 cm.",
+  "3113": "Materská škola na Sídlisku Rimava. Horná hrana strechy je 8,06 m nad základňou. Okná a oplechovanie kopírujú osem vonkajších stien, nízka spojka ostáva voľná.",
+  "3144": "Pavilón pri Daxnerovom námestí. Letecký sken dokladá atiku a osemhrannú časť po 8,17 m. Medián odchýlky v porovnanej ploche klesol zo 41 na 2,9 cm. Podoba skleneného plášťa zostáva nepotvrdená.",
+  "3159": "Súp. č. 2019. Strecha 4,80 až 5,04 m je spoločná s krídlom č. 1445. Na streche stojí tabuľa zameraná podľa 78 bodov. Grafika na nej nie je čitateľná. Vstupy a menšia prístavba vychádzajú z farebného skenu.",
+  "3173": "Šrobárova č. 5919. Fotografia steny 0 a 600 bodov z troch hrán potvrdzujú nízku plochú strechu 3,26 m a tmavú vrúbkovanú bránu. Katastrálny obrys ostáva zachovaný.",
+  "3174": "Súp. č. 5636. Pultová strecha podľa dvoch miestnych meraní. Po úprave zodpovedá 609 zo 647 červených bodov rovine do 20 cm. Vzájomná výška jázd 20 a 44 vychádza z porovnania dvora a terénu.",
+  "4181": "Cukrovarská 131/23. Koncový sklon podľa uličného skenu. Podiel bodov do 30 cm sa zvýšil z 89,55 na 98,55 %.",
+  "4232": "Cukrovarská 6102/3B. Na zábere 2 je súvislý modrý panel s červenými rohmi. Priestor pod ním zostáva prejazdný podľa skenu. Zadná časť nemá doložené všetky povrchy.",
+  "4233": "Cukrovarská 5402/3A. Umývareň Bubble bay podľa mapy a farebného skenu. V modeli sú tri otvorené pruhy a uzavretá užšia časť medzi dvomi radmi podpier. Priečky majú vlastné kolízie.",
+  "4375": "Záhradnícka 189/10. Prístavba má nižší samostatný hrebeň. Na 2 314 bodoch je podiel odchýlok do 30 cm po oprave koncového sklonu 97,02 %.",
+  "4501": "I. Hatvaniho 13. Podľa prejazdu 36 a fotografie steny 4 je na dvorovej strane 24 veľkých okien a deväť presklených častí vstupov. Upravené obe steny, piliere, sokel aj obrys kolízie. Ostáva preveriť vyššie odrazy.",
+  "4595": "K. Mikszátha 41. Tri samostatné výšky a zadné krídlo doložené registrom budov aj jazdou 28. Zamerané komíny, sklon skrytej časti dvora je približný.",
+  "4596": "K. Mikszátha 37. Sklon 0,981 a výška hrebeňa 9,75 m sú podložené iba na jednej hlavnej strane strechy. Protiľahlý sklon je odvodený.",
+  "4622": "Záhradnícka 185/2. Po doplnení valby je 92,87 % bodov do 30 cm. Vysoké odrazy pokračujúce cez obe hrany v oblúku môžu byť vedením.",
+  "4831": "Daxnerova 29. Tri samostatné prvky nad strechou podľa výškových hrán. Rozptýlené svetlé odrazy ostávajú bez určenia.",
+  "4933": "Železničná 37. Dve jazdy ukazujú štyri komíny a dva stožiare, so vzájomným výškovým posunom asi 2 m. Hrebeň podľa miestneho zarovnania má 15,10 m. Pri spoločnom porovnaní po zarovnaní je do 24 cm 2 807 zo 7 090 bodov. V pôvodnej zlúčenej vrstve je zhoda horšia. Treba potvrdiť výšku nezávislým meraním.",
+  "5138": "K. Mikszátha 62. Na zábere 1 je pár okien na každej medzipodeste a ďalší v štíte. Ponechaná polvalba s hrebeňom 10,96 m, svetlíky aj rebrík. Priľahlé krídlo zakrýva spodok druhého štítu.",
+  "5331": "K. Mikszátha 77. Prepojené strechy a štyri zvislé prvky podľa skenu. V tolerancii 30 cm je 7 307 zo 7 807 bodov. Západný sklon je odvodený z opačného.",
+  "5340": "Pivovarská. Otvorený prístrešok s dvoma meranými strešnými rovinami do výšky 3,79 m. Sken ukazuje tri predné stojky. Zadné podpery sú odvodené, otvoreným čelom sa dá prejsť.",
+  "5434": "Nízka strecha s atikou 3,47 m, tri okná a jeden širší tmavý vstup. Odsadenia 45 a 51 cm zohľadňuje aj kolízia. Účel druhého tmavého pásu, sklon pod korunou a detaily krídel sú neisté.",
+  "5718": "Č. 6184. Predná garáž s atikou 3,92 m a šedou bránou. Bránu potvrdzuje 132 zo 146 bodov. Vzadu ostáva dom s výškou podľa registra. Sklon nájazdu podľa meraní.",
+  "5759": "Červená garážová brána a bočné dvere podľa záberu 2 a farebného skenu. V otvoroch je 72 zo 74 a 43 zo 45 porovnávaných bodov. Sklon nájazdu je upravený podľa terénu.",
+  "5942": "Na zábere 3 reštaurácie vidno vysoký pás s desiatimi dielmi, druhý dvojúrovňový pás a červené vráta. Vedľajšia hala je samostatný objekt RS_6536. Na južnej stene chýba pohľad na otvory.",
+  "6082": "Sobôtka, depo DPD. Sken a dva pohľady dokladajú päť osí pri nakladacej strane, striešku, tri svetlíky a dva krátke otvory. Na opačnej strane sú dve červené brány a na štíte vstup s nadsvetlíkom. Ďalšie miesta zakrývajú autá.",
+  "6183": "Sobôtka. Podľa ortofota a obrysu budovy je západne od prejazdu červená strecha s plochou 40,51 m². Trasa 1073 vedie okolo nej. Výška je odvodená od susednej rímsy. O stenách a otvoroch chýbajú údaje.",
+  "6536": "Samostatná hala pri reštaurácii. Plocha 174,60 m², vrchol 5,99 m, spoločná stena a samostatná kolízia. Kataster Tomášová, parcely 833/142 a 833/143. Časť povrchov na juhu nie je fotograficky doložená.",
+  "6537": "Dostojevského, parcela C 428. Pôdorys 123,05 m² potvrdzujú register budov, ortofoto a tri steny v skene. Hrebeň 6,10 m nad miestnou úrovňou ulice. Nie je dostupná fotografia zadnej strany.",
+  "4731": "Na námestí M. Tompu je odskok v stene a pôvodné schodisko doložené jazdou 31. Dvere potvrdzuje 1 146 vzoriek, výškový profil 9 448 bodov. Vnútorné členenie dverí je približné.",
+  "1444": "Na streche s novým rezom ostáva odtieň podľa pôvodného merania GKÚ. Textúra a jej farebná korekcia sa používajú spolu. Tvar a farba sa vyhodnocujú samostatne.",
+  "3014": "Na streche s novým rezom ostáva odtieň podľa pôvodného merania GKÚ. Textúra a jej farebná korekcia sa používajú spolu. Tvar a farba sa vyhodnocujú samostatne.",
+  "1033": "Na streche s novým rezom ostáva odtieň podľa pôvodného merania GKÚ. Textúra a jej farebná korekcia sa používajú spolu. Tvar a farba sa vyhodnocujú samostatne.",
+  "2134": "Na streche s novým rezom ostáva odtieň podľa pôvodného merania GKÚ. Textúra a jej farebná korekcia sa používajú spolu. Tvar a farba sa vyhodnocujú samostatne.",
+  "3039": "Oceľové stĺpy a vedenie od rohu budovy 3032 podľa 250 návratov v 44 úsekoch. Meraný priehyb, dĺžka približne 52 m. Prierez je odhad."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+for(const [id,note] of Object.entries({
+  "13": "Merané svahy a komín. Medián zvislej odchýlky na 1 407 vzorkách je 8,94 cm. Fotografia fasády chýba.",
+  "1199": "Sedliacka 33. Tri telesá komínov a stožiar podľa rezov nad krytinou. Medián 9,12 cm stále presahuje hranicu 9 cm.",
+  "1414": "Zamerané štyri komíny a presah 42 cm nad oknom. Červený podhľad zachytilo 36 bodov. Medián odchýlky strechy zostáva 9,39 cm.",
+  "1433": "Tomašovská 47. Natočenie hrebeňa podľa oboch svahov znížilo medián odchýlky z 10,18 na 8,71 cm.",
+  "1438": "Tomašovská 55. Po natočení hrebeňa podľa oboch svahov je medián 9,34 cm. Tvar ešte vyžaduje kontrolu.",
+  "1531": "Krajná 1. Nárožia valby podľa štyroch nameraných línií. Medián odchýlky klesol z 9,22 na 8,89 cm.",
+  "1556": "Novosadská 21. Polvalba a valba na protiľahlých koncoch podľa ortofota a skenu. Svetlý pás pokračuje aj mimo domu, preto ostal bez vikiera.",
+  "2362": "P. Dobšinského, súp. č. 1949. Osem zapustených polí, atiky 4,64 m a 6,24 m. Tri jazdy potvrdzujú rozdiel 1,76 m pri tabuli. Vstupy a obsah tabule z výrezu steny 11 nevidieť. Nad modelom zostávajú ďalšie body.",
+  "2751": "Snímky troch stien dokladajú šesť okien, dve strešné okná a rozhranie omietky. Susedné panorámy potvrdzujú orientáciu značky Zákaz státia. Spodný okraj dvorového okna je odvodený zo skenu.",
+  "5033": "Jarná 4. Hrana strechy je vo výške 5,05 m. Dva komíny a anténa podľa merania. Súčasťou skenu je aj kábel. V tolerancii 30 cm je 85,93 % bodov.",
+  "5036": "Jarná 9. Vyvýšená časť vpredu, znížené okraje, štít, dva komíny a anténa. Odvrátený sklon zadného štítu je odhadnutý podľa meranej strany. V tolerancii 30 cm je 89,94 % bodov.",
+  "6538": "Kaplnka na parcele C 494/36. Evidovaný obrys má 39,41 m² a výšku 11 m. Viditeľný obrys s oblým záverom má podľa skenu 60,01 m². Hrebeň je vo výške 9,66 m a špica 15,48 m. Chýba čistý pohľad na priečelie a vrchol veže."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(' ');
+}
+for(const [id,note] of Object.entries({
+  "1188": "Po spresnení výšky terénu zostáva osadená strecha s meraným hrebeňom 6,76 m. Na celú plochu je dostupných iba 587 bodov.",
+  "3207": "Ortofoto potvrdzuje presah korún nad strechu. Na 2 220 bodoch do 25 cm od čela je 95. aj 99. percentil výšky 4,84 m. Tri úzke prvky vystupujú vyššie.",
+  "3338": "Rožňavská, súp. č. 2694. Svetlá nízka prístavba na ortofote prilieha k vysokej strane pultovej strechy suseda č. 3339. Výška 3,80 m je odhad. Pre chýbajúci pohľad na priečelie ostáva členenie stien neoverené."
+})) {
+  observations[id]=[observations[id],note].filter(Boolean).join(" ");
+}
+const views = {6538:'kaplnka',2751:'trzna-6',2362:'dobsinskeho-1949',6537:'dostojevskeho-stity',5036:'jarna-strechy',2793:'trzna-4',5872:'svobodu-1670-vchody',2599:'dvor-1445',3159:'dvor-tabula-2019',5718:'garaz-6184',5759:'cervene-dvere',5434:'dvor-pristresok',2937:'fucikova-17',2924:'tompova-8',2652:'nova-2a',2877:'terasa-4170',2057:'garaz-4457',2376:'dobsinskeho-44',2356:'dobsinskeho-26',2605:'mladeze-3',2772:'kupelna-16',2771:'kupelna-8',3023:'bakulinyho-4-stity',2788:'skolska-4b',3158:'nova-reklamy',3157:'nova-ihrisko',1379:'fresh-1968',2379:'hostinskeho-20',2796:'mlynska-2a',2709:'nova-19',3102:'bartoka-roh',2619:'brana-2303',2358:'dobsinskeho-1527',2361:'dobsinskeho-1529',4801:'daxnerova-42',4731:'daxnerova-2',4657:'urad-schody',2015:'kridlo-2015',4030:'amfiteater-zapad',4007:'amfiteater-vychod',5069:'zeleznicna-stanica',2542:'bartoka-1057',2416:'technologia-2416',2627:'garaze-6018',2672:'nova-24-strecha',2685:'dukel-15-strecha',5558:'benko',1724:'lodzie-3115',5045:'kridlo-2627',2105:'hurbanova-kominy',3082:'dobsinskeho-38a',2384:'malohontska-1545',2357:'vitriny-1943',5473:'cintorinska-2a',2879:'dukel-38',4428:'pristavba-3211',1664:'kastiel-tomasovska',2749:'trzna-19-lodzia',2724:'mladeze-30-stit',3074:'mlynska-13-lodzia',4540:'hatvaniho-2a',2364:'rimava-banner',2577:'skolska-15-vstup',930:'svobodu-1751-lodzie',2529:'druzstevna-9-schody',1282:'dobsinskeho-triedy-1282',4558:'tomasikova-4-komin',2009:'dukelskych-9-stit',2073:'dukelskych-30-strecha',2570:'bartoka-40',2799:'mlynska-2',2802:'solarna-2802',2604:'nova-2',2477:'stanica-pasaz',2769:'kupelna-9-kridlo',4936:'zeleznicna-29',2087:'policia-rampa',3341:'druzstevna-8',2202:'janosikova-panely',3108:'stanica-obchody',2601:'skolska-30-trakt',2874:'dukelskych-32',2078:'billa-rampa',2396:'malohontska-16a',2844:'dukelskych-12',4733:'dom-osvety',2391:'bartoka-8',561:'tomasovska-2',856:'kirejevska-1173',3668:'druzstevna-3',2634:'skolska-8',2618:'pekaren-2021',6353:'sobotka-5116',916:'rybarska-1634',3111:'srobarova-11',4933:'zeleznicna-37',3207:'garaze-6092',5412:'cerencianska-20a',5120:'prevadzka-404',1736:'okruzna-50',5057:'hurbanova-1a',672:'dom-672',1837:'stit-1837',4954:'dostojevskeho-1',4272:'cukrovarska-38',2670:'mladeze-27',2190:'knihkupectvo',2020:'kvety',2189:'namestie-19',2188:'namestie-16',2392:'bartoka-jedalen',2393:'bartoka-balkon',2613:'skolska-30',3326:'roznavska-balkony',4501:'hatvaniho-13',2602:'mladeze-1',2752:'mlynska-3',1560:'krajna-4',4739:'povstania-7',944:'ceska-3457',2623:'trzna-1',2985:'skolska-3',1797:'telocvicna-4466',4927:'zeleznicna-9',4926:'zeleznicna-23',2638:'mladeze-14',2702:'nova-7',2851:'dukel-18',2754:'trzna-10',4189:'cukrovarska-2461',3115:'stanica-nastupistia',5112:'markusa-7',5116:'markusa-9',2841:'dukelskych-16',2660:'nova-26',2819:'bottova-9',4529:'skultetyho-lodzie',4922:'zeleznicna-1',2352:'druzstevny',4322:'mikszatha-47',2141:'bottova-2',2160:'kupelna-14',2653:'nova-4',2757:'kupelna-2',2770:'dukelskych-3',2201:'hatvaniho-vstup',2381:'malohontska-2',2774:'podjazd',5138:'mikszi-62',5070:'vrata-4061',4736:'jesenskeho-1',2675:'mladeze-19',2758:'kupelna-1',2734:'trzna-3',2843:'dukelskych-8',3129:'mlynska-1b',2042:'nova-29',3075:'kupelna-stit',2825:'trhove-4',2990:'skolska-1',2136:'mlynska-stit',2527:'skolska-7',2321:'hostinskeho-6',3328:'roznavska-3',2910:'skola-2910',6346:'sobotka-dielna',2405:'nemocnica-okna',2564:'bartoka-22',5103:'markusa-11',4567:'mikszatha-3',6199:'garaze-zapad',2813:'trhova-brana',2483:'druzstevna-20',2597:'skolska-26',3050:'dve-schodiska',908:'plavaren',5579:'hotel-celo',3852:'dielne-1864',1920:'biele-brany',3943:'modre-haly',4048:'cukrovarska-43',4858:'dom-2016',3078:'fabryho-1',4752:'gorkeho-7',4738:'dve-podlazia',4928:'zeleznicna-39',4911:'kraskova-2',4051:'vyvody',4086:'stupne-haly',4605:'mikszatha-51',6385:'sobotka-4',4049:'evanjelicky',2351:'teatrium',3213:'zaboj',3868:'mimesis-strechy',3897:'skolska-stk',3849:'pristresok',3208:'predajna-1',2378:'hostinskeho-32',2472:'hurbanova-15',5362:'nemocnica-kridlo',2404:'nemocnica-kridla',3037:'hostinskeho-40',2377:'dob-42',4045:'cukrovarska-schody',2383:'presklenie',4885:'gorkeho-rady',2812:'bottova-3',6535:'hala-2830',1223:'zimny-stadion',3055:'sporitelna',2168:'pavilon',6364:'sobotka-4851',6437:'sobotka-100',5348:'hatvaniho-64',2811:'srobarova-748',4043:'rozvodna',4518:'salvova-1',2203:'janosikova-4',4107:'svetliky',3147:'vikiere',4711:'gorkeho-307',3324:'roznava-850',854:'zapad-247',2198:'posta',2147:'lodzia',2596:'roznava-skola',4137:'sila',3509:'stoziar',2408:'zupny-dom',4709:'tompu-609',2230:'malohontska-vchod',1280:'dobsinskeho',934:'rampa',4057:'lidl',4929:'zeleznicna-31',3901:'cerpacka',2046:'muzeum',1874:'tomasovska',2132:'obchodny-dom',5300:'markusa',5094:'markusa',5098:'markusa-25',2128:'bartoka',2167:'namestie-15',6089:'sobotka-117',1132:'sedliacka',4321:'zeleznicna',5778:'haly',4097:'dielne',6075:'zapad-garaze',4542:'tomasikova',6064:'sobotka-6',4313:'stavbarov',4346:'stavbarov',4352:'cerencianska',6082:'depo',6139:'kastiel',6219:'sobotka-okna',6258:'sobotka-stit',6534:'sobotka-hala',2166:'kultura',2119:'kultura',2217:'povstania',2218:'povstania',2221:'povstania',2222:'povstania',2178:'tatra',4516:'svatoplukova',2228:'daxner',917:'potraviny',36:'duzavska',37:'duzavska',41:'duzavska',44:'duzavska',2059:'sportova',2827:'gymnazium',610:'uciliste',909:'skola',1795:'tompa',6098:'garaze-svobodu',4003:'amfiteater',4031:'amfiteater',4042:'zahrada',4267:'zahrada',6370:'sobotka',5942:'restauracia',857:'kollara',5783:'kridla',922:'rybarska',921:'bodona',2319:'veza',2199:'malohontska',
   2350:'rimava-vchod',2310:'veziaky',2314:'rieka',3334:'roznavska',928:'usiaka',933:'novomeskeho',1999:'radnica',2099:'kostol',2165:'centrum',2169:'kniznica',2182:'roh',2972:'dom',3124:'rad',6057:'orol'};
 // Orthographic projections of the same returns counted in the table.
 // All depths overlap. Never infer a roof change or clear a flag from a dot.
@@ -1726,7 +1836,7 @@ let profileData;
 function showProfile(b) {
   const panel=el('profile');
   panel.open=false;
-  panel.hidden=!!embedded || b.status!=='review' || !b.count || !b.top;
+  panel.hidden=(!!embedded && !profileData) || b.status!=='review' || !b.count || b.top==null;
   panel.ontoggle=null;
   const graph=el('profilePlot'),message=el('profileMsg');
   graph.hidden=true;
@@ -1982,6 +2092,20 @@ function openReport(b, zoomIn = true) {
     const panel=make('div');
     panel.className='scan-note';
     panel.append(make('strong',houseFindings[reason]),make('p',note));
+    el('issues').append(panel);
+  }
+  if (b.roofSamples != null) {
+    const panel=make('div');
+    panel.className='scan-note roof-fit';
+    const sparse=b.roofChecks.includes('sparse');
+    const title=b.flags.includes('roof_scan')?'Preveriť tvar strechy':
+      sparse?'Na posúdenie strechy chýbajú body':'Porovnanie strešnej plochy';
+    const values=b.roofSamples ? ' Medián odchýlky je '+unit(b.roofMedianCm,'cm')+
+      '. Do 30 cm od modelu je '+unit(b.roofWithin30Pct,'%')+' bodov.' : '';
+    panel.append(make('strong',title),make('p','Počet bodov uličného skenu na porovnanie je '+
+      n(b.roofSamples)+'.'+values),make('p',sparse?
+      'Na posúdenie treba aspoň 1 400 bodov. Výsledok je iba orientačný.':
+      'Pri hodnotení strechy musí byť medián pod 9 cm a aspoň 90 % bodov bližšie ako 30 cm. Fasády sa posudzujú zvlášť.'));
     el('issues').append(panel);
   }
   if (observations[b.id]) el('issues').append(make('p',observations[b.id]));
@@ -2329,6 +2453,7 @@ async function start() {
     audit=snapshot.audit;
     roofAudit=snapshot.airborne;
     evidence=snapshot.evidence;
+    if(snapshot.profiles)profileData=Promise.resolve(snapshot.profiles);
     basemap(snapshot.map);
     el('download').href=URL.createObjectURL(new Blob([snapshot.csv], {type:'text/csv;charset=utf-8'}));
     if (!base) el('editor').hidden=true;

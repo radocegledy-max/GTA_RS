@@ -15,7 +15,9 @@ const rawModels=read('rs-buildings-3d');
 const area=p=>Math.abs(p.reduce((s,[x,z],j)=>{const [u,v]=p[(j+1)%p.length];return s+x*v-z*u;},0)/2);
 
 const ids=Object.keys(sections).map(Number);
-assert.equal(ids.length,188);
+assert.equal(ids.length,175);
+// Pivovarská has a measured open canopy with its own planes and columns.
+assert.ok(!ids.includes(5340) && models.find(b=>b.i===5340).yard92);
 const mesh={};
 for(const i of ids){
   const b=models.find(q=>q.i===i),s=sections[i],base=b.yg+.14;
@@ -58,3 +60,13 @@ for(const i of ids){
 }
 console.log(`Verified ${ids.length} SRF1 point-cloud roof sections, outward normals, footprint areas, and stale guards.`);
 if(process.argv.includes('--report'))console.log(JSON.stringify({mesh}));
+
+// The app re-samples garage-zone ground heights before using the survey.
+// Assert the real startup path too, including a ring with no street edge.
+const {rebaseGarageZone}=await import('../src/engine/garageGrade.js');
+const city=read('rs-buildings-3d');
+rebaseGarageZone(city,dem);
+useMeasuredHeights(city,read('rs-bu'),atlas.facades,read('rs-height-estimates'));
+for(const b of city){
+  if(sections[b.i])assert.equal(b.cloudRoof90,sections[b.i],String(b.i)+' in full scene');
+}

@@ -74,7 +74,8 @@ def roof_height(q,triangles):
 
 def gather(ids=()):
     rows=[r for r in read(DATA/'rs-city-audit.json')['buildings']
-        if r['category']=='house' and r.get('flags') and (not ids or r['id'] in ids)]
+        if r['category']=='house' and {'height','higher_points'}.intersection(r.get('flags', ()))
+        and (not ids or r['id'] in ids)]
     dem=Dem(read(DATA/'rimavska-sobota-dem.json'))
     allq=sources(rows)
     masks=[support(row,q,dem)for row,q in zip(rows,allq)]

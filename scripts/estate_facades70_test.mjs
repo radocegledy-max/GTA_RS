@@ -67,7 +67,7 @@ import {renderWest64} from '../src/engine/estateFacades64.js';
 import {renderEstateCanopy} from '../src/engine/estateEntrances.js';
 
 const b=find(927),info=blockInfo(b);
-const south=[45,47,49,51,53],stairs=[1,5,13,26,35],entrances=[1,5,11];
+const south=[45,47,49,51,53],stairs=[1,5,13,17,26,35],entrances=[1,5,11,13,17,26,35];
 const north=[3,7,11,15,19,24,29,33,37,43,55];
 const mid=q=>(q.l+q.r)/2;
 const median=a=>a.sort((x,y)=>x-y)[a.length>>1];
@@ -114,7 +114,7 @@ test('Vansovej 1750: SRF1 distinguishes 11 loggia stacks from the other 19 south
   assert.equal(stacks,11);
 });
 
-test('Vansovej: the lift side remains opaque beside five distinct, independently measured stair strips',()=>{
+test('Vansovej: the lift side remains opaque beside six distinct, independently measured stair strips',()=>{
   for(const i of stairs){
     const cells=paint(b,i),x=mid(cells[0]);
     const d=[],pass=[],lift=[];
@@ -157,13 +157,13 @@ test('Vansovej: the corrected street level, door frames and eight aligned rows u
   assert.deepEqual(access.positions.map(d=>d.edge),entrances);
   const group=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
   const doors=group.children.find(o=>o.material?.name==='shopDoorArch');
-  assert.equal(doors.count,3);
+  assert.equal(doors.count,7);
   for(const obj of group.children)if(obj.instanceMatrix)assert.ok(obj.instanceMatrix.array.every(Number.isFinite));
   for(const {edge:i,x:u} of access.positions){
-    assert.ok(atlas.facades['927_'+i]);
+    if([1,5,11].includes(i))assert.ok(atlas.facades['927_'+i]);
     const {tx,tz}=info.edges[i],[a,d]=b.p[i];
     if(i===11)assert.ok(atlas.photoKeys.includes('927_11'));
-    else{
+    else if(i===1||i===5){
       // 1 and 5 are coloured SRF sections, not separate street photos.
       // Compare the door's transverse axis with the public MV SR
       // address point and the light lower panel with the narrow band
@@ -191,6 +191,24 @@ test('Vansovej: the corrected street level, door frames and eight aligned rows u
     const x=a+tx*u,z=d+tz*u,t=doors.instanceMatrix.array;
     assert.ok(entrances.some((_,k)=>Math.hypot(t[16*k+12]-x+.055*tz,t[16*k+14]-z-.055*tx)<.001));
     assert.ok(paint(b,i).every(c=>c.l>u+.7||c.r<u-.7||c.b>2.66));
+    if(i!==11){
+      const s=access.stairs[entrances.indexOf(i)];
+      assert.ok(s&&s.half>.71&&s.count===9);
+      assert.ok(paint(b,i).every(c=>c.b>=s.base+2.6));
+      // Check the descending lower envelope of each flight, including
+      // edge 26, whose landing is split from the adjacent blind lift.
+      const slices=[[],[],[]];
+      wallPoints(b,i,(x,y,v)=>{
+        if(Math.abs(x-u)>.65||v<=0||v>=2.4||y<=-.5||y>=3.12)return;
+        slices[v<1.15?0:v<1.80?1:2].push(y);
+      });
+      const [upper,middle,lower]=slices.map(heights=>{
+        assert.ok(heights.length>16,i);
+        return heights.sort((a,b)=>a-b)[Math.floor(heights.length*.15)];
+      });
+      assert.ok(upper>1&&upper>middle&&middle>lower&&upper-lower>.45,i);
+    }
+    if(![1,5,11].includes(i))continue;
     const reaches=[];
     const roof={addQuad:(key,...points)=>points.slice(0,4).forEach(([p,y,q])=>reaches.push((q-z)*tx-(p-x)*tz))};
     assert.ok(renderEstateCanopy(b,i,u,0,roof));

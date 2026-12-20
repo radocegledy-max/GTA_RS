@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
 import sections from '../src/data/house-roof-review.json' with {type:'json'};
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
-import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {prepareSurveyBase,useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {DemField} from '../src/engine/dem.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
@@ -25,10 +25,18 @@ function area(outline){
 
 // Finer measured roofs keep these eaves but replace the coarse decks.
 const revised={2770:7.2829,4979:7.681,2813:10.9673,3078:12.0814,4486:7.7651,4635:10.109};
+const earlier=read('rs-buildings-3d').filter(b=>sections[b.i]);
+prepareSurveyBase(earlier,...inputs);
 for(let pass=0;pass<2;pass++){
   useMeasuredHeights(models,...inputs);
   for(const [id,s] of Object.entries(sections)){
-    const b=byId.get(+id);
+    let b=byId.get(+id);
+    if(b.cloudRoof90){
+      assert.equal(b.cloudRoof90.previous,s.h,id);
+      assert.equal(b.cloudRoof90.h,b.h,id);
+      assert.equal(b.surveyRidge,b.cloudRoof90.crest,id);
+      b=earlier.find(q=>q.i===+id);
+    }
     assert.equal(b.c,'house',id);
     assert.ok(!b.zbgis&&!b.square,id);
     if(s.previous[2]!=='model') assert.equal(s.h,s.previous[0],id);
@@ -52,7 +60,8 @@ assert.ok(central.after<central.before/2);
 
 let before=0,after=0,cells=0,triangles=0;
 for(const [id,s] of Object.entries(sections)){
-  const b=byId.get(+id),base=b.yg+.14;
+  const active=byId.get(+id);
+  const b=active.cloudRoof90?earlier.find(q=>q.i===+id):active,base=b.yg+.14;
   let highest=-Infinity,covered=0;
   buildLoD3Buildings([{...b,s:null}],dem,mats,{
     addPanel(){},addQuad(){},

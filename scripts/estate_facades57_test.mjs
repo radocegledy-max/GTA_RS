@@ -79,7 +79,7 @@ test('Škultétyho has four aligned loggia rows above shops and the road passage
 
 test('Kirejevská and L. Svobodu keep basement windows clear of every porch',()=>{
   for(const key of ['853_28','853_32','930_6','930_14','930_73'])assert.ok(atlas.photoKeys.includes(key),key);
-  for(const [b,edges] of [[find(853),[23,28,32]],[find(930),[6,14,22,73]]]){
+  for(const [b,edges] of [[find(853),[23,28,32,3,9,15]],[find(930),[6,14,22,73]]]){
     const entry=blockEntrance(b,null,terrain(b));
     assert.deepEqual(entry.positions.map(p=>p.edge),edges);
     for(const {edge,x} of entry.positions){

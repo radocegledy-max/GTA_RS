@@ -17,12 +17,12 @@ const north={
   19:[[1.64]],24:[[2.14,5.78],[0]],29:[[1.91]],33:[[1.91]],
   37:[[1.62,5.26,8.85],[1]],43:[[.90,4.41]],55:[[3.53,7.11]]
 };
-// In each of these five surveyed sections only a narrow offset strip
+// In each of these six surveyed sections only a narrow offset strip
 // backs onto the staircase. The adjoining lift and all returns are solid.
 // Colour sections 927_1 and 927_5 show low door panels under the
 // stair glazing, aligned with the two MV SR street address points.
 // The short canopy at the left of 927_11 is a separate ground opening.
-const stairs={1:.81,5:1.22,13:1.44,26:.86,35:.92};
+const stairs={1:.81,5:1.22,13:1.44,17:1.06,26:.86,35:.92};
 const doors={1:.81,5:1.22,11:.86};
 const cream=[.815,.775,.742],shaft=[.655,.208,.126],band=[.887,.427,.141];
 const lower=[.396,.247,.277],shade=[.455,.341,.284],deck=[.904,.461,.125];
@@ -41,12 +41,12 @@ export function prepareVansovej70(models){
       edges[key]={windows,balconies:[],surveyKey:'927_'+key};
     }
     for(const [key,x] of Object.entries(stairs)){
-      edges[key]={windows:[[x,1.08]],balconies:[],cellar:[],landing:!doors[key]};
+      edges[key]={windows:[[x,1.08]],balconies:[],cellar:[]};
       if(doors[key])edges[key].surveyKey='927_'+key;
     }
-    const entrances=Object.entries(doors).map(([edge,x])=>({edge:Number(edge),x,confirmed:true}));
-    // The local scan's walkway is at Y≈1.36–1.58 in wall coordinates.
-    // Subtract it before applying the first sill at ~5.7 m in that pass.
+    const entrances=Object.entries({...doors,...stairs}).map(([edge,x])=>({edge:Number(edge),x,confirmed:true}));
+    // SRF1 shows raised landings at ~1.5 m, with exterior flights
+    // descending to street level. Keep the narrow lights above the canopies.
     b.series={...b.series,edges,entrances,sill:4.27,basement:lower};
   }
 }
@@ -79,7 +79,7 @@ export function vansovej70(b,i,source,L,H,stripe){
     const x=stairs[i];
     stripe(x-.62,x+.62,2.77,H-.50,[.477,.229,.181]);
     const bays=source.filter(c=>!c.cellar).map(c=>{
-      const y=2.92+2.80*c.row;
+      const y=b.series.sill+2.80*c.row;
       return {...c,b:y,t:y+2.46,skol60:true,panes:1,transom:true,transomHeight:1.23};
     });
     return {paint:shaft,bays};

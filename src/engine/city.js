@@ -3,6 +3,7 @@ import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {pavePovstania} from './povstaniaPaving.js';
+import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import extraTrees from '../data/rs-extra-trees.json' with {type:'json'};
@@ -631,6 +632,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. Buildings from OSM and ZBGIS
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
   // Only rectified views with fitted openings are used in the city. The full
   // survey archive is accessible on demand from the editor.
   const pages=new Set(Object.keys(scanFacades?.surveyViews||{}).map(k=>scanFacades.facades[k]?.[0]).filter(Number.isInteger));
@@ -646,6 +648,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     cityRoot.add(lod3Group);
     const flues=courtyardFlues(buildings3d.find(b=>b.i===2105),BucketBuilder,mats,dem,colliderGrid);
     if(flues)cityRoot.add(flues);
+    if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
@@ -719,7 +722,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const distFromEnd = Math.min(vAcc, Math.max(0, polyLen - vAcc));
       const endFade = polyLen > 14 ? Math.min(1, distFromEnd / 8) : 0;
       const roadDatum = cy;
-      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(0.84 * endFade, weight, river);
+      // Preserve the measured crossfall on gently graded streets so the
+      // pavement sits at its designed height against adjoining entrances.
+      // Ease into hillside correction between 2 and 5 percent crossfall.
+      const grade = Math.abs(dem.heightAt(x+px*hw,z+pz*hw)-dem.heightAt(x-px*hw,z-pz*hw))/Math.max(.1,2*hw);
+      const blend = Math.min(1,Math.max(0,(grade-.02)/.03));
+      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(.84*endFade*blend*blend*(3-2*blend),weight,river);
       onBridge.push(bridge);
       outNormals.push([px, pz]);
       const at = (offset, raise = 0) => {
@@ -1176,7 +1184,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // =========================================================================
   {
     lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
-    const lamps = uniqueLamps(lampCandidates,840,osm.buildings);
+    const clear=pavilionLine?lampCandidates.filter(([x,z])=>!nearPavilionPost(x,z)):lampCandidates;
+    const lamps = uniqueLamps(clear,840,osm.buildings);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);
     poleGeo.translate(0, 3.8, 0);
     const poleInst = new THREE.InstancedMesh(poleGeo, mats.streetPole, lamps.length);

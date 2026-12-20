@@ -42,6 +42,12 @@ for(const b of models) {
     assert.ok(cells.every(q=>q.r<len && q.l>0 && q.t>q.b && q.t<b.h),k);
     for(const q of cells.filter(v=>v.entry && !v.floor))
       assert.ok(Math.abs(q.b-ground((q.l+q.r)/2)-(k==='2020_0'?.48:0))<.035,k);
+    if(k==='3112_0'||k==='3112_2'){
+      assert.ok(scan.photoKeys.includes(k));
+      assert.equal(cells.length,1);
+      const {l,r}=cells[0];
+      assert.ok(Math.abs((l+r)/2-(j===0?2.77:3.47))<.001);
+    }
     if(k==='3117_1')assert.deepEqual(cells.filter(q=>q.floor).map(q=>Math.round((q.l+q.r)*50)),
       [1002,1222,1407,1755,1936,2258]);
     if(k==='2128_5'){

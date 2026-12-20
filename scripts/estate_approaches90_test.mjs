@@ -19,7 +19,7 @@ const expected={
   928:{total:6,stairs:6,street:[4,10,16,22,29,35],pullBack:true},
   850:{total:6,stairs:6,street:[20,24,32,36,44,48],pullBack:false},
   933:{total:6,stairs:6,street:[17,23,30,36,42,49],pullBack:false},
-  927:{total:6,stairs:5,street:[1,5,13,17,35],pullBack:false},
+  927:{total:7,stairs:6,street:[1,5,13,17,26,35],pullBack:false},
   3328:{total:3,stairs:3,street:[1,5,10],pullBack:false},
   3334:{total:3,stairs:3,street:[5,10,14],pullBack:false},
 };

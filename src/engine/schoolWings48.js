@@ -201,4 +201,27 @@ export function schoolWings48(b,parts){
   stripes(a,c,east,[3.43,9.59,15.73],5.16);
   solid(c,p[13],-3,east,ivory);
   deck([p[13],p[7],p[8],a,c],east+.42,true);
+
+  // Rožňavská 29. Five distinct returns in run 46. The square curb
+  // on the middle slab and the two outlets on the low slab also show
+  // in GKÚ HRES. U runs from p1 towards p2, V inwards. The widths
+  // of thin pipes and the flashings are estimates. Leave the second
+  // bright patch on the far wing unresolved (no height samples).
+  const [x,z]=p[1],L=Math.hypot(p[2][0]-x,p[2][1]-z);
+  const frame={x,z,dx:(p[2][0]-x)/L,dz:(p[2][1]-z)/L};
+  const flashing=paint('656666'),zinc=paint('aab0af');
+  const box=(u,v,bottom,top,w,d,tint,key='anthraciteMetal')=>
+    parts.box(frame,u,-v,bottom+delta,top+delta,w,d,key,tint);
+  const outlet=(u,v,base,top,w,d)=>{
+    box(u,v,base-.012,base+.075,w+.17,d+.17,flashing);
+    box(u,v,base+.075,top-.055,w,d,zinc);
+    box(u,v,top-.055,top,w+.055,d+.055,flashing);
+  };
+  outlet(.89,.81,3.8,4.97,.145,.16);
+  outlet(19.89,6.61,3.8,4.81,.18,.21);
+  outlet(23.55,8.44,3.8,4.65,.62,.65);
+  box(27.15,7.10,6.94,7.28,1.52,1.28,paint('b9af95'),'plasterClean');
+  box(27.15,7.10,7.28,7.37,1.65,1.41,paint('ebe5cd'),'plasterClean');
+  outlet(27.80,7.06,7.37,7.85,.19,.33);
+  outlet(29.12,9.20,6.95,7.53,.20,.82);
 }

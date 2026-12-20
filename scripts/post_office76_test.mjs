@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {Vector3,Triangle,Ray} from 'three';
 import {prepareReviewedRoofs,renderReviewedRoofs} from '../src/engine/reviewedRoofs.js';
 
@@ -9,6 +10,17 @@ const before=structuredClone(b.p);
 prepareReviewedRoofs([b]);
 const close=(a,b)=>assert.ok(Math.abs(a-b)<.001,a+' vs '+b);
 const dx=.757634,dz=-.65268,base=b.yg+.14;
+const air=f=>file(new URL('../public/airborne/'+f,import.meta.url));
+const info=JSON.parse(air('index.json')),data=gunzipSync(air(info.file));
+const samples=[];
+for(let i=0;i<data.length;i+=info.stride){
+  const x=info.origin[0]+info.step*data.readUInt16LE(i)+450.385;
+  if(x < -14||x>9)continue;
+  const z=info.origin[2]+info.step*data.readUInt16LE(i+4)-37.473;
+  const u=x*dx+z*dz,v=x*dz-z*dx;
+  if(u>19 && u<24.7 && v>18.3 && v<37.6)
+    samples.push([u,v,info.origin[1]+info.step*data.readUInt16LE(i+2)-base]);
+}
 for(const shift of [0,.83]){
   const world=([x,h,z])=>new Vector3((x+450.385)*dx+(z-37.473)*dz,
     h-base-shift,(x+450.385)*dz-(z-37.473)*dx);
@@ -32,6 +44,29 @@ for(const shift of [0,.83]){
     }
     return hits.sort((a,b)=>a.d-b.d);
   };
+  const down=(x,z)=>hits([x,21,z],[0,-1,0])[0].p.y;
+  for(const [x,z] of [[.35,27.56],[4.3,22.7],[15,26],[22.6,33]])
+    close(down(x,z),14.835);
+  for(const [x,z] of [[-.31,30.2],[15.8,18.51],[24.36,24.7],[8.65,37.22]])
+    close(down(x,z),15.72);
+  for(const x of [20.24,22.18])close(down(x,22),15.41);
+  // All four enclosure corners intersect the lowered roof.
+  for(const x of [5.2,13.08])for(const z of [24.68,31.52]){
+    const stack=hits([x,19,z],[0,-1,0]).map(q=>q.p.y);
+    close(stack[0],18.17);
+    assert.ok(stack.some(h=>Math.abs(h-14.76)<.001));
+    assert.ok(stack.some(h=>Math.abs(h-14.835)<.001));
+  }
+  const tally=[];
+  for(const [l,r,n,f,min] of [[20,23,26.5,35.9,615],[20.1,20.36,19.92,24.25,18],
+    [22.01,22.36,19.92,24.25,29],[21,21.5,19.5,24.5,50],[22.55,23.4,19.5,24.5,91]]){
+    const errors=samples.filter(([x,z])=>x>l&&x<r&&z>n&&z<f)
+      .map(([x,z,h])=>Math.abs(h-down(x,z))).sort((a,b)=>a-b);
+    const median=errors[errors.length>>1];
+    tally.push([errors.length,median]);
+    assert.ok(errors.length>=min&&median<.075,JSON.stringify(tally));
+  }
+  console.log('Post office roof, sample counts and median errors',tally);
   let panes=0, fins=0;
   for(const cross of [false,true])for(const side of [-1,1]){
     const face=cross?(side<0?-.38:24.63):(side<0?18.45:37.5);

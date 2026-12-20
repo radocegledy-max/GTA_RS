@@ -45,7 +45,12 @@ for (const [key,count] of Object.entries({
   '4504_1':0,'4504_2':20,'3871_7':0,'4104_3':0,'4104_6':18
 })) assert.equal(walls[key]?.length,count,key);
 assert.equal(models.find(b=>b.i===1280).h,10.58); // SRF1 parapet 11.00, school slabs only
-assert.equal(models.find(b=>b.i===1278).h,8.24);
+// Tauris now has a single retail floor and a separate pitched roof.
+const tauris=models.find(b=>b.i===1278);
+assert.equal(tauris.h,4.55);
+assert.equal(tauris.h+tauris.rise,8.66);
+assert.equal(tauris.surveyRidge,8.66);
+assert.equal(tauris.rf.m,'hip');
 assert.equal(models.find(b=>b.i===5138).h,7.72);
 // Tall apartment blocks used to be classified as workshops before the
 // roof pass. Their residential corrections must survive the civic pass.

@@ -88,7 +88,7 @@ test('Novomeského 247 has 12 window axes, recessed loggias and unglazed lift co
   for(const edge of [15,16,17,18,21,28,34,40])assert.equal(apartmentLayout(b,edge,()=>0).length,0);
 });
 
-test('All 23 registered surfaces have eight identical rows and the original stair counts',()=>{
+test('All 23 registered surfaces have eight identical rows and measured entrance counts',()=>{
   for(const id of [854,856]){
     const b=find(id);
     for(const i of surfaces[id]){
@@ -115,7 +115,8 @@ test('All 23 registered surfaces have eight identical rows and the original stai
       if(obj.material?.name==='shopDoorArch')primary+=obj.count;
       if(obj.instanceMatrix)assert.ok(obj.instanceMatrix.array.every(Number.isFinite));
     }
-    assert.equal(primary,id===854?5:1);
+    assert.equal(primary,id===854?5:6);
+    if(id===856)assert.deepEqual(blockEntrance(b,null,terrain(b)).positions.map(d=>d.edge),[29,35,41,47,53,59]);
   }
   const projected=paint(find(856),17).filter(c=>c.balcony);
   assert.equal(projected.length,8);

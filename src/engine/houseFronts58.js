@@ -1,3 +1,4 @@
+import {prepareInnerYard67} from './innerYards67.js';
 import {prepareGarage60,renderHouseFront60} from './houseFronts60.js';
 import sections60 from '../data/house-sections60.json' with {type:'json'};
 import {Color} from 'three';
@@ -21,6 +22,7 @@ export function prepareHouseFronts58(models){
   for(const b of models){
     adjustCornice(b);
     if(b.i===3207)prepareGarage60(b);
+    if(b.i===5434)prepareInnerYard67(b);
     const s=sections[b.i]??sections59[b.i]??sections60[b.i];
     if(!s || !eligible(b) || b.sectionEave || b.roof46 || b.airborneRoof ||
        b.ringHeights || b.ho?.length || Math.abs(b.h-s.previous[0])>.001 ||
@@ -54,19 +56,23 @@ function stripe(f,cuts,b,t,colour){
   if(x<f.L)f.face(x,f.L,b,t,.009,colour);
 }
 
-function inset(f,cut,trim,rim,blind){
+function inset(f,cut,trim,rim,blind,reveal){
   const {box}=f,{l,r,b,t,posts}=cut;
-  f.side(l,b,t,-.145,0,1,rim);
-  f.side(r,b,t,-.145,0,-1,rim);
-  f.slab(l,r,b,-.145,0,[0,1,0],rim);
-  f.slab(l,r,t,-.145,0,[0,-1,0],rim);
-  box(l-.036,r+.036,b-.03,t+.03,-.16,-.14,trim);
-  f.face(l+.058,r-.058,b+.058,t-.058,-.139,undefined,'winGlassModern');
+  // A pair of different colours can meet at an opening. Tržná 993/6
+  // has painted reveals and a deeper pane behind each street jamb.
+  const [depth=.145,left,right]=reveal??[];
+  const rear=-depth,first=left?paint(left):rim,last=right?paint(right):rim;
+  f.side(l,b,t,rear,0,1,first);
+  f.side(r,b,t,rear,0,-1,last);
+  f.slab(l,r,b,rear,0,[0,1,0],first);
+  f.slab(l,r,t,rear,0,[0,-1,0],first);
+  box(l-.036,r+.036,b-.03,t+.03,rear-.015,rear+.005,trim);
+  f.face(l+.058,r-.058,b+.058,t-.058,rear+.006,undefined,'winGlassModern');
   for(const u of posts){
     const x=l+(r-l)*u;
-    box(x-.034,x+.034,b+.014,t-.012,-.136,-.092,trim);
+    box(x-.034,x+.034,b+.014,t-.012,rear+.009,rear+.053,trim);
   }
-  box(l-.044,r+.044,b-.049,b,-.084,.078,trim);
+  box(l-.044,r+.044,b-.049,b,rear+.061,.078,trim);
   if(blind){
     box(l-.05,r+.05,t-.121,t+.034,-.09,.064,trim);
     for(let d=.12;d<blind;d+=.061)
@@ -222,9 +228,16 @@ function measuredDetails(key,w,f,cuts){
       box(l-.09,r+.09,b-.09,b-.03,.01,.176,white);
     }
   }
+  if(key==='2751_0'){
+    // 1776946814.378433 shows the diagonal down to the near jamb.
+    // The sill below this crop follows the recessed SRF1 returns.
+    const x=w.windows[0][0];
+    f.builder.addQuad('plasterClean',f.p(0,.84,.016),f.p(x,.84,.016),
+      f.p(x,2.22,.016),f.p(0,3.75,.016),[0,0],[1,0],[1,1],[0,1],f.n,paint('835d4e'));
+  }
   if(key==='2751_11'){
-    f.builder.addTri('plasterClean',f.p(1.47,.5,.006),f.p(L,.5,.006),f.p(L,3.63,.006),
-      [0,0],[1,0],[1,1],f.n,paint('be7d60'));
+    f.builder.addTri('plasterClean',f.p(1.03,.49,.016),f.p(L,.49,.016),f.p(L,3.63,.016),
+      [0,0],[1,0],[1,1],f.n,paint('805143'));
   }
 }
 
@@ -362,10 +375,10 @@ export function renderHouseFront58(b,i,builder,base,sectionWalls){
   if(fronts59[key])relief(f,cuts,0,L,-.47,w.line,paint(w.plinth),.009);
   else stripe(f,cuts,-.47,w.line,paint(w.plinth));
   if(w.band)stripe(f,cuts,w.band[0],w.band[1],paint(w.band[2]));
-  for(const q of cuts){
+  for(const [j,q] of cuts.entries()){
     const {l,r,b:s,t}=q;
     const joinery=w.whiteAbove && s>w.whiteAbove?white:trim;
-    inset(f,q,joinery,edge,w.shutters);
+    inset(f,q,joinery,edge,w.shutters,w.reveals?.[j]);
     if(q.entry)continue;
     if(w.transom && t-s>1){
       const cross=s+(t-s)*w.transom;

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
-import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {roofRise,prepareSurveyBase,useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {renderHouseGable} from '../src/engine/houseGables.js';
 import {DemField} from '../src/engine/dem.js';
@@ -14,6 +14,8 @@ const originalRoofs=new Map(models.map(b=>[b.i,b.rf]));
 const dem=new DemField(read('rimavska-sobota-dem'));
 const audit=new Map(read('rs-city-audit').buildings.map(b=>[b.id,b]));
 useMeasuredHeights(models,survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
+const earlier=read('rs-buildings-3d').filter(b=>gables[b.i]&&models.find(q=>q.i===b.i)?.cloudRoof90);
+prepareSurveyBase(earlier,survey,read('rs-scan-facades').facades,read('rs-height-estimates'));
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
 function area(pts){
   return Math.abs(pts.reduce((a,[x,z],i)=>{
@@ -122,6 +124,21 @@ for(const current of models) {
     row={h,top};
     b={...b,h,rise:top-h,surveyRidge:top,rf:originalRoofs.get(b.i),
        sectionEave:null,roof46:null};
+  }
+  if(b.cloudRoof90){
+    // Check the installed section, then exercise the superseded gable
+    // and its edit path on the original eave datum.
+    assert.equal(renderHouseGable(b),false);
+    assert.equal(b.h,row.h);
+    // Structural height includes the surveyed chimney caps, but excludes aerials.
+    const caps={13:6.25,1199:10.69,1414:9.40,5033:9.08,5036:10.54};
+    const ridge=b.cloudRoof90.crest;
+    assert.equal(b.surveyRidge,ridge);
+    assert.ok(Math.abs((row.structureTop??row.top)-Math.max(ridge,caps[b.i]??0))<.012,b.i);
+    const old=earlier.find(q=>q.i===b.i);
+    assert.equal(old.h,b.cloudRoof90.previous);
+    b=old;
+    row={h:b.h,top:b.surveyRidge??(b.h+(b.rise??roofRise(b)))};
   }
   assert.ok(!b.airborneRoof && !b.zbgis && !b.sectionEave);
   const roof=[],gable=[];

@@ -1,3 +1,4 @@
+import {roof1949} from './dobsinskeho1949.js';
 import {preparePremises67,renderPremisesDeck67,renderPremisesWall67} from './premises67.js';
 import {renderCoop65} from './coop65.js';
 import {Color} from 'three';
@@ -79,6 +80,7 @@ for(const surface of surfaces){
   }
 }
 export function renderCentreRoof57(b,builder,base,pitch){
+  if(b.i===2362)return roof1949(b,builder,base,pitch);
   if(b.i===2357)return renderPremisesDeck67(b,builder,base,pitch);
   if(!active(b))return false;
   const point=([k,h])=>[points[k][0],base+h,points[k][1]];

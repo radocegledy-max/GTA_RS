@@ -16,6 +16,7 @@ const grid = {addPolygon(){},addOrientedBox(){}};
 let hits = 0, faces = 0;
 for (const model of models) {
   let seen = false;
+  const wash=[];
   function check(k,uv,tint) {
     if (!k.startsWith('rs_roof')) return;
     assert.ok(uv.flat().every(Number.isFinite));
@@ -26,16 +27,28 @@ for (const model of models) {
   }
   const builder = {
     addTri(k,a,b,c,u,v,w,n,t) {check(k,[u,v,w],t);},
-    addQuad(k,a,b,c,d,u,v,w,q,n,t) {check(k,[u,v,w,q],t);},
+    addQuad(k,a,b,c,d,u,v,w,q,n,t) {
+      check(k,[u,v,w,q],t);
+      if(model.i===4233 && k==='roofFlatWhite')wash.push([a,b,c,d]);
+    },
   };
   buildLoD3Buildings([{...model,s:null}],dem,mats,builder,grid,null);
   // Ortho and street LiDAR show two barriers and open ground on 1094/312.C.
   if(model.i===5684){
     assert.ok(measurements[model.i]);
     assert.equal(seen,false);
+  }else if(model.i===4233){
+    // Separate measured canopy replaces the opaque building. Confirm
+    // both levels of the deck, plus the four upright return faces.
+    assert.ok(measurements[model.i]);
+    assert.equal(seen,false);
+    assert.equal(wash.length,6);
+    const ys=wash.flat().map(p=>p[1]-model.yg-.14-(model.h-5.13));
+    assert.ok(Math.abs(Math.max(...ys)-4)<.001);
+    assert.ok(Math.abs(Math.min(...ys)-3.20)<.001);
   }else assert.equal(seen,!!roofSurvey[model.i],model.i);
   if (seen) hits++;
 }
-assert.equal(hits+1,Object.keys(measurements).length);
+assert.equal(hits+2,Object.keys(measurements).length);
 assert.ok(hits>0);
 console.log({models:models.length,surveyedRoofs:hits,surveyedFaces:faces});

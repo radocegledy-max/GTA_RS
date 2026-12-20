@@ -148,7 +148,7 @@ function makeCanvasSignTex(title, subtitle, bg1, bg2, accent) {
   const cv = document.createElement('canvas');
   cv.width = 1024; cv.height = 320;
   const ctx = cv.getContext?.('2d');
-  if (!ctx || typeof ctx.fillRect !== 'function') return null;
+  if (!ctx || ['fillRect','strokeRect','fillText'].some(method => typeof ctx[method] !== 'function')) return null;
   const grad = typeof ctx.createLinearGradient === 'function' ? ctx.createLinearGradient(0, 0, 1024, 320) : null;
   if (grad && typeof grad.addColorStop === 'function') {
     grad.addColorStop(0, bg1);

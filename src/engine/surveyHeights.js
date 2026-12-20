@@ -1,8 +1,13 @@
+import {prepareOkruzna92} from './okruzna92.js';
+import {prepareHouseSurvey91} from './houseSurvey91.js';
 import {prepareCloudRoofs90} from './cloudRoofs90.js';
+import {prepareMikszath88} from './mikszath88.js';
+import {prepareWestDoors86} from './westDoors86.js';
 import {prepareKupelna84} from './kupelna84.js';
 import {prepareCornerHip83} from './cornerHips83.js';
 import {prepareCourt82} from './courtyards82.js';
 import {prepareHousePitches81} from './housePitches81.js';
+import {prepareCourt90} from './court90.js';
 import {prepareNova87} from './nova87.js';
 import {prepareFresh80} from './fresh80.js';
 import {prepareGarageEnds86} from './garageEnds86.js';
@@ -51,6 +56,7 @@ import {prepareCentreFronts55} from './centreFronts55.js';
 import {prepareHouseFronts54} from './houseFronts54.js';
 import {prepareIndustrial54} from './industrial54.js';
 import {prepareWestGarages54} from './westGarages54.js';
+import {prepareYard92} from './yard92.js';
 import {prepareSmallRoofs54} from './smallRoofs54.js';
 import {prepareBlueHalls53} from './blueHalls53.js';
 import {prepareHouseFronts53} from './houseFronts53.js';
@@ -154,7 +160,7 @@ import {prepareFieldFixes90} from './fieldFixes90.js';
 
 // ZBGIS heights refer to the top of construction measured from the lowest
 // ground point. Only apply them where geometry and measurement agree.
-function roofRise(b) {
+export function roofRise(b) {
   if (b.west && b.westRise!=null) return b.westRise;
   const roof=b.rf ?? {};
   if (roof.m === 'mansard' && roof.k?.length) return Math.min(2.4, Math.max(1.05, (roof.d || 1.2) * 1.18));
@@ -298,7 +304,9 @@ function applyRoofSections(models) {
   }
 }
 
-export function useMeasuredHeights(models,survey,facades,estimates={}) {
+// The reference stage is also used to compare older facade datums with
+// later fitted sections, using the same measurements and plan geometry.
+export function prepareSurveyBase(models,survey,facades,estimates={}) {
   // An existing fitted section keeps its registered eave, rise and ridge
   // on a second pass. Applying generic BU and atlas estimates over it
   // can lower only the walls and leave a gap below the roof.
@@ -535,16 +543,26 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareStreetSurvey55(models);
   prepareCentreFronts55(models);
   prepareMeasured73(models);
+  prepareOkruzna92(models);
+  prepareHouseSurvey91(models);
+  prepareMikszath88(models);
+  prepareWestDoors86(models);
   prepareKupelna84(models);
   prepareCornerHip83(models);
   prepareCourt82(models);
   prepareHousePitches81(models);
   prepareGarageEnds86(models);
+  prepareYard92(models);
   prepareFresh80(models);
   prepareNova87(models);
+}
+
+export function useMeasuredHeights(models,survey,facades,estimates={}) {
+  prepareSurveyBase(models,survey,facades,estimates);
   prepareCloudRoofs90(models);
   preparePlavaren90(models);
   prepareFieldFixes90(models);
+  prepareCourt90(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

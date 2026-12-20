@@ -1,3 +1,4 @@
+import trzna85 from '../src/data/trzna85.json' with {type:'json'};
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import * as THREE from 'three';
@@ -54,11 +55,15 @@ for(const [id,r] of Object.entries(records)){
         roof.push([a,c,d]);
       }
     },
-  },{addPolygon(p){assert.deepEqual(p,b.p);collisions++;}});
-  assert.equal(collisions,1,id);
+  },{addPolygon(p){
+    assert.deepEqual(p,+id===2793&&collisions===1?trzna85.extension:b.p);
+    collisions++;
+  }});
+  assert.equal(collisions,+id===2793?2:1,id);
   triangles[id]=roof.map(t=>t.map(([x,y,z])=>[x,z,y-b.yg-.14]));
   const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
-  assert.ok(Math.abs(coverage-area(b.rf.e))<.002,id+' roof coverage');
+  const wing=+id===2793?area(trzna85.extension):0;
+  assert.ok(Math.abs(coverage-area(b.rf.e)-wing)<.002,id+' roof coverage');
   const top=Math.max(...roof.flat().map(p=>p[1]));
   assert.ok(Math.abs(top-b.yg-.14-peak)<.012,id+' height');
 }

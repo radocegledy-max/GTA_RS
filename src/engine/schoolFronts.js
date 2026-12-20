@@ -2,7 +2,7 @@ import {galleries1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
 import {Color} from 'three';
-import {courtyard4501} from './publicRoofs45.js';
+import {courtyard4501,gardenAxes45} from './publicRoofs45.js';
 import {perforatedWall} from './facadePlan.js';
 import {buildElevation} from './squareMasonry.js';
 import {roofBox} from './rimava.js';
@@ -154,7 +154,37 @@ const gallery=(left,right,levels=[[.17,2.73],[3.43,6.03]])=>levels.map(([b,t])=>
   pane((left+right)/2,right-left,'gallery',b,t));
 wall('4501_3','abbdd0',[classroom(2.12,7.34),classroom(8.13,12.32)],
   [band('b23f44',[1.51,2.11,4.08,6.23]),band('eb985a',[1.56,2.11,.74,2.64])]);
-wall('4501_16','abbdd0',gallery(10.27,14.96,[[3.64,6.18]]));
+// The garden side in coloured SRF1 run 36. The regular five-light
+// bays have a shorter lower light next to the full-height glazed doors.
+// Coordinates use the same local U as the roof. Behind the trees the
+// number of lights follows the visible bays on the same row.
+for(const [i,upper,lower,entries=[],bands=[]] of [
+  [5,[[1.10,5.04]],[[3.90,5.04]],[[1.10,3.83]],
+    [['b52834',0,1.08,4.12,6.08],['e78254',0,1.08,.18,2.77]]],
+  [6,[[5.87,11.09]],[[5.87,11.09]]],
+  [7,[[11.79,17.05],[17.86,23.08],[24.39,29.66]],[[11.79,17.05]],
+    [[17.82,20.56],[21.84,22.65],[24.62,25.33],[26.83,29.66]],
+    [['ed9754',20.56,21.84,.12,3.96],['86b756',25.33,26.83,.12,3.96]]],
+  [8,[[30.35,35.58],[36.44,41.61]],[[30.35,35.58],[36.44,41.61]]],
+  [9,[[42.58,46.47]],[[42.58,43.65]],[[43.72,46.47]]],
+  [13,[[61.42,66.33]],[],[[61.65,62.43],[63.85,66.33]],
+    [['e9ce48',62.43,63.85,.13,2.76]]],
+  [14,[[67.23,72.58],[73.43,78.58]],[[67.23,72.58],[73.43,78.58]]],
+  [15,[[79.43,83.45]],[[79.43,80.52]],[[80.59,83.45]],
+    [['e9ce48',83.45,84.36,.18,2.74]]]
+]){
+  const u=gardenAxes45[i];
+  const bay=(ranges,type,b,t)=>ranges.map(([l,r])=>({
+    ...pane((l+r)/2-u,r-l,type,b,t),depth:.40,
+    ...(type==='door'&&r-l<1?{mullions:[]}:{}),
+  }));
+  wall('4501_'+i,'abbdd0',[bay(upper,'classroom',4.12,6.08),
+    bay(lower,'classroom',.81,2.77),bay(entries,'door',.17,2.77)],
+    bands.map(([col,l,r,b,t])=>band(col,[l-u,r-u,b,t])));
+}
+// The east end has three small windows immediately below the gallery.
+wall('4501_16','abbdd0',[gallery(7.43,12.12,[[3.64,6.18]]),
+  bank([7.88,9.66,11.44],1.09,[1.55,2.74]).map(q=>({...q,depth:.39,mullions:[]}))]);
 wall('4501_21','a6baca',classroom(2.03,6.96),[
   band('d6d15e',[7.04,7.58,.2,2.74]),band('6285af',[5.09,7.55,3.04,3.94])]);
 wall('4501_26','9eb4cd',gallery(2.34,7.27),[
@@ -525,6 +555,12 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   const quad=(k,P,Q,R,S,N=n,tint)=>builder.addQuad(k,P,Q,R,S,[0,0],[1,0],[1,1],[0,1],N,tint);
   const face=(k,l,r,s,t,d,col)=>quad(k,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,col);
   const bar=(k,l,r,s,t,d,depth,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,depth,k,col);
+  // Photo 4501_4 and run 36: the stone apron ends under the green
+  // rectangle and the small white plate is centred at U=12.52.
+  if(key==='4501_4'){
+    bar('plinthArch',0,len,-.95,1.03,-.01,.066);
+    bar('trimWhite',12.43,12.6,1.57,1.87,.021,.051);
+  }
   // The yellow cabinet stands below the gap after the two wide lights.
   if(key==='4501_28')bar('plasterClean',5.31,5.85,.56,1.18,.084,.188,tone('d4ac38'));
   if(plan.classic){

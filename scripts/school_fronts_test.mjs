@@ -3,6 +3,7 @@ import {readFileSync as file} from 'node:fs';
 import * as THREE from 'three';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {DemField} from '../src/engine/dem.js';
+import {hatvanihoShell45} from '../src/engine/publicRoofs45.js';
 import {schoolFrontKeys,renderSchoolFront} from '../src/engine/schoolFronts.js';
 import {commercialFronts45} from '../src/engine/commercialSurvey45.js';
 import {measuredFrontKeys} from '../src/engine/measuredFronts.js';
@@ -18,7 +19,7 @@ for(const key of schoolFrontKeys){
   const [id,i]=key.split('_').map(Number);
   assert.ok(!previous.has(id),key);
   assert.ok(!commercialFronts45.includes(key),key);
-  const b=models.find(q=>q.i===id);
+  const b=hatvanihoShell45(models.find(q=>q.i===id));
   ids.add(id);
   pics+=+(key in survey.facades);
   const before=structuredClone(b);
@@ -59,6 +60,10 @@ for(const b of models.filter(q=>ids.has(q.i))){
     addPanel(k,p){expected.delete(JSON.stringify(p));},
     addQuad(){},addTri(){},
   },{addPolygon(p){rings.push(p);if(p===(b.campus47?.collision??b.p))collisions.add(b.i);}},survey);
+  if(b.i===4501){
+    assert.deepEqual(rings,[hatvanihoShell45(b).p]);
+    collisions.add(b.i);
+  }
   if(b.i===2774){
     assert.equal(rings.length,2);
     assert.ok(rings.every(p=>p.length>3&&p!==b.p));
@@ -68,4 +73,4 @@ for(const b of models.filter(q=>ids.has(q.i))){
 assert.deepEqual([...expected.values()],[],"Unrendered school facade keys: "+[...expected.values()].join(", "));
 assert.deepEqual(collisions,ids);
 
-assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[33,116,1178,247,906,19,2,61]);
+assert.deepEqual([ids.size,schoolFrontKeys.length,holes,classic,modern,doors,gates,pics],[33,124,1211,247,930,28,2,61]);

@@ -119,7 +119,29 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
   box(8.65,12.38,-.6,.01,3.32,3.51,fascia,true);
   box(0,corner,-.39,.02,8.91,9.17,plaster,true);
   top(0,corner,0,W,9.1,plaster);
-  top(corner,L,over,W,9.1,plaster);
+  top(corner,16.95,over,W,9.1,plaster);
+  top(36.53,L,over,W,9.1,plaster);
+
+  // The roof between the wings drains towards the rear. The laser
+  // strip crosses the first 4.5 m of this span, so the fall across the
+  // far side and the underside of the skylights are interpolations.
+  const breaks=[[over,9.1],[0,9.04],[21,8.805],[W,8.755]];
+  for(let i=1;i<breaks.length;i++){
+    const [f,h]=breaks[i-1],[k,t]=breaks[i];
+    const a=point([16.95,f,h]),b=point([16.95,k,t]),d=Math.hypot(a[0]-b[0],a[2]-b[2]);
+    const dy=b[1]-a[1],norm=Math.hypot(d,dy);
+    builder.addQuad('plasterClean',a,point([36.53,f,h]),point([36.53,k,t]),b,
+      [0,f/4],[4.895,f/4],[4.895,k/4],[0,k/4],
+      [(a[0]-b[0])*dy/d/norm,d/norm,(a[2]-b[2])*dy/d/norm],plaster);
+  }
+  panel(16.95,over,16.95,W,8.74,9.1,plaster);
+  panel(36.53,W,36.53,over,8.74,9.1,plaster);
+  panel(16.95,W-.06,36.53,W-.06,8.74,9.1,fascia);
+  top(16.95,36.53,W-.06,W,9.1,fascia);
+  // Rear housing: left portion measured at 11.76 m. The outer end at
+  // u=25.2 and the back edge follow the outline in GKÚ/NLC imagery.
+  box(16.951,25.2,33.36,W-.03,8.74,11.67,fascia);
+  box(16.951,25.26,33.31,W+.02,11.67,11.76,frame);
 
   // Measured front edges of the two separate concrete canopies, from
   // the underside returns in pass 43. Shorter bands near the curved
@@ -167,6 +189,7 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
 
   // Three horizontal stripes: glazed upper wall, open rail, then a
   // freestanding concrete sun roof. Do not extrude a solid fourth storey.
+  const whiteDuct=[.82,.85,.85];
   function wing(l,r,f,columns){
     endWall(l===0,2,f,9.1,12.89);
     if(l===0)panel(r,f,r,W,9.1,12.89,plaster);
@@ -192,12 +215,27 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
     canopy(l,r);
     for(const u of [l,r-.19]) box(u,u+.19,13.63,W,12.89,13.43,fascia);
     box(l+.19,r-.19,W-.18,W,12.89,13.43,fascia);
-    // Airborne returns over the rear wing match the pale service duct
-    // and its bend on the orthophoto. They are below the main crest.
-    const x=l===0?l+11.7:r-11.7;
-    for(const v of [27.9,31.8,35.6])box(x-.5,x+.5,v-.1,v+.1,12.89,13.04,steel);
-    box(x-.72,x+.72,27.56,36.03,13.04,14.31,plaster,true);
-    box(x-3.32,x-.72,32.96,34.41,13.04,14.31,plaster,true);
+    // Two distinct duct runs per wing. The return bend points left
+    // on one and right on the other. The right outlet is farther from
+    // the main line than the left one in the GKÚ/NLC orthophoto.
+    // Elevations are measured on the west wing only. Support profiles
+    // and the unobserved outboard contour are approximate.
+    const left=l===0,x=left?12:41.88,y=left?9.12:46.34;
+    for(const v of [27.9,31.8,35.6])box(x-.5,x+.5,v-.1,v+.1,12.89,13.073,steel);
+    box(x-.86,x+.86,27.28,31.22,13.07,14.76,whiteDuct,true);
+    box(x-.73,x+.73,31.22,33.78,13.07,14.88,whiteDuct,true);
+    box(x-.61,x+.61,33.78,35.51,13.07,14.69,whiteDuct,true);
+    box(x-.57,x+.57,35.51,37.28,13.5,14.41,whiteDuct,true);
+    // Downturn against the outside of the parapet. The elbow height
+    // is measured. The run below roof level is obscured from the air.
+    for(const u of [x,y])box(u-.52,u+.52,36.61,37.25,12.83,13.5,frame,true);
+    for(const v of [32.35,34.65])box(y-.46,y+.46,v-.11,v+.11,12.89,13.046,steel);
+    box(y-.66,y+.66,31.59,35.55,13.04,14.07,whiteDuct,true);
+    box(y-.59,y+.59,35.55,37.31,13.5,14.44,whiteDuct,true);
+    const start=left?y+.66:x+.73,end=left?x-.73:y-.66;
+    box(start,end,31.49,32.96,13.053,14.068,whiteDuct,true);
+    for(const v of [28.13,29.24,30.35])box(x-.865,x+.865,v-.019,v+.019,14.746,14.785,frame);
+    for(const v of [32.48,33.89,35.05])box(y-.666,y+.666,v-.019,v+.019,14.034,14.089,frame);
   }
   wing(0,16.95,.36,[.34,6.48,14.55]);
   wing(36.53,L,-2.53,[38.73,46.91,53.31]);
@@ -214,7 +252,7 @@ export function renderCentreMall(b,builder,dem,colliderGrid){
 
   // Two rectangular roof lights along the depth axis of the centre span.
   for(const [f,k] of [[7.31,16.13],[17.95,28.27]]){
-    box(23.18,30.42,f,k,9.1,10.31,fascia);
+    box(23.18,30.42,f,k,8.74,10.31,fascia);
     for(let j=0;j<2;j++){
       const u=23.18+j*3.62;
       top(u+.12,u+3.5,f+.14,k-.14,10.326,blue,false,'sashPane');

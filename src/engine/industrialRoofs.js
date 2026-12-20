@@ -26,7 +26,13 @@ const roofs={
   937:step(135.401,21.4,6.62,8.58),
   1120:arch(131.319,12.27,2.8,7),
   1122:profile(130.059,[[0,5.75],[14.3,5.75],[20.7,8.3],[26.52,5.75]]),
-  1217:profile(-64.587,[[0,10.65],[9.3,12.8],[18.6,10.65],[36.0,12.4],[53.46,10.65]],'roofSlate'),
+  // Malohontská 2293. Three parallel light roofs (GKÚ/NLC), 16.7 m
+  // apart. The first span is partly obscured. SRF1 measures the other
+  // two ridges at 15.4–15.6 m. The taller red hip is local to the end
+  // of the first span, with returns along v=29..33 and u=18..21 m.
+  1217:{...profile(-64.587,[[0,10.65],[2.85,10.65],[11.55,15.45],[19.95,10.65],
+          [28.1,15.45],[36.48,10.65],[44.88,15.53],[53.46,10.65]],'roofFlatWhite'),
+        boxes:[[9.57,20.38,25.9,32,10.65,17.45,{crest:20.48,key:'roofTerra'}]]},
   1218:profile(206.354,[[0,5.48],[5.25,8.36],[11.5,5.48],[22,5.48]]),
   1222:gable(115.648,16.37,8,11.36,7.9),
   2024:{...step(209.657,14.9,10.87,5.17),boxes:[[5.84,9.7,11.64,14.55,10.87,13.43]]},
@@ -97,7 +103,7 @@ export function prepareIndustrialRoofs(models){
     delete b.rise;
     if(heights){
       b.industrialRoof=true;
-      b.surveyRidge=Math.max(...heights,...(s.boxes??[]).map(box=>box[5]));
+      b.surveyRidge=Math.max(...heights,...(s.boxes??[]).map(box=>box[6]?.crest??box[5]));
       b.rise=Math.round((b.surveyRidge-b.h)*100)/100;
     }
   }
@@ -143,7 +149,7 @@ export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHe
   const ortho=Math.min(...b.p.map(([x,z])=>z*tx-x*tz));
   // Cut the exact openings in the main roof so that its surface does
   // not continue inside the tower. Wall normals point out of each box.
-  for(const [u0,u1,v0,v1,lower,upper] of boxes){
+  for(const [u0,u1,v0,v1,lower,upper,hip] of boxes){
     const deck=datum+lower,top=datum+upper;
     const ring=[[u0,v0],[u0,v1],[u1,v1],[u1,v0]].map(([u,v])=>[
       (u+origin)*tx-(v+ortho)*tz,(u+origin)*tz+(v+ortho)*tx,u
@@ -155,6 +161,17 @@ export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHe
       wall(a,c,deck,deck,top,top,[-dz/L,0,dx/L]);
     }
     const cap=ring.map(([x,z])=>[x,top,z]);
+    if(hip){
+      // Long axis along u. Both hips and the two pitched planes share
+      // the same ridge vertices and terminate on the opening's walls.
+      const half=(v1-v0)/2, v=v0+half+ortho;
+      for(const u of [u0+half+origin,u1-half+origin])
+        cap.push([u*tx-v*tz,datum+hip.crest,u*tz+v*tx]);
+      const uv=cap.map(([x,,z])=>[x/4,z/4]);
+      for(const [a,c,d] of [[0,1,4],[1,2,5],[1,5,4],[2,3,5],[3,0,4],[3,4,5]])
+        builder.addTri(hip.key,cap[a],cap[c],cap[d],uv[a],uv[c],uv[d],[0,1,0],undefined,true);
+      continue;
+    }
     const uv=ring.map(([x,z])=>[x/4,z/4]);
     for(const i of [1,2])builder.addTri(key,cap[0],cap[i],cap[i+1],uv[0],uv[i],uv[i+1],[0,1,0],rgb,true);
   }

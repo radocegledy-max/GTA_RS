@@ -32,7 +32,10 @@ for(const [key,[height,du,dy,plan,source]] of Object.entries(offsets)) {
   assert.ok(['individualResidence','residential',undefined].includes(survey[id]?.use),key);
   assert.ok(['SRF1','photo+SRF1'].includes(source),key);
   assert.ok(b.c==='house' && !b.square && !isShop(b,true,edge),key);
-  assert.equal(b.h,height,key);
+  // A later SRF1 roof fit can move the eaves. Its source datum must
+  // match this facade and the emitted openings must retain metric sills.
+  assert.equal(b.cloudRoof90?.previous??b.h,height,key);
+  if(b.cloudRoof90)assert.equal(b.sectionEave,b.h,key);
   assert.equal(photos.has(key),source==="photo+SRF1",key);
   assert.ok(Math.abs(du)<=.5 && Math.abs(dy)<=.7 && Math.hypot(du,dy)>.13,key);
   assert.deepEqual([...b.p[edge],...b.p[(edge+1)%b.p.length]],plan,key);

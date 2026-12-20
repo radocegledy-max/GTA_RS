@@ -26,7 +26,7 @@ add(6,[17,19],mint);
 add(6,[18],mint,[door(1.31,1.27,2.17),light(1.29,1.72,2.24,4.17)]);
 
 // Swimming pool. Three unequal panes in the return (photo 908_18).
-// The sloping fascia above this screen is part of publicRoofs45.
+// On the measured pool shell this end is open between two inclined fins.
 add(908,[18],'dadadd',[
   ...[[.76,1.38],[2.54,1.96],[4.55,1.78]].flatMap(([x,w])=>row([x],w,[2.08,4.47],[4.56,7.99]))
 ]);
@@ -115,7 +115,10 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
       builder.addQuad(trim?'plasterClean':k,a,c,d,e,u,v,w,t,n,trim?bronze:rgb);
     }
   }:builder;
-  const wall=b.i===6&&i>=17?{...b,h:4.31}:b;
+  // 908_19 is the sill of a triangular side, closed above it in
+  // plavaren90. A rectangular wall to the eave would cover the slope.
+  const wall=b.plavaren90?{...b,h:i===19 ? .10:b.surveyRidge}:
+    b.i===6&&i>=17?{...b,h:4.31}:b;
   if(!schoolFace(wall,key,sink,base,dem,null,[x,z],[a,c],plan))return false;
   const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
   const p=(u,v,d)=>[x+dx*u-dz*d,base+v,z+dz*u+dx*d];

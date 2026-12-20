@@ -6,6 +6,7 @@ const paint=s=>new Color('#'+s).toArray();
 const pale=paint('e7e5df'),steel=paint('494b54'),blue=paint('446585');
 const plans={
   2353:['house',2.35,4,0,-396.6,196.9,-401,203],
+  3338:['house',3.8,5,0,544.5,-65.8,551.9,-76.1],
   3339:['commercial',4.6,8,1,554.4,-62.8,559.8,-70.3],
   1627:['commercial',6.48,12,2,-638.7,603.7,-632.8,579.8],
   3075:['house',2.82,4,2,127.7,527.4,133.6,516.8],
@@ -18,6 +19,18 @@ function matches(b){
 }
 export function prepareCentreRoofs55(models){
   for(const b of models){
+    // The light low deck on the orthophoto stops at the high face of
+    // 3339. The 8–9 m returns are along that party wall only. Retain the
+    // original 3.80 m estimate pending a complete low-roof profile.
+    if(b.i===3338 && b.h===3.8 && matches(b) && b.rf?.m==='hip' &&
+       !b.sectionEave && !b.ringHeights && !b.surveyRidge){
+      b.rf={m:'flat',e:b.p};
+      b.r='roofFlatWhite';
+      b.rise=.08;
+      b.surveyRidge=3.88;
+      b.centre55=true;
+      continue;
+    }
     if((b.i!==2353 && b.i!==3339) || !matches(b) || b.h!==plans[b.i][1] ||
        b.sectionEave || b.ringHeights || b.surveyRidge)continue;
     const hall=b.i===3339;
@@ -82,6 +95,12 @@ const openings=[
   [4.57,5.02,5.42,6.02],[8.46,5.02,9.35,6.02],
 ];
 export function renderCentreWall55(b,i,builder,base){
+  if(b.centre55 && b.i===3338 && b.h===3.8 && matches(b)){
+    const f=localFacade47(b,i,builder,base);
+    f.face(0,f.L,-3,3.8,0,pale);
+    f.face(0,f.L,3.8,3.88,0,steel);
+    return true;
+  }
   if(b.centre55 && b.i===2353 && b.h===5.68 && matches(b)){
     const f=localFacade47(b,i,builder,base);
     f.face(0,f.L,-3,3.12,0,paint('b3aaa4'));
@@ -120,6 +139,11 @@ function stack(f,l,r,a,c,h,t,w){
   }
 }
 export function renderCentreRoof55(b,builder,base,pitch,walls){
+  if(b.centre55 && b.i===3338 && b.h===3.8 && matches(b)){
+    const v=b.p.map(([x,z])=>[x,base+3.88,z]),ix=earcut(b.p.flat(),[],2);
+    for(let j=0;j<ix.length;j+=3)pitch(v[ix[j]],v[ix[j+1]],v[ix[j+2]]);
+    return true;
+  }
   if(b.i===1627 && b.h===6.48 && b.rf?.m==='flat' && matches(b)){
     // SRF1 above two projecting sections of the west wall. Two flues
     // per stack are visible in the orthophoto. Keep the 6.9 m main roof.

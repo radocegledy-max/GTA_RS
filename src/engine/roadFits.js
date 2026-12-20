@@ -102,6 +102,12 @@ export function applyRoadFits(osm) {
   // The loop around 6183 is the continuation of the fitted service
   // approach 1073. At 6327 the gap to 6495 is 6.83 m. The 5942 garage
   // service lane has a dead end, shared only at its western entry.
+  // The earlier alignment crossed the red east return of #6183. Follow
+  // the edge of C 2848/17 clear of Building.2618087, bending back to
+  // the surfaced southern apron. Keep both junctions of the OSM loop.
+  fit(1073,-2251.5,-683.4,3.5,p=>[...p.slice(0,4),[-2230.45,-688.55],
+    [-2227.46,-686.15],[-2226.74,-677.35],[-2227.13,-673.35],
+    [-2229.15,-666.15],...p.slice(5)]);
   fit(1172,-2366.3,-617,4.8);
   fit(1072,-2271.2,-643.4,3.5,p=>[p[0],p[1],[-2248.53,-652.6],[-2251.55,-678],p[2]]);
   fit(1069,-2493.9,-936.6,4.7,p=>[...p.slice(0,5),[-2512,-880.68],[-2521,-879.28],

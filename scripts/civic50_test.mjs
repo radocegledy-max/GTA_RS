@@ -61,7 +61,27 @@ for(const id of targets){
         },
         addQuad(){}
       };
-      renderCivicRoof50({...b,h:b.h+delta},roof,b.h+delta,b.r);
+      if(id===3113){
+        const glassEdges=new Set(),y0=b.h+delta;
+        roof.addQuad=(key,...points)=>{
+          for(const [x,y,z] of points.slice(0,4)){
+            assert.ok(y<=expected[id]+delta+.00001&&y>=y0-.00001,[id,x,y,z]);
+          }
+          if(key!=='winGlassModern')return;
+          const i=b.p.findIndex(([x,z],k)=>{
+            const [a,c]=b.p[(k+1)%b.p.length],len=Math.hypot(a-x,c-z);
+            const dx=(a-x)/len,dz=(c-z)/len;
+            return points.slice(0,4).every(([X,,Z])=>{
+              const u=(X-x)*dx+(Z-z)*dz,v=(Z-z)*dx-(X-x)*dz;
+              return u>0&&u<len&&Math.abs(v-.045)<1e-5;
+            });
+          });
+          assert.ok(i>=0,'3113 window inside roof triangulation');
+          glassEdges.add(i);
+        };
+        renderCivicRoof50({...b,h:y0},roof,y0,b.r);
+        assert.deepEqual([...glassEdges].sort((a,b)=>a-b),[0,1,2,4,5,6,7,11]);
+      }else renderCivicRoof50({...b,h:b.h+delta},roof,b.h+delta,b.r);
       close(covered,area(b.p),id);
       close(top,expected[id]+delta,id);
     }

@@ -1,3 +1,4 @@
+import {roof4620} from './service4620.js';
 import {roofBox} from './rimava.js';
 
 // Registered SRF1 returns in a plan-aligned frame, checked against the
@@ -91,6 +92,7 @@ function foldedCaps(b,builder,base,row){
 
 export function renderApartmentRoofDetails(b,builder,base){
   if(b.c!=='cinziak'||b.rf?.m!=='flat')return;
+  if(b.i===2383&&b.source4620)return roof4620(b,builder,base);
   const folded=malohontska[b.i];
   if(folded&&b.foldedRim)return foldedCaps(b,builder,base,folded);
   if(b.blockRoof||b.series?.rooms?.length)return;

@@ -5,6 +5,24 @@ import earcut from 'earcut';
 // orthomosaic. Heights above yg + .14. The rear pitches without continuous
 // scan coverage interpolate from the ridge to the opposite eave.
 const roofs={
+  // B. Bartóka. GKÚ/NLC HRES shows a red roof with a stepped street
+  // ridge and a perpendicular rear run. Registered returns along z=200
+  // reach ~12.1 m. Keep the 13.10 m working estimate on the west wing,
+  // where only isolated upper returns exist. The high cluster around
+  // (-116,217) is over the courtyard tree, outside the long roof line.
+  2561:{
+    old:10.26,mode:'mansard',wall:10.26,crest:13.1,paint:'d6d2c9',
+    ring:[[-118,191.8],[-123.9,191.5],[-124.1,191.9],[-125.9,191.8],[-127.2,204.9],[-125.4,205.1],[-127.6,222.5],[-117.2,223.8],[-116.8,220.9],[-116.6,220.9],
+      [-116.5,220],[-115.2,220.2],[-115,218.4],[-117.3,218.1],[-116.7,213.6],[-113.6,213.9],[-112.9,213.9],[-112.2,213.7],[-111.9,213.3],[-111.5,211.1],[-110.5,210.5],
+      [-110.6,210.2],[-108.6,208.5],[-108.1,207.6],[-107.8,206.5],[-107.5,206.7],[-107.3,205.5],[-103.3,205.6],[-102.8,192.6],
+      [-102.9,192.4],[-108.9,192.2],[-108.9,192.1],[-118,191.6]],
+    heights:Array(33).fill(10.30),
+    extra:[[3,0.61,12.12,true],[-111.79,200.21,12.12],[27,0.54,11.63,true],[6,0.51,13.1,true],
+      [-120.95,207.47,13.1],[-120.55,199.98,12.12],[-111.57,198.34,11.63]],
+    planes:[[32,0,1,2,3,33,38,34,39,31],[31,39,35,28,29,30],[35,39,34,24,25,26,27],
+      [33,4,5,37,38],[38,37,14,15,16,17,18,19,20,21,22,23,24,34],
+      [5,6,36,37],[37,36,7,8,9,10,11,12,13,14]],
+  },
   // Železničná 9. 2,662 returns on the long street pitch (-.696 m/m),
   // 503 on the hip (+.715 m/m). A small transverse gable interrupts it.
   4927:{

@@ -2,7 +2,7 @@
 
 python3 scripts/post_office76_check.py PATH_TO_UNITS
 Each file is an unmerged unit with registered world x,y,z in array p.
-Use the second pass only for spacing, not the height datum.
+Pass 43 supplies the datum. Compare 24 and 25 by relative elevations only.
 """
 import json
 from pathlib import Path
@@ -28,8 +28,30 @@ def section(path, b):
 
 def check(path):
     b=next(v for v in json.loads(Path('public/data/rs-buildings-3d.json').read_text()) if v['i']==2198)
-    for n in (43,25):
+    levels = {}
+    for n in (43,25,24):
         u,v,h=section(path/str(n),b)
+        # Test the discrepancy at separate raised and lower roof edges.
+        # The two parapets estimate the offset. The enclosure at the
+        # centre is held out and should move by the same amount.
+        edges=[]
+        for a,c,d,e in [(1,21,17,19),(1,21,36,39),(4.5,6.1,25,29.8),
+                        (6,11.8,23,25),(6,11.8,30.5,32.6)]:
+            k=(u>a)&(u<c)&(v>d)&(v<e)&(h>13)
+            assert k.sum()>=12
+            edges.append(np.percentile(h[k],97.5))
+        levels[n]=np.array(edges)
+        if n!=43:
+            delta=levels[n]-levels[43]
+            shift=np.mean(delta[:2])
+            print(n,'relative to 43, parapet and enclosure offsets',delta.round(3))
+            assert abs(shift-(4.46 if n==24 else -.50))<.14
+            assert np.max(abs(delta[2:]-shift))<.18
+            if n==24:
+                # The same raised surfaces explain the artificial upper
+                # layer in this pass. This does not register individual
+                # points, establish a city-wide offset or change flags.
+                continue
         for side,(a,d,l,r,count) in enumerate([(u,18.45-v,-.38,24.63,21),
                                                 (u,v-37.50,-.38,24.63,21),
                                                 (v,u-24.63,18.45,37.50,16),

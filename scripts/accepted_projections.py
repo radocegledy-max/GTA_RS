@@ -12,6 +12,10 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 # batch digest, decoded RGB checksum, measured image height in metres
 ACCEPTED = {
+    '5759_2': ('139559af99ba715d15273a9b', '5734d59ccacfb5219a1df4c13d6b2f890b77c807f08b038535a5cbd4a27fc54d', 2.515),
+    '5718_3': ('1ecb0457ec12c78df812dd01', '50050c3ee74a04f785ad5e950078855e71b580af6ade41265a1a0cd43d124f44', 5.549),
+    '5942_3': ('0aa5f34f8272587b2cacb4e1', '098edeee49b06691fef6c0b20e361a85f53dd3f10ffdd45e86d39b50eef10463', 5.474),
+    '5872_1': ('9830eb125133bf205eaf6beb', '0f0903e42e09bf654693387aa6fd380330a764343b70bada252d737ace8e8be5', 28.979),
     '5872_3': ('808677f17aad3977dcbf56a8', '3d374aee20d227f9bf15edf9d881f500902ea0f766734ee341669160ce0e343f', 28.979),
     '2937_0': ('43484e1c7e102af1b4740daa', 'ec399c17d62e5873a3e4f8bf72f4a16fee585b92210c001af003438e99cea2a1', 3.8),
     '2924_10': ('43484e1c7e102af1b4740daa', 'b81fadab5d04283ea3ac8c9f0dc1892ab20dfdf6443934fe180e976c1c44acb2', 3.8),
@@ -42,10 +46,20 @@ def publish(source):
         scale = min(rgb.shape[1]/length, rgb.shape[0]/top)
         size = (round(length*scale), round(top*scale))
         pixels = cv2.resize(rgb, size, interpolation=cv2.INTER_AREA)
+        if key == '5942_3':
+            # Keep the glazed strip. The lower part is occluded by a vehicle.
+            pixels = pixels[8:74,94:367]
         if not cv2.imwrite(str(output/(key+'.jpg')), pixels[:, :, ::-1], [cv2.IMWRITE_JPEG_QUALITY, 96]):
             raise OSError(key)
         frames[key] = dict(left=0, right=1, base=0, top=top, composite=True,
                            batch=batch, correlation=round(scores[key], 5))
+        if key == '5942_3':
+            width, height = size
+            frames[key].update(left=94/width, right=367/width,
+                               base=top*(1-74/height), top=top*(1-8/height))
+    # Measured in the original plan axis against red and blue gate centres.
+    frames['5759_2']['shiftAlong'] = -.4851
+    frames['5718_3']['shiftAlong'] = -.08128
     # As in sobotkaOffices.js, U=4.90 m in the offset scan maps to
     # the centre of the gable on the surveyed plan. Keep the BU outline.
     frames['6258_2']['shiftAlong'] = round(math.dist(*plans[6258][2:4])/2 - 4.9, 5)

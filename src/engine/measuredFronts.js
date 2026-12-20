@@ -45,6 +45,7 @@ front('3031_6','d4be9e',row([2.42,7.25],2.35,1.49,3.42),door([10.72],1.2,3.56),
 
 // Public services and office wings. Preserve exposed blank piers, stair
 // windows and interruptions for ground-floor access.
+export const poolGlazingWidth=42.4;
 front('908_15','deddd5',bank(seq(1.18,2,21),1.81,[2.24,4.71],[4.92,7.15]));
 front('3041_1','c8c3b4',bank(seq(1.74,2.97,31),2.41,[4.96,6.52],[8.46,9.97]),
   row(seq(1.74,2.97,31).filter(x=>x<47||x>53),2.39,1.5,3.03),door([50.42],3.62,3.92));
@@ -137,7 +138,7 @@ const accents={
   '5545_1':[[.03,59.81,3.69,4.12,'b83028']],
   '5477_3':[[.03,28.09,4.48,4.78,'90332d']],
   '5481_3':[[.03,19.18,4.48,4.78,'90332d']],
-  '908_15':[[.08,42.84,1.98,2.18,'795449'],[.08,42.84,4.74,4.89,'795449']],
+  '908_15':[[.08,42.3,1.98,2.18,'795449'],[.08,42.3,4.74,4.89,'795449']],
 };
 for(const [key,pieces] of Object.entries(accents)){
   fronts.get(key).bands=pieces.map(([l,r,b,t,c])=>[l,r,b,t,new Color('#'+c).toArray()]);
@@ -149,8 +150,13 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
   if(!measuredIDs.has(b.i))return false;
   const plan=fronts.get(b.i+'_'+i);
   if(!plan || (b.f?.[i]&1))return false;
+  // Edge 15 includes the triangular base of the sloping end panel.
+  // Stop the two rows of 21 lights at the start of that panel.
+  const pool=b.plavaren90&&i===15;
+  if(pool)b={...b,h:8.35};
   const [x,z]=b.p[i], [a,c]=b.p[(i+1)%b.p.length];
-  const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
+  const span=Math.hypot(a-x,c-z),dx=(a-x)/span,dz=(c-z)/span;
+  const len=pool?poolGlazingWidth:span;
   const point=(u,y,d)=>[x+dx*u-dz*d,base+y,z+dz*u+dx*d];
   const n=[-dz,0,dx], openings=[];
   const kuzmanyho=b.i===2457&&b.p.length===14&&b.p[9][0]===37.2&&b.p[9][1]===-132.8;
@@ -166,7 +172,11 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
   perforatedWall(builder,[x,z],[dx,dz],n,len,base,-3,b.h,openings,plan.paint);
   const quad=(key,P,Q,R,S,N=n,tint)=>builder.addQuad(key,P,Q,R,S,
     [0,0],[1,0],[1,1],[0,1],N,tint);
-  const face=(key,l,r,s,t,d)=>quad(key,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d));
+  const bronze=pool?new Color('#775143').toArray():null;
+  const face=(key,l,r,s,t,d)=>{
+    const trim=bronze&&key==='trimWhite';
+    quad(trim?'plasterClean':key,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,trim?bronze:undefined);
+  };
   const shade=plan.paint.map(v=>v*.55);
   for(const {l,r,b:s,t,kind} of openings) {
     const gate=kind==='gate',door=kind==='door',d=gate?-.29:door?-.21:-.14;

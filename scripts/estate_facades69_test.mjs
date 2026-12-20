@@ -1,3 +1,5 @@
+import {Group,Raycaster,Vector3} from 'three';
+import {buildingQuery} from '../src/engine/buildingPicker.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -148,7 +150,7 @@ test('The city renderer installs every corrected pane in its own opening and pre
     assert.equal(doors.count,n);
     const glass=group.children.find(c=>c.material?.name==='winGlassModern');
     const transforms=glass.instanceMatrix.array;
-    const faces=({2383:[1,2,3,5],3341:[0,1,2,3],2376:[1,3]})[id];
+    const faces=({2383:[1,2,3,4,5],3341:[0,1,2,3],2376:[1,3]})[id];
     for(const i of faces){
       const [x,z]=b.p[i], {tx,tz}=blockInfo(b).edges[i];
       for(const cell of paint(b,i)){
@@ -164,4 +166,27 @@ test('The city renderer installs every corrected pane in its own opening and pre
     }
     for(const c of group.children)if(c.instanceMatrix)assert.ok(c.instanceMatrix.array.every(Number.isFinite));
   }
+});
+
+test('4620: the measured end moves together with its collider and editor pick, keeping side windows in place',()=>{
+  const b=structuredClone(find(2383));
+  assert.equal(paint(b,4).length,8);
+  assert.equal(b.series.edges[4].surveyKey,undefined);
+  const old=blockInfo({...b,p:b.source4620}).edges[5],now=blockInfo(b).edges[5];
+  for(const [j,[x]] of b.series.edges[5].windows.entries()){
+    const [a,z]=b.source4620[5], [c,d]=b.p[5], orig=10.5+3*j;
+    assert.ok(Math.hypot(a+orig*old.tx-c-x*now.tx,z+orig*old.tz-d-x*now.tz)<.001);
+  }
+  const polygons=[];
+  buildLoD3Buildings([b],dem,mats,builder,{...grid,addPolygon:p=>polygons.push(p)},atlas);
+  assert.deepEqual(polygons[0],b.p);
+  const pick=buildingQuery([b],new Group());
+  const fromTop=u=>pick(new Raycaster(
+    new Vector3(-384.1+u*.65079137-5*.7592566,b.yg+25,76.4+u*.7592566+5*.65079137),
+    new Vector3(0,-1,0)));
+  assert.equal(fromTop(35.85),2383);
+  assert.equal(fromTop(38),null);
+  const original=structuredClone([b.p,b.source4620,b.series.edges]);
+  useMeasuredHeights([b],read('rs-bu'),atlas.facades,read('rs-height-estimates'));
+  assert.deepEqual([b.p,b.source4620,b.series.edges],original);
 });

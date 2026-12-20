@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const data=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
 test('Street profiles use both real projections and match the current findings',()=>{
-  const flags=data('rs-city-audit').buildings.filter(b=>b.status==='review'&&b.count&&b.top);
+  const flags=data('rs-city-audit').buildings.filter(b=>b.status==='review'&&b.count&&b.top!=null);
   const profiles=data('rs-street-profiles');
   assert.deepEqual(new Set(Object.keys(profiles).map(Number)),new Set(flags.map(b=>b.id)));
   for (const b of flags) {

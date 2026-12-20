@@ -161,8 +161,23 @@ const world=build({roads:allRoads,buildings:allBuildings},materials,city=>{
 });
 const poles=[],heads=[],cells=new Map();
 const key=(x,z)=>Math.floor(x/16)*1024+Math.floor(z/16);
-const twinHeads=[];
-world.traverse(({name,material,count,instanceMatrix})=>{
+const twinHeads=[],kurinecPoles=[],kurinecHeads=[];
+world.traverse(({name,material,count,instanceMatrix,parent,geometry})=>{
+  if(parent?.name==='KurinecZelenaVoda90' &&
+      (material===materials.streetLampBulb||material===materials.streetPole)){
+    // Kurinec uses a 5.4 m post with the bulb translated in its own
+    // geometry. The urban street lights use separate arm transforms.
+    const bulbs=material===materials.streetLampBulb;
+    geometry.computeBoundingBox();
+    const bounds=geometry.boundingBox;
+    assert.ok(Math.abs((bounds.max.y+bounds.min.y)/2-(bulbs?5.45:2.7))<.001);
+    for(let i=0;i<count;i++){
+      const origin=Array.from(instanceMatrix.array.slice(i*16+12,i*16+15));
+      assert.ok(Math.abs(origin[1]-dem.heightAt(origin[0],origin[2]))<.001);
+      (bulbs?kurinecHeads:kurinecPoles).push(origin);
+    }
+    return;
+  }
   if(name==='Povstania · osvetlenie'){
     assert([...instanceMatrix.array].every(Number.isFinite));
     if(material===materials.streetLampBulb)for(let i=0;i<count;i++){
@@ -191,6 +206,8 @@ for(let i=0;i<twinHeads.length;i+=2){
   assert.ok(Math.abs(y-v)<.001);
   assert.ok(Math.abs(y+.198-dem.heightAt((x+u)/2,(z+w)/2)-3.76)<.01);
 }
+assert.equal(kurinecPoles.length,65);
+assert.deepEqual(kurinecPoles,kurinecHeads);
 assert.equal(poles.length,840);
 assert.equal(heads.length,poles.length);
 const separation=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;

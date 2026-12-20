@@ -12,7 +12,7 @@ import {SpatialCollisionGrid,BucketBuilder} from '../src/engine/city.js';
 import {VEHICLE_SPECS,createVehicleGround} from '../src/engine/vehicles.js';
 import {vehicleHull,driveStep,safePlacement,exitSpot,canOccupy} from '../src/engine/drivingCollision.js';
 import {advanceVehicle,parkVehicle} from '../src/engine/traction.js';
-import {inWorld,clampToWorld} from '../src/engine/worldBounds.js';
+import {world,inWorld,clampToWorld} from '../src/engine/worldBounds.js';
 
 const open=new SpatialCollisionGrid();
 function car(spec=VEHICLE_SPECS[1],x=0,z=0,heading=0){
@@ -296,18 +296,22 @@ test('Fitted approaches preserve every shared junction and the original source w
   const osm=read('rimavska-sobota-osm');
   for(const {id,p} of west.adjustments)osm.roads[id].p=p;
   osm.roads.push(...west.roads);
-  const old=osm.roads.map(r=>r.p);
+  // The western extension retains the pre-alignment OSM trace as sourceP.
+  // Junctions, however, must match the playable network as it was before fit().
+  const original=osm.roads.map(r=>structuredClone(r.sourceP??r.p));
+  const old=osm.roads.map(r=>structuredClone(r.p));
   const uses=new Map();
   for(const p of old)for(const key of new Set(p.map(String)))uses.set(key,1+(uses.get(key)??0));
   applyRoadFits(osm);
   const fitted=osm.roads.filter(r=>r.fitted);
-  assert.equal(fitted.length,39);
+  assert.equal(fitted.length,40);
+  assert.ok(osm.roads[1073].fitted);
   // Both ways still join at either side of the measured car-wash bay.
   const moved=new Map([['-1482.4,-522.7','-1482.53,-520.6'],['-1475.7,-522.3','-1475.83,-520.2']]);
   assert.deepEqual(osm.roads[729].p,[osm.roads[695].p.at(-1),osm.roads[695].p[0]]);
   for(const [id,r] of osm.roads.entries()){
     if(!r.fitted)continue;
-    assert.deepEqual(r.sourceP,old[id]);
+    assert.deepEqual(r.sourceP,original[id]);
     const nodes=new Set(r.p.map(String));
     for(const key of old[id].map(String))if(uses.get(key)>1)assert.ok(nodes.has(moved.get(key)??key),'junction '+id+': '+key);
   }
@@ -331,7 +335,11 @@ test('All cars can drive, brake and reverse past the old south boundary on Dúž
     drive(v,1,-1);
     assert.ok(v.speed<0&&v.pos.z>1920);
   }
-  close(clampToWorld(a[0],4000)[1],2109);
+  // Kurinec now extends the game beyond the old orthophoto boundary.
+  close(clampToWorld(a[0],4000)[1],4000);
+  assert.equal(world.south,4880);
+  close(clampToWorld(a[0],world.south)[1],world.south-96);
+  assert.ok(!inWorld(a[0],world.south-95));
 });
 
 test('City turns tighten under throttle without losing fine steering or reversing yaw',()=>{

@@ -1,3 +1,4 @@
+import trzna85 from '../src/data/trzna85.json' with {type:'json'};
 import {readFileSync} from 'node:fs';
 import {MeshStandardMaterial} from 'three';
 import assert from 'node:assert/strict';
@@ -99,7 +100,12 @@ for(const id of new Set([...ids,...Object.keys(sections).map(Number)])){
   const cells=s.t.map(t=>area(t.map(j=>s.v[j])));
   assert.ok(cells.every(a=>a>1e-8),id);
   assert.ok(Math.abs(area(b.p)-cells.reduce((a,n)=>a+n,0))<.002,id);
-  assert.equal(triangles.length,s.t.length,id);
+  if(+id===2793){
+    assert.deepEqual(b.p,trzna85.ring);
+    assert.equal(triangles.length,trzna85.t.length);
+    const volume=triangles.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);
+    assert.ok(Math.abs(volume-area(b.p)-area(trzna85.extension))<.002);
+  }else assert.equal(triangles.length,s.t.length,id);
   const peak=Math.max(...triangles.flat().map(([,y])=>y-b.yg-.14));
   assert.ok(Math.abs(peak-s.crest)<.001,id);
   const edit=structuredClone(b);

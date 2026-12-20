@@ -4,7 +4,7 @@ import { BODONA_REAR_ENTRANCES } from './bodonaRearEntries90.js';
 // City-wide apartment block entrances (vchody panelákov) for Rimavská Sobota:
 // 1. Preserves all verified J. Bodona rear entrances (#915, #918, #921, #932).
 // 2. Adds verified entrances on under-served multi-address blocks (#5783, #929,
-//    #930, #931, #602, #2225, #2192, #2193, #2482-#2487, #4527, #4529, etc.).
+//    #930, #931, #602, #2225, #2192, #2193, #2482-#2487, #4527, etc.).
 // 3. Projects through-staircase (priechodné vchody) onto the opposite street/
 //    courtyard elevation of every slab apartment block whose opposite long wall
 //    currently lacks entrances (L. Svobodu #5872/#5724/#5783/#929/#930,
@@ -29,11 +29,11 @@ const TARGET_SECTIONS = {
   929: 7,  // L. Svobodu 1741/21–27
   930: 7,  // L. Svobodu 1751/29–35
   931: 4,  // L. Novomeského 1735/2–8
-  927: 7,  // T. Vansovej 1750/1–7
   933: 7,  // L. Novomeského 1752/1–11
   2225: 6, // Nám. Š. M. Daxnera 1252/10–15
   602: 4,  // Športová 1539/2–8
-  4529: 4, // Škultétyho 350/1–2A
+  // Škultétyho 350 (#4529) spans a carriageway. Interpolating doors
+  // by address count puts a concrete stair and portal across the underpass.
   1707: 4, // Okružná 1486/114–116D
   4527: 3, // Škultétyho 1985/6–10
   2192: 3, // Nám. Š. M. Daxnera 1253/7–9

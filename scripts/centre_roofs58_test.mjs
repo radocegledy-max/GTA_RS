@@ -15,6 +15,9 @@ useMeasuredHeights(models,read('rs-bu'),atlas.facades,read('rs-height-estimates'
 // SRF1 heights within +/- .44 m (55th percentile, 95th in the last
 // mixed roof/wall cell on the transverse gable of 2435).
 const cases=[
+  [2561,10.26,'mansard',10.26,13.10,36,[
+    [-123,199.7,12.1],[-118.5,199.93,12.1],[-115.6,200.08,12.12],[-112.3,200.21,11.99],
+  ]],
   [4927,9.38,'flat',6.42,10.59,27,[
     [176.43241,-230.87917,9.25],[181.42989,-231.03782,9.09],[183.49234,-229.10229,7.81],
     [164.31153,-234.4964,7.97],[166.34225,-233.56036,9.41],[185.45961,-230.16525,8.45],

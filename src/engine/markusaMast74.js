@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {rod} from './mastRod91.js';
 
 // A. Markuša 578/44. Run 32 and registered SRF1, metres above b.yg+.14.
 // The vertical tube has a continuous 70-level return between 10.27 and
@@ -8,28 +9,6 @@ const ring=[[-448.4,-1006.8],[-459.1,-1008.5],[-460.9,-997.3],[-450.4,-995.3]];
 const steel=[.42,.46,.49],dark=[.17,.19,.22],iron=[.25,.27,.3];
 const feet=[[-4.21,4.08],[-2.34,-6.27],[2.54,5.23],[4.18,-5.06]];
 const origin=[-456.09,-1001.49];
-const material='anthraciteMetal';
-
-function rod(builder,a,b,gauge,colour){
-  const u=new Vector3().subVectors(b,a),len=u.length();
-  u.normalize();
-  const v=new Vector3().crossVectors(u,Math.abs(u.y)<.9?new Vector3(0,1,0):new Vector3(1,0,0)).normalize();
-  const w=new Vector3().crossVectors(u,v);
-  const corners=p=>[[-1,-1],[1,-1],[1,1],[-1,1]].map(([i,j])=>
-    p.clone().addScaledVector(v,i*gauge/2).addScaledVector(w,j*gauge/2).toArray());
-  const near=corners(a),far=corners(b);
-  function face(p,q,r,s,n,h){
-    builder.addQuad(material,p,q,r,s,[0,0],[gauge,0],[gauge,h],[0,h],n.toArray(),colour);
-  }
-  const normals=[w.clone().negate(),v,w,v.clone().negate()];
-  for(let i=0;i<4;i++){
-    const j=(i+1)%4;
-    face(near[i],near[j],far[j],far[i],normals[i],len);
-  }
-  face(...near.reverse(),u.clone().negate(),gauge);
-  face(...far,u,gauge);
-}
-
 export function markusaMast74(b,builder,top){
   if(b.i!==4332||b.c!=='house'||b.zbgis||b.west||b.ho?.length||b.airborneRoof||
     b.rf?.m!=='hip'||b.roof46?.crest!==8.98||b.sectionEave!==8.86||

@@ -52,7 +52,9 @@ for(const [id,peaks] of heights){
   },{addPolygon(p){collisions.push(p);},addCeiling(p,y){soffits.push(y-base);}},survey);
   assert.deepEqual(b.p,rings.get(id));
   assert.deepEqual([...levels.keys()].sort((a,b)=>a-b),peaks);
-  assert.ok(Math.abs(peak-peaks.at(-1))<.001);
+  // The three flat decks on Rožňavská still peak at 6.95. A measured
+  // rooftop outlet rises another 90 cm above that membrane.
+  assert.ok(Math.abs(peak-(id===2596?7.85:peaks.at(-1)))<.001);
   assert.equal(mast,false);
   assert.equal(masts,id===1280?3:id===1282?1:0);
   if(masts)assert.ok(Math.abs(tip-(id===1280?12.80:12.74))<.001);

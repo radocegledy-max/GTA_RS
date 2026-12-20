@@ -30,6 +30,9 @@ def build(base):
     osm = json.loads(read('data/rs-city-map.json'))
     snapshot = {
         'audit': json.loads(read('data/rs-city-audit.json')),
+        'profiles': json.loads(read('data/rs-street-profiles.json')),
+        'airborne': json.loads(read('data/rs-airborne-audit.json')),
+        'evidence': json.loads(read('data/rs-house-evidence72.json')),
         'map': {k: osm[k] for k in ('roads','parks','waterways','waterAreas','railways')},
         'csv': (public / 'data/rs-city-audit.csv').read_bytes().decode('utf-8'),
     }

@@ -1,3 +1,4 @@
+import cloud from '../src/data/cloud-roofs90.json' with {type:'json'};
 import sections59 from '../src/data/house-sections59.json' with {type:'json'};
 import sections58 from '../src/data/house-sections58.json' with {type:'json'};
 import sections49 from '../src/data/house-sections49.json' with {type:'json'};
@@ -91,6 +92,18 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   // The earlier single flat wall on Mlynská has since been replaced
   // by a plaster gable with an attic opening (street_survey55_test).
   if(i===2136){assert.equal(b.h,4.52); b.h=5.72;}
+  if(cloud[i]){
+    assert.equal(audit.get(i).h,cloud[i].h,key);
+    if(!roofs[i])b.h=cloud[i].previous;
+  }
+  if(i===3173){
+    // Historical blank wall. The replacement garage door and the new
+    // 3.26 m roof are measured separately in yard92_test.
+    assert.equal(audit.get(i).h,3.11);
+    assert.equal(audit.get(i).top,3.26);
+    assert.equal(openings.length,0);
+    b.h=5.9;
+  }
   if(i===1484)b.h=6.51;
   if(i===2777){
     // The survey rectangles predate the shop doors and high gable

@@ -85,6 +85,9 @@ const walls={
   '1862_5':[sand,[[.8,1.74,.56,2.23],door(2.46,.75,2.19),[3.28,3.86,1.52,2.23],[4.26,4.83,1.52,2.23]]],
   '2075_3':[red,[...panes([37.28,40.86],1.9,5.35,6.84),...panes([46.32,48.55,50.35,52.4,54.45],1.02,5.35,6.84),
     shop(23.34,28.22,3.4),shop(28.48,33.21,3.4),gate(50.02,53.11,3.21)]],
+  // SRF1 2075_6 has one red service door at u=33.90–36.05 m, then
+  // a shallow blue-grey vent above it. No shopfront at this end.
+  '2075_6':[paint('c1c6ce'),[[33.90,36.05,null,3.13,'exit'],[33.90,36.05,3.59,5.08,'vent']]],
   '3051_7':[ash,[...sheds.map(x=>door(x,1.4,2.75)),...panes([18.58,28.96,34.65,41.65,70.56],1.2,1.2,2.8)]],
   '4056_0':[ash,[shop(.45,2.55,3.62),shop(2.70,5.18,3.62),shop(5.35,7.28,3.62),shop(7.45,9.60,3.62)]],
   '4056_2':[ash,[...panes([.53,1.34,2.95,4.07,5.15,8.05,9.23],.68,2.97,3.59),door(6.6,1.06,3.6)]],
@@ -100,14 +103,6 @@ const walls={
   '4227_1':[yellow,[[2.54,3.91,1.61,2.14],[7.51,7.98,1.61,2.14]]],
   '4227_2':[yellow,[door(2.38,.92,2.41),gate(4.1,6.96,3.05)]],
   '4227_3':[yellow,[]],
-  '4232_0':[paint('6287b8'),[shop(1.4,5.4,3.1),shop(6.2,10.2,3.1),door(11.6,1.15,2.45)]],
-  '4232_1':[paint('6287b8'),[door(2.45,1.2,2.45)]],
-  '4232_2':[paint('6287b8'),[shop(1.4,5.4,3.1),shop(6.2,10.2,3.1),door(11.6,1.15,2.45)]],
-  '4232_3':[paint('6287b8'),[]],
-  '4233_0':[ash,[shop(1.6,5.8,3.1),shop(6.4,10.6,3.1),door(12.2,1.4,2.55),shop(13.8,16.4,3.1)]],
-  '4233_1':[ash,[shop(1.0,5.2,3.1)]],
-  '4233_2':[ash,[...panes([2.6,6.0,9.4,12.8,15.6],1.8,1.25,2.95)]],
-  '4233_3':[ash,[door(3.2,1.3,2.5)]],
   '1278_0':[paint('e6dfd3'),[shop(1.8,6.2,2.95),shop(7.2,11.6,2.95),door(13.2,1.5,2.55)]],
   '1278_1':[paint('e6dfd3'),[]],
   '1278_2':[paint('e6dfd3'),[shop(2.2,7.2,2.95),shop(8.4,13.4,2.95),door(15.2,1.6,2.55),shop(17.2,22.2,2.95),shop(23.4,28.4,2.95)]],
@@ -118,13 +113,20 @@ const walls={
     ...panes([4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,1.15,2.75),
     ...panes([1.6,4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,5.4,7.05),
     ...panes([1.6,4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,9.1,10.75)]],
-  '2566_9':[paint('e6e2d8'),[...panes([1.8,4.6,7.4,9.4],1.45,1.15,2.75),...panes([1.8,4.6,7.4,9.4],1.45,5.4,7.05),...panes([1.8,4.6,7.4,9.4],1.45,9.1,10.75)]],
-  '2566_10':[paint('e6e2d8'),[door(2.2,1.4,2.65),...panes([5.2,8.4,11.6,14.8,17.4],1.55,1.15,2.75),...panes([2.2,5.2,8.4,11.6,14.8,17.4],1.55,5.4,7.05),...panes([2.2,5.2,8.4,11.6,14.8,17.4],1.55,9.1,10.75)]],
+  // The mapped ring of 2566 ends at edge 8. The west party walls do
+  // not provide sites for two additional shopfronts.
   '4235_0':[sand,[shop(.24,5.07,3.52),shop(5.42,8.77,3.52),shop(9.16,14.06,3.52)]]
 };
 export const retail47Faces=Object.keys(walls);
 
 export function inset(f,{l,r,b:s,t,kind,revealDepth=.14,lights},id){
+  if(id===2075 && (kind==='exit'||kind==='vent')){
+    const depth=kind==='exit'?-.09:-.055;
+    f.side(l,s,t,0,depth,1,slate);f.side(r,s,t,depth,0,-1,slate);
+    f.slab(l,r,t,depth,0,down,slate);f.slab(l,r,s,0,depth,up,slate);
+    f.face(l,r,s,t,depth,kind==='exit'?paint('c74924'):paint('889ab0'));
+    return;
+  }
   const reveal=paint('757778'),d=-revealDepth;
   f.side(l,s,t,d,0,1,reveal);f.side(r,s,t,d,0,-1,reveal);
   f.slab(l,r,t,d,0,down,reveal);f.slab(l,r,s,d,0,up,reveal);
@@ -233,6 +235,10 @@ export function renderRetail47(b,i,builder,base,dem,mats){
     recess?[dock.left,dock.right,dock.top]:null);
   if(recess)drawDock(f);
   for(const cell of cells)inset(f,cell,b.i);
+  if(key==='2075_6'){
+    f.face(0,33.90,-.5,1.14,.005,slate);
+    f.face(36.05,L,-.5,1.14,.005,slate);
+  }
   if(key==='2075_3'){
     retailTrim(builder,b,i,[x,z],[a,c],n,L,base);
     f.box(47.48,55.33,4.42,4.89,0,1.52,slate);
@@ -271,11 +277,6 @@ export function renderRetail47(b,i,builder,base,dem,mats){
   if(b.i===2566){
     f.face(0,L,3.62,4.35,.018,paint('6da8d4'));
     f.face(0,L,-.45,.55,.015,slate);
-  }
-  if(b.i===4232){
-    f.face(0,.38,0,b.h,.022,red);
-    f.face(L-.38,L,0,b.h,.022,red);
-    f.face(0,L,b.h-.34,b.h,.022,red);
   }
   if(key==='4235_0'){
     f.face(0,L,3.77,4.15,.016,red);

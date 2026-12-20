@@ -1,8 +1,7 @@
 // ZBGIS BAE9DA6B-3A03-423E-B12D-8ED7856092F5, Tomášová C 833/141,
 // corresponding to OSM 88543222. The site use comes from the local user.
-// The opening extents below follow bands in the registered SRF1 colours.
-// Frames, fittings and generic lettering are a reconstruction, not an
-// observed brand or a claim that the survey captured today's interior.
+// The scan predates or does not show the current fit-out. Keep the current
+// use in metadata. Do not mask the surveyed doors with synthetic signage.
 export function prepareWestRestaurant(models) {
   const b=models.find(m=>m.i===5942);
   if (!b) return;
@@ -11,35 +10,69 @@ export function prepareWestRestaurant(models) {
   b.restaurant=true;
   b.w='plasterClean';
   b.r='roofFlatWhite';
-  b.x='#ddd8ce';
+  b.x='#d3d4d2';
   b.l=1;
 }
 
 const up=[0,1,0], down=[0,-1,0];
 const neg=v=>v.map(x=>-x);
 const length=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
-const render=[.82,.78,.70], reveal=[.45,.42,.38], red=[.41,.039,.037];
-const oak=[.44,.221,.095], brass=[.89,.63,.29], milk=[1,.94,.78];
+const render=[.64,.66,.66], reveal=[.34,.35,.34], red=[.235,.042,.058];
 const metal='anthraciteMetal', glass='shopGlass', stone='plinthArch';
-// Strokes in a four-by-six grid. Each stroke is a physical strip of type.
-// No canvas or external font dependency, so the sign also exports to Blender.
-const letters={
-  R:['0006','0636','3645','4544','4433','3303','2340'],
-  E:['0006','0646','0333','0040'],
-  Š:['4606','0603','0343','4340','4000','1827','2738'],
-  T:['0646','2620'],
-  A:['0004','0426','2644','4440','0242'],
-  U:['0601','0110','1030','3041','4146'],
-  I:['2620','1636','1030'],
-  C:['4606','0600','0040']
-};
-letters.Á=[...letters.A,'2738'];
+const source='6A9061C8-18FD-40C8-AC6C-F7535BE19FEF';
+
+// Building.2419487, adjoining the restaurant on C 833/142 and C 833/143.
+// This independent BU polygon shares two nodes with #5942. Rejecting
+// near neighbours during the original import omitted the entire hall.
+// Preserve the original footprint and the established editor IDs.
+const footprint=[[-1832.8447,-92.5086],[-1839.3798,-85.4231],[-1826.2581,-73.2235],
+  [-1819.4889,-80.2436],[-1828.2781,-88.2938]];
+export function addWestHall(models,raw,dem) {
+  const i=6536;
+  if(raw.length<i || (raw[i] && raw[i].zbgis!==source) ||
+     models.some(m=>m.i===i || m.zbgis===source))return;
+  const neighbour=models.find(m=>m.i===5942);
+  if(!neighbour || neighbour.p?.length!==5 || length(neighbour.p[1],footprint[0])>.001 ||
+     length(neighbour.p[2],footprint[4])>.001)return;
+  const p=footprint.map(q=>q.slice());
+  const round=v=>Math.round(v*1000)/1000;
+  const ground=p.map(q=>dem.heightAt(...q)),y0=round(Math.min(...ground));
+  const yg=round(ground.reduce((sum,y)=>sum+y,0)/p.length);
+  // ZBGIS peak is 6.00 m above the lowest point on the perimeter.
+  const h=round(6-(yg-y0)-.42);
+  raw[i]={p,t:'industrial',h:6,n:'',zbgis:source};
+  models.push({i,c:'industrial',p,f:[2,0,0,0,1],w:'plasterClean',x:'#cdcecc',
+    r:'roofFlatWhite',rf:{m:'flat'},h,yg,y0,l:0,calibrated:true,zbgis:source,
+    referenceHeight:h,westHall:true});
+}
+
+// Each aperture has its own reveals. The intervals for 5942 are measured
+// on the rectified views 5942_3 and 5942_0 and checked in SRF1. Door
+// leaves and mullion profiles are modelled, not textures from the photo.
+// Coordinates in metres, left and right from the start of the BU edge.
+const light=(l,r,s,h,n)=>({l,r,s,h,n});
+const door=(l,r,h,n)=>({l,r,h,n,solid:true});
+const fronts=[
+  [light(.05,5.19,4.14,4.68,9),light(6.11,14.01,3.43,4.64,6)],
+  [],[],
+  [door(1.71,3.13,2.44,1),light(4.84,9.64,1.84,2.36,5),
+    door(9.81,12.32,2.35,2),light(12.45,15.46,1.84,2.36,3),
+    light(4.84,15.46,2.52,4.85,10),light(15.96,18.19,1.82,2.29,2),
+    light(15.96,18.19,4.18,4.84,2)],
+  // End return. A short upper light and red bay are visible in SRF1.
+  [light(.63,3.09,4.46,5.08,1),door(5.65,8.94,3.48,2)]
+];
+// Only the narrow dark band above the parking-side opening of the second
+// hall is clear. The vehicle obscures the lower returns. Do not extrapolate
+// either a doorway or a through route there.
+const hallFront=[light(4.05,8.18,4.24,4.91,1)];
 
 export function buildWestRestaurant(b,builder,dem) {
+  const wing=!!b.westHall;
   const street=b.yg+.14;
-  const scale=b.h/5.474;
+  const scale=b.h/(wing?b.referenceHeight??b.h:5.474);
   const level=y=>street+(y>0?y*scale:y);
-  const parapet=5.474+.42/scale;
+  const parapet=(b.h+.42)/scale;
   const centre=b.p.reduce(([a,c],[x,z])=>[a+x/b.p.length,c+z/b.p.length],[0,0]);
   const paint=(material)=>Array.isArray(material)?['plasterClean',material]:[material,undefined];
   function face(material,a,b,c,d,normal) {
@@ -72,112 +105,74 @@ export function buildWestRestaurant(b,builder,dem) {
       face(m,f,g,c,a,down);
     }
 
-    // The parking side is mostly solid. The opposite long side has a
-    // continuous dark band between metres 4 and 15 and red returns at 10–12.
-    const bays=[
-      [[7.8,14.4,3.8,5.08,5]],
-      [],
-      [],
-      [[4,9.91,.54,4.36,4],[10.03,11.99,null,4.36,2],[12.11,15.2,.54,4.36,2]],
-      [[.82,6.69,.55,3.74,4],[6.88,8.94,null,3.74,2]]
-    ][edge];
-    function pier(l,r) {
-      panel(stone,l,r,b.y0-street-2,.35);
-      panel(edge===2?[.75,.74,.72]:render,l,r,.35,parapet);
+    const bays=wing?(edge===0?hallFront:[]):fronts[edge];
+    const floor=b.y0-street-2;
+    const finish=wing?[.62,.63,.63]:edge===2?[.75,.74,.72]:render;
+    const openings=bays.map(s=>({...s,low:s.s??Math.max(-.35,Math.min(.4,ground((s.l+s.r)/2)))}));
+    // Cut the plaster at every sill and head, including where a band runs
+    // above several independent openings. Shared wall drawn once by #5942.
+    if(wing&&edge===4) {
+      // Keep the side closed in the standalone editor and after a height
+      // override. Recess just the contact surface to avoid co-planar faces.
+      panel(finish,0,L,floor,parapet-.105,-.018);
+      box(metal,0,L,parapet-.105,parapet,-.18,-.018);
+    }else{
+      const cuts=[...new Set([floor,.19,parapet,...openings.flatMap(o=>[o.low,o.h])])].sort((a,b)=>a-b);
+      for(let j=1;j<cuts.length;j++) {
+        const lo=cuts[j-1],hi=cuts[j];
+        const wall=hi<=.19?stone:finish;
+        let x=0;
+        for(const o of openings.filter(o=>o.low<hi && o.h>lo).sort((a,b)=>a.l-b.l)) {
+          panel(wall,x,o.l,lo,hi);
+          x=o.r;
+        }
+        panel(wall,x,L,lo,hi);
+      }
     }
-    let prev=0;
-    for(const [l,r,sill,head,count] of bays) {
-      const door=sill===null;
-      const low=door?Math.max(-.35,Math.min(.4,ground((l+r)/2))):sill;
-      const transom=door?low+2.42:edge===0?head:2.85;
-      pier(prev,l);
-      panel(stone,l,r,b.y0-street-2,low);
-      panel(render,l,r,head,parapet);
+    for(const {l,r,low,h,n:parts,solid} of openings) {
       for(const u of [l,r]) {
-        const [a,c]=u===l?[0,-.22]:[-.22,0];
-        face(reveal,pt(u,low,a),pt(u,low,c),pt(u,head,c),pt(u,head,a),u===l?t:neg(t));
+        const [a,c]=u===l?[0,-.17]:[-.17,0];
+        face(reveal,pt(u,low,a),pt(u,low,c),pt(u,h,c),pt(u,h,a),u===l?t:neg(t));
       }
-      face(reveal,pt(l,head,-.22),pt(r,head,-.22),pt(r,head,0),pt(l,head,0),down);
-      box(door?stone:metal,l,r,low-.07,low+.02,-.23,door?.32:.08);
-      panel(glass,l,r,low,head,-.21);
-      const frame=door?red:metal;
-      for(let j=0;j<=count;j++) {
-        const u=l+j*(r-l)/count;
-        box(frame,u-.038,u+.038,low+.02,head,-.205,-.08);
-      }
-      for(const y of new Set([low+.075,transom,head]))
-        box(frame,l,r,y-.048,y+.008,-.199,-.07);
-      if(door){
-        const mid=(l+r)/2;
-        box(red,l,r,low+.015,low+.26,-.17,-.055);
-        for(const u of [mid-.135,mid+.135]){
-          box(brass,u-.017,u+.017,low+.77,low+1.57,-.024,.018);
-          for(const y of [.82,1.52])box(brass,u-.014,u+.014,low+y,low+y+.03,-.21,-.018);
+      face(reveal,pt(l,h,-.17),pt(r,h,-.17),pt(r,h,0),pt(l,h,0),down);
+      box(solid?stone:metal,l,r,low-.04,low+.02,-.18,solid?.09:.048);
+      if(solid){
+        panel(metal,l,r,low,h,-.166);
+        for(let k=0;k<parts;k++){
+          const a=l+(r-l)*k/parts,d=l+(r-l)*(k+1)/parts;
+          panel(red,a+.014,d-.014,low+.02,h-.02,-.142);
         }
-      } else {
-        for(let j=0;j<count;j++){
-          const a=l+j*(r-l)/count+.045, c=l+(j+1)*(r-l)/count-.045;
-          panel([.10,.134,.15],a,c,head-.11,head-.05,-.206);
+        const u=parts===2?(l+r)/2-.16:r-.21;
+        box([.27,.28,.29],u,u+.125,low+.99,low+1.025,-.143,-.081);
+      }else{
+        panel(glass,l,r,low,h,-.166);
+        const frame=!wing&&edge===3&&parts===10?[.52,.53,.54]:reveal;
+        for(let k=0;k<=parts;k++){
+          const u=l+k*(r-l)/parts;
+          box(frame,u-.021,u+.021,low+.02,h,-.165,-.081);
         }
+        for(const y of [low+.034,h-.015])box(frame,l,r,y-.021,y+.015,-.165,-.07);
       }
-      prev=r;
     }
-    pier(prev,L);
+    if(!wing&&edge===3) {
+      // The textured strip is confined to the return at the right.
+      panel([.42,.43,.42],18.3,L,.19,parapet-.23,.007);
+      box(reveal,4.74,15.52,2.39,2.46,-.01,.102);
+    }
+    if(!wing&&edge===0) {
+      box(reveal,.04,5.27,3.32,3.42,-.01,.18);
+      box(reveal,6,14.14,3.29,3.39,-.01,.14);
+    }
 
     // Flat roof, recessed deck, metal coping, and continuous shadow line.
-    const deck=5.465, cap=parapet-.105;
+    const deck=b.h/scale-.009, cap=parapet-.105;
     const a=pt(0,deck,0), c=pt(L,deck,0), d=[centre[0],level(deck),centre[1]];
     const uv=([x,,z])=>[x/5,z/5];
     builder.addTri('roofFlatWhite',a,c,d,uv(a),uv(c),uv(d),up);
+    if (wing && edge===4)return;
     box(metal,-.045,L+.045,cap,parapet,-.21,.06);
     box(reveal,0,L,deck,cap,-.17,-.01);
     box(metal,0,L,cap-.12,cap-.085,-.006,.032);
 
-    // Cantilevered canopies keep the narrow service road clear of posts.
-    if(edge===3 || edge===4) {
-      const main=edge===3;
-      const l=main?3.5:.38,r=main?15.7:9.55;
-      const y=main?4.47:3.88;
-      box(metal,l,r,y,y+.96,-.01,.167);
-      box(metal,l-.08,r+.08,y-.11,y+.02,-.015,main?.68:.88);
-      box(oak,l,r,y-.135,y-.105,.04,main?.63:.83);
-      box(brass,l,r,y+.04,y+.067,.164,.177);
-      // A restrained slatted panel terminates each end of the glazing.
-      for(const s of main?[2.48,15.74]:[9.55]) {
-        box(metal,s,s+.93,.35,y+.95,-.01,.035);
-        for(let i=0;i<8;i++){
-          const u=s+.03+.112*i;
-          box(i%3===0?[.34,.154,.064]:oak,u,u+.072,.38,y+.93,.03,.096);
-        }
-      }
-      const text='REŠTAURÁCIA', step=main?.72:.617, unit=step/7.5;
-      let start=(l+r-(text.length-1)*step)/2-2*unit;
-      for(const char of text) {
-        for(const path of letters[char]){
-          const [i,j,k,h]=[...path].map(Number);
-          const du=unit*(k-i),dv=unit*(h-j),s=.4*unit/Math.hypot(du,dv);
-          const stroke=(u,v,o)=>pt(start+u*unit+dv*s*o,y+.49+(v-3.5)*unit-du*s*o,.18);
-          face(milk,stroke(i,j,1),stroke(k,h,1),stroke(k,h,-1),stroke(i,j,-1),n);
-        }
-        start+=step;
-      }
-    }
-    if(edge===0) {
-      // No observed doorway in the parked-car returns. A small generic
-      // cutlery plaque identifies the restaurant from this approach.
-      box(metal,2.1,3.98,2.74,4.62,-.006,.082);
-      box(brass,2.15,3.93,2.79,4.57,.081,.099);
-      box(metal,2.19,3.89,2.83,4.53,.098,.117);
-      for(const u of [2.78,3.31])box(milk,u-.05,u+.05,3,3.78,.116,.14);
-      box(milk,2.59,2.97,3.67,3.82,.115,.145);
-      for(const u of [2.63,2.78,2.93]) box(milk,u-.04,u+.04,3.81,4.33,.115,.141);
-      box(milk,3.26,3.49,3.61,4.22,.115,.145);
-      face(milk,pt(3.26,4.22,.145),pt(3.49,4.22,.145),pt(3.49,4.35,.145),pt(3.4,4.35,.145),n);
-    }
-    if(edge===0 || edge===2) {
-      const u=edge===0?1.13:L-1.11;
-      box(metal,u,u+.103,.25,cap,-.02,.105);
-      for(const y of [.51,2.4,4.65])box(reveal,u-.014,u+.117,y,y+.045,.003,.121);
-    }
   });
 }

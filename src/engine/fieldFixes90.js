@@ -1,3 +1,4 @@
+import {prepare1949} from './dobsinskeho1949.js';
 // Field-verified and SRF1-measured corrections for misclassified buildings
 // around Štadión, Mestská záhrada, and Športová.
 
@@ -85,10 +86,11 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 3144:
-        // Nám. Š. M. Daxnera (súp. č. 4760): low modern glass pavilion beside Knižnica (#2169),
-        // not a stone-plinth historic cottage with hip roof.
+        // The facade is provisional. The flight resolves the sloping deck
+        // and octagonal crown independently of the unobserved street wall.
         b.glassPavilion90 = true;
         b.c = 'commercial';
+        if (b.centreRoof49) break;
         b.h = 3.85;
         b.rf = { m: 'flat' };
         b.r = 'roofBitumen';
@@ -100,6 +102,7 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 2362:
+        if(prepare1949(b))break;
         // P. Dobšinského corner commercial building (súp. č. 1949, 20,875 SRF1 pts):
         // remove fake domed mansard roof (SRF1 p90=6.40 m, p98=8.48 m -> flat roof).
         b.c = 'commercial';
@@ -113,24 +116,11 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      case 2364:
-        // P. Dobšinského adjacent commercial building (súp. č. 2638, 20,060 SRF1 pts):
-        // remove fake mansard roof -> flat roof matching SRF1 p90=8.80 m.
-        b.c = 'commercial';
-        b.h = 8.65;
-        b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 8.65 };
-        delete b.rise;
-        delete b.surveyRidge;
-        delete b.orthoRoofRgb;
-        break;
-
+      // 2364 already has a measured flat parapet and 49 individual lights
+      // in services49. Keep its BU height tied to the lowest ground.
       case 4232:
-        // Cukrovarská 6102/3B (9,838 SRF1 pts + scan photo 4232_2):
-        // modern steel-blue corrugated commercial hall with red corner trim and flat roof,
-        // not a pink hip-roof house.
+        // Cukrovarská 6102/3B. Blue cladding in photo 4232_2.
+        // SRF1 shows clear space under both end lintels.
         b.c = 'commercial';
         b.h = 4.65;
         b.rf = { m: 'flat' };
@@ -143,7 +133,8 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 4233:
-        // Cukrovarská 5402/3A (7,048 SRF1 pts, H p90=4.32 m): clean ash-grey commercial hall.
+        // Cukrovarská 5402/3A. OSM Bubble bay, three open lanes.
+        // The narrow solid interval belongs to the equipment room.
         b.c = 'commercial';
         b.h = 5.13;
         b.rf = { m: 'flat' };
@@ -185,22 +176,6 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      case 2561:
-        // B. Bartóka: replace chimney-spike 15.31 m pyramid roof with low-pitch
-        // 13.1 m roof (covers west stair returns up to 14.1 m with <5 highCells)
-        // while keeping exact 10.26 m eave for centreFaces58.js gold-framed windows.
-        b.c = 'commercial';
-        b.h = 10.26;
-        b.rf = { m: 'hip', e: b.p };
-        b.r = 'roofSlate';
-        b.surveyRidge = 13.1;
-        b.rise = 2.84;
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 10.26 };
-        delete b.ringHeights;
-        delete b.orthoRoofRgb;
-        break;
-
       case 2564:
         // B. Bartóka 1047/22: unify side plaster with warm cream-yellow front (2564_9/11).
         b.sectionPaint = { ...(b.sectionPaint || {}), 0: '#e2d6bc', 7: '#e2d6bc', 8: '#e2d6bc' };
@@ -223,16 +198,9 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 3112:
-        // B. Bartóka corner building: replace clipped flat-looking airborne roof sliver
-        // with clean classic terracotta hip roof matching 8.55 m SRF1 ridge.
-        b.h = 5.28;
-        b.rf = { m: 'hip', e: b.p };
+        // Measured ridge at 8.55 m. The replacement hip missed nearly
+        // half the airborne cells by more than 50 cm. Keep the tile colour.
         b.r = 'roofTerra';
-        b.surveyRidge = 8.55;
-        b.rise = 3.27;
-        b.calibrated = false;
-        b.estimate = { source: 'airborne', h: 5.28 };
-        delete b.airborneRoof;
         delete b.orthoRoofRgb;
         break;
 
@@ -282,15 +250,15 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 2425:
-        // Francisciho 9 — Daňový úrad: 3-storey warm-stone civic administrative building
-        // with regular framed window grid and glazed entrance portal.
+        // Francisciho 1912/11. BU 8 m, SRF1 at the exposed end up
+        // to 7.95 m. Keep the 7.43 m eave and 42 cm rim of publicRoofs51.
         b.civicFix90 = true;
         b.c = 'commercial';
-        b.h = 10.6;
+        b.h = 7.43;
         b.rf = { m: 'flat' };
         b.r = 'roofBitumen';
         b.calibrated = false;
-        b.estimate = { source: 'model', h: 10.6 };
+        b.estimate = { source: 'bu', h: b.h };
         delete b.publicRoof51;
         delete b.rise;
         delete b.surveyRidge;
@@ -312,21 +280,8 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      case 4731:
-        // Daxnerova 470/2 facing Námestie M. Tompu park (scan photos 4731_0, 4731_21):
-        // bright cream-white historic townhouse with framed tall windows and terracotta hip roof.
-        b.civicFix90 = true;
-        b.c = 'historic';
-        b.h = 9.6;
-        b.rf = { m: 'hip', e: b.p };
-        b.r = 'roofTerra';
-        b.surveyRidge = 14.8;
-        b.rise = 5.2;
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 9.6 };
-        delete b.orthoRoofRgb;
-        break;
-
+      // 4731 keeps its surveyed Daxnerova entrance, gate, roof breaks and aerial.
+      // See scripts/daxnerova86_check.py and scripts/daxnerova81_test.mjs.
       case 4710:
         // Rimavská Sobota súp. č. 2636 behind Nám. M. Tompu (scan photos 4710_0/1):
         // warm sunny-yellow administrative plaster instead of flat grey #d9d9d7.
@@ -424,22 +379,9 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      case 2075:
-        // P. Hostinského 3795/5 — Kaufland Rimavská Sobota (scan photos 2075_3 & 2075_6):
-        // modern silver-grey sandwich-panel hypermarket with iconic red parapet fascia
-        // and glazed red main entrance portal (h=8.2 m matches SRF1 roof level).
-        b.civicFix90 = true;
-        b.c = 'commercial';
-        b.h = 8.2;
-        b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 8.2 };
-        delete b.rise;
-        delete b.surveyRidge;
-        delete b.orthoRoofRgb;
-        break;
-
+      // 2075 uses the measured parking entrance in retail47, side returns
+      // in measuredFronts and the rooftop plant in industrial58. A generic
+      // long-wall portal would also put entrances on the loading sides.
       case 2073:
         // Dukel. hrdinov 972/30 (scan photo 2073_2): warm salmon-pink plaster, dark roof.
         b.r = 'roofSlate';
@@ -477,8 +419,8 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 2874:
-        // Dukel. hrdinov 973/32 (scan photo 2874_14): warm beige plaster, brown-red roof.
-        b.r = 'roofTerra';
+        // 2874_12 shows brown tiles on the intersecting hips. Keep the
+        // surveyed plant62b roof finish and use 2874_14 for the plaster.
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d4c4a8']));
         break;
 
@@ -523,7 +465,9 @@ export function prepareFieldFixes90(models) {
         // Včelinec 25 house (SRF1 2,281 pts: p90=6.08, p98=6.40 m, roof=#8f97b2, ZBGIS h=7.0):
         // neutral stone-grey plaster with grey slate pitched roof instead of maroon tile.
         b.h = 4.35;
-        b.rf = { m: 'hip', e: b.p };
+        // Keep the fitted v44 end planes. The height change translates
+        // their base and ridge while retaining the measured silhouette.
+        if(!b.roofMesh44)b.rf = { m: 'hip', e: b.p };
         b.r = 'roofSlate';
         b.surveyRidge = 6.40;
         b.rise = 2.05;
@@ -533,31 +477,9 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      case 3207:
-        // súp. č. 6092 (scan photo 3207_0 & 10,144 non-veg SRF1 pts: p90=12.68 m):
-        // 3-storey warm sand-apricot residential block with recessed wooden loggias
-        // (previously under-tall at 4.84 m).
-        b.h = 9.20;
-        b.rf = { m: 'hip', e: b.p };
-        b.surveyRidge = 12.65;
-        b.rise = 3.45;
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 9.20 };
-        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d9b991']));
-        break;
-
-      case 3338:
-        // súp. č. 2694 at Rožňavská roundabout (scan photo 3338_3 & 1,822 non-veg SRF1 pts: p90=8.69 m):
-        // 2-storey warm sand-beige residential house with pitched roof (previously defaulted to 3.80 m).
-        b.h = 6.35;
-        b.rf = { m: 'hip', e: b.p };
-        b.surveyRidge = 8.85;
-        b.rise = 2.50;
-        b.calibrated = false;
-        b.estimate = { source: 'scan', h: 6.35 };
-        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#b8a586']));
-        break;
-
+      // 3207 is the five-bay garage in houseFronts60. The upper tail
+      // behind its 4.84 m fascia is canopy, not an apartment roof.
+      // 3338 is the low wing beside the mono-pitch roof of 3339.
       case 2194:
       case 2196:
       case 2197:

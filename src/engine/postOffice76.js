@@ -13,8 +13,33 @@ export function postUpperWing(box,lo,[l,r,n,f,top]){
   const sill=12.03,head=13.68;
   box(u,v,lo,sill,w,d,'plasterClean',plaster);
   box(u,v,sill,head,w-1.10,d-1.10,'plasterClean',infill);
-  box(u,v,head,top-.12,w,d,'plasterClean',plaster);
-  box(u,v,top-.12,top,w+.14,d+.14,metal);
+  // Aerial LAS and GKÚ/NLC: only the parapet reaches 15.72 m.
+  // The roof behind the projecting fins lies 80–95 cm below its lip.
+  // The flight strip covers the last 4.5 m of the roof. Interpolate
+  // the remainder across the same dark surface shown in the ortho.
+  const deck=14.835,edge=.58,tin=[.298,.313,.316],felt=[.165,.18,.193];
+  box(u,v,head,deck-.105,w,d,'plasterClean',plaster);
+  box(u,v,deck-.107,deck,w,d,'roofBitumen');
+  for(const z of [n+edge/2,f-edge/2]){
+    box(u,z,deck-.01,top-.117,w,edge,'plasterClean',plaster);
+    box(u,z,top-.12,top,w+.14,edge+.14,metal);
+  }
+  for(const x of [l+edge/2,r-edge/2]){
+    box(x,v,deck-.008,top-.117,edge,d-2*edge,'plasterClean',plaster);
+    box(x,v,top-.12,top,edge+.14,d-2*edge-.14,metal);
+  }
+  // Two narrow strips rise to 15.40–15.42 m, separated by the
+  // exposed membrane. Their exact purpose and joints are unresolved.
+  for(const [x,width] of [[20.24,.39],[22.18,.54]]){
+    box(x,22.07,deck-.01,15.35,width,4.59,metal,tin);
+    box(x,22.07,15.34,15.41,width+.055,4.66,'plasterClean',light);
+  }
+  // The dark lines are visible in the orthophoto. Their relief is
+  // estimated, including the terminations next to the central room.
+  for(const x of [6.07,12.12,18.29])
+    box(x,v,deck+.001,deck+.018,.106,d-2*edge-.04,'plasterClean',felt);
+  for(const z of [24.84,30.95])
+    box(u,z,deck+.002,deck+.022,w-2*edge-.04,.088,'plasterClean',felt);
   for(const a of [l,r])for(const b of [n,f])
     box(a,b,lo+.015,top-.132,.232,.232,'plasterClean',light);
   for(const cross of [false,true]){
