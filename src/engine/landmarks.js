@@ -1631,6 +1631,124 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
   }
 
   // =========================================================================
+  // 5F. SÍDLISKO RIMAVA — SRF1-VERIFIED CHILDREN'S PLAYGROUND (-357.2, 377.4)
+  //     & ICE-CREAM PAVILION ("ZMRZLINA", -377.5, 190.5)
+  // =========================================================================
+  {
+    // 1) Fenced Children's Playground on the lawn left of #2350 (SRF1: 13,646 pts at -357.2, 377.4)
+    const px = -357.2, pz = 377.4;
+    const py = dem.heightAt(px, pz) + 0.10;
+    const pg = new THREE.Group();
+    pg.position.set(px, py, pz);
+    pg.rotation.y = 0.62;
+    const pgPadMat = new THREE.MeshStandardMaterial({ color: 0xb97b56, roughness: 0.90 });
+    const pgSandMat = new THREE.MeshStandardMaterial({ color: 0xdcc592, roughness: 0.94 });
+    const pgWood = new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.84 });
+    const pgRed = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.48 });
+    const pgBlue = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.48 });
+    const pgYellow = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.48 });
+    const pgGreen = new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.55 });
+    const pgSteel = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.42, metalness: 0.65 });
+
+    // Soft impact pad (16 x 13 m) + low perimeter wooden-post fence with open entry gap
+    addBox(pg, pgPadMat, 0, 0.04, 0, 16.0, 0.08, 13.0, false);
+    const fenceCols = [pgYellow, pgBlue, pgGreen, pgRed];
+    for (let i = -7.5; i <= 7.51; i += 1.5) {
+      addBox(pg, fenceCols[Math.abs(Math.round(i)) % 4], i, 0.46, -6.4, 0.14, 0.92, 0.08, false);
+      if (Math.abs(i) > 1.6) addBox(pg, fenceCols[Math.abs(Math.round(i + 1)) % 4], i, 0.46, 6.4, 0.14, 0.92, 0.08, false);
+    }
+    for (let j = -6.0; j <= 6.01; j += 1.5) {
+      addBox(pg, fenceCols[Math.abs(Math.round(j + 2)) % 4], -7.9, 0.46, j, 0.08, 0.92, 0.14, false);
+      addBox(pg, fenceCols[Math.abs(Math.round(j + 3)) % 4],  7.9, 0.46, j, 0.08, 0.92, 0.14, false);
+    }
+    addBox(pg, pgWood, 0, 0.68, -6.4, 16.0, 0.07, 0.06, false);
+    addBox(pg, pgWood, -4.8, 0.68, 6.4, 6.4, 0.07, 0.06, false);
+    addBox(pg, pgWood,  4.8, 0.68, 6.4, 6.4, 0.07, 0.06, false);
+    addBox(pg, pgWood, -7.9, 0.68, 0, 0.06, 0.07, 13.0, false);
+    addBox(pg, pgWood,  7.9, 0.68, 0, 0.06, 0.07, 13.0, false);
+
+    // Timber climbing tower + gable roof + red slide
+    for (const [tx, tz] of [[-4.2, -2.5], [-2.2, -2.5], [-4.2, -0.5], [-2.2, -0.5]]) {
+      addBox(pg, pgWood, tx, 1.55, tz, 0.14, 3.1, 0.14);
+    }
+    addBox(pg, pgWood, -3.2, 1.48, -1.5, 2.2, 0.12, 2.2);
+    const roofPeak = new THREE.Mesh(new THREE.ConeGeometry(1.75, 0.95, 4), pgRed);
+    roofPeak.position.set(-3.2, 3.55, -1.5);
+    roofPeak.rotation.y = Math.PI * 0.25;
+    roofPeak.castShadow = true;
+    pg.add(roofPeak);
+    const slide = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 2.85), pgRed);
+    slide.position.set(-3.2, 0.82, 0.85);
+    slide.rotation.x = 0.50;
+    slide.castShadow = true;
+    pg.add(slide);
+    // Double A-frame swing set
+    addBox(pg, pgSteel, 3.2, 2.55, -2.2, 4.2, 0.10, 0.10);
+    for (const sx of [1.2, 5.2]) {
+      for (const ang of [-0.28, 0.28]) {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 2.75, 8), pgSteel);
+        leg.position.set(sx, 1.32, -2.2 + ang * 2.2);
+        leg.rotation.x = ang;
+        pg.add(leg);
+      }
+    }
+    for (const seatX of [2.4, 4.0]) {
+      addBox(pg, pgSteel, seatX - 0.22, 1.55, -2.2, 0.025, 1.9, 0.025, false);
+      addBox(pg, pgSteel, seatX + 0.22, 1.55, -2.2, 0.025, 1.9, 0.025, false);
+      addBox(pg, pgBlue, seatX, 0.62, -2.2, 0.52, 0.06, 0.24, false);
+    }
+    // Timber sandbox + spring seesaw + 2 park benches
+    addBox(pg, pgSandMat, 3.2, 0.14, 2.8, 3.8, 0.20, 3.4, false);
+    addBox(pg, pgWood, 3.2, 0.26, 1.05, 4.1, 0.28, 0.22, false);
+    addBox(pg, pgWood, 3.2, 0.26, 4.55, 4.1, 0.28, 0.22, false);
+    addBox(pg, pgWood, 1.25, 0.26, 2.8, 0.22, 0.28, 3.6, false);
+    addBox(pg, pgWood, 5.15, 0.26, 2.8, 0.22, 0.28, 3.6, false);
+    const seesaw = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.09, 0.26), pgYellow);
+    seesaw.position.set(-2.6, 0.68, 3.4);
+    seesaw.rotation.z = 0.14;
+    pg.add(seesaw);
+    addBox(pg, pgSteel, -2.6, 0.34, 3.4, 0.20, 0.64, 0.20, false);
+    for (const bx of [-6.0, 6.0]) {
+      addBox(pg, mats.benchWood, bx, 0.45, 5.3, 1.8, 0.08, 0.48, false);
+      addBox(pg, mats.benchWood, bx, 0.78, 5.52, 1.8, 0.34, 0.07, false);
+    }
+    root.add(pg);
+    colliders.push({ type: 'obox', cx: px, cz: pz, hw: 8.1, hd: 6.6, rotY: 0.62 });
+
+    // 2) Sídlisko Rimava Ice-Cream Stand ("ZMRZLINA", -377.5, 190.5)
+    //    Verified by SRF1 colorful canopy cluster on the footpath edge facing #2319 / #2229
+    const zx = -377.5, zz = 190.5;
+    const zy = dem.heightAt(zx, zz) + 0.10;
+    const zm = new THREE.Group();
+    zm.position.set(zx, zy, zz);
+    zm.rotation.y = -0.62;
+    const zmWall = new THREE.MeshStandardMaterial({ color: 0xfaf6ee, roughness: 0.62 });
+    const zmBase = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.56 });
+    const zmRoof = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.25 });
+    const zmCounter = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.32, metalness: 0.45 });
+    // Timber deck apron + kiosk body + service window + red-and-white striped awning + ZMRZLINA fascia
+    addBox(zm, pgWood, 0, 0.06, 0.65, 5.2, 0.12, 4.2, false);
+    addBox(zm, zmBase, 0, 0.54, 0, 4.4, 1.04, 2.7);
+    addBox(zm, zmWall, 0, 1.82, 0, 4.4, 1.56, 2.7);
+    addBox(zm, zmRoof, 0, 2.72, 0, 4.75, 0.28, 3.1);
+    addBox(zm, mats.glassCurtain, 0, 1.66, 1.37, 3.1, 1.08, 0.06, false);
+    addBox(zm, zmCounter, 0, 1.08, 1.54, 3.3, 0.09, 0.42, false);
+    // Striped red & white café awning over the serving counter
+    for (let s = 0; s < 9; s++) {
+      const aw = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.06, 1.35), s % 2 === 0 ? zmBase : zmWall);
+      aw.position.set(-1.96 + s * 0.49, 2.34, 1.92);
+      aw.rotation.x = 0.30;
+      aw.castShadow = true;
+      zm.add(aw);
+    }
+    const zmSign = makeSignboard('ZMRZLINA', 'Čerstvá talianska zmrzlina • Sídlisko Rimava', '#e63946', '#ffffff', 4.3, 0.72, '#fde047');
+    zmSign.position.set(0, 3.16, 1.48);
+    zm.add(zmSign);
+    root.add(zm);
+    colliders.push({ type: 'obox', cx: zx, cz: zz, hw: 2.4, hd: 1.6, rotY: -0.62 });
+  }
+
+  // =========================================================================
   // 4H. KRAJSKÁ HVEZDÁREŇ A PLANETÁRIUM M. HELLA (#1662) & AUTOBUSOVÁ STANICA 3D SAD BUSES
   // =========================================================================
   {

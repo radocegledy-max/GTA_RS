@@ -111,6 +111,22 @@ export function hostinskehoShop(id,dem,m,sign,colliders=[]){
     for(const [a,y,mat] of [[-8.54,3.47,blue],[-8.52,.98,red],[-9.5,2.17,gold],[-6.94,2.19,green],[-5.7,3.64,gold],[2.67,3.78,red],[7.06,3.71,gold],[9.81,3.69,green]]){
       wall(1,a,y,.92,.6,.025,.02,mat);
     }
+    // Street-facing side (-1, P. Hostinského): one real service/side entrance door + matching colorful panel squares across the entire wall (verified in SRF1 side=-1 projection!)
+    opening(-1,1.8,1.38,1.56,2.44,2);
+    wall(-1,1.8,2.72,1.88,.11,.36,.72,metal);
+    for(const [a,y,mat] of [
+      [-9.6,3.52,blue],[-8.4,2.18,gold],[-7.2,3.48,pink],[-5.8,1.45,red],[-4.4,3.55,green],
+      [-2.9,2.35,blue],[-1.4,3.52,gold],[0.1,1.62,green],[3.9,3.55,red],[5.4,2.24,blue],
+      [6.8,3.48,gold],[8.2,1.48,pink],[9.5,3.52,green],
+    ]){
+      wall(-1,a,y,.92,.62,.025,.02,mat);
+    }
+    // Rear wall (-f): matching panel seams and colorful squares wrapping the entire building
+    for(let i=1;i<10;i++)box(seam,w*(i/10-.5),2.13,-f-.004,.019,3.8,.016);
+    for(let row=1;row<=3;row++)box(seam,0,row+.14,-f-.004,w,.018,.016);
+    for(const [a,y,mat] of [[-4.8,3.55,red],[-3.1,2.22,blue],[-1.2,3.58,gold],[1.1,1.62,green],[2.9,3.52,pink],[4.7,2.35,blue]]){
+      box(mat,a,y,-f-.025,.88,.62,.02);
+    }
     // Latest scan resolves one dish at X=-4.3 and the narrow mast
     // beside it (Y=12.65 minus the measured pavement), not two dishes.
     dish(k,m,-4.32,1.27,5.25,7.36,.63);

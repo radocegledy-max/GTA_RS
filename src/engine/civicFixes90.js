@@ -683,6 +683,86 @@ function renderStadiumGrandstand846(b, builder, base, dem) {
   return true;
 }
 
+// #3071: Mlynská (súp. č. 5046) — Open concrete bulk-material storage bunkers
+// (sklad sypkého materiálu: concrete floor slab, rear & side retaining walls,
+// 4 internal divider walls forming 5 open bays facing the yard, and aggregate/sand mounds).
+function renderBulkBunker3071(b, builder, base, dem) {
+  const pts = b.p;
+  if (!pts || pts.length < 4) return false;
+  // Longest edge defines the bay row axis u; perpendicular is bay depth v
+  let bestLen = 0, bestI = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const l = Math.hypot(x1 - x0, z1 - z0);
+    if (l > bestLen) { bestLen = l; bestI = i; }
+  }
+  const [x0, z0] = pts[bestI], [x1, z1] = pts[(bestI + 1) % pts.length];
+  // Orient open bays facing north/northwest toward Mlynská yard (rear wall on south side v=D)
+  const midZ = 0.5 * (z0 + z1);
+  const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
+  const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
+  // Pick whichever long edge is on the north side (smaller z) as open front v = 0
+  let fx0 = x0, fz0 = z0, fx1 = x1, fz1 = z1;
+  if (midZ > cz) {
+    const opp = (bestI + 2) % pts.length;
+    [fx0, fz0] = pts[opp];
+    [fx1, fz1] = pts[(opp + 1) % pts.length];
+  }
+  const fLen = Math.hypot(fx1 - fx0, fz1 - fz0) || bestLen;
+  const uxf = (fx1 - fx0) / fLen, uzf = (fz1 - fz0) / fLen;
+  let vx = -uzf, vz = uxf;
+  if ((cx - fx0) * vx + (cz - fz0) * vz < 0) { vx = -vx; vz = -vz; }
+  // Measure extent along v
+  let maxV = 0;
+  for (const [px, pz] of pts) {
+    const pv = (px - fx0) * vx + (pz - fz0) * vz;
+    if (pv > maxV) maxV = pv;
+  }
+  const L = fLen, D = Math.max(8, maxV);
+  const pt = (u, y, v) => [fx0 + uxf * u + vx * v, base + y, fz0 + uzf * u + vz * v];
+  const ux = uxf, uz = uzf;
+  const gMin = Math.min(...pts.map(([px, pz]) => dem.heightAt(px, pz))) - base - 0.5;
+
+  const CONC = col('#8f918e');
+  const CONC_DARK = col('#6e706d');
+  const SLAB = col('#7a7c79');
+  const PILES = [col('#9e9584'), col('#b8a57a'), col('#7e7b74'), col('#a89b86'), col('#8a8478')];
+  const wallH = 3.15, wallT = 0.45;
+
+  // Concrete base apron across entire footprint
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, gMin, 0.16, 0, D, SLAB);
+  // Rear retaining wall along v = D (back toward Dukel. hrdinov, open toward yard v = 0)
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, gMin, wallH, D - wallT, D, CONC);
+  addGrandstandBox(builder, pt, ux, uz, vx, vz, 0, L, wallH, wallH + 0.12, D - wallT - 0.06, D + 0.06, CONC_DARK);
+  // 6 vertical concrete bay walls (2 outer ends + 4 interior dividers = 5 open bulk bays)
+  const nBays = 5;
+  for (let k = 0; k <= nBays; k++) {
+    const uc = (k / nBays) * (L - wallT);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc, uc + wallT, gMin, wallH, 0.6, D - wallT, CONC);
+    addGrandstandBox(builder, pt, ux, uz, vx, vz, uc - 0.04, uc + wallT + 0.04, wallH, wallH + 0.10, 0.55, D - wallT, CONC_DARK);
+  }
+  // Conical / pyramidal gravel & sand mounds inside each open bay
+  const bayW = (L - wallT) / nBays;
+  for (let k = 0; k < nBays; k++) {
+    const u0 = k * bayW + wallT + 0.35;
+    const u1 = (k + 1) * bayW - 0.35;
+    const um = 0.5 * (u0 + u1);
+    const vBack = D - wallT - 0.35;
+    const vFront = 2.6 + (k % 2) * 1.4;
+    const vm = 0.5 * (vFront + vBack) + 1.2;
+    const hPeak = 2.15 + (k % 3) * 0.32;
+    const pCol = PILES[k % PILES.length];
+    const pFL = pt(u0, 0.15, vFront), pFR = pt(u1, 0.15, vFront);
+    const pBR = pt(u1, 0.15, vBack), pBL = pt(u0, 0.15, vBack);
+    const apex = pt(um, hPeak, vm);
+    builder.addTri('plasterClean', pFL, pFR, apex, [0, 0], [1, 0], [0.5, 1], [0, 0.7, -0.7], pCol, true);
+    builder.addTri('plasterClean', pFR, pBR, apex, [0, 0], [1, 0], [0.5, 1], [0.7, 0.7, 0], pCol, true);
+    builder.addTri('plasterClean', pBR, pBL, apex, [0, 0], [1, 0], [0.5, 1], [0, 0.7, 0.7], pCol, true);
+    builder.addTri('plasterClean', pBL, pFL, apex, [0, 0], [1, 0], [0.5, 1], [-0.7, 0.7, 0], pCol, true);
+  }
+  return true;
+}
+
 export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulateEarcut) {
   if (!b.civicFix90 || !b.p?.length) return false;
   colliderGrid.addPolygon(b.p);
@@ -695,6 +775,7 @@ export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulat
     case 2425: return renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut);
     case 2468: return renderVubBank2468(b, builder, base, dem, triangulateEarcut);
     case 5660: return renderSibenicny5660(b, builder, base, dem, triangulateEarcut);
+    case 3071: return renderBulkBunker3071(b, builder, base, dem);
 
     case 487:  return renderVcelinecHut487(b, builder, base, dem);
     default: return false;

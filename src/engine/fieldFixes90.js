@@ -628,6 +628,23 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 3071:
+        // Mlynská (súp. č. 5046): open concrete bulk-material storage bunkers (sklad sypkého materiálu),
+        // NOT a 2-storey white commercial office block with 12 windows!
+        b.civicFix90 = true;
+        b.c = 'industrial';
+        b.h = 3.20;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 3.20 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
       default:
         break;
     }
