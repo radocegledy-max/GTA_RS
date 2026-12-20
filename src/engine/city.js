@@ -24,6 +24,7 @@ import {pitchTree124} from './schoolPitches124.js';
 import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
+import {buildKosickaHalls90} from './kosickaHalls90.js';
 /**
  * Full 1:1 Real OpenStreetMap Rimavská Sobota 3D City Builder:
  *  - 129x129 Real DEM elevation terrain with world-tiled meadow grass PBR + normal map
@@ -689,6 +690,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if(sedliackaLines)addSedliackaLines105(bldBuilder,colliderGrid,dem);
     if(skolskaLines)addSkolskaLines99(bldBuilder,colliderGrid,dem,skolskaLines);
   }
+  buildKosickaHalls90(bldBuilder, dem, colliderGrid);
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // Cut uphill hillside terrain vertices cleanly below leveled 0°-tilt paved road corridors
