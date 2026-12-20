@@ -4,6 +4,7 @@
 const sites = {
   6183: {ref:'bu/502D0178-F817-47C4-B58E-A3A4309994D7', shape:'splitRow', top:4},
   6186: {ref:'bu/52064507-8C3E-454E-BBA5-D2A88D788555', shape:'service', top:2},
+  6309: {ref:'bu/928D94D1-DCB7-4337-BDE7-09941418115C', shape:'barrel', top:5, rise:1.55},
   6433: {ref:'bu/E446C55D-0AA0-4C19-BA1F-9A6A2ABE28DC', shape:'tank', top:3},
   6481: {ref:'osm/109512657', shape:'row', proxy:5.4},
   6511: {ref:'osm/62071344', shape:'ring', proxy:.9},
@@ -19,14 +20,14 @@ export function prepareSobotkaUtilities(models) {
     b.w='plasterClean';
     b.r=site.shape==='service' ? 'roofBitumen' : 'plasterClean';
     // The top face belongs to this mesh. Do not add a generic parapet.
-    b.rise=0;
-    b.westRise=0;
+    b.rise=b.westRise=site.rise??0;
+    if(site.shape==='barrel')b.rf={m:'barrel',e:b.p};
     delete b.orthoRoofRgb;
     delete b.homeDoors;
     delete b.houseEntry;
     delete b.garageEntry;
     if (site.top!=null) {
-      b.h=site.top-Math.max(0,b.yg-b.y0);
+      b.h=site.top-Math.max(0,b.yg-b.y0)-b.rise;
       b.calibrated=true;
     } else if (!b.calibrated && !b.estimate) {
       b.h=site.proxy;
@@ -40,7 +41,7 @@ function centre(p) {
 
 // Convex, clockwise outer rings in local XZ. Keep metric UVs continuous
 // around a cylinder. Inner faces of the open rim point the other way.
-function band(builder,p,low,high,key,rgb,inside=false) {
+export function band(builder,p,low,high,key,rgb,inside=false) {
   let s=0;
   for (let j=0;j<p.length;j++) {
     const [x,z]=p[j], [u,v]=p[(j+1)%p.length];
@@ -52,7 +53,7 @@ function band(builder,p,low,high,key,rgb,inside=false) {
   }
 }
 
-function cap(builder,p,y,key,rgb,hole) {
+export function cap(builder,p,y,key,rgb,hole) {
   const [x,z]=centre(p);
   const point=([a,b])=>[a,y,b], uv=([a,b])=>[(a-x)/3,(b-z)/3];
   for (let j=0;j<p.length;j++) {
@@ -70,6 +71,7 @@ export function renderSobotkaUtilities(b,builder,dem) {
   const p=b.p, base=b.yg+.14, top=base+b.h;
   const bottom=Math.min(b.y0,...p.map(([x,z])=>dem.heightAt(x,z)))-.35;
   const shell='plasterClean', concrete=[.48,.46,.41];
+  if (b.sobotkaUtility==='barrel')return sobotkaBarrel(builder,p,bottom,top,b.rise);
   if (b.sobotkaUtility==='splitRow')return sobotkaRow(builder,p,bottom,top);
   if (b.sobotkaUtility==='ring') {
     // OSM abandoned=yes. In Ortofotomozaika SR (GKÚ Bratislava, NLC)
@@ -116,6 +118,42 @@ export function renderSobotkaUtilities(b,builder,dem) {
   band(builder,p,base+.18,top-.12,shell,colour);
   band(builder,p,top-.12,top,tank?'plinthArch':'anthraciteMetal');
   cap(builder,p,top,tank?shell:'roofBitumen',tank?colour:undefined);
+}
+
+// C 2841/20. All three GKÚ/NLC orthophoto cycles show a curved roof
+// across the short ends and a bright canopy on the east wall. BU gives
+// 5 m at the crown. The curvature and canopy height are estimates.
+// There is no street image to support placing doors or windows here.
+function sobotkaBarrel(builder,p,bottom,eave,rise){
+  const [a,b,c,d]=p;
+  const length=Math.hypot(c[0]-b[0],c[1]-b[1]);
+  const span=Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const radius=span*span/(8*rise)+rise/2;
+  const lerp=(a,b,t)=>a.map((v,k)=>v+(b[k]-v)*t);
+  const xz=(u,v)=>lerp(lerp(a,b,u),lerp(d,c,u),v);
+  const point=([x,z],y)=>[x,y,z];
+  const h=t=>t===0||t===1 ? eave : eave+rise-(radius-Math.sqrt(radius**2-(span*(t-.5))**2));
+  const wall=[.55,.54,.50],key='plasterClean';
+  band(builder,p,bottom,eave,key,wall);
+  const normal=[(a[1]-b[1])/span,0,(b[0]-a[0])/span];
+  for(let i=0;i<16;i++){
+    const u=i/16,v=(i+1)/16,y=h(u),z=h(v);
+    const left=s=>point(xz(u,s),y),right=s=>point(xz(v,s),z);
+    builder.addQuad(key,left(0),right(0),right(1),left(1),
+      [u*4,0],[v*4,0],[v*4,8],[u*4,8],[0,1,0],[.32,.32,.29],true);
+    for(const s of [0,1]){
+      builder.addTri(key,left(s),right(s),point(xz(.5,s),eave),
+        [u*4,(y-eave)/3],[v*4,(z-eave)/3],[2,0],s?normal.map(n=>-n):normal,wall);
+    }
+  }
+  // Estimate the projection relative to the photographed eave rather
+  // than shifting the BU walls by the parallax of the elevated roof.
+  const at=(s,t)=>xz(1+t/span,s/length);
+  const cover=[at(11.25,0),at(11.25,1.65),at(15.5,1.65),at(15.5,0)];
+  band(builder,cover,eave-.18,eave-.10,'anthraciteMetal');
+  cap(builder,cover,eave-.10,'pavilionRoof');
+  const [l,r,q,w]=cover.map(pt=>point(pt,eave-.18));
+  builder.addQuad('roofSoffit',l,r,q,w,[0,0],[1,0],[1,1],[0,1],[0,-1,0]);
 }
 
 // ZBGIS C 2849/101–102, /104–108, /123, /129 on the west side and 2848/4–11

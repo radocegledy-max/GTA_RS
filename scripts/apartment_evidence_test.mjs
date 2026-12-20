@@ -28,10 +28,24 @@ test('Each surveyed elevation has a registered source and a complete aligned sta
       if(!ref?.surveyKey) continue;
       const key=b.i+'_'+i;
       assert.equal(ref.surveyKey,key);
-      const rect=atlas.facades[key];
-      assert.ok(rect && atlas.atlases[rect[0]] && rect[3]>rect[1] && rect[4]>rect[2],key);
-      if(photos.has(key)) pictures++;
-      else scans++;
+      if(key==='2607_2'){
+        // Nová 1 has a calibrated XGRIDS camera crop in the review
+        // gallery. Its only vertical pair must lie inside that crop.
+        const projection=JSON.parse(readFileSync(new URL('../src/data/wall-reviews.json',import.meta.url)))[key];
+        assert.equal(projection.image,'1776946172.477950.jpg');
+        assert.ok(projection.eye.every(Number.isFinite));
+        const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length],len=Math.hypot(u-x,v-z);
+        assert.ok(projection.left*len<3.85-.68&&projection.right*len>3.85+.68);
+        assert.ok(projection.base<2.31&&projection.top>6.8);
+        const jpg=readFileSync(new URL('../public/textures/wall-reviews/'+key+'.jpg',import.meta.url));
+        assert.equal(jpg.readUInt16BE(),0xffd8);
+        assert.equal(jpg.readUInt16BE(jpg.length-2),0xffd9);
+      }else{
+        const rect=atlas.facades[key];
+        assert.ok(rect && atlas.atlases[rect[0]] && rect[3]>rect[1] && rect[4]>rect[2],key);
+        if(photos.has(key)) pictures++;
+        else scans++;
+      }
       assert.ok(!blind&&!party,key+' blocked');
       const openings=apartmentLayout(b,i,()=>0).filter(c=>!c.cellar);
       assert.equal(openings.length,ref.windows.length*floors,key);

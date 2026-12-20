@@ -141,3 +141,24 @@ test('The complete renderer retains all registered doors and finite geometry',()
     for(const child of group.children)if(child.instanceMatrix)assert.ok(child.instanceMatrix.array.every(Number.isFinite));
   }
 });
+
+test('2381_16: one striped shade and one dish, distinct from the two balcony enclosures',()=>{
+  const b=find(2381),{tx,tz}=blockInfo(b).edges[16],[x,z]=b.p[16],base=b.yg+.14;
+  assert.ok(atlas.photoKeys.includes('2381_16')&&atlas.facades['2381_12']);
+  const inside=([X,Y,Z],lo,hi,low,top)=>{
+    const u=(X-x)*tx+(Z-z)*tz,d=(Z-z)*tx-(X-x)*tz;
+    return u>lo&&u<hi&&Y-base>low&&Y-base<top&&d>.22&&d<.62;
+  };
+  let stripes=0,dish=0;
+  buildLoD3Buildings([b],dem,mats,{
+    addPanel(){},
+    addQuad(k,a,c,d,e){
+      if(k==='plasterClean'&&[a,c,d,e].every(p=>inside(p,7.24,10.38,6.1,6.34)))stripes++;
+    },
+    addTri(k,a,c,d){
+      if(k==='plasterClean'&&[a,c,d].every(p=>inside(p,2.88,3.65,8.48,9.34)))dish++;
+    }
+  },{addPolygon(){},addOrientedBox(){}},atlas);
+  assert.equal(stripes,28);
+  assert.equal(dish,40);
+});

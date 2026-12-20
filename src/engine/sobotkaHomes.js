@@ -6,6 +6,9 @@ import {sobotkaSolar103} from './sobotkaSolar103.js';
 import earcut from 'earcut';
 import homes from '../data/sobotka-homes.json' with {type:'json'};
 import {pitchedInfo108,pitchedPanels108} from './sobotkaPitched108.js';
+import {isGable109,gable109} from './sobotkaGable109.js';
+import {isCross110,cross110} from './sobotkaCross110.js';
+import {isHip111,hip111} from './sobotkaHip111.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -88,6 +91,10 @@ export function prepareSobotkaHomes(models) {
     if(slab)b.orthoRoofRgb=slab.paint;
     const pitched=pitchedInfo108(b);
     if(pitched)b.orthoRoofRgb=pitched.paint;
+    // Median slate over both slopes, excluding the three centre fields.
+    if(isGable109(b))b.orthoRoofRgb=[2324,2321,1857];
+    if(isCross110(b))b.orthoRoofRgb=[1239,1381,1304];
+    if(isHip111(b))b.orthoRoofRgb=[943,2408,3336];
     // The footprint-based slope can consume most of a low measured
     // building. Retain the BU top and cap the estimated rise so that
     // a ground-level entrance and lintel still fit below the cornice.
@@ -274,6 +281,14 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   if(b.rf?.m!=='hip' || (!plan.faces && !plan.gable)) return false;
   const edge=b.rf.e || pts;
   const rise=b.westRise ?? b.rise ?? hipRise(edge);
+  if(isGable109(b)){
+    gable109(b,builder,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isCross110(b)){
+    cross110(b,builder,yTop,rise,key,rgb,slope);
+    return true;
+  }
   if (plan.gable) {
     const ring=plan.gableEdge ? [...pts.slice(1),pts[0]] : pts;
     const e=ring.map(([x,z])=>[x,yTop,z]);
@@ -301,6 +316,10 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   const vertices=edge.map(([x,z])=>[x,yTop+lip,z]).reverse();
   for(const [x,z,t] of plan.ridges) vertices.push([x,yTop+lip+t*(rise-lip),z]);
+  if(isHip111(b)){
+    hip111(builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
   pitchedPanels108(b,builder,vertices);
   if(b.i===6064) gables6064(builder,key,vertices,pts,yTop,yTop+rise);
   else for(const face of plan.faces) slope(builder,key,face.map(i=>vertices[i]),rgb);

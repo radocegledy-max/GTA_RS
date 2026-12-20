@@ -1,4 +1,5 @@
-import {annex2792,clerestory2792} from './branch2792.js';
+import {section2792,roofService2792} from './service2792.js';
+import {annex2792} from './branch2792.js';
 import earcut from 'earcut';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
@@ -35,7 +36,7 @@ const sections={
   // has a lower continuous fascia and only one row of high windows.
   1736:{angle:34.7809,points:[[0,12.58],[13.59,12.58],[13.59,7.72],[52.33,7.72]]},
   // Service bays on edge 3, low single-storey annex on the same plot.
-  2792:{angle:29.4275,points:[[0,7.75],[13.34,10.04],[21.43,8.54],[21.43,5.94],[26.87,4.68]]},
+  2792:section2792,
   // Two intersecting ridges, a shallow panel roof and a low rear wing.
   2802:{points:[[0,eave2802],[1,peak2802]],tile:true},
   // Školská 17. End walls show a shallow cap above the upper window row,
@@ -116,7 +117,7 @@ export function renderCommercialRoof45(b,builder,y,key,rgb){
   if(!b.commercial45)return false;
   if(b.i===1608)return crossed(b,builder,y,key,rgb);
   const s=sections[b.i];
-  if(b.i===2792&&b.p.length===7)builder=clerestory2792(b,builder,y-b.h,s);
+  if(b.i===2792&&b.p.length===7)return roofService2792(b,builder,y-b.h,key,rgb);
   if(b.i===2802)return roof2802(b,builder,y-b.h,key,rgb);
   return drawSection(b,skipMeasuredInfill(b,builder),y,key,rgb,s);
 }

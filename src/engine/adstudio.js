@@ -332,6 +332,23 @@ const DEFAULT_SLOTS = [
     yOff:2.835275,rotY:1.038113,w:2.33,h:1.17,viewX:112.97,viewZ:345.26,
     bg:'#7c8991',fg:'#ede7e5',builtin:true,enabled:true,gable:true,mode:'text',
     title:'',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  // 1776946592.716394 and 1776946594.215461, higher gable behind reception.
+  {id:'rs_2792_3',label:'Q-Service Molnár · štít servisu',x:251.875004,z:399.314787,
+    yOff:8.364356,rotY:2.618149451,w:12.06,h:.69,viewX:258.8731,viewZ:387.1893,
+    bg:'#941433',fg:'#ffffff',builtin:true,enabled:true,gable:true,mode:'text',
+    title:'Q-SERVICE    AUTOSERVIS    MOLNÁR',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  // Q-Service Molnár reception. On the lower plaque, only the first
+  // phrase is reliably legible. The two notice boards retain colour only.
+  ...[
+    ['1','čelo',266.452272,395.082809,4.750216,5.86,.75,'Q-SERVICE  MOLNÁR'],
+    ['2','nad dverami',265.499559,394.532957,3.155091,3.05,.26,'PRÍJEM VOZIDIEL'],
+    ['3','vľavo od dverí',266.478255,395.097805,1.999947,.77,1.50,''],
+    ['4','vpravo od dverí',264.373625,393.883132,2.391703,.48,.67,''],
+  ].map(([id,label,x,z,yOff,w,h,title])=>({
+    id:'rs_2786_1_'+id,label:'Q-Service Molnár · '+label,x,z,yOff,w,h,title,
+    rotY:2.618149451,viewX:273.45,viewZ:382.96,bg:'#92162f',fg:'#ffffff',mode:'text',
+    builtin:true,enabled:true,gable:true,subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
+  })),
   {...utilityBanner, ...defaultScheduleFields('B')},
   {...millBanner2171, ...defaultScheduleFields('B')},
   ...[...millBoards,...millFilms,millFascia].map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -348,8 +365,9 @@ export function surveyedPanels(id){
     .map(({x,z,yOff,rotY,w,h,bg})=>({x,z,yOff,rotY,w,h,bg}));
 }
 
-// The narrow wall frame on the low wing measures only one metre.
-const minimumWidth=s=>s.id==='rs_2802_3_1'?1:1.2;
+// Preserve narrow signs and plaques when editing adjacent fields.
+const minimumWidth=s=>({rs_2802_3_1:1,rs_2786_1_3:.77,rs_2786_1_4:.48})[s.id]??1.2;
+const minimumHeight=s=>s.id==='rs_2786_1_2' ? .26 : .6;
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -538,12 +556,12 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     grp.rotation.y = Number(slot.rotY) || 0;
 
     const w = Math.max(minimumWidth(slot), Math.min(28, Number(slot.w) || 8.0));
-    const h = Math.max(0.6, Math.min(14, Number(slot.h) || 2.0));
+    const h = Math.max(minimumHeight(slot), Math.min(14, Number(slot.h) || 2.0));
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
     const panelSource=atlasPanels.get(slot.id);
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||panelSource ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
     const film=millFilms.some(q=>q.id===slot.id);
     if(!film){
@@ -879,7 +897,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     // raises the amfi gate and #2357, or widens the vertical sign at #2774.
     for (const {input,step,max,min} of sliders) {
       if(s.gable){
-        input.min = input === inpH ? '0.6' : input === inpW ? String(minimumWidth(s)) : '1';
+        input.min = input === inpH ? String(minimumHeight(s)) : input === inpW ? String(minimumWidth(s)) : '1';
         input.max = input === inpH ? '14' : input === inpW ? '28' : max;
         input.step = input === inpY ? '0.000001' : '0.001';
       }else{
@@ -1133,7 +1151,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
           if (s.gable && s.builtin) {
             // Keep the installed frame fixed for the ordinary file picker,
             // just as when dropping art onto it in the owner editor.
-            const ratio = Math.max(minimumWidth(s), Math.min(28, Number(s.w)||8)) / Math.max(.6, Math.min(14, Number(s.h)||2));
+            const ratio = Math.max(minimumWidth(s), Math.min(28, Number(s.w)||8)) / Math.max(minimumHeight(s), Math.min(14, Number(s.h)||2));
             const fit=layoutImage(ratio,img.width,img.height,false);
             c.width=fit.w; c.height=fit.h;
             const ctx=c.getContext('2d');

@@ -37,6 +37,7 @@ import {houseFace69,renderFeature69} from './houseFeatures69.js';
 import {houseGround68,houseTrim68,housePitch68} from './housePitches68.js';
 import {renderBalconyEnd66} from './balconyEnds66.js';
 import {houseSide67,sideTrim67} from './houseSides67.js';
+import {renderTrzna117} from './trzna117.js';
 import {houseFace66,housePitch66} from './houseFronts66.js';
 import {renderBottova65} from './bottova65.js';
 import {renderWestYard75} from './westYard75.js';
@@ -77,7 +78,7 @@ import {renderRoofLights60} from './roofLights60.js';
 import {serviceDoor63} from './estateFacades63.js';
 import {renderWest64} from './estateFacades64.js';
 import {serviceDoor62} from './estateFacades62.js';
-import {schoolBay60} from './estateFacades60.js';
+import {schoolBay60,skolskaEntry131} from './estateFacades60.js';
 import {mladezeWall89,mladezeRoof89,mladezeTiles89} from './mladeze89.js';
 import {renderEstateDeck59,schoolBay59,lowWing59,mladezeRoof59} from './estateFacades59.js';
 import {foldedAttic60} from './foldedRoofs60.js';
@@ -106,6 +107,7 @@ import {povstaniaRoof59} from './povstania59.js';
 import {renderWorksFace56b,renderWorksRoof56b} from './works56b.js';
 import {renderPlant56b} from './plant56b.js';
 import {renderHouseDetails55} from './houseFronts55.js';
+import {worksFace106} from './mlynskaWorks106.js';
 import {renderMlynskaFace55,renderMlynskaRoof55} from './mlynska55.js';
 import {renderWestSections55} from './westSections55.js';
 import {renderStreetFace55,renderStreetRoof55} from './streetSurvey55.js';
@@ -114,7 +116,7 @@ import {renderGarageEnds86} from './garageEnds86.js';
 import {courtShell130,renderCourt130} from './malohontska130.js';
 import {renderMlynska78,renderMillEntry129} from './mlynska78.js';
 import {renderSkolska55} from './skolska55.js';
-import {renderWorkshop55,renderCentreDetails55} from './centreFronts55.js';
+import {workshopShell55,renderWorkshop55,renderCentreDetails55} from './centreFronts55.js';
 import {renderHouseDetails54} from './houseFronts54.js';
 import {renderIndustrialFace54,renderIndustrialRoof54} from './industrial54.js';
 import {renderEnclosure54} from './enclosure54.js';
@@ -197,6 +199,7 @@ import {renderSurvey46,renderSurveyRoof46} from './survey46.js';
 import {renderApartmentRoofDetails} from './apartmentRoofDetails.js';
 import {renderTower1874} from './tower1874.js';
 import {renderCentreMall} from './centreMall.js';
+import {service2792} from './service2792.js';
 import {renderCommercial45,renderCommercialRoof45} from './commercialSurvey45.js';
 import {skultetyho72Roof} from './skultetyho72.js';
 import {renderPavilion48} from './pavilions48.js';
@@ -509,7 +512,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
     const slab=svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source)));
     const shell=shell90(dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab))))));
-    const b=courtShell130(hatvanihoShell45(shell));
+    const b=workshopShell55(courtShell130(hatvanihoShell45(shell)));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -586,6 +589,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       continue;
     }
 
+    if(idx===2792&&service2792(b,bldBuilder,colliderGrid))continue;
     if(idx===5069&&renderStation67(b,bldBuilder,dem,mats,colliderGrid,renderPremises51,renderCentreFace56))continue;
     if(idx===2601&&renderLink62(b,bldBuilder,dem,colliderGrid))continue;
     if(b.demolishedPad90){
@@ -654,6 +658,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===2723&&renderTrzna117(b,bldBuilder,yStreet,dem,colliderGrid,roofKey,roofRgb))continue;
     if(idx===1038&&sedliacka97(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(idx===1127&&barrel94(b,bldBuilder,yStreet,roofKey))continue;
     renderHouseAerials61(b,bldBuilder,yTop);
@@ -675,7 +680,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===1906&&renderOkruzna92(b,bldBuilder,yTop,roofKey,roofRgb))continue;
     if(idx===2901||idx===5331)stacks91(b,bldBuilder,yTop);
     if(idx===2876)dukelMast91(b,bldBuilder,yStreet);
-    if(idx===610 && renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
+    if((idx===610||idx===909)&&renderCampusRoof(b,bldBuilder,yStreet,roofKey,roofRgb,dem,colliderGrid))continue;
     if(b.surveyedComplex && renderPurpleHouse(b,bldBuilder))continue;
     if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.dostojevskehoYard){drawDostojevskehoYard(b,bldBuilder);continue;}
@@ -840,6 +845,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
       if (renderDepot50(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && idx===2024 && worksFace106(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderMlynskaFace55(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderWorkshopFace56(b,i,bldBuilder,yStreet)) continue;
       if (!isParty && renderWorksFace56b(b,i,bldBuilder,yStreet)) continue;
@@ -1065,6 +1071,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           b.homeDoors?.[i]?.filter(clear) ?? options.filter(clear).slice(0,1);
         for(const u of doors){
           const stairs=onFace.find(d=>d.x===u)?.stairs;
+          if(block&&idx===2603&&i===3&&skolskaEntry131(b,i,u,bldBuilder,yStreet,dem,colliderGrid,addDoor))continue;
           if(block&&idx===3128&&onFace[0]?.recess129){
             renderMillEntry129(b,i,aperture,bldBuilder,yStreet,groundAt(u),addDoor);
             continue;

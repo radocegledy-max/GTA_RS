@@ -797,6 +797,16 @@ export function createMaterialLibrary(renderer) {
     // Photorealistic 3D LoD3 Architectural PBR Suite (Higgsfield Cloud Seedream 5.0 Pro + 2026 Rimavská Sobota 3D Scan!)
     sashPane: sashGlass(new THREE.MeshStandardMaterial({vertexColors:true,metalness:.18})),
     novomeskehoCladding: novomeskehoMaterial71(THREE,maxAniso),
+    // A 94 × 81 crop at (575,772) in atlas_12.jpg. Normalise
+    // the shaded outer plaster to the adjacent chalk paint.
+    ssosSign1795: (() => {
+      const map=loader.load('/textures/sign1795.png');
+      map.anisotropy=maxAniso;
+      map.colorSpace=THREE.SRGBColorSpace;
+      const paint=new THREE.Color('#e9e3de'),edge=new THREE.Color('#787679');
+      const color=new THREE.Color(paint.r/edge.r,paint.g/edge.g,paint.b/edge.b);
+      return new THREE.MeshStandardMaterial({map,color,roughness:.85});
+    })(),
     plasterClean: (() => {
       const m = makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { side: THREE.DoubleSide, roughness: 0.85, color: 0xffffff, nScale: 0.52 });
       m.vertexColors = true;
@@ -1031,6 +1041,10 @@ export function createMaterialLibrary(renderer) {
       roughness: 0.15,
     }),
     benchWood: makeStd('T_RS_Tree_Bark.jpg', null, { roughness: 0.80, color: 0x87532e }),
+    basinWater106: new THREE.MeshPhysicalMaterial({
+      vertexColors: true, roughness: .19, clearcoat: .48,
+      clearcoatRoughness: .2, envMapIntensity: .7,
+    }),
     waterRimava: new THREE.MeshPhysicalMaterial({
       color: 0x16556e,
       roughness: 0.08,

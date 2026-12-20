@@ -88,6 +88,16 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
   assert.equal(gable.userData.vacant,false);
   assert.equal(parking.userData.vacant,true);
   assert.equal(parking.geometry.parameters.height,1.17);
+  const service=face('rs_2792_3');
+  assert.equal(service.geometry.parameters.width,12.06);
+  assert.equal(service.geometry.parameters.height,.69);
+  assert.equal(service.userData.vacant,false);
+  for(const [n,w,h] of [[1,5.86,.75],[2,3.05,.26],[3,.77,1.5],[4,.48,.67]]){
+    const sign=face('rs_2786_1_'+n);
+    assert.equal(sign.geometry.parameters.width,w);
+    assert.equal(sign.geometry.parameters.height,h);
+    assert.equal(sign.userData.vacant,n>2);
+  }
   const banner=face('rs_2801_0');
   assert.equal(banner.geometry.parameters.width,5.86);
   assert.equal(banner.geometry.parameters.height,1.47);

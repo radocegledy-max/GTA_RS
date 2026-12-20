@@ -47,10 +47,17 @@ function mlynska(b) {
   // Only the bottom of p[7]–p[1] adjoins the link. At the upper
   // levels t_0_5 has four paired recesses across the exposed wall.
   const side={...grid([1.76,5.75,9.74,13.73],1.36),noDoor:true};
+  // Registered photo 1776945887.955116 spans both sections of p[5]–p[6].
+  // There is no door in the first gap between the three window axes.
+  const exposed={...grid([3.12,7.94,12.76],1.51),noDoor:true};
   const main=wing(b,[p[1],p[2],p[3],cut,p[6],p[7]],[1,1,1,2,1,0],
-    b.h,4,3.14,1.31,{3:grid([3.23,8.06,12.9],1.92),5:side});
+    b.h,4,3.14,1.31,{3:exposed,5:side});
+  // The fifth tall light is followed by two short panes, then one
+  // more full-height light. The short pair has its own raised sill.
+  const low={...grid([1.13,3.38,5.64,7.88,10.13,11.83,12.77,14.59],.79),noDoor:true};
+  low.windows[5][1]=low.windows[6][1]=.54;
   const west=wing(b,[p[3],p[4],p[5],cut],[0,1,2,1],
-    3.06,1,2.95,1.04,{2:grid([1.1,3.42,5.74,8.06,10.38,12.7,15.02],1.05)});
+    3.06,1,2.95,1.04,{2:low});
   const east=wing(b,[p[0],p[1],p[7],...p.slice(8)],[1,1,0,2,0,1,2,2,2],
     3.22,1,3.2,.73,{},5.2);
   east.mlynska78=true;

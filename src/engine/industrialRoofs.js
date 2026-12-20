@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import {works106,worksRoof106} from './mlynskaWorks106.js';
 
 // Sections read from registered SRF1 returns in two orthogonal projections.
 // Coordinates are metres from the minimum projection onto the indicated axis.
@@ -35,7 +36,7 @@ const roofs={
         boxes:[[9.57,20.38,25.9,32,10.65,17.45,{crest:20.48,key:'roofTerra'}]]},
   1218:profile(206.354,[[0,5.48],[5.25,8.36],[11.5,5.48],[22,5.48]]),
   1222:gable(115.648,16.37,8,11.36,7.9),
-  2024:{...step(209.657,14.9,10.87,5.17),boxes:[[5.84,9.7,11.64,14.55,10.87,13.43]]},
+  2024:{...step(209.657,14.9,10.87,4.52),boxes:[[5.84,9.7,11.64,14.55,10.87,13.43]]},
   2078:raised(29.71,7.93,[46.9,58.9,8.5,31.9,7.93,10.47]),
   2558:flat(10.72),
   // SRF1, four independent facade strips. Leave 1.04 m from the
@@ -111,6 +112,7 @@ export function prepareIndustrialRoofs(models){
 
 export function industrialRoof(b,builder,yTop,roofKey,roofRgb,fullHeightFaces){
   if(!b.industrialRoof)return false;
+  if(works106(b))return worksRoof106(b,builder,yTop,roofKey,roofRgb,drawSection);
   const s=roofs[b.i];
   return drawSection(b,builder,yTop,roofKey,roofRgb,fullHeightFaces ? {...s,fullHeightFaces} : s);
 }

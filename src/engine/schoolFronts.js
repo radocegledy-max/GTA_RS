@@ -680,6 +680,9 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   const face=(k,l,r,s,t,d,col)=>quad(k,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,col);
   const bar=(k,l,r,s,t,d,depth,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,depth,k,col);
   if(key==='5_1')okruznaStair(builder,base,dem,collision,frame);
+  // SSOŠ mark on the left of the first window pair. Registered
+  // image 1795_5 and SRF1 both locate it on this particular wing.
+  if(key==='1795_5'&&b.h>7.93)face('ssosSign1795',2.93,7.99,3.8,7.90,.036);
   // Photo 4501_4 and run 36: the stone apron ends under the green
   // rectangle and the small white plate is centred at U=12.52.
   if(key==='4501_4'){

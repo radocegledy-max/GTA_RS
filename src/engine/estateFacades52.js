@@ -1,4 +1,5 @@
 import {roofBox} from './rimava.js';
+import {localFacade47} from './retail47.js';
 
 // Registered wall coordinates in metres from p[edge]. Never replace
 // the measured street silhouette with the top of an isolated aerial.
@@ -142,14 +143,38 @@ export function paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle){
     paint=[.776,.476,.248];
     stripe(0,L,0,.62,[.479,.302,.211]);
     if(i===3){
-      for(const y of [3.36,6.52,9.64])stripe(0,L,y,y+.19,[.483,.271,.11]);
-      stripe(0,L,H-.39,H,[.32,.19,.087]);
+      for(const y of [3.36,6.52,9.68])stripe(0,L,y,y+.19,[.483,.271,.11]);
+      stripe(0,L,H-.15,H,[.32,.19,.087]);
+      bays=bays.map(c=>{
+        const y=c.row===0?.91:4.69+3.16*(c.row-1);
+        return {...c,b:y,t:y+(c.row===0?1.83:1.29),skol60:true,panes:2,
+          transom:c.row===0,transomHeight:1.16};
+      });
+    }else{
+      bays=bays.map(c=>{
+        const short=c.axis===5||c.axis===6;
+        return {...c,b:short?1.58:1.02,t:2.66,skol60:true,panes:1,transom:!short,transomHeight:1.11};
+      });
     }
   }else return;
   return {paint,bays};
 }
 
 export function renderEstateRoofs52(b,builder,base){
+  if(b.i===2796&&b.p.length===6&&b.series?.edges?.[3]?.noDoor){
+    const f=localFacade47(b,3,builder,base),dark=[.136,.122,.11];
+    // The string courses in 2796_5 terminate at the corner rainwater pipe.
+    for(const y of [3.36,6.52,9.68])f.box(0,f.L-.08,y+.085,y+.19,.005,.107,[.795,.538,.303]);
+    f.box(f.L-.13,f.L-.02,.13,b.h,.028,.143,dark);
+    // Lamp head: 18 points in t_0_5 place the bracket at u≈26.4 m
+    // from p[5], roughly .76 m forward of the scanned wall.
+    const x=10.31;
+    f.box(x-.077,x+.077,4.36,4.61,.01,.16,dark);
+    f.box(x-.039,x+.039,4.47,5.24,.099,.176,dark);
+    f.box(x-.041,x+.041,5.17,5.25,.148,.82,dark);
+    f.box(x-.169,x+.169,5.17,5.38,.61,.94,dark);
+    f.slab(x-.128,x+.128,5.164,.65,.90,[0,-1,0],[.793,.771,.679]);
+  }
   if(b.i!==4605||b.c!=='cinziak'||b.rf?.m!=='flat')return;
   // GKÚ/NLC 2024 orthomosaic and the SRF1 rooftop clusters at u=26.7
   // and 47.8. The 17.45 m room is built by apartmentRoofDetails.

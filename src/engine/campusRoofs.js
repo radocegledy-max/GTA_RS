@@ -6,14 +6,18 @@
 import {roofBox} from './rimava.js';
 import {gymnasiumSpine65} from './gymnasium58.js';
 import {renderSchool610} from './school610.js';
+import {renderClementisa909} from './clementisa909.js';
 
 const frames = {
-  909: [-1496.70357,47.66919, -.72612152,-.68756639],
   1795: [-1524.46581,163.11407, -.68428593,.7292138],
   2827: [-61.25285,591.17115, .47914919,-.87773347],
 };
 
-export function renderCampusRoof(b,builder,base,roofKey,roofRgb) {
+export function renderCampusRoof(b,builder,base,roofKey,roofRgb,dem,collision) {
+  if(b.i===909&&b.p.length===36&&b.rf?.m==='flat'&&!b.ho?.length&&!b.zbgis&&!b.square){
+    renderClementisa909(b,builder,base,roofKey,roofRgb,dem,collision);
+    return true;
+  }
   if(b.i===610 && b.p.length===38 && b.rf?.m==='flat'){
     renderSchool610(b,builder,base,roofKey,roofRgb);
     return true;
@@ -47,19 +51,7 @@ export function renderCampusRoof(b,builder,base,roofKey,roofRgb) {
     }
   }
   const grid=(n,p)=>Array.from({length:n},(_,i)=>(i-(n-1)*.5)*p);
-  if(b.i===909) {
-    // The central teaching wing has one more storey than the west wing.
-    // Two groups of classroom windows straddle a recessed stairwell.
-    const main=frame(46.1,26.24,Math.PI/2);
-    tier(main,51.25,16.76,3.98,warm,'roofBitumen');
-    const bays=[-22.85,-19.94,-17.03,-14.12,-6.8,-3.89,-.98,1.93,4.84,7.75,10.66,13.57,16.48,19.39,22.3];
-    for(const side of [-1,1]) {
-      row(main,bays,side*8.38,.67,2.77,2.38);
-      row(main,[-11,-8.93],side*8.38,.51,2.91,1.11);
-    }
-    // Small roof-access housing inside the connecting wing.
-    tier(frame(30,60.9),6.1,5.3,.77,cool,'roofBitumen');
-  } else if (b.i===1795) {
+  if (b.i===1795) {
     // Keep the gym and its high glazing independent of the street wing.
     const teaching=frame(33.1,8.52);
     tier(teaching,39.52,9.85,2.55,warm,'roofBitumen');

@@ -98,6 +98,7 @@ import {prepareHouseSections48} from './houseSections48.js';
 import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
+import {prepareTrzna117} from './trzna117.js';
 import {prepareHouseFronts47} from './houseFronts47.js';
 import {prepareGarageProfiles47} from './garageProfiles47.js';
 import {prepareYardSections54} from './yardSections54.js';
@@ -620,6 +621,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   }
   prepareSolidWalls113(models);
   prepareHouseReturns114(models);
+  prepareTrzna117(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

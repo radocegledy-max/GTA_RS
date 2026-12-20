@@ -1,5 +1,6 @@
 import {Vector3} from 'three';
 import {rod} from './mastRod91.js';
+import {industrialSites106} from './industrialSites106.js';
 import {extraSites102} from './extraSites102.js';
 import {localFacade47} from './retail47.js';
 
@@ -10,6 +11,7 @@ const sites={
   3263:{ring:[[626.1,902.6],[636.6,892],[632.3,887.8],[621.7,898.4]],h:0,render:island},
   3979:{ring:[[-877.2,-313.5],[-884.7,-318.6],[-897,-300.4],[-889.6,-295.1]],h:0,render:yard},
   ...extraSites102,
+  ...industrialSites106,
 };
 export function openSite102(b){
   const s=sites[b.i];

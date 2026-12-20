@@ -78,9 +78,13 @@ test('Tompu 609/1 has five blind recesses, two light wells and a timber portal',
   assert.equal(renderTompu47({...b,p:[...b.p.slice(1),b.p[0]]},inspect(),dem),false);
 });
 test('Every workshop front uses its own photograph and fits its edge',()=>{
-  assert.equal(workshopKeys47.length,23);
+  assert.equal(workshopKeys47.length,24);
+  const rectified=JSON.parse(file(new URL('../src/data/wall-reviews.json',import.meta.url)));
   for(const key of workshopKeys47){
-    assert.ok(survey.photoKeys.includes(key),key);
+    if(key==='2803_8'){
+      assert.equal(rectified[key].image,'1776945887.955116.jpg');
+      assert.ok(file(new URL('../public/textures/wall-reviews/'+key+'.jpg',import.meta.url)).length>1000);
+    }else assert.ok(survey.photoKeys.includes(key),key);
     const [id,i]=key.split('_').map(Number),b=models.find(q=>q.i===id),f=inspect();
     assert.ok(renderWorkshop47(b,i,f,b.yg+.14,dem),key);
     const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length],len=Math.hypot(u-x,v-z);

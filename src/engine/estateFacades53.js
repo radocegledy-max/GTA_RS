@@ -147,6 +147,14 @@ export function prepareEstateFacades53(models){
       if(b.reviewedEave==null)pitch(b,h,top,b.i===2607?'roofTerra':'roofSlate');
       if(b.i===2605)edges[edge]=grid([1.86,5.63,9.58,13.76],[1.34,2.17,2.15,1.32]);
       if(b.i===2605)edges[edge].surveyKey='2605_10';
+      // Nová 1, frame 1776946172.477950. The end behind the gate
+      // has a single vertical pair. Use the registered SRF1 axis and
+      // the same storey pitch as the measured long elevation.
+      if(b.i===2607&&b.p.length===4&&
+        [...b.p[2],...b.p[3]].every((v,k)=>Math.abs(v-[463.7,575.7,455.3,570.7][k])<.002)){
+        edges[2]=grid([3.85],1.36);
+        edges[2].surveyKey='2607_2';
+      }
       // The centre of the frontal photograph is uninterrupted render.
       // Keep the address marker out of this elevation.
       if(b.i!==2607)for(const e of b.i===2602?[0,2,8,10]:[1,7,9,11])edges[e]=grid([]);
@@ -251,7 +259,7 @@ export function paintEstateFacades53(b,i,source,L,H,stripe,end){
     stripe(7.98,L,0,H,[.711,.447,.372]);
     stripe(0,7.98,0,3.66,[.385,.37,.352]);
     bays=source;
-  }else if(b.i===2607&&i===3){
+  }else if(b.i===2607&&(i===3||(i===2&&b.series.edges?.[2]?.surveyKey==='2607_2'))){
     paint=[.533,.412,.311];
     stripe(0,L,0,1.31,wine);
     bays=source;

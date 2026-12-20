@@ -37,33 +37,55 @@ export function prepareCentreFronts55(models){
   }
 }
 
-// Frame 2786_0 and the adjacent short return 2786_1. Model the openings
-// and fascia only. Temporary banners and the pole are not part of the wall.
+// Service reception in 1776946596.514031, 1776946594.215461 and
+// 1776946592.716394. SRF1 places both short projections on the same
+// wall as their neighbours. Keep the 12 cadastral vertices on b.p.
+export function workshopShell55(b){
+  if(b.i!==2786||!b.workshop55||b.h!==5.18||b.p.length!==12||
+      !edgeMatches(b,0,[264,406.3,269.1,397.2])||
+      !edgeMatches(b,10,[260.9,398.9,258.5,403.3]))return b;
+  return {...b,p:[b.p[0],[269.296397,396.876682],[263.606099,393.592567],b.p[11]],
+    f:[b.f[0],b.f[1],b.f[6],b.f[11]],serviceShell:true};
+}
+
 export function renderWorkshop55(b,i,builder,base,dem){
-  if(b.i!==2786 || !b.workshop55 || b.h!==5.18 || (i!==0 && i!==1) || (b.f?.[i]&1))return false;
+  if(b.i!==2786||!b.workshop55||b.h!==5.18||i<0||i>2||(b.f?.[i]&1))return false;
+  b=workshopShell55(b);
+  if(!b.serviceShell)return false;
   const f=localFacade47(b,i,builder,base);
-  const bays=i===0?[3.14,5.29,8.59].map(u=>({l:u-.81,r:u+.81,b:1.85,t:2.68,kind:'window'})):
-    [{l:1.06,r:3.26,b:dem.surfaceAt(...f.at(2.16,0))-base-.04,t:2.61,kind:'door'}];
-  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,b.h,bays,grey);
+  if(i===2){
+    // No direct photograph of this return. The scan confirms a single
+    // wall, but the low returns are insufficient to divide into panes.
+    f.face(0,f.L,-3,b.h,0,pale);
+    return true;
+  }
+  const sill=u=>dem.surfaceAt(...f.at(u,0))-base-.04;
+  // 1776946602.610239 and 1776946599.811977, three windows on the street.
+  const bays=i===0?[3.14,5.29,8.59].map((u,j)=>({l:u-.81,r:u+.81,b:1.85,t:2.68,
+    kind:'window',revealDepth:[.23,.20,.16][j]})):[
+    {l:.52,r:2.67,b:sill(1.59),t:2.61,kind:'door',revealDepth:.30},
+    {l:4.04,r:5.11,b:sill(4.58),t:2.61,kind:'door',revealDepth:.35}
+  ];
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,b.h,bays,paint('d5d0ca'));
   for(const q of bays){
     inset(f,q,b.i);
-    const mid=(q.l+q.r)/2;
+    const mid=(q.l+q.r)/2,d=-q.revealDepth;
     if(!i){
-      f.box(mid-.031,mid+.031,q.b,q.t,-.13,-.086,steel);
-      f.box(q.l-.07,q.r+.07,q.b-.06,q.b,-.06,.08,steel);
+      f.box(mid-.031,mid+.031,q.b,q.t,d+.023,d+.061,steel);
+      f.box(q.l-.07,q.r+.07,q.b-.06,q.b,d+.04,.08,steel);
     }else{
-      for(const [a,c] of [[q.l+.09,mid-.05],[mid+.05,q.r-.09]]){
-        f.face(a,c,q.b+.23,q.t-.13,-.102,undefined,'winGlassModern');
-      }
+      const leaves=q.r-q.l>1.5?[[q.l+.09,mid-.05],[mid+.05,q.r-.09]]:[[q.l+.09,q.r-.09]];
+      for(const [a,c] of leaves)f.face(a,c,q.b+.23,q.t-.13,d+.012,undefined,'winGlassModern');
     }
   }
   if(!i){
     f.box(.38,1.41,5.18,11.05,-6.14,-3.99,paint('675e65'));
     f.box(.29,1.5,11.05,11.20,-6.23,-3.9,steel);
+    f.face(0,f.L,-1.7,.49,.01,grey);
   }else{
-    f.box(.7,3.78,3.34,3.46,-.02,.58,steel);
-    f.box(1.02,3.83,4.12,4.85,-.03,.095,pale);
-    f.face(1.61,3.8,4.16,4.81,.1,paint('89263e'));
+    f.box(.03,f.L-.03,3.54,3.62,.001,1.04,steel);
+    f.box(.03,f.L-.03,3.45,3.56,1.015,1.06,steel);
+    for(const [l,r] of [[0,.52],[2.67,4.04],[5.11,f.L]])f.face(l,r,-1.7,.49,.01,grey);
   }
   return true;
 }

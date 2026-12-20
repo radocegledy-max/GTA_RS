@@ -64,7 +64,7 @@ function longFace(b,source,L,H,stripe,p){
 const split={
   1:[[2.14,5.65],0],
   5:[[1.53,5.05,8.02,11.02,14.45],1,3],
-  9:[[1.83,5.28],1]
+  9:[[1.65,5.17],1]
 };
 function splitFace(b,i,source,L,H,stripe,p){
   const [xs,...decks]=split[i],{wall,band}=p;
@@ -79,7 +79,46 @@ function splitFace(b,i,source,L,H,stripe,p){
       {balcony:true,deck:2.43,reach:.79,panel:glazing,panes:3}));
     else bays.push(pane(x,wide?2.01:1.36,y+.77,y+2.31,j,c.row,{panes:wide?3:2}));
   }
-  if(i!==5)lights(bays,i===1?[2.17,4.32]:[1.1,3.98],1.22);
+  // 1776946439.311864. On the right wing the small light under the
+  // left column is aligned with it. The recesses are at 1.55–2.18
+  // and 3.95–4.57 m in registered points, behind the foreground tree.
+  if(i!==5)lights(bays,i===1?[2.17,4.32]:[1.82,4.22],1.22);
+  return {paint:wall,bays};
+}
+
+// Školská 878. The trees obscure complementary parts of the two
+// courtyard views (1776946514.365147 and 1776946523.159684).
+// Resolve the axes on SRF1, where the three fitted wall planes are
+// about 1.0–1.2 m behind the outline. The two projecting slab rows
+// are at ~5.1 and ~8.1 m and span 2.4–2.6 m. Do not copy one to
+// the ground floor. 1776946612.104329 also shows the left return.
+const rear878={
+  2:[[2.64,5.98],0],
+  6:[[1.79,5.32,8.29,11.38,14.86],1,3],
+  10:[[1.88,5.29],1]
+};
+function school878(b,i,source,L,H,stripe,p){
+  const [xs,...decks]=rear878[i],{wall,band}=p;
+  if(source.length!==3*xs.length||source.some(c=>xs[c.axis]==null)||xs.at(-1)+1.4>L)return;
+  stripe(0,L,0,1.71,stone);
+  stripe(0,L,1.71,2.34,band);
+  if(i!==10)stripe(L-.89,L,2.34,H,band);
+  const bays=[];
+  for(const c of source){
+    const j=c.axis,x=xs[j],wide=decks.includes(j);
+    const y=b.series.sill+c.row*2.99;
+    if(wide&&c.row>0){
+      const inner=i===6&&j===1;
+      const panel=i===10?[.726,.68,.651]:i===2?bronze:[.475,.402,.352];
+      bays.push(pane(x,2.08,y-.71,y+1.55,j,c.row,{balcony:true,deck:2.52,reach:.77,
+        panel,panes:3,ac878:inner&&c.row===1,shade878:inner&&c.row===2}));
+    }else{
+      bays.push(pane(x,wide?2.08:1.36,y,y+1.55,j,c.row,
+        {panes:wide?3:2,rack878:i===6&&j===4&&c.row===1}));
+    }
+  }
+  // Ground level of 2 and 6 is screened by the garage roofs.
+  if(i===10)lights(bays,[1.98,4.51],1.27,.71);
   return {paint:wall,bays};
 }
 
@@ -105,9 +144,16 @@ function sideFace(b,L,H,stripe,p){
 
 function entryFace(b,i,source,L,H,stripe,p,doors){
   const {wall,band}=p,sill=b.series.sill;
-  const y=sill-1.08,bays=[];
+  const yard=b.i===2603&&i===3&&Math.abs(L-24.16)<.1;
+  const y=yard?1.49:sill-1.08,bays=[];
   stripe(0,L,0,y,stone);
-  stripe(0,L,y,y+.36,band);
+  stripe(0,L,y,y+(yard?.57:.36),band);
+  if(yard){
+    // Frame 1776946476.688596, facing 880/18–20. Four pairs before
+    // the entrance. The connector covers the right end at ground level.
+    stripe(0,L,H-.87,H,band);
+    lights(bays,[.93,2.06,4.38,5.51,7.86,8.98,11.31,12.42],1.22,.69);
+  }
   for(const d of doors){
     const x=d.x;
     if(b.i!==2616)stripe(x-1.65,x+1.65,y,H,band);
@@ -124,7 +170,7 @@ function entryFace(b,i,source,L,H,stripe,p,doors){
       const level=b.i===2597?3.36:3.41;
       for(const row of [1,2]){
         const low=level+2.99*(row-1);
-        bays.push(pane(x,1.35,low,low+2.21,j,row,{landing:true,balcony:true,
+        bays.push(pane(x,1.35,low,low+2.21,j,row,{landing:true,balcony:true,openSides131:yard,
           deck:b.i===2597?2.45:2.17,reach:.78,panel:b.i===2603?cream:b.i===2616?wine:null}));
       }
       bays.push(pane(x,1.35,9.88,10.63,j,3,{landing:true,panes:1}));
@@ -137,6 +183,9 @@ function entryFace(b,i,source,L,H,stripe,p,doors){
   for(const c of source){
     const x=(c.l+c.r)/2;
     if(doors.some(d=>Math.abs(d.x-x)<.4))continue;
+    // Above the low roof the far-right return is uninterrupted pink.
+    // The jamb of the low opening is still visible by the connector.
+    if(yard&&c.axis===6&&c.row>0)continue;
     const wide=b.i===2616&&c.axis===4;
     const low=sill+2.99*c.row;
     bays.push(pane(x,wide?2.11:c.r-c.l,low,low+1.55,c.axis,c.row,{panes:wide?3:2}));
@@ -161,6 +210,7 @@ export function skolska60(b,i,source,L,H,stripe){
   if(i===p.front&&L>35.55&&source.length===30)return longFace(b,source,L,H,stripe,p);
   if(i===({2597:6,2603:1,2616:7})[b.i]&&L>12&&L<12.5)return sideFace(b,L,H,stripe,p);
   if(b.i===2598&&split[i])return splitFace(b,i,source,L,H,stripe,p);
+  if(b.i===2629&&rear878[i])return school878(b,i,source,L,H,stripe,p);
   const doors=b.series.entrances?.filter(d=>d.edge===i);
   if(doors?.length)return entryFace(b,i,source,L,H,stripe,p,doors);
 }
@@ -193,11 +243,18 @@ export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
   if(c.upperTransom)box(trim,x,low+c.upperTransom,z+.041,w-.06,.05,.074);
   if(c.transom)box(trim,x,low+(c.transomHeight??.50),z+.041,w-.06,.05,.074);
   if(!c.balcony){
+    if(c.rack878){
+      // Narrow front rail on the right, ~0.38 m from the wall.
+      box(trim,x,y+.47,.38,w+.10,.031,.03);
+      for(const u of [l-.036,r+.036])box(trim,u,y+.47,.19,.03,.031,.38);
+    }
     box(iron,x,y-.021,.036,w+.103,.04,.16);
     return true;
   }
   const d=c.reach-.067,left=x-c.deck/2,right=x+c.deck/2;
-  const rail=b.i===2603||b.i===2598?trim:iron;
+  const rail=b.i===2603||b.i===2598||b.i===2629?trim:iron;
+  if(c.ac878)condenser(f,3.71,7.23,.81,.56);
+  if(c.shade878)f.box(left-.11,right+.11,10.68,10.76,.001,1.09,[.52,.493,.432]);
   const slab=c.slabPaint??profiles[b.i].band;
   f.box(left,right,y-.145,y,.001,c.reach,slab);
   if(c.hood)f.box(left,right,t+.068,t+.159,.001,c.reach,slab);
@@ -210,14 +267,16 @@ export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
   if(c.panel){
     // Split red panels have a wider steel centre post. The cream
     // modesty screens above the doors on 2603_2 are continuous.
-    const cut=b.i===2616||b.i===2598;
+    const cut=b.i===2616||b.i===2598||b.i===2629;
     if(cut){
       box(rail,x,y+.55,d,.068,1.04,.057);
       for(const u of [left,x])f.box(u+.065,u+c.deck/2-.065,y+.14,y+.961,d-.028,d,c.panel);
     }else f.box(left+.069,right-.069,y+.127,y+.997,d-.028,d,c.panel);
     if(!recess)for(const sign of [-1,1]){
       const u=post(sign);
-      f.box(u-.011,u+.011,y+.138,y+.99,.026,d-.055,c.panel);
+      if(c.openSides131){
+        for(let k=1;k<=4;k++)box(rail,u,y+.58,d*k/5,.027,.93,.027);
+      }else f.box(u-.011,u+.011,y+.138,y+.99,.026,d-.055,c.panel);
     }
   }else{
     const n=Math.ceil((c.deck-.083)/.145);
@@ -226,4 +285,38 @@ export function schoolBay60(b,i,c,builder,base,box,trim,glass,iron){
       box(rail,post(sign),y+.579,d*k/5,.027,.93,.027);
   }
   return true;
+}
+
+// Školská 880, rear entry on wall 3 only. The first landing doubles
+// as its canopy. SRF1 has a low tread at .63 and approach at .47, in
+// the same pass. The small final sill and pipe diameters are estimates.
+export function skolskaEntry131(b,i,x,builder,base,dem,grid,addDoor){
+  if(b.i!==2603||i!==3||b.p.length!==7||Math.abs(x-15.24)>.05)return false;
+  const f=localFacade47(b,i,builder,base);
+  const grade=dem.surfaceAt(...f.at(x,1.05))-base,threshold=grade+.3;
+  f.box(x-.93,x+.93,grade-.3,grade+.16,0,1.04,stone);
+  f.box(x-.84,x+.84,grade+.16,threshold,0,.62,[.44,.423,.389]);
+  grid.addPolygon([f.at(x-.93,0),f.at(x-.93,1.04),f.at(x+.93,1.04),f.at(x+.93,0)]);
+  const [X,Z]=f.at(x,0);
+  addDoor(X,base+threshold,Z,f.n[0],f.n[2],f.a,f.c,Math.atan2(-f.c,f.a),1.44,2.14);
+  f.box(x-.28,x-.235,threshold+.04,threshold+2.10,.094,.145,dark);
+  f.box(x-.68,x+.68,threshold+1.93,threshold+1.972,.094,.145,dark);
+  f.box(19.73,19.84,-.03,b.h-.08,.018,.138,[.39,.365,.36]);
+  // Two condensers between the first and second window stacks.
+  // The upper one is about .34 m further right in the rectified view.
+  condenser(f,3.04,4.09,.75,.56);
+  condenser(f,3.38,10,.88,.66);
+  return true;
+}
+
+function condenser(f,u,y,w,h){
+  const l=u-w/2,r=u+w/2;
+  f.box(l,r,y-h/2,y+h/2,0,.39,[.69,.706,.72]);
+  for(const a of [l+.11,r-.11])f.box(a-.022,a+.022,y-h/2-.06,y-h/2,.01,.34,stone);
+  const mid=u-.09,point=t=>f.p(mid+h*.36*Math.cos(t),y+h*.36*Math.sin(t),.395);
+  for(let k=0;k<16;k++){
+    const a=k*Math.PI/8;
+    f.builder.addTri('plasterClean',f.p(mid,y,.395),point(a),point(a+Math.PI/8),
+      [0,0],[1,0],[0,1],f.n,[.109,.117,.127]);
+  }
 }

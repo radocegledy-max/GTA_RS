@@ -1,4 +1,5 @@
 import {westDoors75} from './estateApproaches75.js';
+import {malohontskaFittings133} from './estateFacades56.js';
 import {renderEstateRoofs52} from './estateFacades52.js';
 import {prepareEstateFacades50} from './estateFacades50.js';
 import {roofBox} from './rimava.js';
@@ -145,6 +146,7 @@ function frame(b,ux,uz){
 
 export function renderEstateRoofs48(b,builder,base){
   renderEstateRoofs52(b,builder,base);
+  if(b.i===2381&&b.c==='cinziak'&&b.p.length===33)malohontskaFittings133(b,builder,base);
   if(b.c!=='cinziak')return;
   if(b.i===854&&b.blockRoof&&b.rf?.m==='flat')return folded(b,builder,base);
   if(![3324,4711,4648].includes(b.i))return;

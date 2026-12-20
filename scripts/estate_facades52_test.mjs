@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs';
 import {DemField} from '../src/engine/dem.js';
 import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
-import {blockInfo,apartmentLayout} from '../src/engine/blockLayout.js';
+import {blockInfo,apartmentLayout,blockEntrance} from '../src/engine/blockLayout.js';
 import {paintEstateFacades50,prepareEstateFacades50} from '../src/engine/estateFacades50.js';
 const file=p=>readFileSync(new URL('../public/'+p,import.meta.url));
 const read=p=>JSON.parse(file('data/'+p+'.json'));
@@ -56,13 +56,26 @@ test('Service windows, stacked ten-storey bays and the two Mlynská wings keep p
     assert.equal(cells.filter(q=>q.cellar).length,n);
   }
   const [main,west]=find(2796).surveyWings;
-  assert.equal(paint(main,3,true).length,12);
+  const exposed=paint(main,3,true);
+  assert.equal(exposed.length,12);
+  assert.equal(blockEntrance(main,3,terrain),null);
+  function terrain(x,z){return dem.surfaceAt(x,z)-main.yg-.14;}
+  assert.deepEqual(exposed.filter(c=>c.transom).map(c=>c.row),[0,0,0]);
+  assert.ok(exposed.every(c=>c.panes===2&&Math.abs(c.r-c.l-1.51)<.01));
+  const lamp=[];
+  renderEstateRoofs52(main,{addQuad(k,...p){lamp.push(...p.slice(0,4));}},main.yg+.14);
+  const {tx,tz}=blockInfo(main).edges[3],[x,z]=main.p[3];
+  assert.ok(lamp.some(([X,Y,Z])=>Math.abs((X-x)*tx+(Z-z)*tz-10.31)<.18&&
+    (Z-z)*tx-(X-x)*tz>.86&&Math.abs(Y-main.yg-.14-5.3)<.15));
   const side=paint(main,5,true);
   assert.equal(side.length,11);
   assert.deepEqual([0,1,2,3].map(row=>side.filter(c=>c.row===row).length),[0,3,4,4]);
   assert.ok(side.every(c=>c.skol60&&c.panes===2&&!c.balcony&&c.kind==='window'));
   assert.ok(!side.some(c=>c.axis===2&&c.row===1));
-  assert.equal(paint(west,2,true).length,7);
+  const low=paint(west,2,true);
+  assert.equal(low.length,8);
+  assert.deepEqual(low.filter(c=>c.b>1.5).map(c=>c.axis),[5,6]);
+  assert.ok(low.every(c=>c.panes===1&&c.t<west.h));
 });
 test('Mikszátha 51–55 has 15 axes with three pairs at intermediate levels',()=>{
   assert.ok(atlas.facades['4605_17']);

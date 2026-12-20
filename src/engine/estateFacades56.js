@@ -125,6 +125,11 @@ export function renderEstateBay56(b,i,c,builder,base,box,trim,iron,glass){
     return true;
   }
   panelRail(f,box,iron,x,y,-.087,w-.045,c.panel86??(b.i===2381?silver:[.7,.703,.63]));
+  // Both low openings on 2381_12 have narrow bars above the solid rail.
+  if(b.i===2381&&i===12&&c.row===0){
+    const count=Math.round(w/.14);
+    for(let k=1;k<count;k++)box(trim,l+w*k/count,(y+1.07+t)/2,-.12,.025,t-y-1.07,.03);
+  }
   // Enclosed loggias clearly legible on 2381_16 and 2384_29.
   if(c.enclosed86||b.i===2381&&i===16&&(c.axis===1&&c.row===2||c.axis===2&&c.row===0)
     ||b.i===2384&&i===29&&c.row===2){
@@ -156,4 +161,34 @@ export function renderEstateDeck56(b,i,c,builder,base,box,trim,iron){
   const f=localFacade47(b,i,builder,base);
   panelRail(f,box,iron,x,y,d-.048,w-.264,b.i===4045?lime:b.i===2201?sand:silver);
   return true;
+}
+
+// Malohontská 1546. Photograph 2381_16, plus depth returns relative to
+// the plaster at d≈−.475 m on t_-4_1. These two fixtures stand forward
+// of the otherwise recessed stacks. Do not copy to the adjacent sections.
+export function malohontskaFittings133(b,builder,base){
+  const f=localFacade47(b,16,builder,base),{p,n}=f;
+  const red=[.406,.113,.123],cream=[.839,.795,.751];
+  const quad=(corners,normal,col)=>builder.addQuad('plasterClean',...corners,
+    [0,0],[1,0],[1,1],[0,1],normal,col,true);
+  // One striped awning on the right, second row from the pavement.
+  // The stripe count and thickness are approximate.
+  const normal=[.7*n[0],.714,.7*n[2]];
+  for(let k=0;k<28;k++){
+    const l=7.27+k*.11,r=l+.11,col=k%2?red:cream;
+    quad([p(l,6.83,-.025),p(r,6.83,-.025),p(r,6.26,.566),p(l,6.26,.566)],normal,col);
+    quad([p(l,6.81,-.025),p(r,6.81,-.025),p(r,6.24,.566),p(l,6.24,.566)],normal.map(v=>-v),col);
+    f.face(l,r,6.16,6.26,.566,col);
+  }
+  // The blue dish is mounted on the strip to the left of the third
+  // row. The bracket geometry and inclination are estimates.
+  const blue=[.39,.476,.657],x=3.28,y=8.91;
+  f.box(x-.04,x+.04,y-.31,y+.07,-.005,.34,slate);
+  const mid=p(x,y,.328),rim=t=>p(x+.31*Math.cos(t),y+.38*Math.sin(t),
+    .429-.109*Math.cos(t)-.072*Math.sin(t));
+  for(let k=0;k<20;k++){
+    const t=k*Math.PI/10;
+    builder.addTri('plasterClean',mid,rim(t),rim(t+Math.PI/10),[.5,.5],[1,0],[0,1],n,blue,true);
+    builder.addTri('plasterClean',mid,rim(t),rim(t+Math.PI/10),[.5,.5],[1,0],[0,1],n.map(v=>-v),slate,true);
+  }
 }

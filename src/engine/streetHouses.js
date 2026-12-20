@@ -1,6 +1,7 @@
 import {renderTrzna58} from './estateFacades58.js';
 import {renderStreetPhoto55} from './houseFronts55.js';
 import {Color} from 'three';
+import {returns116,fits116,finish116} from './returns116.js';
 import {measuredPaint,perforatedWall} from './facadePlan.js';
 
 // Hand readings in metres on original oriented edges (rs-buildings-3d).
@@ -101,8 +102,9 @@ const rows={
   // 1776946515.664341. Blank end walls retain their 51 survey.
   '2623_6':[[2.78,4.53,1.51,5.86,9.23,12.69],[5.85,7.6,1.51,5.86,9.23,12.69],[8.93,10.68,1.51,5.86,9.23,12.69],
     [2.03,4.53,2.26,2.36,16.18],[5.1,7.6,2.26,2.36,16.18],[8.18,10.68,2.26,2.36,16.18]],
-  '2658_2':[], '2662_0':[], '2668_2':[],
-  '2702_4':[[2.75,3.2,.84,3.87]], '2710_5':[], '2710_7':[],
+  '2662_0':[], '2668_2':[],
+  '2702_4':[[2.75,3.2,.84,3.87]], '2710_5':[],
+  ...Object.fromEntries(Object.entries(returns116).map(([k,v])=>[k,v.bays])),
   '2714_2':[[1.74,3.13,1.09,1.96]],
   '2772_1':[[1.03,2.31,1.88,2.31,6.36,10.31]],
   '2838_9':[[1.38,2.66,1.41,1.7]],
@@ -215,6 +217,8 @@ const ids=new Set(streetHouseKeys.map(k=>+k.split('_')[0]));
 
 export function streetHouseOpenings(b,i,len,groundAt) {
   if(b.c!=='house'||!ids.has(b.i)||b.f?.[i]&1||b.sectionWindows?.[i]||b.homeDoors?.[i])return null;
+  const profile=returns116[b.i+'_'+i];
+  if(profile&&!fits116(b,i,profile))return null;
   const face=rows[b.i+'_'+i];
   if(!face)return null;
   const result=[];
@@ -240,14 +244,15 @@ export function renderStreetHouse(b,i,builder,base,dem){
   if(!bays)return false;
   const n=[-dz,0,dx],left=[-dx,0,-dz],right=[dx,0,dz],up=[0,1,0],down=[0,-1,0];
   const at=(u,y,d)=>[x+dx*u-dz*d,base+y,z+dz*u+dx*d];
-  const paint=plaster[b.i]??linear(measuredPaint(b.i,i)||b.x||'#e3ded2');
+  const profile=returns116[b.i+'_'+i];
+  const paint=profile?.paint??plaster[b.i]??linear(measuredPaint(b.i,i)||b.x||'#e3ded2');
   const jamb=paint.map(v=>v*.59),foundation=paint.map(v=>v*.38);
   const bottom=Math.min(-3,...bays.map(q=>q.b-.3));
   perforatedWall(builder,[x,z],[dx,dz],n,len,base,bottom,b.h,bays,paint);
   function quad(tint,N,A,B,C,D,key='plasterClean',u=0){
     builder.addQuad(key,A,B,C,D,[u,0],[u+1,0],[u+1,1],[u,1],N,tint);
   }
-  const face=(rgb,l,r,y,t,d)=>quad(rgb,n,at(l,y,d),at(r,y,d),at(r,t,d),at(l,t,d));
+  const face=(rgb,l,r,y,t,d,key)=>quad(rgb,n,at(l,y,d),at(r,y,d),at(r,t,d),at(l,t,d),key);
   const strip=(rgb,l,r,y,t,d)=> {
     face(rgb,l,r,y,t,d);
     quad(rgb,up,at(l,t,d),at(r,t,d),at(r,t,0),at(l,t,0));
@@ -263,13 +268,14 @@ export function renderStreetHouse(b,i,builder,base,dem){
   // The change from a pink-grey plinth to yellow is at 1.3 m.
   // Use the nearby sunlit panel on 5018_7 for both shaded surfaces.
   if(b.i===5018&&(i===4||i===5))face(linear('#c7a89c'),0,len,bottom,1.30,.013);
+  if(profile)finish116(b.i,len,bays,face,strip);
   strip(grey,0,len,b.h-.088,b.h,.084);
   if(b.i===4656&&i===3)strip(grey,0,6.88,3.88,4.19,1.14);
   for(const [j,{l,r,b:y,t,kind}] of bays.entries()){
     const gate=kind==='gate',door=kind==='door',w=r-l;
     // A. Markuša 20 and 22. SRF1 depth from the lintel plane to the door.
     const porchDepth=b.i===5094&&i===0?1.50:b.i===5300&&i===2?1.47:.21;
-    const d=gate?-.27:door?-porchDepth:-.16;
+    const d=gate?-.27:door?-porchDepth:-(profile?.reveal??.16);
     const frame=gate?grey:darkFrames.has(b.i)||door&&(b.i===5097||b.i===5101)?oak:chalk;
     for(const u of [l,r])quad(jamb,u===l?right:left,at(u,y,0),at(u,t,0),at(u,t,d),at(u,y,d));
     for(const h of [y,t])quad(jamb,h===y?up:down,at(l,h,0),at(r,h,0),at(r,h,d),at(l,h,d));

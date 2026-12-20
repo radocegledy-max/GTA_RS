@@ -140,7 +140,6 @@ const sections={
   '6_0': [],
   '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
   '909_17': [[2.42,sequence(1.63,2.96,10),[[5.87,7.8],[9.1,11]],'model']],
-  '909_30': [[1.87,[10.6,12.78,14.96,17.92,20,22.07],[[2.6,4.3]]]],
   '1122_13': [],
   '1123_9': [],
   '1123_10': [[.62,[7.06,9.39,11.44],[[2.11,3.39]]]],
@@ -263,6 +262,39 @@ export function school610Bays(i,L){
   return cells;
 }
 
+// ZŠ Dr. Clementisa. Edge 30 has a high, windowless gable above
+// its first three lights. The three following lights belong to the
+// adjoining single-storey service range. SRF1 over edge 8 resolves
+// a ribbon above the recessed approach. The divisions of long bands
+// and repeats of the teaching module behind trees are estimates.
+export function clementisaBays909(i,L){
+  const cells=[];
+  const row=(xs,w,b,t,source='model',rail=.28)=>{
+    for(const x of xs)if(x-w/2>=.14&&x+w/2<=L-.14)
+      cells.push({x,w,b,t,source,rail});
+  };
+  if(i===30)row([8.96,11.21,13.46,17.16,19.29,21.42],1.92,1.81,3.54,'survey');
+  if(i===6)row([21.19],2.22,5.55,7.23,'survey');
+  if(i===8)row([8.97],9.02,5.52,7.17,'survey');
+  if(i===10)row([2.5],4.47,5.52,7.17,'survey');
+  if(i===12)row(sequence(1.63,2.95,5),2.42,5.52,7.17);
+  if(i===13){
+    row(sequence(2.12,2.99,6),2.42,5.58,7.31);
+    row([14.08,17.07],2.42,1.98,3.69);
+  }
+  if(i===20)row([1.54,4.27],2.38,1.96,3.76);
+  if(i===21||i===25||i===29||i===27){
+    const n=i===21?12:i===25?9:i===29?4:1;
+    const pitch=(L-.56)/n;
+    for(const [b,t] of [[2.34,4.29],[5.87,7.8],[9.1,11.14],[12.7,14.8]]){
+      if(i===21&&b>12)continue;
+      row(sequence(.28+pitch*.5,pitch,n),Math.min(2.42,pitch-.36),b,t);
+    }
+  }
+  if(i===35)row([15.49],28.65,2.13,5.92,'model',[.22,.72]);
+  return cells;
+}
+
 export function civicLayout(b,edge,L,groundAt,street,entry) {
   const type=civicType(b);
   if (!type) return null;
@@ -281,6 +313,10 @@ export function civicLayout(b,edge,L,groundAt,street,entry) {
   }
   if(b.i===1287&&b.p.length===4){
     for(const [u,n,lo,hi,,source] of ribbons1287[edge])add(u+.75*n,1.5*n,lo,hi,source);
+    return cells;
+  }
+  if(b.i===909&&edge!==17&&b.p.length===36){
+    for(const q of clementisaBays909(edge,L))add(q.x,q.w,q.b,q.t,q.source);
     return cells;
   }
   if(b.i===610){

@@ -40,14 +40,15 @@ for(const id of [2734,2786,2843]){
         stack++;
       }
     },
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collisions++;}});
+  },{addPolygon(outline){assert.deepEqual(outline,id===2786?
+    [b.p[0],[269.296397,396.876682],[263.606099,393.592567],b.p[11]]:b.p);collisions++;}});
   assert.equal(collisions,1,id);
   if(id===2786){
     assert.equal(b.h,5.18);
     assert.equal(stack,1);
-    assert.equal(panes,5);
+    assert.equal(panes,6);
     assert.ok(Math.abs(high-11.2)<.01);
-    for(const [edge,n] of [[0,3],[1,1]]){
+    for(const [edge,n] of [[0,3],[1,2]]){
       let panels=0;
       assert.ok(renderWorkshop55(b,edge,{
         addQuad(){},

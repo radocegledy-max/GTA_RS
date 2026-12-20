@@ -18,6 +18,9 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
 OUTER_HALLS = {q['i'] for q in json.loads((ROOT/'src/data/outer-halls.json').read_bytes())}
 FLAGS = {
+    'open_basin':'Odkrytá nádrž podľa ortofotomapy, chýba meranie výšky',
+    'open_shell':'Na ortofotomape vidno obvodové múry bez strechy, chýba meranie výšky',
+    'ortho_shift':'Poloha strechy podľa ZBGIS a ortofotomapy sa líši od evidovanej parcely',
     'open_ground':'Na pôvodnom pôdoryse stavby je otvorená plocha',
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
@@ -33,6 +36,7 @@ FLAGS = {
     'height':'Výrazný rozdiel oproti výške ZBGIS',
 }
 HEIGHTS = {
+    'ortho_proxy':'Poloha podľa ortofotomáp GKÚ a NLC, výška odhadnutá',
     'ortho':'Plocha terénu podľa ortofotomáp GKÚ a NLC',
     'fence':'Odhad výšky oplotenia podľa snímok',
     'airborne':'Strecha podľa leteckého LiDARu',
@@ -155,7 +159,9 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
-        if row['category'] in ('openCourt','openSite'):
+        if b.get('siteFlag'):
+            flags.append(b['siteFlag'])
+        elif row['category'] in ('openCourt','openSite'):
             flags.append('open_ground')
         if points and 'rawCount' in points:
             row.update(rawCount=points['rawCount'],rawHighCells=points['rawHighCells'])

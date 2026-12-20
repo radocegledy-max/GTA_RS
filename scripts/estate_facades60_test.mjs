@@ -146,3 +146,74 @@ test('End walls use the photographed side of the solid mural',()=>{
     assert.ok(cells.every(c=>!c.balcony&&(c.l+c.r)/2>min&&(c.l+c.r)/2<max));
   }
 });
+
+test('Školská 880, frame 1776946476.688596: vents, landing rails and the blank return above the annex',()=>{
+  const b=find(2603),cells=paint(b,3);
+  const vents=cells.filter(c=>c.cellar);
+  assert.equal(vents.length,8);
+  assert.ok(vents.every(c=>c.t<1.46&&c.r<13));
+  assert.deepEqual(cells.filter(c=>c.axis===6).map(c=>c.row),[0]);
+  assert.deepEqual(cells.filter(c=>c.openSides131).map(c=>c.row),[1,2]);
+  const {tx,tz}=blockInfo(b).edges[3],[x,z]=b.p[3],base=b.yg+.14;
+  const at=(u,d)=>[x+tx*u-tz*d,z+tz*u+tx*d];
+  const evidence=[[3.04,4.09],[3.38,10],[15.24,4.03],[15.24,7.1]];
+  const hits=evidence.map(()=>0);
+  for(const tile of ['4_5','4_6'])scan(tile,(X,Y,Z)=>{
+    const u=(X-x)*tx+(Z-z)*tz,d=(Z-z)*tx-(X-x)*tz+.675;
+    if(d>.15&&d<.92)evidence.forEach(([a,h],j)=>{
+      if(Math.abs(u-a)<(j<2?.5:1.1)&&Math.abs(Y-base-h)<.49)hits[j]++;
+    });
+  });
+  assert.ok(hits.every(n=>n>10),String(hits));
+  const result=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+  const doors=result.children.find(o=>o.material?.name==='shopDoorArch'),m=doors.instanceMatrix.array;
+  const [X,Z]=at(15.24,.055),Y=dem.surfaceAt(...at(15.24,1.05))+.30+.02+1.07;
+  assert.ok([0,16].some(j=>Math.hypot(m[j+12]-X,m[j+13]-Y,m[j+14]-Z)<.001));
+});
+
+test('Školská 878 keeps eight supported decks, two cellar lights and one canopy on the courtyard side',()=>{
+  const b=find(2629),base=b.yg+.14;
+  let total=0;
+  for(const [i,offset,slope,axes] of [[2,-.956,-.0114,[2.64]],[6,-1.038,-.00487,[5.32,11.38]],[10,-1.179,-.00829,[5.29]]]){
+    const cells=paint(b,i),decks=cells.filter(c=>c.balcony);
+    assert.deepEqual(cells.filter(c=>c.shade878).map(c=>c.row),i===6?[2]:[]);
+    assert.deepEqual(cells.filter(c=>c.ac878).map(c=>c.row),i===6?[1]:[]);
+    assert.deepEqual(cells.filter(c=>c.rack878).map(c=>c.row),i===6?[1]:[]);
+    assert.equal(cells.filter(c=>c.cellar).length,i===10?2:0);
+    for(const x of axes){
+      const stack=cells.filter(c=>Math.abs((c.l+c.r)/2-x)<.01).sort((a,b)=>a.row-b.row);
+      assert.deepEqual(stack.map(c=>c.balcony),[false,true,true]);
+      assert.equal(stack[0].panes,3);
+      assert.ok(stack[0].b>2.91&&stack.slice(1).every(c=>c.deck>2.4&&c.panel&&c.reach<.85));
+    }
+    const {tx,tz}=blockInfo(b).edges[i],[x,z]=b.p[i];
+    const hits=decks.map(()=>0),lower=axes.map(()=>0);
+    for(const tile of ['3_5','4_5'])scan(tile,(X,Y,Z)=>{
+      const u=(X-x)*tx+(Z-z)*tz,d=(Z-z)*tx-(X-x)*tz-offset-u*slope;
+      if(d<.36||d>1.16)return;
+      const h=Y-base;
+      decks.forEach((c,j)=>{
+        if(Math.abs(u-(c.l+c.r)/2)<c.deck*.5+.09&&h>=c.b-.22&&h<=c.b+1.1)hits[j]++;
+      });
+      if(h>=2&&h<3.32)axes.forEach((a,j)=>{if(Math.abs(u-a)<1.36)lower[j]++;});
+    });
+    assert.ok(hits.every(n=>n>9),i+' '+hits);
+    assert.ok(lower.every(n=>n<4),i+' '+lower);
+    total+=decks.length;
+  }
+  assert.equal(total,8);
+});
+
+test('Školská 881 has two basement lights under the return, the first near the narrow window axis',()=>{
+  const b=find(2598),cells=paint(b,9),center=c=>(c.l+c.r)/2;
+  const lights=cells.filter(c=>c.cellar);
+  assert.equal(lights.length,2);
+  assert.ok(cells.filter(c=>c.axis===0).every(c=>Math.abs(center(c)-center(lights[0]))<.25));
+  const {tx,tz}=blockInfo(b).edges[9],[x,z]=b.p[9],hits=[0,0];
+  scan('5_6',(X,Y,Z)=>{
+    const u=(X-x)*tx+(Z-z)*tz,d=(Z-z)*tx-(X-x)*tz+.323+.0106*u,h=Y-b.yg-.14;
+    if(d>-.16||d<-.38)return;
+    lights.forEach((c,i)=>{if(u>=c.l&&u<=c.r&&h>=c.b-.04&&h<c.t+.07)hits[i]++;});
+  });
+  assert.ok(hits.every(n=>n>=3),String(hits));
+});
