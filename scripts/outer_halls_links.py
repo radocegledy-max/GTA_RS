@@ -59,6 +59,17 @@ def main(write=False):
             plan = Polygon(ordered)
             iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
             assert iou == .9789
+        if i == 6566:
+            # Join to facade 4104_4 without overlapping its footprint.
+            from shapely import Polygon
+            source_plan = Polygon(ordered)
+            parent = scene['buildings'][4104]['p']
+            assert [-907.1,-313.2] in parent and [-883.2,-348.5] in parent
+            ordered = [[-907.1,-313.2],*ordered[1:3],[-883.2,-348.5]]
+            plan = Polygon(ordered)
+            assert plan.intersection(Polygon(parent)).area < .001
+            iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
+            assert iou == .9414
         if 'sourceStart' in r:
             from shapely import Polygon
             source_plan, plan = Polygon(ordered), Polygon(r['p'])

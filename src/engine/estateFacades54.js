@@ -118,7 +118,15 @@ function janosikova(b){
 export function prepareEstateFacades54(models){
   for(const b of models){
     if(b.c!=='cinziak')continue;
-    if(b.i===2321)hostinskeho(b);
+    if(b.i===4386){
+      // Čerenčianska 220/22, Rimavská Sobota. The nine broad openings
+      // repeat on three storeys. The short strip below is a basement.
+      const edges={...b.series?.edges};
+      edges[2]={...grid([5.35],1.68,[],'4386_2'),noDoor:true};
+      edges[3]={...grid(repeat(9,1.81,3.85),2.35,[],'4386_3'),noDoor:true};
+      edges[5]={...grid(repeat(5,2.32,1.46),1.09,[],'4386_5'),noDoor:true};
+      b.series={...b.series,edges,floors:3,pitch:3.13,sill:2.79};
+    }else if(b.i===2321)hostinskeho(b);
     else if(b.i===2203)janosikova(b);
     else if(longRows[b.i])roznavska(b);
     else if(b.i===3326)tower(b);
@@ -160,9 +168,13 @@ export function prepareEstateFacades54(models){
     }else if(b.i===2794){
       const edges={...b.series?.edges};
       edges[0]=grid(repeat(15,2.20,4.0),1.47,[],'2794_0');
-      edges[1]=grid([2.75,7.92,12.87],1.26,[],'2794_1');
+      // Three upper rows and a partly screened ground storey. The short
+      // ends are asymmetric in local edge coordinates. SRF1 places the
+      // openings towards the rear, even on the end outside the atlas.
+      edges[1]=grid([4.50,9.25,14.12],1.26,[],'2794_1');
       edges[2]=grid(repeat(15,2.24,4.0),1.47);
-      b.series={...b.series,edges,floors:5,pitch:2.99,sill:4.02};
+      edges[3]=grid([1.92,6.70,11.63],1.26);
+      b.series={...b.series,edges,floors:4,pitch:3.20,sill:1.19};
     }else if(b.i===5065){
       const edges={...b.series?.edges};
       const pitch=len(b,1)/28;
@@ -199,7 +211,29 @@ function bandedTower(i,bays,L,H,stripe){
 export function paintEstateFacades54(b,i,source,L,H,stripe,end){
   if(b.c!=='cinziak'||!b.series?.facade54)return;
   let paint=chalk,bays=source;
-  if(b.i===2321){
+  if(b.i===4386){
+    const grey=[.395,.394,.422],dark=[.164,.152,.162];
+    if(i===2){
+      paint=grey;
+      stripe(4.44,6.26,1.1,H,dark);
+      const lights=[[2.15,3.96],[5.22,7.44],[8.38,10.48]];
+      bays=source.map(c=>({...c,b:lights[c.row][0],t:lights[c.row][1],skol60:true,panes:2}));
+    }else if(i===3||i===5){
+      paint=i===3?grey:dark;
+      if(i===3)stripe(8.05,14.68,1.22,H,dark);
+      else stripe(9.47,10.56,.36,H,[.211,.117,.091]);
+      stripe(0,L,0,1.36,[.194,.19,.199]);
+      bays=source.map(c=>({...c,skol60:true,panes:i===3?2:1}));
+      for(const [j,[x,w]] of b.series.edges[i].windows.entries()){
+        if(i===5&&j!==0)continue;
+        bays.push({...opening(x,w,.79,1.22,-1-j,-1),cellar:true,skol60:true,panes:i===3?2:1});
+      }
+    }else if(i===6){
+      // The SRF1 end shows a darker vertical strip. Individual openings
+      // in it cannot be distinguished reliably from incomplete returns.
+      stripe(3.49,5.55,4.35,10.70,grey);
+    }else return;
+  }else if(b.i===2321){
     const approach=[0,8,9,13,14,18,22,26,30,31].includes(i);
     stripe(0,L,0,2.41,stone);
     if(approach)stripe(0,L,0,5.05,honey);
@@ -300,10 +334,13 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
       stripe(x-.87,x-.75,3.64,H,chalk);
     }
     for(let y=3.82;y<H;y+=3.24)stripe(0,L,y,y+.23,chalk);
-  }else if(b.i===2794&&(i===0||i===1)){
+  }else if(b.i===2794){
     paint=[.637,.416,.182];
-    stripe(0,L,0,3.49,cocoa);
-    for(let y=3.86;y<H;y+=2.99)stripe(0,L,y-.29,y-.13,cream);
+    stripe(0,L,0,3.27,cocoa);
+    for(let y=3.27;y<H;y+=3.20)stripe(0,L,y,y+.16,cream);
+    // Keep the doorway. Only two street-side ground lights are exposed.
+    if(i===0)bays=source.filter(c=>c.kind==='entrance'||c.row>0||c.axis>=13);
+    if(i===2)bays=source.filter(c=>c.kind==='entrance'||c.row>0);
   }else if(b.i===5065&&i===1){
     // Broad glazing below two narrow strips of closely spaced cells.
     // The recessed entrance separates the two groups of ground panels.

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
+import {gunzipSync} from 'node:zlib';
 import {DemField} from '../src/engine/dem.js';
 import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
@@ -54,7 +55,7 @@ function wall(b,i){
 }
 const cases=[
   [2321,4,7],[2203,5,6],[2374,6,1],[3326,10,1],[3328,5,3],[3331,5,3],
-  [3334,5,3],[1052,3,1],[2587,6,2],[4481,3,1],[2794,5,1],[5065,5,1]
+  [3334,5,3],[1052,3,1],[2587,6,2],[4481,3,1],[2794,4,1],[5065,5,1]
 ];
 const entries=b=>blockEntrance(b,null,(x,z)=>dem.surfaceAt(x,z)-b.yg-.14);
 test('All twelve profiles are stable, with clear apertures and thirty actual entrances',()=>{
@@ -68,6 +69,29 @@ test('All twelve profiles are stable, with clear apertures and thirty actual ent
     if(b.series.entrances)assert.deepEqual(entries(b).positions,b.series.entrances);
     for(const edge of info.edges)wall(b,edge.i);
   }
+});
+test('Čerenčianska 220/22 has three rows, low basement lights and a separate stair strip',()=>{
+  const b=get(4386),info=blockInfo(b);
+  assert.equal(info.floors,3);
+  assert.equal(entries(b).edge,1);
+  assert.ok(Math.abs(check(b).top-12.17)<.01);
+  for(const [i,n,m] of [[2,1,0],[3,9,9],[5,5,1]]){
+    assert.ok(atlas.facades[info.edges[i].ref.surveyKey]);
+    const cells=wall(b,i);
+    assert.equal(cells.filter(c=>c.cellar&&c.t<1.3).length,m);
+    assert.equal(cells.length,n*3+m);
+    for(let j=0;j<3;j++){
+      const row=cells.filter(c=>c.row===j);
+      assert.equal(row.length,n);
+      assert.ok(row.every(c=>!c.balcony&&c.skol60));
+      if(i===3)assert.ok(row.every(c=>c.r-c.l>2.3&&c.panes===2));
+    }
+  }
+  assert.equal(wall(b,0).length,0);
+  assert.equal(wall(b,6).length,0);
+  const once=structuredClone(b);
+  prepareEstateFacades50([b]);
+  assert.deepEqual(b,once);
 });
 test('P. Hostinského 6–18 has four rows, a separate basement and seven short flights',()=>{
   const b=get(2321),d=entries(b);
@@ -104,4 +128,49 @@ test('Sedliacka has a pitched tile roof. Hostinského 4 retains twenty axes abov
   assert.equal(get(1052).rf.m,'hip');
   assert.equal(wall(get(1052),6).length,12);
   for(let j=0;j<6;j++)assert.equal(wall(get(2374),1).filter(q=>q.row===j).length,20);
+});
+
+test('2171 has three upper rows. The higher pass duplicates both the wall and the road',()=>{
+  const b=get(2794),info=blockInfo(b);
+  assert.deepEqual([0,1,2,3].map(i=>{
+    const cells=wall(b,i);
+    return [0,1,2,3].map(j=>cells.filter(c=>c.row===j).length);
+  }),[[2,15,15,15],[3,3,3,3],[0,15,15,15],[3,3,3,3]]);
+  const [x,z]=b.p[0],{tx,tz}=info.edges[0],[bx,bz]=read('rs-wall-alignment').registration.bias;
+  const samples=Array.from({length:7},()=>[[],[],[],[]]);
+  for(const tile of ['-1_4','-1_5','0_4','0_5']){
+    const data=gunzipSync(readFileSync(new URL('../public/scan-tiles/t_'+tile+'.srf.gz',import.meta.url)));
+    assert.equal(data.toString('ascii',0,4),'SRF1');
+    const size=data.readUInt32LE(4);
+    const [X,Y,Z]=[0,1,2].map(j=>{
+      const origin=data.readFloatLE(8+j*4),f=data.readFloatLE(20+j*4)/65535;
+      let val=0;
+      return k=>{
+        val=(val+data.readUInt16LE(36+2*(j*size+k)))&65535;
+        return origin+val*f;
+      };
+    });
+    for(let k=0;k<size;k++){
+      const dx=X(k)-bx-x,dz=Z(k)-bz-z,h=Y(k)-b.yg-.14;
+      const u=dx*tx+dz*tz,v=-dx*tz+dz*tx;
+      const q=samples[Math.floor(u/8)];
+      if(!q)continue;
+      if(v>14.1&&v<17.5){
+        if(h>-.4&&h<1.6)q[0].push(h);
+        if(h>4&&h<6.25)q[1].push(h);
+      }
+      if(v>-.61&&v<.35&&h>12&&h<14)q[2].push(h);
+      if(v>-1.55&&v<-.51&&h>17.15&&h<18.5)q[3].push(h);
+    }
+  }
+  for(const band of samples){
+    const [road,highRoad,rim,highRim]=band.map((a,j)=>{
+      assert.ok(a.length>20);
+      return a.sort((a,b)=>a-b)[Math.floor(a.length*(j<2 ? .5 : .95))];
+    });
+    assert.ok(highRoad-road>4.1&&highRoad-road<5.4);
+    assert.ok(Math.abs((highRim-rim)-(highRoad-road))<.65);
+    assert.ok(Math.abs(rim-b.h-.42)<.27);
+  }
+  assert.ok(Math.abs(check(b).top-15.99)<.02);
 });

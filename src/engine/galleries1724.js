@@ -63,3 +63,24 @@ export function galleries1724(b,builder,base,dem,schoolFace){
     box(left+.003,right-.003,s+1.40,s+1.45,1.045,1.20,undefined,'anthraciteMetal');
   }
 }
+
+// Run 9, the end facing 3117. Its cornice is level with the gallery
+// cornice (raw Y=19.72). The central opening has one deep upright at
+// U=9.7 and the same recessed right reveal on both visible floors.
+// The lower left jamb and sill repeat the upper module behind the trees.
+// Leave the unseen lower floors and the isolated returns at 14–18 solid.
+export function end1724(b,builder,base,dem,schoolFace){
+  const [x,z]=b.p[3],[a,c]=b.p[0],L=Math.hypot(a-x,c-z);
+  const frame={x,z,dx:(a-x)/L,dz:(c-z)/L};
+  const cells=[0,3.04].map(drop=>({
+    x:9.79,w:2.20,b:b.h-3.39-drop,t:b.h-1.74-drop,
+    type:'light',depth:.54,mullions:[9.72],rail:[]
+  }));
+  if(!schoolFace(b,'1724_3',builder,base,dem,undefined,b.p[3],b.p[0],
+    {cells,bands:[],color:[.72,.69,.59],omitFascia:true}))return false;
+  // Two short vertical returns inside the eave up to raw Y=20.74.
+  // Cross sections are estimates from three and five returns, respectively.
+  for(const [u,v,w] of [[6.73,-.74,.17],[16.38,-.90,.24]])
+    roofBox(builder,frame,u,v,base+b.h,base+b.h+1.02,w,w,'anthraciteMetal');
+  return true;
+}

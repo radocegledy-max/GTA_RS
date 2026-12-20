@@ -22,6 +22,11 @@ const layouts={
   2666:[3,344.1,717.5,4.08,[[5.62,-5.47,.56,.52,6.12,9.30,0,brick]]],
   2718:[0,401.8,660.1,3.86,[[3.28,-5.54,.48,.46,4.08,7.98,0,grey]]],
   2726:[1,242.7,483,3.74,[[6.87,-3.39,.53,.58,5.48,9.99,0,cream]]],
+  // The left stack stands on the side pitch. 1776945965.606745
+  // separates the two caps, whose 98th percentile heights differ by 26 cm.
+  2729:[0,163.4,656.6,3.89,[
+    [2.53,-5.24,.49,.48,6.27,8.47,0,brick],
+    [6.05,-5.26,.49,.54,6.42,8.21,0,cream]]],
   // Tržná 993/6. The lower shaft is visible in 2751_10. SRF1 returns
   // span u=12.75..13.30 and v=-1.39..-.53 m above the street pitch.
   2751:[10,212.2,500,3.77,[[13.01,-.96,.5,.8,4.52,6.73,0,grey]]]

@@ -1,3 +1,4 @@
+import {centralStacks101} from './centralStacks101.js';
 import {renderKupelnaCourt} from './kupelnaCourt99.js';
 import {skolskaRoof98,skolskaStacks98} from './skolska98.js';
 import {zeleznicnaRoof97} from './zeleznicna97.js';
@@ -205,6 +206,7 @@ import {renderCivicFace50} from './civicFaces50.js';
 import {renderServiceWing81} from './serviceWing81.js';
 import {renderSchoolFront} from './schoolFronts.js';
 import {squarePortal80} from './squarePortal80.js';
+import {hotel59Link} from './hotel59.js';
 import {centreElevation,renderCentreTrim} from './centreFronts.js';
 import {renderSquareDetails61} from './squareDetails61.js';
 import {renderSquareDetails59,courtFacade59} from './squareDetails59.js';
@@ -238,6 +240,8 @@ import {drawChapel} from './chapel.js';
 import {renderYard895} from './yard895.js';
 import {drawRimavaCanopy} from './rimavaCanopy.js';
 import {drawHalls2730} from './halls2730.js';
+import {drawLoadingWall} from './loadingWall.js';
+import {drawLoadingCanopy} from './loadingCanopy.js';
 import {drawOuterHall} from './outerHalls.js';
 import {buildWestRestaurant} from './westRestaurant.js';
 import {renderStairs,stairOpening} from './blockStairs.js';
@@ -515,6 +519,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderYardWing66(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
     if(renderCemetery69(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(b.yard895){renderYard895(b,bldBuilder,colliderGrid);continue;}
+    if(b.loadingBay!=null){drawLoadingCanopy(b,bldBuilder,colliderGrid);continue;}
     if(b.rimavaCanopy){drawRimavaCanopy(b,bldBuilder,colliderGrid);continue;}
     if(renderYard64(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if((idx===3174||idx===5434)&&renderInnerYards67(b,bldBuilder,b.yg+.14,colliderGrid))continue;
@@ -648,6 +653,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===4332)markusaMast74(b,bldBuilder,yTop);
     if(idx===2912||idx===3922||idx===5098||idx===5589)roofDetails73(b,bldBuilder,yTop);
     renderMeasuredStacks63(b,bldBuilder,yTop);
+    if(idx===2147||idx===2770)centralStacks101(b,bldBuilder,yTop);
     if(idx===2806||idx===2990)skolskaStacks98(b,bldBuilder,yTop,buildings3d);
     if(idx===4929||idx===4936)zeleznicnaRoof97(b,bldBuilder,yTop);
     if(idx===4933)zeleznicnaStacks93(b,bldBuilder,yTop);
@@ -766,6 +772,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         if(idx===2924)tompovaShutters(b,i,bldBuilder,yStreet,plan);
         if(b.tomasikova)renderTomasikovaTrim(b,i,bldBuilder,yStreet);
         renderCentreTrim(b,i,bldBuilder,yStreet);
+        if(idx===2385&&i===3)hotel59Link(b,bldBuilder,yStreet,colliderGrid);
         if(idx===2020&&i===0)squarePortal80(b,bldBuilder,yStreet,dem,colliderGrid);
         renderSquareDetails59(b,i,bldBuilder,yStreet,plan,mats);
         renderSquareDetails61(b,i,bldBuilder,yStreet,plan);
@@ -792,6 +799,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderZeleznicna65(b,i,bldBuilder,yStreet,dem,sectionWalls)) continue;
       if (!isParty && renderStreetShops47(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderServices48(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
+      if(idx===4104&&drawLoadingWall(b,i,bldBuilder,yStreet,mats,scanFacades))continue;
       if (!isParty && renderPlantFace58b(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderPlantFace59(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderPlantFace60(b,i,bldBuilder,yStreet,dem)) continue;

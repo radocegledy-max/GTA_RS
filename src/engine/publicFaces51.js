@@ -21,11 +21,24 @@ add(2402,[11],'d9d8d6',[],[band(-.5,1.28,'906c66')]);
 add(2409,[0],'d7b275',[row([3.06,5.25,8.4],1.04,[.77,2.2],[3.86,5.34])],
   [band(-.5,.57,'7b6552'),band(2.77,2.91,'dcbf86')]);
 add(5042,[0,2],'e7e5df',[],[band(-.5,.38,'aaa5a2')]);
+// 5043_0. Pass 47 starts 1.60 m along edge 0, as measured on both
+// perpendicular returns. Distances below are relative to the cadastral
+// corner. Only the upper panes of the three left bays are recessed.
+// Keep the two dark lower strips flush. The trees at the far end hide
+// most of the ground floor, where no further opening is confirmed.
+const leftBays=[1.24,2.64,4.21];
+const clinicGlass=(x,depth,b=5.32,t=6.72)=>({...light(x,1.15,b,t),depth});
 add(5043,[0],'d6d1c9',[
-  row([2.84,4.24,5.81],1.16,[2.43,3.54],[5.49,6.73]),
-  row([8.11,10.64,13.07,15.46],1.15,[1.72,2.97]),
-  row([10.64,13.07,15.46],1.15,[5.1,6.38]),light(8.11,1.15,6.19,6.89)
-],[band(-.5,.67,'817674'),band(.65,7.85,'b3b0ae',3.54,5.09)]);
+  ...leftBays.map((x,j)=>clinicGlass(x,[.25,.22,.27][j],5.38)),
+  ...[6.51,9.04,11.47,13.86].map((x,j)=>clinicGlass(x,[.29,.24,.33,.22][j],1.62,2.94)),
+  clinicGlass(6.51,.26,6.21),clinicGlass(9.04,.28),clinicGlass(11.47,.23),
+  clinicGlass(13.86,.22),clinicGlass(16.32,.15)
+],[band(-.5,.67,'817674'),...leftBays.flatMap(x=>[
+  band(.67,7.36,'93919a',x-.58,x+.58),
+  band(.67,1.63,'565359',x-.56,x+.56),
+  band(2.4,3.57,'645d63',x-.56,x+.56),
+  band(6.75,7.34,'524e55',x-.56,x+.56)
+])]);
 add(5043,[2],'d8d2c9',[row([1.37,3.7,6.08,8.42],1.15,[5.08,6.38])],[band(-.5,.67,'817674')]);
 // The return has one shallow rectangular housing projecting from
 // the plaster, with uninterrupted material behind it.
@@ -66,6 +79,18 @@ export function renderPublicFace51(b,i,builder,base,dem){
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   const a=b.p[i],c=b.p[(i+1)%b.p.length];
+  if(b.i===5043&&b.publicRoof51&&i===0){
+    if(!schoolFace(b,key,builder,base,dem,null,a,c,plan))return false;
+    const L=Math.hypot(c[0]-a[0],c[1]-a[1]);
+    const frame={x:a[0],z:a[1],dx:(c[0]-a[0])/L,dz:(c[1]-a[1])/L};
+    // Twelve height slices of one slim trace behind the coping. Its
+    // diameter and function cannot be resolved at 16 cm spacing.
+    const top=base+b.h;
+    builder.antennaPass?.(true);
+    roofBox(builder,frame,1.93,-.29,top-.05,top+2.07,.062,.062,'anthraciteMetal');
+    builder.antennaPass?.(false);
+    return true;
+  }
   if(b.i===5043&&b.publicRoof51&&i>=3&&i<=9){
     const {low,eave,top}=b.publicRoof51;
     const h=i===9?b.h:b.h+low-eave;

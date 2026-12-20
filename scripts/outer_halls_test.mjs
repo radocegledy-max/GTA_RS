@@ -34,8 +34,8 @@ const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
 
 import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
-const reviewed=[...records,...revised];
-assert.equal(records.length,23);
+const reviewed=[...records.filter(q=>!q.canopy),...revised];
+assert.equal(records.length,24);
 assert.equal(revised.length,5);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
@@ -106,4 +106,46 @@ for(const id of [69,560,598,714,739,970]){
       for(const d of [-hw,0,hw])assert(!grid.contains(a-d*dz/L,c+d*dx/L),id);
     }
   }
+}
+
+
+// Covered loading bay at 4104_4. Vehicles can drive underneath. Cameras
+// are constrained by the sloping cover and eight tapered brackets.
+{
+  const b=all.find(q=>q.i===6566),parent=all.find(q=>q.i===4104);
+  const rec=records.find(q=>q.i===b.i);
+  const builder=new BucketBuilder(),roofGrid=new SpatialCollisionGrid();
+  assert.equal(b.c,'canopy');
+  assert.equal(bu[b.i].ref,rec.ref);
+  assert.deepEqual(map.buildings[b.i].p,b.p);
+  assert.deepEqual(links[b.i],['852422_2752/2.C']);
+  assert(atlas.photoKeys.includes('4104_4'));
+  assert.deepEqual(parent.p.slice(4,6),[b.p[0],b.p[3]]);
+  buildLoD3Buildings([b],dem,mats,builder,roofGrid,atlas);
+  let covered=0,under=0,high=-Infinity,low=Infinity;
+  for(const [key,{pos,nrm,col,uv}]of builder.buckets){
+    assert([pos,nrm,col,uv].every(row=>row.every(Number.isFinite)));
+    for(let k=0;k<pos.length;k+=9){
+      const tri=[0,3,6].map(j=>pos.slice(k+j,k+j+3));
+      const [x,y,z]=tri.map(v=>new THREE.Vector3(...v));
+      const normal=y.sub(x).cross(z.sub(x));
+      assert(normal.length()>1e-8 && normal.normalize().dot(new THREE.Vector3(...nrm.slice(k,k+3)))>.999);
+      high=Math.max(high,...tri.map(p=>p[1]));
+      low=Math.min(low,...tri.map(p=>p[1]));
+      if(key!=='roofSoffit')continue;
+      if(normal.y>0)covered-=area(tri);
+      else under+=area(tri);
+    }
+  }
+  assert(Math.abs(covered-flat(b.p))<.001 && Math.abs(covered-under)<.001);
+  assert(Math.abs(high-b.y0-b.h)<.001);
+  assert(Math.abs(high-low-b.canopyDepth)<.001);
+  assert.equal(roofGrid.ceilings.length,9);
+  for(const {pts}of roofGrid.ceilings){
+    const [x,z]=[0,1].map(k=>pts.reduce((a,p)=>a+p[k],0)/pts.length);
+    assert(!roofGrid.contains(x,z));
+    assert(roofGrid.ceilingAlong({x,z},{x,z})-dem.heightAt(x,z)>3.5);
+    assert.equal(hit(down(x,z)),b.i);
+  }
+  console.log('4104_4 open loading bay',covered,'m², 8 supports');
 }

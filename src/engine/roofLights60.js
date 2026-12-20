@@ -59,6 +59,15 @@ export function renderRoofLights60(b,builder,base){
                            [6.06,-2.35,.90,1.21],[9.51,-2.30,.82,.81]])
       light(builder,at,u,v,w,h);
   }
+  if(b.i===2729&&b.cloudRoof90?.crest===7.6085&&b.h===3.89&&b.p.length===4&&
+     x===163.4&&z===656.6&&b.p[1][0]===170.3&&b.p[1][1]===664.5){
+    // Dukel. hrdinov 947/5, XGRIDS 1776945963.308176. Two distinct
+    // clusters of bright returns are on the front plane of the hip.
+    const f=localFacade47(b,0,builder,base);
+    const at=(u,v,h)=>f.p(u,4.307763-.00106647*u-.754965*v+h,v);
+    light(builder,at,3.51,-1.73,.73,1.04);
+    light(builder,at,6.17,-1.71,.76,1.04);
+  }
   if(b.i===2751&&b.cloudRoof90?.crest===7.9388&&b.h===3.77&&b.p.length===12&&
      b.p[10][0]===212.2&&b.p[10][1]===500&&b.p[11][0]===221.2&&b.p[11][1]===483.7){
     // Tržná 993/6. The left skylight is clear in 1776946636.788964.

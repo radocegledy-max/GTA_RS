@@ -15,7 +15,7 @@ const rawModels=read('rs-buildings-3d');
 const area=p=>Math.abs(p.reduce((s,[x,z],j)=>{const [u,v]=p[(j+1)%p.length];return s+x*v-z*u;},0)/2);
 
 const ids=Object.keys(sections).map(Number);
-assert.equal(ids.length,175);
+assert.equal(ids.length,176);
 // Pivovarská has a measured open canopy with its own planes and columns.
 assert.ok(!ids.includes(5340) && models.find(b=>b.i===5340).yard92);
 const mesh={};

@@ -1,4 +1,4 @@
-import {galleries1724} from './galleries1724.js';
+import {galleries1724,end1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
 import {Color} from 'three';
@@ -561,7 +561,8 @@ export const schoolFrontKeys=Object.freeze([...plans.keys()]);
 const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
 export function renderSchoolFront(b,i,builder,base,dem,collision){
-  if(b.i===1724&&i===2&&b.p.length===4&&b.h>13.45&&b.h<14.25&&!(b.f?.[i]&1)){
+  if(b.i===1724&&(i===2||i===3)&&b.p.length===4&&b.h>13.45&&b.h<14.25&&!(b.f?.[i]&1)){
+    if(i===3)return end1724(b,builder,base,dem,schoolFace);
     galleries1724(b,builder,base,dem,schoolFace);
     return true;
   }

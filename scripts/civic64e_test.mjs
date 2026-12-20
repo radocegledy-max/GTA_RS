@@ -61,9 +61,19 @@ for(const [id,tiles,edges] of [
       return color;
     };
     if(j===0){
-      check(8.42,5.63,'plasterClean',0);
-      check(8.42,6.53,'winGlassModern',.15);
-      check(10.98,5.85,'winGlassModern',.15);
+      for(const [x,d] of [[1.24,.25],[2.64,.22],[4.21,.27]]){
+        assert.equal(check(x,3.06,'plasterClean'),'645d63');
+        assert.equal(check(x,4.45,'plasterClean'),'93919a');
+        check(x,5.9,'winGlassModern',d);
+      }
+      check(6.51,5.63,'plasterClean',0);
+      check(6.51,6.53,'winGlassModern',.26);
+      check(9.04,5.85,'winGlassModern',.28);
+      check(11.47,2.56,'winGlassModern',.33);
+      check(16.32,5.85,'winGlassModern',.15);
+      check(16.32,2.65,'plasterClean',0);
+      check(1.93,9.54,'anthraciteMetal',.259);
+      check(1.93,9.69,null);
       check(14.62,7.89,null);
       check(.21,7.86,'plasterClean',0);
       assert.ok(wall.filter(([a,b,y])=>a>1.8&&a<12&&Math.abs(b-.38)<.35&&y>7.23&&y<7.68).length>39);

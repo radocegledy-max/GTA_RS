@@ -24,7 +24,7 @@ for(const [key,q] of bucket.buckets){
   assert.ok(q.pos.every(Number.isFinite));
   for(let k=0;k<q.idx.length;k+=3){
     const t=[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]));
-    if(t.some(p=>p.y>base-.1)&&t.some(p=>p.y<base+14))tris.push({key,t,rgb:q.col.slice(q.idx[k]*3,q.idx[k]*3+3)});
+    if(t.some(p=>p.y>base-.1)&&t.some(p=>p.y<base+15))tris.push({key,t,rgb:q.col.slice(q.idx[k]*3,q.idx[k]*3+3)});
   }
 }
 const cloud=[];
@@ -39,7 +39,7 @@ for(const name of ['-10_12','-11_12']){
   });
   for(let k=0;k<size;k++){
     const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
-    if(y>11.8&&y<20.1)cloud.push([x,z,y,data[36+6*size+k],data[36+7*size+k],data[36+8*size+k]]);
+    if(y>11.8&&y<21)cloud.push([x,z,y,data[36+6*size+k],data[36+7*size+k],data[36+8*size+k]]);
   }
 }
 {
@@ -87,4 +87,40 @@ for(const name of ['-10_12','-11_12']){
     hit(u+1.8,2.50,'winGlassModern',.17);
     hit(u+1.8,5.25,'winGlassModern',.17);
   }
+}
+
+{
+  const [x,z]=p[3],[a,c]=p[0],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const wall=cloud.map(([u,v,y])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y]);
+  const hit=(u,y,key,depth)=>{
+    const ray=new THREE.Ray(new V(x+dx*u-dz,base+y,z+dz*u+dx),new V(dz,0,-dx));
+    let best=Infinity,material;
+    for(const {t,key} of tris){
+      const pt=ray.intersectTriangle(...t,false,new V());
+      if(pt&&pt.distanceTo(ray.origin)<best){best=pt.distanceTo(ray.origin);material=key;}
+    }
+    assert.equal(material,key,[u,y]);
+    assert.ok(Math.abs(best-1-depth)<.003,[u,y,best-1,depth]);
+  };
+  const med=vs=>vs.map(q=>q[1]).sort((a,b)=>a-b)[Math.floor(vs.length/2)];
+  const upper=wall.filter(([,v,y])=>y>16.36&&y<17.93&&Math.abs(v)<.6);
+  const face=upper.filter(([u])=>u>6.1&&u<8.34);
+  const post=upper.filter(([u])=>Math.abs(u-9.72)<.19);
+  assert.ok(face.length>=73&&post.length>=10);
+  assert.ok(Math.abs(med(face)-med(post)-.51)<.01);
+  for(const drop of [0,3.04]){
+    const y=b.h-2.57-drop;
+    const jamb=wall.filter(([u,v,h])=>Math.abs(u-10.9)<.13&&v<-.11&&v>-.61&&Math.abs(h-y-6.01)<.73);
+    assert.ok(jamb.length>=4,[drop,jamb.length]);
+    for(const u of [9.18,10.48])hit(u,y,'winGlassModern',.54);
+    hit(9.72,y,'trimWhite',.508);
+    for(const u of [6.8,8.43,11.02,13.85])hit(u,y,'plasterClean',0);
+  }
+  for(const [u,v,w,count] of [[6.73,-.74,.17,3],[16.38,-.90,.24,5]]){
+    const stack=wall.filter(([s,t,h])=>Math.abs(s-u)<.12&&Math.abs(t-v)<.14&&h>20.2);
+    assert.ok(stack.length>=count);
+    assert.ok(Math.abs(Math.max(...stack.map(q=>q[2]))-20.74)<.01);
+    hit(u,b.h+.97,'anthraciteMetal',-v-w/2);
+  }
+  console.log('RS_1724 end',face.length,'wall returns,',post.length,'on recessed post');
 }

@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [3301,['8_8'],[2,3,4]], [3668,['6_-1','7_-1'],[0]]
+  [3301,['8_8'],[0,2,3,4]], [3668,['6_-1','7_-1'],[0]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -59,7 +59,14 @@ for(const [id,tiles,edges] of [
       assert.equal(key,material,message);
       if(depth!==undefined)assert.ok(Math.abs(distance-1.35-depth)<.002,message);
     };
-    if(edge==='3301_2'){
+    if(edge==='3301_0'){
+      for(const y of [5.94,8.86]){
+        check(1.37,y,'winGlassModern',.34);
+        check(.48,y,'plasterClean',0);
+        const recess=wall.filter(([u,v,h])=>u>.74&&u<2.1&&v<-.05&&v>-.72&&Math.abs(y-h)<.96);
+        assert.ok(recess.length>=2,[edge,y,recess.length]);
+      }
+    }else if(edge==='3301_2'){
       for(const u of [1.59,4.58,7.66,10.65,13.62,16.63,19.64,22.64,25.65,28.67]){
         check(u+.28,8.52,'winGlassModern',.14);
         check(u+.28,5.08,'winGlassModern',.14);
@@ -79,6 +86,30 @@ for(const [id,tiles,edges] of [
       for(const u of [1.73,4.78,7.89,10.91])check(u+.2,5.63,'winGlassModern',.15);
       for(const u of [1.73,4.78,7.89])check(u+.2,9.07,'winGlassModern',.15);
       check(10.99,9.07,'plasterClean');
+      const points=(l,r,s,t,d,e)=>wall.filter(([u,v,y])=>u>l&&u<r&&y>s&&y<t&&v>d&&v<e);
+      for(const u of [7.16,10.17]){
+        const jamb=points(u-.1,u+.65,1.30,3.35,-.65,-.25);
+        assert.ok(jamb.length>=7&&jamb.some(q=>q[2]<1.6)&&jamb.some(q=>q[2]>3.2));
+        for(const y of [1.73,2.63])check(u,y,'shopGlass',.35);
+      }
+      for(const u of [13.03,14.53,16.07,17.55]){
+        assert.ok(points(u-.42,u+.51,2.28,3.47,-.61,-.11).length>=2);
+        check(u,2.86,'winGlassModern',.15);
+        check(u,1.72,'plasterClean',0);
+      }
+      for(const u of [13.14,16.38])check(u,5.76,'winGlassModern',.15);
+      for(const u of [10.11,13.13,16.12])check(u,9.15,'winGlassModern',.15);
+      const front=points(18.47,24.49,8.78,10.4,.72,1.16).map(p=>p[1]).sort((a,b)=>a-b);
+      assert.ok(front.length>60&&Math.abs(front[Math.floor(front.length/2)]-.94)<.04);
+      for(const u of [19.14,20.54,21.94,23.34]){
+        check(u,7.83,'winGlassModern',-.62);
+        check(u,6.1,'plasterClean',-.94);
+      }
+      for(const u of [19.14,21.94])check(u,4.63,'winGlassModern',-.62);
+      assert.ok(points(18.6,24.14,7.1,8.55,.24,.71).length>20);
+      assert.ok(points(18.6,22.58,3.76,4.98,.24,.71).length>=8);
+      const inside=(u,d)=>grid.contains(x+u*dx-dz*d,z+u*dz+dx*d);
+      assert.ok(inside(19,.87)&&!inside(19,1.01)&&!inside(17.84,.87)&&!inside(24.75,.87));
     }else if(edge==='3668_0'){
       for(const [a,c,count,y] of [[.008,.392,12,2.69],[.536,.992,14,2.69],[.008,.992,30,6.3]])
         for(let i=0;i<count;i++)check(len*(a+(i+.5)*(c-a)/count),y,'winGlassModern',.124);

@@ -111,6 +111,10 @@ for(const b of models) {
     }
   }else if(b.i===2020){assert.equal(polygons.length,2);portalCollision(b,polygons[1]);}
   else if(b.i===2198)checkPostCollisions(b,polygons);
+  else if(b.i===2385){
+    assert.equal(polygons.length,5);
+    for(const post of polygons.slice(1))assert.equal(post.length,4);
+  }
   else if(b.i===3102){
     assert.equal(polygons.length,2);
     const [x,z]=b.p[1],[u,v]=b.p[2],L=Math.hypot(u-x,v-z);

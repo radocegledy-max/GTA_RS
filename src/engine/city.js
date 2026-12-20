@@ -4,6 +4,7 @@ import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine
 import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
 import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
+import {loadingSign} from './loadingWall.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
@@ -638,9 +639,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const skolskaLines=skolskaLines99(buildings3d);
   const kupelnaLine=buildings3d?.some(hasKupelnaLine96);
   const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
-  // Only rectified views with fitted openings are used in the city. The full
+  // Use registered openings and the measured loading bay shield. The full
   // survey archive is accessible on demand from the editor.
   const pages=new Set(Object.keys(scanFacades?.surveyViews||{}).map(k=>scanFacades.facades[k]?.[0]).filter(Number.isInteger));
+  const loading=loadingSign(scanFacades);
+  if(loading && buildings3d?.some(b=>b.i===4104))pages.add(loading.page);
   const loader = new THREE.TextureLoader();
   for(const page of pages) {
     const map=loader.load('/textures/scan-atlases/'+scanFacades.atlases[page]+'?v=32');

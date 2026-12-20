@@ -77,19 +77,55 @@ add(5054,[1],'eabda4',[],stone);
 add(1607,[2],'d3d5cc',[],stone);
 add(3301,[1],'d99869',[],stone);
 // The short white end in 3301_3 has five transoms and one stair
-// axis above. Only the first 12 m of the rear are clearly resolved.
+// axis above. Run 22 looks across the rear at a shallow angle.
+// Past the broad paired lights, recesses at 3 m intervals narrow
+// down to single panes. There are two separate ground-level doors.
+// The far left wall has a different baseline in the survey polygon.
+add(3301,[0],'e0dfd6',[row([1.37],1.13,[5.10,6.83],[8.08,9.82])
+  .map(q=>({...q,depth:.34,rail:[]}))],stone);
 add(3301,[3],'deded5',[row([1.53,4.04,6.54,9.02,11.52],1.43,[2.39,3.29]),
   row([6.56],1.34,[4.79,6.28],[8.46,9.88])],stone);
 add(3301,[4],'e0dfd6',[row([1.73,4.78,7.89,10.91],2.12,[4.83,6.48]),
-  row([1.73,4.78,7.89],2.12,[8.13,9.77])],stone);
+  row([1.73,4.78,7.89],2.12,[8.13,9.77]),
+  ...[7.16,10.17].map(u=>({...door(u,.96,3.38),depth:.35,mullions:[]})),
+  row([13.03,14.53,16.07,17.55],.78,[2.28,3.38]),
+  row([13.14,16.38],.91,[5.01,6.48]),
+  row([10.11,13.13,16.12],.89,[8.74,9.78])
+], [...stone,band(3.42,3.85,'8293a5'),band(4.44,4.72,'a3aeba'),band(7.85,8.03,'a3aeba')]);
+
+// The staggered strip on the GKÚ high-resolution ortho is visible
+// from grade at U=18.0. Its SRF1 face lies 0.94 m ahead of edge 4.
+// The two lower lights and four upper ones step by half a storey.
+// The adjoining low link hides the second lower sill. Its level and
+// the far jamb follow the visible windows and the link footprint.
+function stair3301(b,builder,base,dem,grid,plan){
+  const [x,z]=b.p[4],[a,c]=b.p[0],L=Math.hypot(a-x,c-z);
+  const dx=(a-x)/L,dz=(c-z)/L;
+  const at=(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d];
+  const A=at(18,0),B=at(18,.94),C=at(24.55,.94),D=at(24.55,0);
+  const side={...plan,cells:[],bands:stone};
+  const lights=[...row([1.14,3.94],1.02,[3.75,4.95]),
+    ...row([1.14,2.54,3.94,5.34],1.07,[7.06,8.52])];
+  const front={...side,cells:lights.map(q=>({...q,depth:.32,rail:[]})),
+    bands:[...stone,band(6.78,7.02,'929fb5'),band(8.67,9.13,'a7b3c5')]};
+  for(const [l,r,section] of [[b.p[4],A,plan],[A,B,side],[B,C,front],[C,D,side],[D,b.p[0],side]]){
+    if(!schoolFace(b,'3301_4',builder,base,dem,null,l,r,section))
+      schoolFace(b,'3301_4',builder,base,dem,null,l,r,side);
+  }
+  const cap=([u,v])=>[u,base+b.h,v];
+  builder.addQuad(b.r,cap(A),cap(B),cap(C),cap(D),[0,0],[0,.3],[2,.3],[2,0],[0,1,0]);
+  grid?.addPolygon([A,B,C,D]);
+  return true;
+}
 add(2910,[18],'ede3c9',[],[band(2.57,2.78,'dac69d'),band(6.76,6.94,'dac69d'),band(11.25,11.48,'dac69d')]);
 
 export const civicFaceKeys=Object.freeze([...plans.keys()]);
 const ids=new Set(civicFaceKeys.map(k=>parseInt(k,10)));
-export function renderCivicFace54(b,i,builder,base,dem){
+export function renderCivicFace54(b,i,builder,base,dem,grid){
   if(!ids.has(b.i))return false;
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
+  if(key==='3301_4'&&b.commercial45&&b.p.length===5&&b.h>10)return stair3301(b,builder,base,dem,grid,plan);
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];
   if(!schoolFace(b,key,builder,base,dem,null,[x,z],[a,c],plan))return false;
   const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;

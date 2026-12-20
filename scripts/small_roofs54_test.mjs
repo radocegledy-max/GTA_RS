@@ -44,7 +44,7 @@ for(const [id,s] of Object.entries(sections)){
     assert.equal(edited.roof54,null,id);
   }
   const roof=[];
-  let collisions=0,glazing=0;
+  let collisions=0,piers=0,glazing=0;
   const panes=[];
   buildLoD3Buildings([b],dem,mats,{
     addPanel(key,p){assert.ok(p.flat().every(Number.isFinite));},
@@ -59,8 +59,19 @@ for(const [id,s] of Object.entries(sections)){
         roof.push([a,c,d]);
       }
     },
-  },{addPolygon(outline){assert.deepEqual(outline,b.p);collisions++;}});
+  },{addPolygon(outline){
+    if(b.i===2385&&Math.abs(area(outline)-.34**2)<1e-6){
+      // Four square piers below the elevated link. Its exact position,
+      // ceiling and driveable gap are checked in hotel59_link_test.
+      assert.equal(outline.length,4);
+      piers++;
+    }else{
+      assert.deepEqual(outline,b.p);
+      collisions++;
+    }
+  }});
   assert.equal(collisions,1,id);
+  assert.equal(piers,b.i===2385?4:0,id);
   assert.equal(roof.length,s.t.length,id);
   total+=roof.length;
   const coverage=roof.reduce((sum,t)=>sum+area(t.map(([x,,z])=>[x,z])),0);

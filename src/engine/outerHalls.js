@@ -1,3 +1,4 @@
+import {loadingCanopy} from './loadingCanopy.js';
 import {Color} from 'three';
 import halls from '../data/outer-halls.json' with {type:'json'};
 import revised from '../data/hall-revisions.json' with {type:'json'};
@@ -6,7 +7,7 @@ import {drawSection} from './industrialRoofs.js';
 
 // BU / measured height of the highest part above the lowest ground.
 // GKÚ Bratislava, NLC orthomosaic: roof outlines, ridge direction and
-// median tones on unoccluded slopes. Among newly added models, only
+// median tones on unoccluded slopes. Among the newly added enclosed halls, only
 // 6564_2 has useful SRF1 support. The 450 observations of this wall bound
 // the top within 0.02 m. Plan offsets vary along it, so retain the BU edge.
 // Apart from the two measured gables, eave drops are estimates.
@@ -25,6 +26,12 @@ export function addOuterHalls(models,raw,dem){
     const {i,height,rise,ref}=record;
     const p=record.p.map(q=>q.slice()),g=p.map(q=>dem.heightAt(...q));
     const yg=g.reduce((s,n)=>s+n,0)/p.length,y0=Math.min(...g);
+    if(record.canopy){
+      const parent=models.find(b=>b.i===record.canopy);
+      models.push(loadingCanopy(record,p,y0,yg,parent));
+      raw[i]={p,t:'canopy',n:'',h:height,zbgis:ref};
+      continue;
+    }
     // Existing 4413 and 5142: a registered end-wall section resolves
     // the eave lines and crest, which disagree with the cadastral top.
     // Measured ordinates are relative to the lowest ground, before

@@ -41,6 +41,22 @@ def check():
         above = y-dem.height(x,z)
         near = contains_xy(p.buffer(2),x,z) & (above>.65) & (above<record['height']+1)
         near &= ~((g>1.08*r)&(g>1.1*b))
+        if i == 6566:
+            # Frame 4104_4 confirms an open strip along the wall. The
+            # rising underside and bracket positions come from SRF1.
+            atlas = read(DATA/'rs-scan-facades.json')
+            assert '4104_4' in atlas['photoKeys']
+            a,c = np.array(record['p'])[::3]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[-dz,dx]]) @ np.array([x-a[0],z-a[1]])
+            height = y+1.74
+            soffit = (u>1)&(u<40)&(v>1.3)&(v<4.6)&(height>4.1)&(height<5.55)
+            err = np.median(abs(height[soffit]-(4.54+.154*v[soffit])))
+            assert soffit.sum()>5000 and err<.1
+            arms = (v>1.3)&(v<3.8)&(height>3.7)&(height<4.64)
+            for axis in [.46,6.43,12.47,18.53,24.62,30.66,36.48,42.45]:
+                assert (arms & (abs(u-axis)<.45)).sum()>=5
+            print('4104_4 roof samples',int(soffit.sum()),'median absolute error',round(float(err),3),'m')
         if i in (4413,5142):
             # The height reference in BU is descriptive history. Two
             # actual gable sections supersede it on the rendered model.

@@ -91,7 +91,7 @@ for(const id of ids){
     assert.equal(grilles.length,0);
   }
   assert.equal(actual,expected,id+' dispatch');
-  assert.equal(collisions,id===3668?3:id===2774?2:1,id+' collider');
+  assert.equal(collisions,id===3668?3:(id===2774||id===3301)?2:1,id+' collider');
   glazing+=actual;
 }
 console.log({models:ids.size,walls:commercialFronts45.length,glazing,heights:Object.keys(commercialHeights45).length,sections});

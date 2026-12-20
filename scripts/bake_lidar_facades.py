@@ -117,10 +117,11 @@ def building_plans():
         for record in json.load(f):
             i = record['i']
             hall = audit.get(i)
-            if not hall or hall['p'] != record['p'] or hall['category'] != 'industrial':
+            category = 'canopy' if record.get('canopy') else 'industrial'
+            if not hall or hall['p'] != record['p'] or hall['category'] != category:
                 raise ValueError(f"Rebuild city audit for outer hall {i}")
-            models.append(dict(i=i, p=hall['p'], f=record['f'], c='industrial',
-                               yg=hall['baseY']-.14, h=hall['h']))
+            yg = hall['baseY'] if category == 'canopy' else hall['baseY']-.14
+            models.append(dict(i=i, p=hall['p'], f=record['f'], c=category, yg=yg, h=hall['h']))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

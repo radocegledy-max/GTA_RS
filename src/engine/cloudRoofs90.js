@@ -1,3 +1,4 @@
+import {tomasovskaFront100,tomasovskaEave100} from './tomasovska100.js';
 import {cloudDetails94} from './cloudDetails94.js';
 import sections from '../data/cloud-roofs90.json' with {type:'json'};
 import {jarna94} from './jarna94.js';
@@ -31,12 +32,18 @@ export function prepareCloudRoofs90(models){
     // A fitted albedo is calibrated to its own texture. Switching just
     // the texture here would change the observed colour.
     if(s.mat&&!b.roofFinish44)b.r=s.mat;
+    // 2729 has green sheet metal. Convert the median sunlit SRF1
+    // colour #778c72 to a linear multiplier for roofStanding85 (#3d4856).
+    if(b.i===2729 && b.r==='roofStanding85' && s.crest===7.6085)
+      b.roofFinish44={key:b.r,rgb:[3.95317,4.04687,1.80820]};
     b.cloudRoof90=s;
+    if(b.i===1438)tomasovskaFront100(b);
   }
 }
 
 export function renderCloudRoof90(b,yTop,builder,key,rgb,walls,ironPool){
   if(!b.cloudRoof90 || !b.sectionEave)return false;
+  if(b.i===1438)walls=tomasovskaEave100(b,builder,yTop-b.h,key,rgb,walls);
   const rendered=renderHouseSection({...b,c:'house',roof46:b.cloudRoof90},yTop,builder,key,rgb,walls,ironPool);
   if(rendered)jarna94(b,builder,yTop);
   if(rendered)cloudDetails94(b,builder,yTop);

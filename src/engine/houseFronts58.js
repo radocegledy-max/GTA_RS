@@ -1,4 +1,6 @@
 import {compositeFronts93,prepareSedliacka93} from './compositeFronts93.js';
+import {novosadska95} from './novosadska95.js';
+import {dukel96} from './dukel96.js';
 import {prepareInnerYard67} from './innerYards67.js';
 import {prepareGarage60,renderHouseFront60} from './houseFronts60.js';
 import sections60 from '../data/house-sections60.json' with {type:'json'};
@@ -357,6 +359,8 @@ function mladSides60(b,i,builder,base,walls){
 }
 
 export function renderHouseFront58(b,i,builder,base,sectionWalls){
+  if(b.i===2729)return dukel96(b,i,builder,base,sectionWalls);
+  if(b.i===1420)return novosadska95(b,i,builder,base,sectionWalls);
   if((b.i===3207||b.i===4933)&&renderHouseFront60(b,i,builder,base,sectionWalls))return true;
   if(b.i===2670 && (i===2||i===3))return mladSides60(b,i,builder,base,sectionWalls);
   if(b.i===2670 && i===0)return mladFront59(b,builder,base,sectionWalls);

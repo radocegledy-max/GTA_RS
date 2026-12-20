@@ -135,6 +135,17 @@ for(const current of models) {
       assert.ok(Math.abs(Math.min(...caps)-10.49)<.006);
       assert.ok(Math.abs(Math.max(...caps)-11.13)<.006);
       assert.ok(Math.abs(Math.max(...caps)-roofPeak(audit.get(current.i)))<.006);
+    }else if(current.i===2147){
+      // Check the flat roof and the cap separately. checkAerial above
+      // verifies the live upper bound and the TV aerial independently.
+      assert.equal(section.crest,8.46);
+      assert.equal(roofPeak(audit.get(current.i)),9.74);
+      const surfaces=[];
+      buildLoD3Buildings([current],dem,mats,{
+        addPanel(){},addQuad(){},
+        addTri(key,a,b,c){if(key.endsWith(current.r))surfaces.push(a[1],b[1],c[1]);},
+      },{addPolygon(p){assert.deepEqual(p,current.p);}});
+      assert.ok(Math.abs(Math.max(...surfaces)-current.yg-.14-section.crest)<.006);
     }else assert.ok(Math.abs(section.crest-roofPeak(audit.get(current.i)))<.006,current.i+' section audit');
     if(records[current.i].mesh){
       checkSection(current);
@@ -154,6 +165,12 @@ for(const current of models) {
       assert.equal(b.r,'roofBrownTile');
       assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[1.32,1.62,2.25]});
       assert.equal(b.roof46.crest,b.surveyRidge);
+    }else if(b.i===2729){
+      // Measured green sheet metal. dukel96_test also checks the
+      // resulting albedo on the actual emitted roof triangles.
+      assert.equal(b.cloudRoof90.crest,7.6085);
+      assert.equal(b.r,'roofStanding85');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[3.95317,4.04687,1.80820]});
     }else assert.ok(!b.roofFinish44,b.i);
     continue;
   }
