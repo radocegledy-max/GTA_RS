@@ -1226,9 +1226,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [115.0, 270.0, 52.0, 34.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot
       [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5],         // Dom Kultúry forecourt plaza
       [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5],        // Námestie M. Tompu plaza
-      [-665.0, -110.0, 48.0, 44.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ tower courtyard concrete apron
-      [-745.0, -142.0, 44.0, 40.0, 0.2200, 'sidewalk', 6.5],       // Sídlisko Západ West tower entrance pad
-      [-695.0, -68.0, 44.0, 36.0, 0.2200, 'sidewalk', 6.5],        // Sídlisko Západ South courtyard apron
       [-340.0, 340.0, 52.0, 42.0, 0.1500, 'sidewalk', 6.5],        // Sídlisko Rimava courtyard plaza
       [-92.5, 427.5, 16.5, 11.5, 0.9630, 'sidewalk', 5.5],         // Teátrium (P. Hostinského 2593) front paver plaza — leaves green lawn under Správcovia!
       [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5],      // Teátrium NNE customer parking lot!
@@ -1238,21 +1235,32 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
-      const segU = 6, segV = 6;
+      const segU = 16, segV = 16;
       const toW = (fu, fv) => {
         const lx = (fu - 0.5) * lw;
         const lz = (fv - 0.5) * ld;
         const wx = lcx + lx * c + lz * s;
         const wz = lcz - lx * s + lz * c;
-        return [wx, dem.heightAt(wx, wz) + 0.132, wz];
+        return [wx, dem.heightAt(wx, wz) + 0.125, wz];
       };
       for (let iu = 0; iu < segU; iu++) {
         for (let iv = 0; iv < segV; iv++) {
           const u0 = iu / segU, u1 = (iu + 1) / segU;
           const v0 = iv / segV, v1 = (iv + 1) / segV;
+          const q00 = toW(u0, v0), q01 = toW(u0, v1), q11 = toW(u1, v1), q10 = toW(u1, v0);
+          const mx = 0.25 * (q00[0] + q01[0] + q11[0] + q10[0]);
+          const mz = 0.25 * (q00[2] + q01[2] + q11[2] + q10[2]);
+          // Never let a flat lot quad poke through any leveled paved car road!
+          if (
+            pointHitsCarRoad(mx, mz, -1, 0.55) ||
+            pointHitsCarRoad(q00[0], q00[2], -1, 0.35) ||
+            pointHitsCarRoad(q01[0], q01[2], -1, 0.35) ||
+            pointHitsCarRoad(q11[0], q11[2], -1, 0.35) ||
+            pointHitsCarRoad(q10[0], q10[2], -1, 0.35)
+          ) continue;
           roadBuilder.addQuad(
             matKey,
-            toW(u0, v0), toW(u0, v1), toW(u1, v1), toW(u1, v0),
+            q00, q01, q11, q10,
             [(u0 * lw) / tileM, (v0 * ld) / tileM],
             [(u0 * lw) / tileM, (v1 * ld) / tileM],
             [(u1 * lw) / tileM, (v1 * ld) / tileM],

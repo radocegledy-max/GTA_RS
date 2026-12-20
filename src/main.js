@@ -37,6 +37,8 @@ import { createItineraryEngine } from './engine/itinerary.js';
 import kurinecData from './data/kurinec-osm.json' with { type: 'json' };
 import { createCityAutoDrive90 } from './engine/cityAutoDrive90.js';
 import { buildCityFences90 } from './engine/cityFences90.js';
+import { buildCityGreenery90 } from './engine/greenery90.js';
+import { createCampaignStudio90 } from './engine/campaignStudio90.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -132,7 +134,7 @@ async function boot() {
   // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam model Rimavskej Soboty…';
-  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, gltfAssets] = await Promise.all([
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, greeneryData, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
     fetch('/data/rs-buildings-3d.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
@@ -140,7 +142,8 @@ async function boot() {
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
-    fetch('/data/rs-fences90.json?v=42', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('/data/rs-fences90.json?v=43', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('/data/rs-greenery90.json?v=43', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     inspection ? (params.get('pohlad')==='potraviny' ? loadBayCars().catch(()=>null) : null) : loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
@@ -171,6 +174,8 @@ async function boot() {
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i));
   const fencesGroup = buildCityFences90(fencesData, dem, mats);
   scene.add(fencesGroup);
+  const greeneryGroup = buildCityGreenery90(greeneryData, dem, mats);
+  scene.add(greeneryGroup);
   if(inspection) {
     partitionDriveGeometry(city.cityRoot);
     const {cityViews}=await import('./engine/cityViews.js');
@@ -844,11 +849,28 @@ async function boot() {
     picker.toggle();
   }
   document.getElementById('tb-identify').addEventListener('click', togglePicker);
+  const campaignStudio = createCampaignStudio90({
+    scene,
+    dem,
+    onTeleport: (vx, vz, tx, tz, label) => {
+      if (!started) startGame();
+      teleportTo(vx, vz, Math.atan2(tx - vx, tz - vz), label);
+    },
+    onToast: showToast,
+  });
   document.getElementById('tb-ads')?.addEventListener('click', () => {
     picker.close();
     if (mapOpen) setMapOpen(false);
     itinerary?.closeModal();
+    campaignStudio.close();
     adStudio.setOpen(!adStudio.isOpen());
+  });
+  document.getElementById('tb-campaign')?.addEventListener('click', () => {
+    picker.close();
+    if (mapOpen) setMapOpen(false);
+    if (adStudio.isOpen()) adStudio.setOpen(false);
+    itinerary?.closeModal();
+    campaignStudio.open();
   });
   document.getElementById('minimap-btn').addEventListener('click', () => setMapOpen(!mapOpen));
   document.getElementById('btn-close-map').addEventListener('click', () => setMapOpen(false));
@@ -959,6 +981,16 @@ async function boot() {
       if (mapOpen) setMapOpen(false);
       if (adStudio.isOpen()) adStudio.setOpen(false);
       itinerary?.setModalOpen(!itinerary.isModalOpen());
+    } else if (e.code === 'Escape' && !document.getElementById('cs90-modal')?.classList.contains('hidden')) {
+      campaignStudio.close();
+    } else if (!document.getElementById('cs90-modal')?.classList.contains('hidden')) {
+      return;
+    } else if (e.code === 'KeyK') {
+      picker.close();
+      if (mapOpen) setMapOpen(false);
+      if (adStudio.isOpen()) adStudio.setOpen(false);
+      itinerary?.closeModal();
+      campaignStudio.open();
     } else if (e.code === 'KeyB' || (e.code === 'Escape' && adStudio.isOpen())) {
       picker.close();
       if (mapOpen) setMapOpen(false);
@@ -1243,6 +1275,7 @@ async function boot() {
     },
     renderNow: () => { renderer.render(scene, camera); },
     adStudio,
+    campaignStudio,
     itinerary,
     startAutoDrive: startAutoDriveTour,
     stopAutoDrive: () => stopAutoDriveTour(true),

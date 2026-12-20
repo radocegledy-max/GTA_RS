@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.84, Wave E second full-city audit: steep mansard taper fix across 495 roofs, +410 SRF1 ridges & +351 eaves incl. Chrenovisko, Sobôtka trails & palette, Košická roundabout polish)
-const CACHE_NAME = 'gta-rs-3d-v42.84';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.85, Wave F: see-through SRF1 fences & living hedges, Malohontská road fix + central živý plot, +3,524 real SRF1 trees & +4,200 shrubs, Multi-Brand AI & Higgsfield Billboard Studio)
+const CACHE_NAME = 'gta-rs-3d-v42.85';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
