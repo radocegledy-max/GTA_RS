@@ -135,6 +135,10 @@ export function renderTomasova122(b,builder,baseY,key,roofTint){
     if(yellow&&e===0)novosadska(f);
     if(!yellow&&e===3)lipova(f);
   }
+  return pitchedRoof122(b,builder,baseY,key,roofTint,r);
+}
+export {wall as surveyedWall122};
+export function pitchedRoof122(b,builder,baseY,key,roofTint,r){
   const verts=r.section.v.map(([x,z,h])=>[x,baseY+h,z]);
   const soffit=verts.map(([x,y,z])=>[x,y-.124,z]);
   const uv=([x,,z])=>[x/3.5,z/3.5];

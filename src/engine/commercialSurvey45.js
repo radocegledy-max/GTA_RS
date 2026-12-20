@@ -8,6 +8,7 @@ import {druzstevnaCanopy} from './centreFaces56.js';
 import {civicOpening56} from './civicPassage56.js';
 import {roofBox} from './rimava.js';
 import {roof2802,low2802,eave2802,peak2802} from './roof2802.js';
+import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 import {drawSection} from './industrialRoofs.js';
 import {buildElevation} from './squareMasonry.js';
 import {measuredPaint,perforatedWall} from './facadePlan.js';
@@ -29,9 +30,9 @@ const sections={
   // end (edge 12), the 59.6 m south wall has a continuous 7.9 m top.
   489:{angle:-48.3984,points:[[0,8.35],[14.9,10.18],[25.3,8.04],[36.2,10.08],[47.67,7.86]]},
   // The two white gables in photos 1628_0 and _8 belong to separate
-  // roofs. The narrower connecting wing stops at the 4.9 m returns.
-  1628:{angle:13.8121,points:[[0,3.98],[5.87,6.65],[11.68,4.04],[11.68,4.83],
-    [23.84,4.83],[23.84,4.08],[29.68,6.73],[35.53,4.08]],tile:true},
+  // roofs. The 4.9 m returns lie on the near pitch of the link.
+  1628:{angle:13.8121,points:[[0,3.66],[5.96,6.42],[11.68,3.74],[11.68,3.48],
+    [23.84,3.48],[23.84,3.66],[29.78,6.40],[35.53,3.73]],tile:true},
   // Okružná 50, taller end wings of a U-shaped complex. The narrow
   // vertical faces along 5–8 terminate at 12.5 m. The inner work hall
   // has a lower continuous fascia and only one row of high windows.
@@ -115,9 +116,31 @@ function crossed(b,builder,y,key,rgb){
   }
   return true;
 }
+// 4010. In pass 40, the return slopes over the two wings are
+// +.462/-.467 and +.463/-.466. The narrower roof runs across these
+// axes, with a continuous -.375 pitch along U in the first half.
+// Mirror that pitch across the ridge visible in GKÚ / NLC HRES.
+// The last two planes only trim this ridge beneath the larger roofs.
+function link4010(b,builder,y,key,rgb){
+  const {points:p}=sections[1628];
+  const slope=i=>{
+    const [v,h]=p[i],[w,k]=p[i+1],m=(k-h)/(w-v);
+    return [0,-m,h+(35.53-v)*m];
+  };
+  const wings=[
+    [slope(0),slope(1)],[slope(5),slope(6)],
+    [[.375,0,5.07-.375*15.44],[-.375,0,5.07+.375*15.44],[0,-1,32.53],[0,1,-3.03]]
+  ];
+  const squareRoof=squareMesh(b,{edge:7,eave:3.48,wings});
+  drawSquareRoof(builder,{...b,square:{color:b.x||'#eae2d2'},squareRoof},y,key,rgb);
+  return true;
+}
+
 export function renderCommercialRoof45(b,builder,y,key,rgb){
   if(!b.commercial45)return false;
   if(b.i===1608)return crossed(b,builder,y,key,rgb);
+  if(b.i===1628&&b.p.length===12&&b.p[7][0]===-657.7&&b.p[7][1]===552&&
+      b.p[8][0]===-650.3&&b.p[8][1]===521.9)return link4010(b,builder,y,key,rgb);
   const s=sections[b.i];
   if(b.i===2780&&b.p.length===9)return roofWorkshop2780(b,builder,y-b.h,key,rgb);
   if(b.i===2792&&b.p.length===7)return roofService2792(b,builder,y-b.h,key,rgb);

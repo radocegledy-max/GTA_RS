@@ -1,3 +1,4 @@
+import {treatmentWorks} from './treatmentWorks.js';
 import {Color} from 'three';
 import {band,cap} from './sobotkaUtilities.js';
 
@@ -7,6 +8,7 @@ import {band,cap} from './sobotkaUtilities.js';
 // arm bearings and surface colours. Rotation changes the bearings over
 // time. No SRF1 returns. All vertical dimensions here are visual estimates.
 export const treatmentSites={
+  ...treatmentWorks,
   507:{c:'commercial',h:0.85,render:cells,ring:[
     [703.4,1164.4],[712.9,1178.6],[755.1,1150],[745.5,1135.8]]},
   529:{c:'commercial',h:1.15,render:grid,ring:[
@@ -36,7 +38,7 @@ export const treatmentSites={
 };
 for(const site of Object.values(treatmentSites)){
   site.source='ortho_proxy';
-  site.flag='open_basin';
+  site.flag??='open_basin';
 }
 const concrete='plasterClean',water='basinWater106';
 const rim=[.53,.5,.44],steel=[.25,.4,.48],blue=[.075,.154,.223];

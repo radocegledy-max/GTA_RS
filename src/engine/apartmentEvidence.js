@@ -1,3 +1,4 @@
+import {prepareApproaches147} from './estateApproaches147.js';
 import {prepareEstateSurvey48} from './estateSurvey48.js';
 import {prepareEstateEntrances} from './estateEntrances.js';
 import {prepareApartmentSections} from './apartmentSections.js';
@@ -197,4 +198,5 @@ export function prepareApartmentEvidence(models) {
   }
   prepareEstateEntrances(models);
   prepareEstateSurvey48(models);
+  prepareApproaches147(models);
 }

@@ -111,6 +111,15 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(sign.geometry.parameters.height,.34);
     assert.equal(sign.userData.vacant,true);
   }
+  const yard=face('rs_2790_4');
+  assert.equal(yard.geometry.parameters.width,2.12);
+  assert.equal(yard.geometry.parameters.height,.38);
+  assert.equal(yard.userData.vacant,true);
+  yard.parent.updateWorldMatrix(true,true);
+  const outward=new THREE.Vector3(16.5,0,9.3).normalize();
+  const eye=yard.getWorldPosition(new THREE.Vector3()).addScaledVector(outward,7);
+  const ray=new THREE.Raycaster(eye,outward.clone().negate());
+  assert.equal(ray.intersectObject(yard.parent,true)[0]?.object,yard);
   const banner=face('rs_2801_0');
   assert.equal(banner.geometry.parameters.width,5.86);
   assert.equal(banner.geometry.parameters.height,1.47);

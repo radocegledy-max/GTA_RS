@@ -14,6 +14,12 @@ const ends={
   2314:[[8,0,0],[13,1.31,.94,grey]],
   2315:[[1,1.30,2.52],[7,1.30,2.40]],
   2316:[[9,1.27,2.88,rose],[15,1.30,2.72]],
+  // 863/36 has two flat upper gables in SRF1. At the east end
+  // a slab stands at +0.64 m above the building datum with a much
+  // narrower block on its left. No low returns at the opposite end.
+  // Keep the plan depth there. Its low cap height is an estimate,
+  // using the slab on this same building. No fittings inferred.
+  3330:[[0,.81,.64],[10,1.27,.64,[.565,.529,.516]]],
   3324:[[2,1.28,3.10,rose],[8,1.29,3.08,[.354,.26,.267]]],
   3326:[[9,1.28,2.96,rose],[15,1.22,2.97,brick]],
   3818:[[7,1.29,3.04,brick],[13,1.33,3.08,brick]],
@@ -73,7 +79,7 @@ export function towerWall144(b){
 // resolves the function of these volumes, or a further entrance.
 export function renderTowerFoot144(b,builder,base,dem){
   if(!b.ends144?.foot)return;
-  for(const {d,h:rise,w,a,c,tone=b.series.basement,x,z} of b.ends144.volumes){
+  for(const {i,d,h:rise,w,a,c,tone=b.series.basement,x,z} of b.ends144.volumes){
     const h=rise+(b.series.tower124?dem.surfaceAt(x+w*a/2-c*d,z+w*c/2+a*d)-base:0);
     const pt=(u,v,y)=>[x+u*a-v*c,y+base,z+u*c+v*a];
     const side=(l,r,s,t,n)=>{
@@ -84,6 +90,22 @@ export function renderTowerFoot144(b,builder,base,dem){
     side(0,w,d,d,[-c,0,a]);
     side(0,0,-.015,d,[-a,0,-c]);
     side(w,w,d,-.015,[a,0,c]);
+    if(b.i===3330&&i===10){
+      // 3330_10. The raised portion occupies only the first metre.
+      // Split the slab cap around its base, leaving no stacked faces.
+      const pale=[.785,.768,.76],top=1.44,edge=.96,depth=.66;
+      const cap=(l,r,s,t,y)=>builder.addQuad('plasterClean',
+        pt(l,t,y),pt(r,t,y),pt(r,s,y),pt(l,s,y),
+        [l,t],[r,t],[r,s],[l,s],[0,1,0],pale);
+      cap(0,edge,depth,d,h);cap(edge,w,-.015,d,h);cap(0,edge,-.015,depth,top);
+      const wall=(l,r,s,t,n)=>builder.addQuad('plasterClean',
+        pt(l,s,h),pt(r,t,h),pt(r,t,top),pt(l,s,top),
+        [0,0],[.24,0],[.24,.2],[0,.2],n,grey);
+      wall(0,edge,depth,depth,[-c,0,a]);
+      wall(0,0,-.015,depth,[-a,0,-c]);
+      wall(edge,edge,depth,-.015,[a,0,c]);
+      continue;
+    }
     builder.addQuad('roofBitumen',pt(0,d,h),pt(w,d,h),pt(w,-.015,h),pt(0,-.015,h),
       [0,0],[w/2,0],[w/2,d/2],[0,d/2],[0,1,0]);
   }

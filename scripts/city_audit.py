@@ -25,6 +25,7 @@ FLAGS = {
     'open_ground':'Na pôvodnom pôdoryse stavby je otvorená plocha',
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
+    'technical':'Technický objekt podľa ortofotomáp, chýba meranie výšky',
     'bridge':'Premostenie mimo modelov budov',
     'excluded':'Vynechané pri príprave modelov',
     'unmodelled':'Bez samostatného modelu',

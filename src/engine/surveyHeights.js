@@ -100,6 +100,8 @@ import {prepareHouseSections48} from './houseSections48.js';
 import {prepareServices48} from './services48.js';
 import {prepareSmallProfiles47} from './smallProfiles47.js';
 import {prepareRetail47} from './retail47.js';
+import {prepareSkolska2784} from './skolska2784.js';
+import {prepareWorkshop2790} from './workshop2790.js';
 import {prepareYard2789} from './yard2789.js';
 import {prepareSfos3131} from './sfos3131.js';
 import {prepareHall3130} from './hall3130.js';
@@ -321,6 +323,17 @@ function applyRoofSections(models) {
   }
 }
 
+// Entries matched to the enlarged outlines on J. Kráľa and Okružná
+// cannot calibrate the earlier partial models in a standalone load.
+function surveyForPlan(b,survey) {
+  const match=survey[b.i];
+  if (!b.zbgis && (
+    (b.i===1476 && match?.ref==='48F432F7-57E0-454F-8B04-301EAA4E84EF') ||
+    (b.i===1710 && match?.ref==='334D3824-9191-464C-9B7D-916BDC81724F')
+  )) return;
+  return match;
+}
+
 // The reference stage is also used to compare older facade datums with
 // later fitted sections, using the same measurements and plan geometry.
 export function prepareSurveyBase(models,survey,facades,estimates={}) {
@@ -332,9 +345,9 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
   for(const b of models) {
     b.referenceHeight??=b.h;
     b.originalRoof??=b.r;
-    b.use=survey[b.i]?.use;
+    const bu=surveyForPlan(b,survey);
+    b.use=bu?.use;
     if(b.hviezda73&&b.surveyRidge)continue;
-    const bu=survey[b.i];
     if(bu?.iou>=.70 && bu.use==='residential' && bu.h>=15 && b.c==='commercial') b.c='cinziak';
     if (b.roof46 && b.sectionEave!=null) continue;
     if (b.estimate?.source==='scan' && (b.foldedRim || b.campus47 || b.centre55 || b.plant73 || b.courtyard82)) continue;
@@ -360,7 +373,7 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
       // for a common cornice shared by the two intersecting ridges.
       b.estimate=b.i===2972 ? {h:5,source:'wall'} : info;
       b.h=b.estimate.h;
-      const peak=survey[b.i];
+      const peak=bu;
       if (peak?.iou>=.75 && ['hip','mansard'].includes(b.rf?.m)) {
         const rise=peak.h-Math.max(0,b.yg-b.y0)-b.h;
         if (rise>=.65 && rise<=4.2) b.rise=rise;
@@ -369,7 +382,7 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
     }
     // A second pass must not promote a secondary estimate to a direct link.
     if (b.estimate && roofSections[b.i]?.h) continue;
-    const m=survey[b.i];
+    const m=bu;
     if (!m || b.c==='canopy' || !Number.isFinite(b.yg)) continue;
     // In blocks with the same plan and number of floors, partial scan
     // returns can stop several storeys below the highest occupied floor.
@@ -605,7 +618,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
         b.cloudRoof90 || b.airborneRoof || b.surveyedComplex || b.roofMesh44 ||
         b.roofMesh45 || b.series || b.west || b.square || b.ringHeights ||
         b.c === 'canopy' || !Number.isFinite(b.yg)) continue;
-    const m = survey[b.i];
+    const m = surveyForPlan(b,survey);
     if (!m || m.iou < 0.65 || (m.iou < 0.75 && m.h > 24)) continue;
     if (b.c === 'cinziak' && m.use === 'industrial' && m.h <= 10) {
       b.c = 'industrial'; b.w = 'industrialWall'; b.rf = { m: 'flat' };
@@ -636,6 +649,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareHall3130(models);
   prepareSfos3131(models);
   prepareYard2789(models);
+  prepareWorkshop2790(models);
+  prepareSkolska2784(models);
   prepareRoofPairs116(models);
   prepareYard2058(models);
   prepareDukel118(models);

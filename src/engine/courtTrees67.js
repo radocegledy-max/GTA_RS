@@ -52,17 +52,27 @@ export const courtCrowns67=[
   [133.8,-202.3,20.14,.706],[159.3,-207.4,16.43,.784],
   // South of 2519 by P. Dobšinského. The branches of the larger
   // tree cross the low roof. Both stem areas are visible in run 39.
-  [-313.67,627.84,15.08,.734],[-307.2,629.49,14.46,.58]
+  [-313.67,627.84,15.08,.734],[-307.2,629.49,14.46,.58],
+  // 4006 and 4027. Pass 40 has a full view of the canopies, pass 48
+  // looks over the roofs from the opposite side. Keep the existing
+  // street trees. Estimate these axes under the additional crowns
+  // visible in GKÚ / NLC HRES, outside all the neighbouring walls.
+  [-706.17,461.83,14.24,.63],[-701.15,456.50,15.03,.86],[-696.38,446.75,16.56,.73],
+  [-751.5,560.83,12.89,.65],[-745.5,542.5,12.20,.76],
+  [-737,523.2,11.55,.76],[-733.5,508.83,13.29,.74]
 ];
 
-// Narrow, tapering crowns at 3174, 5053, 1061 and 3046. The heights include a
+// Narrow, tapering crowns at 3174, 5053, 1061, 3046 and 4010. The heights include a
 // correction for the depth of the stem base below the terrain.
 export const courtSpires67=[
   [146.6,29,18.48,.414],[135.5,-255,21.35,.476],
   // 130 stem samples between 1.3 and 3.2 m above the house datum.
   [-1154.23,254.17,24.64,.405],
   // 3046. Independent passes put the narrow crown at 17.38 m.
-  [-622.18,468.34,17.81,.475]
+  [-622.18,468.34,17.81,.475],
+  // 4010. The crown spans the east roof in 1628_7. Both passes
+  // give P99 at 19.58 m over the entrance datum.
+  [-649.83,530.83,19.92,.427]
 ];
 export const spireCards67=27;
 

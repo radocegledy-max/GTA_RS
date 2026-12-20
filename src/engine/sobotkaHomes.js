@@ -20,6 +20,9 @@ import {isTwin119,twin119} from './sobotkaTwin119.js';
 import {isCorner120,corner120} from './sobotkaCorner120.js';
 import {isBanks121,banks121} from './sobotkaBanks121.js';
 import {isSteps122,steps122} from './sobotkaSteps122.js';
+import {parallel123,parallelGable123} from './sobotkaParallel123.js';
+import {isReturn124,return124} from './sobotkaReturn124.js';
+import {isCanopy125,prepareCanopy125,canopy125} from './sobotkaCanopy125.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -110,6 +113,10 @@ export function prepareSobotkaHomes(models) {
     if(isTerrace113(b))b.orthoRoofRgb=[736,1317,1770];
     if(isValley116(b))b.orthoRoofRgb=[1367,2078,2064];
     preparePorch117(b);
+    const parallel=parallel123(b);
+    if(parallel)b.orthoRoofRgb=parallel.paint;
+    prepareCanopy125(b);
+    if(isReturn124(b))b.orthoRoofRgb=[891,1463,1647];
     if(isSteps122(b))b.orthoRoofRgb=[1533,4021,5495];
     if(isBanks121(b))b.orthoRoofRgb=[754,1602,2238];
     if(isCorner120(b))b.orthoRoofRgb=[2362,2394,1882];
@@ -303,6 +310,11 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   if(b.rf?.m!=='hip' || (!plan.faces && !plan.gable)) return false;
   const edge=b.rf.e || pts;
   const rise=b.westRise ?? b.rise ?? hipRise(edge);
+  const parallel=parallel123(b);
+  if(parallel){
+    parallelGable123(b,builder,yTop,rise,key,rgb,slope,parallel);
+    return true;
+  }
   if(isGable109(b)){
     gable109(b,builder,yTop,rise,key,rgb,slope);
     return true;
@@ -384,6 +396,14 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isSteps122(b)){
     steps122(builder,vertices,plan.faces,key,rgb,slope);
+    return true;
+  }
+  if(isReturn124(b)){
+    return124(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isCanopy125(b)&&edge.length===12){
+    canopy125(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

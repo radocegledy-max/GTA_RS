@@ -219,13 +219,13 @@ for(const current of models) {
     }else assert.ok(!b.roofFinish44,b.i);
     continue;
   }
-  assert.equal(b.c,'house');
+  assert.equal(b.c,b.i===2790?'garage':'house');
   assert.ok(!oldGables[b.i] && !oldReviews[b.i] && !oldSections[b.i]);
   const {mesh,finish}=ref;
   if(finish){
     // The later SRF1 pass found flat parapets. Preserve each earlier
     // measured colour reference when switching to the new material.
-    const flat={2147:'roofFlatWhite',4332:'roofFlatWhite',2618:'roofBitumen',3311:'roofBitumen'};
+    const flat={2790:'roofFlatWhite',2147:'roofFlatWhite',4332:'roofFlatWhite',2618:'roofBitumen',3311:'roofBitumen'};
     assert.equal(b.r,flat[b.i]??finish.key,b.i);
     if(flat[b.i]){
       assert.deepEqual(b.roofFinish44.refs,finish.refs);
@@ -297,6 +297,10 @@ for(const current of models) {
     if(b.i===3311 && collisions>0){
       const size=[3.14*2.22,2.60*.56,4.20*1.76,3.66*.56][collisions-1];
       assert.ok(Math.abs(area(p)-size)<.001);
+    }else if(b.i===2790){
+      assert.deepEqual(p.slice(0,5),b.p);
+      assert.equal(p.length,7);
+      assert.ok(Math.abs(area(p)-area(b.p)-19.63)<.01);
     }else assert.deepEqual(p,b.p);
     collisions++;
   }});

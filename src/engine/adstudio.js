@@ -352,6 +352,12 @@ const DEFAULT_SLOTS = [
     rotY:2.618149451,viewX:273.45,viewZ:382.96,bg:'#92162f',fg:'#ffffff',mode:'text',
     builtin:true,enabled:true,gable:true,subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')
   })),
+  // The small plate over the two inner gates is visible in both views.
+  // Leave the original words blank pending a legible photograph.
+  {id:'rs_2790_4',label:'Školská · dvor pri dielňach',title:'',subtitle:'',
+    x:226.33299,z:371.01299,yOff:3.12264,w:2.12,h:.38,rotY:Math.atan2(16.5,9.3),
+    viewX:234.17336,viewZ:375.43210,bg:'#a79d9e',fg:'#282227',mode:'text',
+    builtin:true,enabled:true,gable:true,imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
   // Six red panels above the #2780 doors and gates in 1776946592.716394.
   // The text cannot be resolved in the available photographs.
   ...[
@@ -384,7 +390,7 @@ export function surveyedPanels(id){
 
 // Preserve narrow signs and plaques when editing adjacent fields.
 const minimumWidth=s=>({rs_2802_3_1:1,rs_2786_1_3:.77,rs_2786_1_4:.48})[s.id]??1.2;
-const minimumHeight=s=>String(s.id).startsWith('rs_2780_0_') ? .34 : s.id==='rs_2786_1_2' ? .26 : .6;
+const minimumHeight=s=>s.id==='rs_2790_4' ? .38 : String(s.id).startsWith('rs_2780_0_') ? .34 : s.id==='rs_2786_1_2' ? .26 : .6;
 
 // Version 2 stored every slot when any single ad changed. Only these four
 // templates were visible by default. Keep the old anchors for comparison
@@ -578,7 +584,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
     const panelSource=atlasPanels.get(slot.id);
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||slot.id==='rs_2792_3'||slot.id==='rs_2790_4'||String(slot.id).startsWith('rs_2780_0_')||String(slot.id).startsWith('rs_2786_1_')||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
     const office=officePanel(slot.id);
     const film=office||panels3131.some(q=>q.id===slot.id)||panels2791.some(q=>q.id===slot.id)||millFilms.some(q=>q.id===slot.id);

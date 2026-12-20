@@ -83,6 +83,18 @@ for(const current of models) {
     continue;
   }
   let row=b.i===5347?{h:3.8,top:6.82}:audit.get(b.i);
+  if(b.i===1710){
+    // The full scene installs both Okružná wings in addOutbuildings.
+    // This fixture deliberately loads the original model without that pass.
+    // Exercise its old gable and height edits alongside the new survey.
+    const fit=JSON.parse(readFileSync(new URL('../src/data/okruzna123.json',import.meta.url))).find(q=>q.i===1710);
+    assert.deepEqual(row.buFootprint,fit.official);
+    assert.equal(row.h,fit.section.h);
+    assert.ok(Math.abs(row.top-fit.section.crest)<.005);
+    assert.deepEqual(b.p,fit.old);
+    row={h:5.95,top:9.07};
+    assert.equal(b.h,row.h);
+  }
   if(b.i===1214){
     // Office on Športová: reprojected to its BU ring with a red gable.
     assert.equal(row.category,'commercial');

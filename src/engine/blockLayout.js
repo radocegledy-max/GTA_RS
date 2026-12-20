@@ -92,6 +92,7 @@ export function blockInfo(b){return model(b);}
 // Report the same count in the audit and the editable Blender object.
 // Profiles elsewhere in town have no separate service level annotation.
 export function residentialStoreys(b){
+  if(b.series?.approach147)return model(b).floors;
   if(!b.series?.basement)return;
   const info=model(b);
   if(info.basement)return info.floors;

@@ -487,3 +487,52 @@ test('Sídlisko Rimava: low end volumes keep a local ground datum. None continue
     }
   }
 });
+
+test('Rožňavská 863/36 has two flat upper gables and a short raised block on the eastern slab',()=>{
+  const b=find(3330),s=roznavskaShell83(b),upper=towerWall144(s),base=b.yg+.14;
+  const polygons=[],caps=[],painted=[];
+  const geom={...builder,addQuad(key,...a){
+    const pts=a.slice(0,4);
+    if(key!=='plasterClean')return;
+    if(pts.every(p=>Math.abs(p[1]-pts[0][1])<.001)&&pts[0][1]-base<2)caps.push(pts);
+    if(a[9]?.[0]===.793)painted.push(pts);
+  }};
+  buildLoD3Buildings([b],dem,mats,geom,{addPolygon(p){polygons.push(p);}},atlas);
+  assert.deepEqual(polygons.find(q=>q.length>4),s.p);
+  assert.equal(upper.ends144.volumes.length,2);
+  for(const {i,j,w,d,h,a,c,x,z} of upper.ends144.volumes){
+    const u=([X,,Z])=>(X-x)*a+(Z-z)*c;
+    const v=([X,Z])=>(Z-z)*a-(X-x)*c;
+    near(v(s.p[i]),d);near(v(s.p[j]),d);
+    near(v(upper.p[i]),0);near(v(upper.p[j]),0);
+    assert.deepEqual(paint(upper,i),[]);
+    const mid=[],outer=[],slab=[],block=[],rows=[0,0,0,0,0];
+    const probe={...b,p:b.p.slice()};
+    probe.p[i]=[x-.8*a,z-.8*c];probe.p[j]=[x+w*a,z+w*c];
+    wallPoints(probe,i,(x,y,v,r,g,bl)=>{
+      x-=.8;
+      if(y>12&&y<30&&v>-1.2&&v<.65){
+        if(x>.3&&x<w-.3)mid.push(v);
+        if(x<-.1||x>w+.1&&x<w+.65)outer.push(v);
+      }
+      if(i!==10)return;
+      if(x>.32&&x<w&&v>.68&&v<1.6&&y>.4&&y<.78)slab.push(y);
+      if(x>-.1&&x<1.15&&v>.53&&v<1&&y>.78&&y<2.1)block.push(y);
+      const k=Math.round((y-5)/5.598);
+      if(x>w+2.4&&x<w+4&&k>=0&&k<5&&Math.abs(y-5-5.598*k)<.9&&r>g+21&&r>bl+8)rows[k]++;
+    },w+5,true);
+    assert.ok(mid.length>420&&outer.length>190);
+    near(median(mid),median(outer),.14);
+    if(i!==10)continue;
+    assert.ok(slab.length>=29&&block.length>=11);
+    near(median(slab),h,.02);
+    const top=caps.find(q=>q.every(p=>Math.abs(p[1]-base-Math.max(...block))<.02));
+    assert.ok(top);near(Math.max(...top.map(u)),.96);
+    assert.ok(caps.some(q=>q.every(p=>Math.abs(p[1]-base-h)<.02)));
+    const east=painted.filter(q=>q.every(p=>u(p)>=w+1&&u(p)<=w+7.61&&Math.abs(v([p[0],p[2]]))<.18));
+    for(const [k,count] of rows.entries()){
+      assert.ok(count>=9,k+' '+count);
+      assert.ok(east.some(q=>Math.abs(q[0][1]-base-4.1-5.598*k)<.01));
+    }
+  }
+});

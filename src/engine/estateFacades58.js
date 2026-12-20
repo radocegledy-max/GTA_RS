@@ -1,3 +1,4 @@
+import {paintApproach147} from './estateApproaches147.js';
 import {localFacade47} from './retail47.js';
 
 const cream=[.872,.747,.552],salmon=[.723,.341,.202],peach=[.848,.656,.54];
@@ -132,6 +133,7 @@ function ceska(i,bays,L,H,stripe){
 
 export function paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle){
   if(!b.series)return;
+  if(b.series.approach147)return paintApproach147(b,i,bays,L,H,stripe);
   if(b.i===944&&[0,10,11].includes(i)&&H>=17)return ceska(i,bays,L,H,stripe);
   if(b.i===2985&&H>=10.3){
     stripe(0,L,0,1.53,rose);
@@ -180,7 +182,23 @@ export function paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle){
   }
   if(b.i===3330&&b.series.floors===10){
     stripe(0,L,0,3.09,[.25,.236,.214]);
-    if(i===2||i===12||i===13){
+    if(b.ends144?.foot&&i>=8&&i<=12){
+      // Rožňavská 863/36, 3330_10 and _12. Ochre belongs on
+      // the window course, not below the first sill. The bright
+      // course on the next row crosses both former returns.
+      const dark=[.31,.284,.269],pale=[.862,.859,.852];
+      if(i===10)stripe(L-.30,L,3.09,H,dark);
+      if(i===11)stripe(0,L,3.09,H,dark);
+      if(i===12)stripe(0,1.42,3.09,H,dark);
+      for(let j=0;j<5;j++){
+        const y=4.10+5.598*j;
+        if(i===12){
+          stripe(1.42,L,y,y+1.79,[.793,.493,.287]);
+          stripe(1.42,3.36,y+1.79,y+4.62,dark);
+        }
+        stripe(0,i===12?1.42:L,y+2.86,y+4.62,pale);
+      }
+    }else if(i===2||i===12||i===13){
       for(let j=0;j<5;j++){
         const y=3.05+5.598*j;
         stripe(0,L,y,y+1.2,[.793,.493,.287]);

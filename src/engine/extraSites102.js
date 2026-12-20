@@ -22,6 +22,9 @@ export const extraSites102={
   4600:{source:'ortho',h:0,render:ground,
     evidence:'Na C 2548 pri ulici K. Mikszátha vidno záhradu pri konci dlhej sivej strechy. ZBGIS tu eviduje obytný objekt bez výšky.',
     ring:[[-406.8,-380.4],[-411.4,-376.5],[-405.7,-369.5],[-400.8,-373.2]]},
+  5814:{c:'hall',zbgis:'607CA0E6-1C1A-4202-A70F-551ECB51C3EB',source:'ortho',h:0,render:ground,
+    evidence:'C 2780/8 · ZBGIS Building.3572172 má údaj 6 m. Prvé dve snímkovania ukazujú porast, HRES odkrytú plochu nadväzujúcu na priemyselný dvor.',
+    ring:[[-1410.4518,-858.6382],[-1357.49,-856.5337],[-1356.9904,-869.2556],[-1409.9522,-871.3601]]},
   5937:{c:'hall',zbgis:'B56C7AC0-F79F-4AD2-BE89-E2BA1ED18170',source:'ortho',h:0,render:ground,
     evidence:'Na C 3803/1 je severne od dlhej haly namiesto staršej úzkej strechy pás prerastený trávou. ZBGIS uvádza výšku 3 m.',
     ring:[[1758.7464,1903.7501],[1777.8505,1913.1641],[1778.7636,1911.2912],[1759.6594,1901.877]]},
@@ -125,6 +128,11 @@ function ground(b,builder,dem){
       return strip(f,dem,'grass',2.95,f.L,-4.08,0,[1.29,.94,.52]);
     case 4600:
       return strip(f,dem,'grass',.09,f.L,-9,0,[.86,.89,.76]);
+    case 5814:
+      // The surface to the west continues over the old 53 m BU ring.
+      // GKÚ/NLC HRES sample centre (-1384,-864), extent 94 m.
+      strip(f,dem,'roadPlain',0,36.8,-12.73,0,[1.54,1.51,1.35]);
+      return strip(f,dem,'roadPlain',36.8,f.L,-12.73,0,[1.16,1.13,1.03]);
     case 5937:
       return strip(f,dem,'grass',0,f.L,-2.07,0,[1.26,.94,.66]);
     case 6062:

@@ -132,6 +132,57 @@ function canopy4027(f,grid,base){
   grid?.addPolygon?.(outline);
 }
 
+// 4014. The 1627_2 strip in atlas 21 shows a pale pink leaf at
+// the end of the first bay and two red leaves in the next bays.
+// SRF1 places the glazing 17–20 cm behind the wall, the threshold
+// at +24 cm and the heads at +2.4 m. Frame spacing, handles and the
+// step count at the edge of the approach are estimates.
+function plant4014(b,f,base,rows,tint,dem){
+  const upper=rows.map(([l,r,b,t],i)=>({l,r,b,t,revealDepth:.198,lights:i<3?9:3}));
+  const lower=[[.94,5.02,4],[6.68,9.01,2],[10.13,11.99,2],
+    [12.69,14.4,2],[15.52,18.02,3],[18.66,20.43,2],[21.84,23.61,2]]
+    .map(([l,r,lights])=>({l,r,b:1.67,t:2.36,lights,revealDepth:.212}));
+  const doors=[[5.09,5.99,'dca3a9'],[9.08,10.06,'b93047'],[14.47,15.45,'ae3647']]
+    .map(([l,r,color])=>({l,r,b:.22,t:2.36,revealDepth:.16,kind:'door',color}));
+  const cells=[...upper,...lower,...doors];
+  perforatedWall(f.builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,b.h,cells,rgb(tint));
+  const trim=rgb('555560'),steel=rgb('bab9b4'),stone=rgb('898586');
+  let edge=0;
+  for(const cell of cells){
+    inset(f,cell,b.i);
+    if(!cell.color)continue;
+    const {l,r,b:s,t,color}=cell;
+    f.face(edge,l,-2,1.05,.006,trim);
+    f.face(l+.039,r-.039,s+.026,t-.035,-.143,rgb(color));
+    f.box(r-.22,r-.063,s+1,s+1.037,-.145,-.079,steel);
+    edge=r;
+  }
+  f.face(edge,f.L,-2,1.05,.006,trim);
+  // Three paved strips, separated by the planted beds in the
+  // scan. Only the returns in front of the doors are at +24 cm.
+  for(const [l,r] of [[4.92,6.17],[8.91,10.22],[14.29,15.65]]){
+    f.box(l,r,-.6,.22,0,1.31,stone);
+    f.box(l,r,-.6,.08,1.31,2.1,stone);
+  }
+  for(const [l,r,h] of [[0,4.92,.17],[6.17,8.91,.24],[10.22,14.29,.24],[15.65,f.L,.15]]){
+    const terrain=u=>dem.surfaceAt(...f.at(u,2.24))-base+.023;
+    const quad=(p,q,d,e)=>f.builder.addQuad('parkLawn',p,q,d,e,
+      [0,0],[(r-l)/3,0],[(r-l)/3,.5],[0,.5],[0,1,0]);
+    quad(f.p(l,h,0),f.p(r,h,0),f.p(r,h,1.23),f.p(l,h,1.23));
+    quad(f.p(l,h,1.23),f.p(r,h,1.23),f.p(r,terrain(r),2.24),f.p(l,terrain(l),2.24));
+  }
+  // 1627_2, tapered evergreen. Its stem is hidden. Estimate its
+  // axis and species from the green SRF1 sections above the grass.
+  f.box(2.42,2.6,.12,2.54,1.36,1.55,rgb('443528'));
+  const crown=[[.32,1.93,1.19],[.94,2.81,1.41],[1.94,3.54,1.28],[2.86,4.04,.94],[3.58,4.56,.55]];
+  for(const [k,[bottom,top,r]] of crown.entries())for(let j=0;j<5;j++){
+    const angle=Math.PI*j/5+.47*k,dx=Math.cos(angle),dz=Math.sin(angle);
+    const at=(a,h)=>f.p(2.51+dx*a*r,h,1.48+dz*a*r);
+    f.builder.addQuad('treeLeafCard',at(-1,bottom),at(1,bottom),at(.68,top),at(-.68,top),
+      [0,0],[1,0],[1,1],[0,1],[f.n[0],0,f.n[2]],rgb('82995f'),true);
+  }
+}
+
 export function renderServices48(b,i,builder,base,dem,grid){
   if(b.f?.[i]&1)return false;
   const key=b.i+'_'+i,plan=wallPlans[key],covered=b.i===3036&&shelters[i];
@@ -141,6 +192,11 @@ export function renderServices48(b,i,builder,base,dem,grid){
   // Retain the independently measured second-storey banks on faces 2/3.
   if(!plan)return false;
   const [tint,rows]=plan;
+  if(key==='1627_2'&&b.c==='commercial'&&b.h>=4.2&&b.p.length===12&&
+      x===-638.7&&z===603.7&&b.p[3][0]===-632.8&&b.p[3][1]===579.8){
+    plant4014(b,f,base,rows,tint,dem);
+    return true;
+  }
   const cells=rows.map(([l,r,bottom,t,kind])=>{
     const ground=dem.surfaceAt(...f.at((l+r)*.5,0))-base;
     return {l,r,b:bottom??ground-.04,t,kind};
