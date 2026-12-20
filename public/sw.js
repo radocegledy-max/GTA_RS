@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.54: 1:1 Krytá plaváreň #908 two-volume ochre wing + Z-fighting fix, 1:1 Futbalový štadión MŠK covered grandstands #841 & #846 with green seats & steel canopies, Daňový úrad full 3D canopy & visible SK+EU flags)
-const CACHE_NAME = 'gta-rs-3d-v42.54';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.55: SRF1 laser- & scan-photo-verified heights/facades for #3207 & #3338 + complete 8-district visual QA audit pass)
+const CACHE_NAME = 'gta-rs-3d-v42.55';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

@@ -533,6 +533,31 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 3207:
+        // súp. č. 6092 (scan photo 3207_0 & 10,144 non-veg SRF1 pts: p90=12.68 m):
+        // 3-storey warm sand-apricot residential block with recessed wooden loggias
+        // (previously under-tall at 4.84 m).
+        b.h = 9.20;
+        b.rf = { m: 'hip', e: b.p };
+        b.surveyRidge = 12.65;
+        b.rise = 3.45;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 9.20 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d9b991']));
+        break;
+
+      case 3338:
+        // súp. č. 2694 at Rožňavská roundabout (scan photo 3338_3 & 1,822 non-veg SRF1 pts: p90=8.69 m):
+        // 2-storey warm sand-beige residential house with pitched roof (previously defaulted to 3.80 m).
+        b.h = 6.35;
+        b.rf = { m: 'hip', e: b.p };
+        b.surveyRidge = 8.85;
+        b.rise = 2.50;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 6.35 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#b8a586']));
+        break;
+
       case 2194:
       case 2196:
       case 2197:
