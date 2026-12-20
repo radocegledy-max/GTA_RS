@@ -304,7 +304,8 @@ test('Fitted approaches preserve every shared junction and the original source w
   for(const p of old)for(const key of new Set(p.map(String)))uses.set(key,1+(uses.get(key)??0));
   applyRoadFits(osm);
   const fitted=osm.roads.filter(r=>r.fitted);
-  assert.equal(fitted.length,40);
+  assert.equal(fitted.length,41);
+  assert.deepEqual(osm.roads[584].p[1],osm.roads[583].p[0]);
   assert.ok(osm.roads[1073].fitted);
   // Both ways still join at either side of the measured car-wash bay.
   const moved=new Map([['-1482.4,-522.7','-1482.53,-520.6'],['-1475.7,-522.3','-1475.83,-520.2']]);

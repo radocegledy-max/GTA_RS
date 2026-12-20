@@ -1,3 +1,4 @@
+import {is4852,roof4852} from './sobotka4852.js';
 // Orthophoto GKÚ/NLC HRES 2024. The fold lines and sheet colour changes
 // are visible in plan. Eaves and rises below use SRF1 sections from the
 // Čerenčany and Tesco surveys. Anchor the lower trace to local ground.
@@ -46,6 +47,11 @@ export function prepareSobotkaWorks(models,survey){
       b.surveyRidge=b.h+b.rise;
       b.calibrated=false;
     }else if(!b.estimate && !b.calibrated) b.h=4.4;
+    if(is4852(b)){
+      b.x='#784e55';
+      b.r='roofStanding85';
+      b.roofFinish44={key:b.r,rgb:[1,1,1]};
+    }
     b.l=plan.floors||1;
     b.houseEntry=[b.i===6082?5:b.i===6219?0:2];
   }
@@ -86,6 +92,10 @@ export function renderSobotkaWorks(b,builder,top,key,rgb,color){
     return true;
   }
   gable(builder,p[j],p[(j+1)%p.length],s,color);
+  if(is4852(b)&&b.r==='roofStanding85'){
+    roof4852(builder,key,p,r,s,face);
+    return true;
+  }
   const planes=[[c,p[j],s,r],[p[(j+1)%p.length],a,r,s]];
   for(const [idx,[u,v,w,x]] of planes.entries()){
     if(b.i!==6219){face(builder,key,u,v,w,x,rgb);continue;}

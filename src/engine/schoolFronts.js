@@ -1,3 +1,4 @@
+import {daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,south3111} from './civicSurvey.js';
 import {galleries1724,end1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
@@ -27,15 +28,21 @@ const period=(key,eave,colors,...floors)=>{
 // floor and rounded second floor. The corner wings have one tripartite
 // opening, not three identical classroom windows.
 const butter=['#f1e8d4','#c9c4b8','#e5c992'];
-for(const [i,xs,w] of [
-  [1,[3.78,8.68],1.6],[3,[2.34,5.06,7.8],1.31],
-  [7,[1.36,4.15,6.91],1.23],[9,[2.26],1.19],[13,[1.22],1.19],
-  [15,[1.32,4.07,6.82],1.23],[25,[2.13,4.87,7.61],1.3],[27,[1.65,6.56],1.63],
+// Median offsets of the two classroom rows from the adjoining
+// masonry in t_3_1. Atlas 08 and 10 show ochre bands and quoins
+// instead of vertical pilasters between the tall lights.
+for(const [i,xs,w,lower,upper] of [
+  [1,[3.78,8.68],1.6,.25,.19],[3,[2.34,5.06,7.8],1.31,.21,.22],
+  [7,[1.36,4.15,6.91],1.23,.33,.28],[9,[2.26],1.19,.28,.27],
+  [13,[1.22],1.19,.23,.27],[15,[1.32,4.07,6.82],1.23,.29,.23],
+  [25,[2.13,4.87,7.61],1.3,.20,.20],[27,[1.65,6.56],1.63,.22,.25]
 ]){
-  period('2910_'+i,12.01,butter,
+  const key='2910_'+i;
+  period(key,12.01,butter,
     floor(.69,1.96,windows(xs,w*.79,'arch')),
-    floor(3.46,5.95,windows(xs,w)),
-    floor(7.84,10.28,windows(xs,w,'arch')));
+    floor(3.46,5.95,windows(xs,w).map(q=>({...q,recess:lower}))),
+    floor(7.84,10.28,windows(xs,w,'arch').map(q=>({...q,recess:upper}))));
+  plans.get(key).classic.pilasters=false;
 }
 for(const [i,u] of [[5,2.77],[17,2.79]]){
   period('2910_'+i,12.01,butter,
@@ -61,25 +68,35 @@ period('4801_91',17.07,limestone,
     windows([2.62,12.48],1.11,'arch').map(q=>({...q,recess:.27}))),
   floor(7.07,9.78,windows([2.62,12.48],1.36).map(q=>({...q,recess:.24})),triple(7.3)),
   floor(11.62,14.13,windows([2.65,11.98],1.47),triple(7.3)));
-for(const [i,axes] of [[89,[2.9,6.89,10.31,13.43,17.69]],[93,[2.67,6.61,10.06,13.67,17.49]],
-    [96,[2.78,6.18,10,13.41]],[98,[1.81,4.93,7.86,11.43,14.41,17.72]]]){
-  const pairs=[89,93,96].includes(i)?[0,2]:[];
-  const row=type=>axes.flatMap((u,j)=>pairs.includes(j)
-    ?windows([u-.62,u+.62],.93,type):[pane(u,1.62,type)]);
-  period('4801_'+i,17.07,limestone,
-    floor(2.29,4.49,windows(axes,1.48)),
-    floor(7.26,9.68,row('arch')),floor(11.58,13.94,row()));
+// Photos 4801_89 and 4801_96 show fanlights on the middle row.
+// The ground-floor arch profile and the concealed sash divisions
+// are approximations. Recesses are relative to nearby solid piers.
+for(const [key,groups] of Object.entries(daxnerovaSides)){
+  const depths={
+    '4801_86':[.30,.23,.21], '4801_89':[.32,.26,.29],
+    '4801_93':[.31,.20,.18], '4801_96':[.30,.29,.22]
+  }[key];
+  period(key,17.07,limestone,...daxnerovaRows.map(([b,t],j)=>floor(b,t,
+    groups.flatMap(([width,xs])=>windows(xs,width,j<2?'arch':undefined))
+      .map(o=>({...o,recess:depths[j]})))));
 }
+const east4801=[1.81,4.93,7.86,11.43,14.41,17.72];
+period('4801_98',17.07,limestone,
+  floor(2.29,4.49,windows(east4801,1.48)),floor(7.26,9.68,windows(east4801,1.62,'arch')),
+  floor(11.58,13.94,windows(east4801,1.62)));
 
 // Šrobárova 11/12. The two sides of the entrance have different bay widths.
 const clay=['#f5e1c4','#bd7954','#e7b384'];
 for(const [i,xs] of [[1,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]],
-    [31,[2.52,4.87,7.06,9.64,11.97,14.14,16.5]],
     [36,[1.53,3.94,5.56,8.27,11.04,13.71,15.28,17.56]]]){
   period('3111_'+i,12.15,clay,floor(.74,2.3,windows(xs,.91)),
     floor(3.66,5.9,windows(xs,1.29)),floor(7.76,10.05,windows(xs,1.29)));
-  if(i===1||i===36)plans.get('3111_'+i).classic.cladding={height:2.55,joints:[]};
+  plans.get('3111_'+i).classic.cladding={height:2.55,joints:[]};
 }
+// The top sills on the return are 50 cm higher than on the street.
+period('3111_31',12.15,clay,...south3111.flatMap(([w,xs,rows])=>rows.map(([lo,hi])=>
+  floor(lo,hi,windows(xs,w).map(q=>({...q,recess:lo>8?.32:lo>3?.25:.166}))))));
+plans.get('3111_31').classic.cladding={height:2.55,joints:[]};
 period('3111_38',12.15,clay,
   floor(.75,2.26,windows([3.2,11.62],.91),{...pane(7.46,2.45,'door',0,5.24),landing:.605,recess:.45}),
   floor(3.72,5.92,windows([3.2,11.62],1.43)),
@@ -124,16 +141,28 @@ wall('4503_3','edb4a1',[
   pane(7.01,1.81,'door',1.31,3.53),pane(10.03,1.39,'door',1.31,3.53)],
   band('bc453c',[5.83,10.8,.45,4.96],[.09,1.63,.32,9.88]),[5.62,10.79,5.02,2.02]);
 wall('4503_13',yellow,[
-  bank([5.23,8.19,11.23,14.21,17.22],2.08,[7.31,8.34],[10.78,11.77]),
-  bank([5.38,8.8,11.4,16.65],.99,[3.71,4.87]),door(14.03,1.89,4.87)],
-  band(rose,[4.62,9.49,.4,4.99]));
+  mikszath13.flatMap(([w,axes,levels])=>bank(axes,w,...levels)).map(q=>({
+    ...q,depth:q.b>10 ? .45 : .35,mullions:q.w>2?[q.x]:[],rail:.26
+  })),
+  {...door(14.15,2.4,5.02),depth:4.77}],
+  [...band(rose,[4.62,9.49,.4,5.11]),...band('777180',[.03,18.25,.04,1.09])]);
 wall('4503_17',rose,[mikszath([3.23],2.26)]);
-wall('4504_2',yellow,[bank([3.38,6.34,...seq(12.37,3,8)],2.06,[2.2,4.12],[10.11,12.63])],
-  coral([8.02,10.92],[22.92,28.27]));
-wall('4505_3','f2d794',[bank(seq(2.77,3,6),2.09,[2.39,4.33],[6.41,8.39]),
-  bank([23.78,26.54],2.03,[6.41,8.39]),door(24.18,3.31,4.05)],coral([5.64,9.43],[19.25,22.26]));
-wall('4506_1',yellow,[bank([1.17,3.83,6.56,9.03,12.61,16.45,19.13,21.76,24.49,27.09,
-  ...seq(29.76,2.69,7)],1.47,[3.01,4.79],[7.18,8.97])],band(rose,[11.93,17.28,1.64,9.36]));
+// Refer depths to each wall's local plane. The registered SRF1
+// strips drift along the cadastral lines by .9, 1.1 and 1.2 cm/m.
+// Both horizontal rails on the gym are visible in atlas 4504_2.
+const wingLights=key=>mikszathWings[key].flatMap(([w,xs,y])=>bank(xs,w,...y));
+wall('4504_2',yellow,wingLights('4504_2').map(q=>({
+  ...q,depth:q.b<5 ? .45 : .48,mullions:[q.x],rail:[.21,.78]
+})),[...coral([7.91,10.95],[22.98,28.48]),...band('665b6b',[.05,34.67,.04,1.11])]);
+wall('4505_3','f2d794',[
+  wingLights('4505_3').map(q=>({...q,depth:q.x>22 ? .43 : q.b<5 ? .48 : .54,
+    mullions:q.w>1?[q.x]:[],rail:.26})),
+  {...door(24.45,2.99,4.32),depth:.43}
+],[...coral([4.83,9.93],[19.25,22.38]),...band('f3e8d0',[22.39,27.75,.41,4.32]),
+  ...band('726670',[.04,22.39,.05,1.03])]);
+wall('4506_1',yellow,wingLights('4506_1').map(q=>({
+  ...q,depth:.14,mullions:[q.x],rail:q.b<5 ? .26 : .72
+})),[...band(rose,[11.7,17.29,1.64,9.22]),...band('676174',[.04,28.57,.05,1.64])]);
 
 // I. Hatvaniho. The colour blocks on the short wall are superimposed.
 // No image planes, and no classroom windows behind the painted rectangles.
@@ -643,12 +672,46 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     if(['2910_11','2910_5','2910_17','2909_1','4801_91'].includes(key)){
       schoolGables68(key,builder,base,[x,z],[a,c]);
     }
+    if(b.i===2910&&plan.classic.pilasters===false){
+      // A yellow course at the transom level is interrupted at each
+      // reveal. Farther up, only the spandrels between the arches
+      // carry the horizontal strips. Their relief is estimated.
+      const ochre=tone('e8cd90'),stone=tone('e7dbbe');
+      const openings=plan.classic.floors[1].openings;
+      const span=(l,r,s,t,d,col)=>bar('plasterClean',l,r,s,t,(d-.01)/2,d+.01,col);
+      const courses=(l,r)=>{
+        if(r<=l)return;
+        span(l,r,5.13,5.39,.024,ochre);
+        span(l,r,10.16,10.32,.021,ochre);
+        span(l,r,10.58,10.74,.021,ochre);
+      };
+      let start=.02;
+      for(const {x,w} of openings){
+        courses(start,x-w/2-.115);
+        start=x+w/2+.115;
+      }
+      courses(start,len-.02);
+      span(.02,len-.02,7.56,7.68,.083,stone);
+      span(.02,len-.02,7.68,7.74,.111,ochre);
+      // The short returns on either side of the main entrance
+      // have a single rusticated corner pointing away from it.
+      const left=Math.min(1.11,openings[0].x-openings[0].w/2-.115);
+      const right=Math.max(len-1.11,start);
+      const ends={'2910_3':[true,true],'2910_25':[true,true],
+        '2910_9':[true,false],'2910_13':[false,true]}[key];
+      if(ends)for(let j=0;j<14;j++){
+        const s=3.12+j*.58;
+        if(s<7.74&&s+.31>7.56)continue;
+        if(ends[0])span(.02,left,s,s+.31,.055,ochre);
+        if(ends[1])span(right,len-.02,s,s+.31,.055,ochre);
+      }
+    }
     if(key==='2910_11'){
       bar('plasterClean',1.72,4.52,5.08,5.22,.14,.36,sand);
       for(const u of [1.87,4.37])bar('plasterClean',u-.09,u+.09,4.18,5.13,.09,.24,sand);
       face('plasterClean',2.24,4,.32,1.79,-.105,burgundy);
     }
-    if(key==='4801_91'||['3111_1','3111_36','3111_38'].includes(key)){
+    if(key==='4801_91'||['3111_1','3111_31','3111_36','3111_38'].includes(key)){
       renderCivicDetail55(key,builder,base,dem,collision,[x,z],[a,c],plan.classic);
     }
     if(key==='3111_38')bar('plasterClean',5.49,9.43,5.61,5.81,.16,.4,sand);
@@ -683,6 +746,33 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       const A=p[j],B=p[(j+1)%4];
       quad('plasterClean',point(...A,0),point(...B,0),point(...B,d),point(...A,d),
         [[0,1,0],[-dx,0,-dz],[0,-1,0],[dx,0,dz]][j],shade);
+    }
+    if(key==='4505_3'&&isDoor){
+      // Red double doors below a dark transom. The edge of the
+      // adjacent single light is visible in the colour/depth slice.
+      const mid=(l+r)/2;
+      face('plasterClean',l,r,s,3.54,d,tone('b85d62'));
+      face('shopGlass',l,r,3.54,t,d);
+      for(const u of [l+.035,mid,r-.035])bar('anthraciteMetal',u-.032,u+.032,s,t,d+.027,.082);
+      for(const y of [s,3.54,t-.064])bar('anthraciteMetal',l,r,y,y+.062,d+.027,.082);
+      continue;
+    }
+    if(key==='4503_13'&&isDoor){
+      // SRF1: U=12.95 / 15.35 are continuous side walls, not a shallow
+      // door frame. Rise from +.21 to +1.75 behind the street line,
+      // with the back plane at V=-4.77. Nine equal risers and the
+      // divisions of the rear door are estimates. The first step at
+      // the outer edge remains a solid vehicle obstacle.
+      const rise=1.75,stone=tone('8a7578');
+      const step=(a,b,h)=>bar('plasterClean',l,r,s-.02,h,-(a+b)/2,b-a,stone);
+      step(0,1.07,.21);
+      for(let j=0;j<9;j++)
+        step(1.07+j*.30,1.07+(j+1)*.30,.21+(rise-.21)*(j+1)/9);
+      step(3.77,-d,rise);
+      face('shopGlass',l,r,rise,t,d);
+      for(const u of [l+.04,(l+r)/2,r-.04])face('trimWhite',u-.04,u+.04,rise,t,d+.032);
+      for(const y of [rise,4.06,t-.07])face('trimWhite',l,r,y,y+.07,d+.05);
+      continue;
     }
     if(type==='recess'){
       face('plasterClean',l,r,s,t,d,shade);

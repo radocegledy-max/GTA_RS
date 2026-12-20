@@ -100,10 +100,26 @@ test('Pitched roofs have the surveyed crest and retain the street footprint',()=
     assert.equal(blockInfo(b).floors,levels);
     assert.ok(Math.abs(b.h+b.rise-crest)<1e-8);
   }
-  const disputed=models.find(m=>m.i===2377);
-  assert.equal(disputed.blockRoof,undefined);
-  assert.equal(blockInfo(disputed).floors,8);
-  assert.ok(blockInfo(disputed).sill<2);
+});
+
+test('Dobšinského 40/42 retains the BU wall below a separate, inset top storey',()=>{
+  const b=models.find(m=>m.i===2377),base=b.yg+.14,builder=new BucketBuilder();
+  assert.equal(b.blockRoof,undefined);
+  assert.equal(blockInfo(b).floors,8);
+  assert.equal(blockInfo(b).sill,3.22);
+  assert.equal(b.h,25.23);
+  renderBlockRoof(b,builder,base);
+  const {pos}=builder.buckets.get('roofFlatWhite');
+  assert.ok(pos.length>=18*10);
+  for(const {pos,nrm} of builder.buckets.values()){
+    assert.ok(pos.every(Number.isFinite)&&nrm.every(Number.isFinite));
+    for(let i=0;i<pos.length;i+=3){
+      assert.ok(inside(b.p,pos[i],pos[i+2]));
+      assert.ok(pos[i+1]>=base+b.h-.001&&pos[i+1]<=base+29.181);
+    }
+  }
+  for(let i=1;i<pos.length;i+=3)assert.ok(Math.abs(pos[i]-base-29.18)<.001);
+  assert.equal(builder.buckets.get('winGlassModern').pos.length,7*18);
 });
 
 test('Five Malohontská sections share six levels beneath outward burgundy flashing',()=>{

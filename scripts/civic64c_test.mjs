@@ -1,4 +1,4 @@
-import {millBoards} from '../src/engine/premisesBoards67.js';
+import {millBoards,millFilms,millFascia} from '../src/engine/premisesBoards67.js';
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -66,13 +66,29 @@ for(const [id,tiles,edges] of [
       check(5.74,2.1,'plasterClean');
       if(j===3){
         check(5.74,4.87,null);
+        const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+        const [cx,cz]=at(.42,2.34);
+        assert.ok(grid.contains(cx,cz));
+        assert.ok(!grid.contains(...at(-.52,1.94)));
+        for(const [u,v] of [[-.52,1.94],[-1.4,-3.6]]){
+          const [x,z]=at(u,v);
+          assert.ok(Math.abs(grid.ceilingAlong({x,z},{x,z})-base-2.89)<.001);
+          const ray=new THREE.Ray(new V(x,base+1.9,z),new V(0,1,0));
+          assert.ok(tris.some(({t})=>{
+            const p=ray.intersectTriangle(...t,false,new V());
+            return p&&p.y-base>2.87&&p.y-base<3.12;
+          }));
+        }
+        const [fx,fz]=at(.42,2.50);
+        assert.ok(Math.hypot(millFascia.x-fx,millFascia.z-fz)<.001);
+        assert.ok(Math.abs(dem.heightAt(fx,fz)+millFascia.yOff-base-3.12)<.001);
         check(4.66,1.52,'plasterClean',.32);
         for(const [j,s] of millBoards.entries()){
           const u=j?4.67:1.64,v=j?-.18:.045;
           assert.ok(Math.hypot(s.x-x-dx*u+dz*v,s.z-z-dz*u-dx*v)<.001);
           assert.ok(Math.abs(dem.heightAt(s.x,s.z)+s.yOff-base-(j?1.53:1.84))<.001);
           assert.ok(Math.abs(s.rotY-Math.atan2(-dz,dx))<.001);
-          assert.ok(!s.title&&!s.imageData);
+          assert.equal(s.title,j?'CAFE':'');assert.ok(!s.imageData);
         }
         assert.ok(wall.filter(([a,b,y])=>a>1&&a<9&&Math.abs(b)<.58&&y>2.95&&y<3.51).length>45);
       }
@@ -105,6 +121,12 @@ for(const [id,tiles,edges] of [
       assert.ok(wall.filter(([a,b,y])=>a>16&&a<17&&Math.abs(b)<.44&&y>12.85&&y<13.45).length>7);
     }
     if(j===11){
+      for(const [m,s] of millFilms.entries()){
+        const u=[1.38,6.79,9.94,13.07][m],v=[-.18,-.195,-.215,-.2][m];
+        assert.ok(Math.hypot(s.x-x-dx*u+dz*v,s.z-z-dz*u-dx*v)<.001);
+        assert.ok(Math.abs(dem.heightAt(s.x,s.z)+s.yOff-base-1.22)<.001);
+        check(u,1.24,'plasterClean',-v+.013);
+      }
       check(4.27,.59,'plasterClean',0);
       check(4.27,2.34,'sashPane',.245);
       check(4.27,1.36,'sashPane',.245);

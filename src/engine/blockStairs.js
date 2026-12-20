@@ -142,7 +142,10 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
   if(b.series?.bartok78)return bartokThreshold78(b,e,u,cells,terrain,length);
   // The footprint of 863/36 includes the landing. Only the corrected
   // shell has the door on the measured facade plane.
-  const tower=b.i===3330&&b.roznavska83===e.i?[.64,2.36,.63,0,0,.33]:undefined;
+  const rimava=b.series?.tower124&&b.roznavska83===e.i;
+  const depth124=rimava?({2313:.68,2314:.85,2315:.81,2316:.94})[b.i]:0;
+  const tower=rimava?[b.i===2314?.33:.32,2.54,depth124,0,0,.31]:
+    b.i===3330&&b.roznavska83===e.i?[.64,2.36,.63,0,0,.33]:undefined;
   const profile=tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??stairProfile90(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
@@ -166,7 +169,7 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
     count--;
   }
   if(count<2 || step>.185)return;
-  if(base+2.67>b.h || base<at(0,0)+(b.i===2985||b.i===3333||b.i===4045&&rise<=.35 ? .27 : .4))return;
+  if(base+2.67>b.h || base<at(0,0)+(rimava||b.i===2985||b.i===3333||b.i===4045&&rise<=.35 ? .27 : .4))return;
   // Include the complete canopy and clearance to each side. Clamp
   // narrow returns where an entrance is split across map segments.
   // The two narrowest Vansovej approaches have an 8 cm left margin.

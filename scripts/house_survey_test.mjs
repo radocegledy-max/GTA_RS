@@ -87,6 +87,18 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(door,null,key);
     Object.assign(b,{c:'house',h:3.8});
   }
+  if(i===3252){
+    // Check the archived 3252_6 layout at its original datum. Seven
+    // windows are reprojected to BU edge 4 in outer_halls_test.mjs.
+    const row=audit.get(i);
+    assert.equal(row.category,'industrial');
+    assert.deepEqual(row.buFootprint,b.p);
+    assert.equal(row.top,4.09);
+    assert.equal(edge,6);
+    assert.equal(openings.length,7);
+    assert.equal(door,null);
+    Object.assign(b,{c:'house',h:2.47});
+  }
   // #4043 has dedicated louvres and grilles now (utility49_test).
   if(i===4043)Object.assign(b,{c:"house",h:3.9});
   // The newer roof survey has separate openings for these two walls.

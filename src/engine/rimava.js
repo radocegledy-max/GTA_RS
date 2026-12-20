@@ -3,12 +3,17 @@
 // renderer uses a street datum that can vary even across a shared wall.
 // Retain the registered footprint vertices and the original edge numbers.
 const slabIds = new Set([2309, 2310, 2350]);
+// The entrance pavement and the surface sampled by the game use
+// different height references. Keep the measured height above the
+// pavement, including the separate plant room. The approach is the
+// entrance DEM level relative to b.yg + .14. Do not shift nearby slabs.
+const coolBase=[.317,.371,.449];
 const towers = {
   // Main parapet, plant room cap, east face, west faces, north / south.
-  2314: {rim:29.77, cap:31.94, east:[6,10], west:[0,4], ends:[15,5]},
-  2313: {rim:29.65, cap:31.64, east:[14], west:[4,8], ends:[3,13]},
-  2315: {rim:29.73, cap:31.79, east:[4], west:[10,15], ends:[9,3]},
-  2316: {rim:30.02, cap:32.05, east:[12], west:[2,6], ends:[0,11]}
+  2314: {rim:29.77, cap:31.94, grade:-1.83, approach:.14, entry:2, plinth:coolBase, east:[6,10], west:[0,4], ends:[15,5]},
+  2313: {rim:29.65, cap:31.64, grade:-2.00, approach:-.32, entry:6, plinth:[.244,.143,.122], east:[14], west:[4,8], ends:[3,13]},
+  2315: {rim:29.73, cap:31.79, grade:-1.84, approach:-.04, entry:13, plinth:[.50,.109,.115], east:[4], west:[10,15], ends:[9,3]},
+  2316: {rim:30.02, cap:32.05, grade:-1.68, approach:-.06, entry:4, plinth:[.355,.208,.207], east:[12], west:[2,6], ends:[0,11]}
 };
 const pale = [.76,.77,.74], cool = [.47,.54,.60];
 const ochre = [.85,.38,.15];
@@ -89,8 +94,12 @@ function slab(b,series) {
 }
 
 function tower(b,series,t) {
-  series.floors=11;
-  series.sill=series.rim-30.19-series.base;
+  // SRF1 puts a short flight and small service lights below ten
+  // full residential rows. The cellar has no residential balcony.
+  series.floors=10;
+  series.sill=series.rim-27.57-series.base;
+  series.basement=t.plinth;
+  series.tower124=true;
   series.accent=({2314:amber,2313:brick,2315:[.54,.20,.27],2316:ochre})[b.i];
   // Measure from the main wall, not the ends of the projecting bays.
   // 1061/7 is split at the stair return. 1059/3 has a cadastral
@@ -117,10 +126,64 @@ function tower(b,series,t) {
   series.loggia=series.accent;
   for (const [edge,profile] of Object.entries(series.edges))
     if(profile.windows.length)series.tint[edge]=body;
-  series.entrance={edge:north,x:2.87};
+  // The atlas resolves only these particular service windows.
+  // Trees obscure 1060/5. Its plinth stays solid until photographed.
+  const vents={
+    2314:{0:[10.01,10.88],4:[1.71,2.63,5.91,9.79]},
+    2315:{10:[2.78,6.43,9.18],11:[1.03]},
+    2316:{2:[2.83,6.53,9.78,10.66],6:[1.61,2.43,5.52,9.34]}
+  }[b.i];
+  series.serviceBand=[series.sill-2.25,series.sill-1.73];
+  for(const [i,edge] of Object.entries(series.edges))edge.cellar=vents?.[i]??[];
+  series.entrances=[{edge:t.entry,x:faceLength(b,t.entry)/2,confirmed:true}];
   const xmax=Math.max(...b.p.map(p=>p[0])),zmin=Math.min(...b.p.map(p=>p[1]));
   series.rooms.push({x:xmax-3.98,z:zmin+(b.i===2314?12.58:13.39),
     dx:0,dz:1,w:9.19,d:4.36,rise:t.cap-t.rim});
+}
+
+// Keep only visible courses on the registered end walls. The obscured
+// elevations retain the original building tint.
+export function rimavaTowerWall(b,i,bays,L,H,stripe){
+  const t=towers[b.i];
+  if(!t||!b.series?.tower124)return;
+  const cut=b.series.sill-1.11;
+  stripe(0,L,0,cut,t.plinth);
+  const approach=Math.abs(i-t.entry)<=1;
+  let paint=b.series.tint[i];
+  if(b.i===2314){
+    const coral=[.708,.243,.141];
+    if(approach)paint=coral;
+    if(i===4)stripe(0,3.98,cut,H,coral);
+    if(i===0)stripe(L-3.8,L,cut,H,coral);
+    if(i===5||i===15){
+      const offset=i===5?4.77:0;
+      stripe(offset,offset+3.01,cut+2.8,cut+5.6,coral);
+    }
+  }else if(b.i===2315){
+    const green=[.57,.69,.403],berry=[.70,.226,.35],cream=[.839,.777,.673];
+    if(i===9||i===3||i===10||i===11||approach){
+      paint=cream;
+      // 2315_3, _9 and _13. Repeat the two-row paint module where
+      // the end walls and stair strip show the same alternating bands.
+      for(let j=0;j<10;j++){
+        const y=cut+j*2.8;
+        if(!(j%2))stripe(0,L,y,y+1.86,green);
+        if(approach||i===9||i===3){
+          const x=i===9?2.16:i===3?2.44:1.75;
+          const left=j%2?x:0;
+          stripe(left,Math.min(L,left+(j%2?1.84:.85)),y,y+2.8,berry);
+        }
+      }
+    }
+  }else if(b.i===2316){
+    if(approach)paint=[.628,.235,.237];
+    if(i===2)stripe(0,4.32,cut,H,[.77,.713,.616]);
+    if(i===11)stripe(6.48,L,cut,H,[.77,.713,.616]);
+  }else if(b.i===2313&&i===3){
+    stripe(0,L,cut+2.8,cut+5.6,[.289,.149,.158]);
+    stripe(1.81,3.61,cut,cut+2.8,[.401,.2,.166]);
+  }
+  return {paint,bays};
 }
 
 export function prepareRimava(models) {
@@ -128,7 +191,7 @@ export function prepareRimava(models) {
     const t=towers[b.i];
     if(!t && !slabIds.has(b.i))continue;
     const base=b.yg+.14;
-    const rim=t?.rim??23.66;
+    const rim=t?base+t.approach+t.rim-t.grade:23.66;
     b.rf={m:'flat'};
     b.r='roofBitumen';
     delete b.rise;

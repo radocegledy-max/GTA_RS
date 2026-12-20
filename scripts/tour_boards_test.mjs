@@ -4,7 +4,7 @@ import {DemField} from '../src/engine/dem.js';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createTourBoards} from '../src/engine/adstudio.js';
-import {premisesBoards67,bartokBoard,millBoards} from '../src/engine/premisesBoards67.js';
+import {premisesBoards67,bartokBoard,millBoards,millFilms,millFascia} from '../src/engine/premisesBoards67.js';
 import {hostinskehoBoards65} from '../src/engine/hostinskehoBoards65.js';
 import {estateBoards67} from '../src/engine/estateBoards67.js';
 import {roadsideSlots} from '../src/engine/roadsideBoards.js';
@@ -70,9 +70,13 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
   assert.deepEqual(Object.keys(tour).sort(),['dispose','ready','setNight']);
   assert.deepEqual(transactions,[]);
   assert.equal(paints(),1);
-  for(const s of [...estateBoards67,...hostinskehoBoards65,...premisesBoards67,bartokBoard,...millBoards,...roadsideSlots]){
+  for(const s of [...estateBoards67,...hostinskehoBoards65,...premisesBoards67,bartokBoard,...millBoards,...millFilms,millFascia,...roadsideSlots]){
     const panel=face(s.id);
-    assert.ok(panel?.userData.vacant,s.id);
+    assert.equal(panel?.userData.vacant,!s.title,s.id);
+    if(millFilms.includes(s)){
+      assert.equal(panel.parent.children.length,1);
+      assert.equal(panel.position.z,0);
+    }
     assert.deepEqual(panel.parent.position.toArray(),[s.x,3+s.yOff,s.z]);
     assert.equal(panel.parent.rotation.y,s.rotY);
     if(!s.gable)continue;
@@ -166,35 +170,76 @@ test('Súp. č. 2638 · artwork replaces the vacant face',async t=>{
   assert.equal(face(id).material.map.image,images[0]);
 });
 
-test('Sedliacka 1177/44 · atlas panel uses only the sign rectangle',async t=>{
-  const id='rs_1038_2',draws=[];
-  const old=Object.getOwnPropertyDescriptor(globalThis,'document');
-  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
-  globalThis.document={createElement(type){
-    assert.equal(type,'canvas');
-    return {getContext(){return {
-      createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
-      fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.push(args);}
-    };}};
-  }};
-  const {tour,face,images}=openTour(t);
+for(const [id,index,x,y,w,h] of [
+  ['rs_1038_2',22,887,107,39,18],
+  ['rs_2794_0',10,41,1364,65,47]
+]){
+  const url='/textures/scan-atlases/atlas_'+index+'.jpg?v=32';
+  test(id+' · atlas panel uses only the sign rectangle',async t=>{
+    const draws=[];
+    const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+    t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
+    globalThis.document={createElement(type){
+      assert.equal(type,'canvas');
+      return {getContext(){return {
+        createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
+        fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.push(args);}
+      };}};
+    }};
+    const {tour,face,images}=openTour(t);
+    await tour.ready;
+    const atlas=images.find(img=>img.src===url);
+    assert.ok(atlas);
+    atlas.naturalWidth=atlas.naturalHeight=2048;
+    atlas.onload();
+    assert.ok(face(id)?.userData.vacant);
+    assert.deepEqual(draws,[[atlas,x,y,w,h,0,0,w,h]]);
+    assert.ok(face(id).material.map?.isCanvasTexture);
+  });
+
+  test(id+' · custom panel replaces the atlas',async t=>{
+    const imageData='data:image/png;base64,ZW1wdHk=';
+    const next=openTour(t,{local:[{id,mode:'image',imageData}]});
+    await next.tour.ready;
+    const custom=next.images.find(img=>img.src===imageData);
+    assert.ok(custom);
+    assert.ok(!next.images.some(img=>img.src===url));
+    custom.onload();
+    assert.equal(next.face(id).material.map.image,custom);
+  });
+}
+
+test('Mlynská 2171 · the original board covers only the two measured window axes',async t=>{
+  const read=n=>JSON.parse(file(new URL('../public/data/'+n+'.json',import.meta.url)));
+  const atlas=read('rs-scan-facades');
+  assert.equal(atlas.atlases[10],'atlas_10.jpg');
+  assert.deepEqual(atlas.facades['2794_0'],[10,.00171,.24487,.25122,.36597]);
+  const b=read('rs-buildings-3d').find(b=>b.i===2794);
+  const dem=new DemField(read('rimavska-sobota-dem'));
+  const [x,z]=b.p[0],[a,c]=b.p[1],len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
+  const {tour,face}=openTour(t);
   await tour.ready;
-  const atlas=images.find(img=>img.src==='/textures/scan-atlases/atlas_22.jpg?v=32');
-  assert.ok(atlas);
-  atlas.naturalWidth=atlas.naturalHeight=2048;
-  atlas.onload();
-  assert.ok(face(id)?.userData.vacant);
-  assert.deepEqual(draws,[[atlas,887,107,39,18,0,0,39,18]]);
-  assert.ok(face(id).material.map?.isCanvasTexture);
+  const panel=face('rs_2794_0');
+  assert.ok(panel?.userData.vacant);
+  const {position:p,rotation:r}=panel.parent;
+  assert.ok(Math.abs(r.y-Math.atan2(-dz,dx))<1e-5);
+  const u=(p.x-x)*dx+(p.z-z)*dz,depth=(p.z-z)*dx-(p.x-x)*dz;
+  const y=dem.heightAt(p.x,p.z)+p.y-3-b.yg-.14;
+  assert.ok(Math.abs(u-8.24)<.001&&Math.abs(depth-.16)<.001&&Math.abs(y-7.98)<.001);
+  const {width:w,height:h}=panel.geometry.parameters;
+  assert.deepEqual([w,h],[8,2.56]);
+  assert.ok(u-w/2>2.20+.735&&u+w/2<14.20-.735);
+  assert.ok(y-h/2>6.36&&y+h/2<9.67);
 });
 
-test('Sedliacka 1177/44 · custom panel replaces the atlas',async t=>{
-  const id='rs_1038_2',imageData='data:image/png;base64,ZW1wdHk=';
-  const next=openTour(t,{local:[{id,mode:'image',imageData}]});
-  await next.tour.ready;
-  const custom=next.images.find(img=>img.src===imageData);
-  assert.ok(custom);
-  assert.ok(!next.images.some(img=>img.src==='/textures/scan-atlases/atlas_22.jpg?v=32'));
-  custom.onload();
-  assert.equal(next.face(id).material.map.image,custom);
+test('Mlynská · a dropped graphic replaces just one of the four window films',async t=>{
+  const id=millFilms[1].id,imageData='data:image/png;base64,ZW1wdHk=';
+  const {tour,face,images}=openTour(t,{published:[{id,mode:'image',imageData}]});
+  await tour.ready;
+  assert.equal(images.length,1);
+  assert.equal(images[0].src,imageData);
+  images[0].onload();
+  assert.equal(face(id).material.map.image,images[0]);
+  assert.equal(face(id).parent.children.length,1);
+  assert.equal(face(millFilms[0].id).material.map,null);
 });

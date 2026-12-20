@@ -77,7 +77,7 @@ test('The reviewed estates have two, three, four, five, six, eight or ten comple
     [4,[2321]],
     [5,[2201,2203,2542,3050,916,920,922,4045,4885,2354,2356,2358,2361,2363,2379,2380]],
     [6,[2374,857,2378]],
-    [10,[2530,3324,3326,3330,3818]],
+    [10,[2313,2314,2315,2316,2530,3324,3326,3330,3818]],
     [8,[850,853,854,855,856,915,918,921,927,928,929,930,931,932,933,935,936,4055,5724,5783,5872,2376,3081]]
   ]) for(const id of ids)counts.set(id,floors);
   const reviewed=models.filter(b=>['cinziak','tower'].includes(b.c)&&blockInfo(b).basement);
@@ -94,7 +94,10 @@ test('The reviewed estates have two, three, four, five, six, eight or ten comple
       if(e.blind||e.party)assert.equal(cells.length,0);
       return cells;
     });
-    assert.ok(windows.some(c=>c.cellar && c.row===-1),b.i);
+    if(b.series.tower124){
+      const recorded=({2313:0,2314:6,2315:4,2316:8})[b.i];
+      assert.equal(windows.filter(c=>c.cellar&&c.row===-1).length,recorded,b.i);
+    }else assert.ok(windows.some(c=>c.cellar && c.row===-1),b.i);
     assert.ok(windows.every(c=>c.cellar? !c.balcony && c.t<info.basement.cut : c.b>info.basement.cut),b.i);
     const d=blockEntrance(b,null,terrain);
     if(b.series.entrances){

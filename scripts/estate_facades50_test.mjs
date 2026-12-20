@@ -86,7 +86,7 @@ test('Dobšinského: each mounted deck coincides with a distinct projected SRF1 
     const [x,z]=b.p[e.i];
     for(const c of paint(b,e.i)){
       if(!c.balcony)continue;
-      decks.push({...c,x,z,e,h:2.8*c.row+3.68,hits:0});
+      decks.push({...c,x,z,e,h:c.b+.70+.54,hits:0});
     }
   }
   assert.equal(decks.length,29);

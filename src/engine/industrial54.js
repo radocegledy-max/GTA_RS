@@ -1,3 +1,4 @@
+import {sobotka4846} from './sobotka4846.js';
 import {Color} from 'three';
 import {localFacade47,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -98,6 +99,7 @@ export function renderIndustrialRoof54(b,builder,top,key,rgb){
 // Two dark garage-size openings on the low wing. The scan does
 // not establish access to the interior. Both doors remain shut.
 export function renderIndustrialFace54(b,i,builder,base,dem){
+  if(b.i===6092)return sobotka4846(b,i,builder,base,dem);
   if(b.i===6346&&b.c==='industrial'&&i===0&&!(b.f?.[i]&1)){
     // Sobôtka 34. Both passes give the same run of openings after
     // alignment along the facade. The second pass is displaced by

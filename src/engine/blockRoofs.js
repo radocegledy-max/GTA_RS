@@ -4,8 +4,9 @@
 // [centre along U, front along V] per machine room. Dimensions in metres.
 // Use the continuous wall edge, excluding masts and isolated scan returns.
 // Upper walls are inset where scan and plan disagree at the shaft returns.
-// 929 lacks distinct roof-room returns. On 2377 the scans disagree
-// with each other and the ground by about 4m. Retain the BU measurement.
+// 929 lacks distinct roof-room returns. The setback on 2377 is
+// independent of this lift-room series and retains the BU wall height.
+import {renderDob126} from './dobPenthouse126.js';
 const roofs={
   850:[24.7,2.56,4.35,4.6,"a75167",[-1474.071,136.813,0.7256239,0.6880916],[[9.2,1.56],[23.56,1.44],[37.94,1.17],[56.15,1.16],[70.59,1.21],[85.02,1.9]]],
   853:[24.42,1.98,4.6,3.2,"a84250",[-1312.104,130.211,0.7288481,0.6846755],[[9.72,4.56],[24.08,4.68],[42.03,4.51]]],
@@ -89,6 +90,7 @@ export function prepareBlockRoofs(models){
 // Keep the local editor's eave adjustment and the lift rooms in sync.
 // Each shell begins directly on the flat deck and has a closed coping.
 export function renderBlockRoof(b,builder,base){
+  if(b.series?.dob126&&b.rf?.m==='flat')return renderDob126(b,builder,base+b.h);
   if(b.foldedRim && b.rf?.m==='flat')renderFold(b,builder,base+b.h);
   const detail=b.blockRoof;
   if(!detail?.rooms.length || b.rf?.m!=='flat')return;

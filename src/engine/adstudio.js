@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
-import { premisesBoards67, board1949, bartokBoard, millBoards, utilityBanner } from './premisesBoards67.js';
+import { premisesBoards67, board1949, bartokBoard, millBoards, millFilms, millFascia, millFilmCanvas, utilityBanner, millBanner2171 } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -323,7 +323,8 @@ const DEFAULT_SLOTS = [
   {...board1949, ...defaultScheduleFields('B')},
   {...bartokBoard, ...defaultScheduleFields('B')},
   {...utilityBanner, ...defaultScheduleFields('B')},
-  ...millBoards.map(slot => ({...slot, ...defaultScheduleFields('B')})),
+  {...millBanner2171, ...defaultScheduleFields('B')},
+  ...[...millBoards,...millFilms,millFascia].map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -359,6 +360,13 @@ function isUnchangedDemo(slot, invoices) {
   // Keep partial records and any extra campaign, artwork or billing fields.
   return keys.length === Object.keys(slot).length && keys.every(k => slot[k] === legacy[k]);
 }
+
+// Register only the sign, never the surrounding facade. An uploaded
+// graphic or edited text takes precedence over these atlas rectangles.
+const atlasPanels=new Map([
+  ['rs_1038_2',['#1b6e55',22,887,107,39,18]],
+  [millBanner2171.id,[millBanner2171.bg,10,41,1364,65,47]]
+]);
 
 function makeTextBannerTexture(title, subtitle, bg, fg) {
   const cv = document.createElement('canvas');
@@ -501,17 +509,22 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id==='rs_2801_0'||slot.id==='rs_1038_2' ? .015 : .12;
-    const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
-    housing.position.z = board ? 0 : -0.06;
-    housing.castShadow = true;
-    grp.add(housing);
+    const panelSource=atlasPanels.get(slot.id);
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||panelSource ? .015 : .12;
+    // Adhesive films are bonded to the panes inside their recesses.
+    const film=millFilms.some(q=>q.id===slot.id);
+    if(!film){
+      const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
+      housing.position.z = board ? 0 : -0.06;
+      housing.castShadow = true;
+      grp.add(housing);
 
-    if (!board) {
-      const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.5*inset, h + 1.5*inset), backingMat);
-      back.position.z = -0.15;
-      back.rotation.y = Math.PI;
-      grp.add(back);
+      if (!board) {
+        const back = new THREE.Mesh(new THREE.PlaneGeometry(w + 1.5*inset, h + 1.5*inset), backingMat);
+        back.position.z = -0.15;
+        back.rotation.y = Math.PI;
+        grp.add(back);
+      }
     }
 
     const faceMat = new THREE.MeshStandardMaterial({
@@ -547,22 +560,21 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
         tex.colorSpace=THREE.SRGBColorSpace;
         tex.needsUpdate=true;
         faceMat.map=tex;
-      }else if(slot.id==='rs_1038_2'&&slot.bg==='#1b6e55'&&typeof document!=='undefined'){
-        // Only the original board, not the surrounding plaster. Reuse
-        // atlas_22 and upload just 39 x 18 pixels to the GPU.
+      }else if(panelSource&&slot.bg===panelSource[0]&&typeof document!=='undefined'){
+        const [,index,x,y,width,height]=panelSource;
         faceMat.color.set(slot.bg);
         const img=new Image();
         img.onload=()=>{
           if(meshMap.get(slot.id)?.faceMat!==faceMat||img.naturalWidth!==2048||img.naturalHeight!==2048)return;
           const panel=document.createElement('canvas');
-          panel.width=39;panel.height=18;
+          panel.width=width;panel.height=height;
           const ctx=panel.getContext('2d');
           if(!ctx)return;
-          ctx.drawImage(img,861+26,98+9,39,18,0,0,39,18);
+          ctx.drawImage(img,x,y,width,height,0,0,width,height);
           faceMat.color.set(0xffffff);
           applyTex(new THREE.CanvasTexture(panel));
         };
-        img.src='/textures/scan-atlases/atlas_22.jpg?v=32';
+        img.src='/textures/scan-atlases/atlas_'+index+'.jpg?v=32';
       }else faceMat.color.set(slot.bg);
       faceMat.roughness = .78;
     } else if (graphic) {
@@ -580,7 +592,9 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
       };
       img.src = graphic;
     } else {
-      if ((board || slot.gable) && !slot.title?.trim()) {
+      const originalFilm=film&&millFilmCanvas(slot);
+      if(originalFilm)applyTex(new THREE.CanvasTexture(originalFilm));
+      else if ((board || slot.gable) && !slot.title?.trim()) {
         applyTex(makeTextBannerTexture(slot.subtitle, '', slot.bg, slot.fg));
       } else {
         applyTex(makeTextBannerTexture(slot.title, slot.subtitle, slot.bg, slot.fg));
@@ -588,7 +602,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     }
 
     const faceMesh = new THREE.Mesh(board?.face ?? new THREE.PlaneGeometry(w, h), faceMat);
-    faceMesh.position.z = board ? 0 : 0.035;
+    faceMesh.position.z = board || film ? 0 : 0.035;
     faceMesh.userData.vacant = vacant;
     faceMesh.userData.adSlotId = slot.id;
     grp.add(faceMesh);

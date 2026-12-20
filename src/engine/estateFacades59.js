@@ -154,6 +154,11 @@ export function mladezeRoof59(b,builder,base,pitch){
 // on the short right and long elevations. The left balcony stack is fixed.
 // Keys: fixed short wall, paired short wall, long wall, two end panels.
 const towers={
+  // 1061/7 has a split rear wall. Its final three axes are edge 10.
+  2313:[4,8,14,3,13],
+  2314:[0,4,6,15,5,10],
+  2315:[10,15,4,9,3],
+  2316:[2,6,12,0,11],
   3324:[11,15,5,4,10],
   3326:[1,5,12,11,17],
   3818:[0,4,10,9,15],
@@ -178,10 +183,10 @@ export function shapeEstateFacades59(b,i,info,bays){
   if(wall<0)return bays;
   // The end panel photographs show uninterrupted plinths, no large
   // basement glazing repeated under the residential windows.
-  const result=bays.filter(q=>!q.cellar);
-  if(wall>=3)return result;
+  const result=bays.filter(q=>!q.cellar||b.series.tower124);
+  if(wall===3||wall===4)return result;
   const L=info.edges[i].len;
-  const first=wall===1?1:4;
+  const first=wall===1||wall===5?1:4;
   for(let k=0;k<result.length;k++){
     const c=result[k];
     if(c.row<0||c.kind!=='window')continue;
@@ -192,8 +197,8 @@ export function shapeEstateFacades59(b,i,info,bays){
       result[k]=light(x,1.42,y-1.23,y+.14,c.axis,c.row);
       continue;
     }
-    const pair=wall!==0&&(c.axis===first||c.axis===first+1);
-    const fixed=wall!==1&&c.axis===0;
+    const pair=wall>0&&(c.axis===first||c.axis===first+1);
+    const fixed=(wall===0||wall===2)&&c.axis===0;
     if(!fixed&&!pair)continue;
     const deck=fixed||c.axis===first+c.row%2;
     if(!deck){
@@ -203,6 +208,11 @@ export function shapeEstateFacades59(b,i,info,bays){
     const w=Math.min(3.55,2*x-.08,2*(L-x)-.08);
     if(w<2.7)continue;
     result[k]={...light(x,2.08,y-.83,c.t,c.axis,c.row),balcony:true,deck:w,deck59:true};
+  }
+  if(b.series.tower124){
+    // Gaps in the upper scan of 1060/5 and the west wall of 1059/3.
+    return result.map(c=>c.row>=0&&(b.i===2313&&c.row>=5||b.i===2315&&i===15&&c.row>=7)
+      ?{...c,source:'repeat',inferred:true}:c);
   }
   // 3324's four front vents are already added by paintEstateFacades52.
   const xs=vents[b.i+'_'+i]??(wall===2?result.filter(c=>c.row===0&&(c.axis===1||c.axis===3)).map(c=>(c.l+c.r)/2):[]);

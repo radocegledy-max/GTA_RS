@@ -68,7 +68,7 @@ export function renderCivicDetail55(key,builder,base,dem,grid,[x,z],[a,c],plan){
     box(5.02,10.01,6.86,7.06,.36,.78,cream);
     for(let u=5.29;u<9.91;u+=.34)box(u-.052,u+.052,6.13,6.86,.53,.74,cream);
   }
-  if(key==='3111_1'||key==='3111_36'||key==='3111_38'){
+  if(key==='3111_1'||key==='3111_31'||key==='3111_36'||key==='3111_38'){
     // Šrobárova. SRF1 places the belts on both classroom wings at
     // 2.5–2.74 and 6.46–6.81 m. The low one stops at the portal.
     const entry=key==='3111_38';

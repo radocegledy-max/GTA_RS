@@ -39,10 +39,10 @@ const cloud=[];
   });
   for(let k=0;k<size;k++){
     const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
-    if(x>29&&x<59&&z>96&&z<149&&y>-.15&&y<11.73)cloud.push([x,z,y]);
+    if(x>10&&x<59&&z>96&&z<155&&y>-.15&&y<11.73)cloud.push([x,z,y]);
   }
 }
-for(const j of [1,36,38]){
+for(const j of [1,31,36,38]){
   const [x,z]=p[j],[a,c]=p[(j+1)%p.length],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
   const wall=cloud.map(([u,v,y])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y])
     .filter(([u,v])=>u>0&&u<L&&v> -2.35&&v<1.6);
@@ -60,6 +60,30 @@ for(const j of [1,36,38]){
     assert.equal(name,key,'material at '+[j,u,y]);
     assert.ok(Math.abs(distance-2-depth)<.002,'depth at '+[j,u,y,distance-2]);
   };
+  if(j===31){
+    const axes=[2.05,3.8,6.11,7.88,11.14,12.86,15.14,16.87];
+    const median=points=>{
+      const values=points.map(q=>q[1]).sort((a,b)=>a-b);
+      return (values[Math.floor(values.length/2)]+values[Math.floor((values.length-1)/2)])/2;
+    };
+    for(const [lo,hi,sill,depth] of [[3.86,5.85,3.64,.25],[8.33,10.31,8.26,.32]]){
+      const section=wall.filter(([,v,h])=>Math.abs(v)<.9&&h>lo&&h<hi);
+      const piers=section.filter(([x])=>axes.every(u=>Math.abs(u-x)>.82));
+      const openings=section.filter(([x])=>axes.some(u=>Math.abs(u-x)<.44));
+      assert.ok(Math.abs(median(piers)-median(openings)-depth)<.01);
+      for(const u of axes){
+        const inset=section.filter(([x])=>Math.abs(x-u)<.45);
+        assert.ok(inset.length>=6&&median(piers)-median(inset)>.15,[u,lo,inset.length]);
+        hit(u+.23,sill+.71,'sashPane',depth);
+        hit(u,sill-.11,'plasterClean',-.136);
+      }
+      hit(9.51,lo+.71,'plasterClean',-.086);
+      hit(9.13,lo+.71,'plasterClean',0);
+    }
+    hit(9.64,6.68,'plasterClean',-.13);
+    hit(9.64,11.45,'plasterClean',-.31);
+    continue;
+  }
   const axes=j===1?[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]:
     j===36?[1.53,3.94,5.56,8.27,11.04,13.71,15.28,17.56]:[3.2,11.62];
   for(const u of axes){

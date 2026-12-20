@@ -1,3 +1,4 @@
+import {addSedliackaLines105,hasSedliacka105,nearSedliackaPost105} from './sedliacka105.js';
 import {openSite102} from './openSites102.js';
 import {kupelnaTrees,isKupelnaCourt} from './kupelnaCourt99.js';
 import {addSkolskaLines99,nearSkolskaLamp99,skolskaLines99} from './skolskaLine99.js';
@@ -637,6 +638,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. Buildings from OSM and ZBGIS
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  const sedliackaLines=hasSedliacka105(buildings3d);
   const skolskaLines=skolskaLines99(buildings3d);
   const kupelnaLine=buildings3d?.some(hasKupelnaLine96);
   const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
@@ -659,6 +661,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if(flues)cityRoot.add(flues);
     if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
     if(kupelnaLine)addKupelnaLine96(bldBuilder,colliderGrid,dem);
+    if(sedliackaLines)addSedliackaLines105(bldBuilder,colliderGrid,dem);
     if(skolskaLines)addSkolskaLines99(bldBuilder,colliderGrid,dem,skolskaLines);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
@@ -1201,6 +1204,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
     const clear=lampCandidates.filter(([x,z])=>
       !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z))&&
+      !(sedliackaLines&&nearSedliackaPost105(x,z))&&
       !(skolskaLines?.lamps&&nearSkolskaLamp99(x,z)));
     const lamps = uniqueLamps(clear,840,osm.buildings);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);

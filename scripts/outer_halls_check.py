@@ -33,10 +33,10 @@ def check():
         walk = p.distance(walks.geometries[walks.nearest(p)])
         # These service roads are 4.2 m wide. Check their actual
         # asphalt edge and retain a positive gap to the nearest wall.
-        if i in (4163,6563,6564):
+        if i in (4163,6563,6564,5553,540,3884):
             road_id = roads.nearest(p)
             road = read(DATA/'rimavska-sobota-osm.json')['roads'][road_id]
-            assert road_id == {4163:689,6563:69,6564:739}[i] and road['t']=='service'
+            assert road_id == {4163:689,6563:69,6564:739,5553:1035,540:69,3884:594}[i] and road['t']=='service'
             assert lane > 2.2
         else:
             assert lane > 3
@@ -45,6 +45,93 @@ def check():
         above = y-dem.height(x,z)
         near = contains_xy(p.buffer(2),x,z) & (above>.65) & (above<record['height']+1)
         near &= ~((g>1.08*r)&(g>1.1*b))
+        if i in (5459,3888,3252):
+            # Retain registry height in BU. Use only one wall trace at a
+            # time. Trees over 5459 reach 12 m. Only the vertical plane at
+            # u=12.34 m is supported. At 3888 the upper lip projects by
+            # about 0.3 m. Do not mix it into the recessed wall samples.
+            corners = np.array(record['p'])
+            a,c = corners[:2]
+            if i == 3252:
+                # The west tip is clipped against 3848. Reconstruct the
+                # reference axis from the actual registered corner.
+                a = np.array([664.6548,982.1967])
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            t = y-np.min(dem.height(*corners.T))
+            if i == 5459:
+                axis = v
+                skin = high = (u>12)&(u<12.6)&(v>1)&(v<7.8)&(t>1)&(t<7)
+            elif i == 3888:
+                axis = u
+                skin = (u>3)&(u<15)&(v>-.1)&(v<.3)&(t>2)&(t<6)
+                high = (u>3)&(u<15)&(v>-.7)&(v<-.1)&(t>2)&(t<10)
+            else:
+                axis = u
+                trace = (u>1)&(u<14)&(v>4.5)&(v<5.7)
+                high = trace & (t>1)&(t<5)
+                skin = trace & (t>1.55)&(t<3.86)
+            top = []
+            for j in np.arange(0,20,.6):
+                m = high & (axis>j)&(axis<j+.6)
+                if m.sum()>=3:
+                    top.append(t[m].max())
+            rgb = np.median([r[skin],g[skin],b[skin]],axis=1)
+            print(i, 'roof slices',len(top),'height',round(float(np.median(top)),3),
+                  'm, wall samples',skin.sum(),rgb)
+            assert len(top) == {5459:12,3888:14,3252:23}[i]
+            assert abs(np.median(top)-record['scanTop']) < .01
+            assert skin.sum() == {5459:263,3888:56,3252:970}[i]
+            assert record['wall']=='#%02x%02x%02x' % tuple(rgb.astype(int))
+        if i in (3670,4112,1126,5132,5128,5553):
+            corners = np.array(record['p'])
+            a,c = corners[:2]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            t = y-np.min(dem.height(*corners.T))
+            if i in (4112,1126):
+                u,v = v,u
+            # Keep each registered trace separate. The western gable
+            # of 5132 is about a metre west of the BU end wall.
+            lo,hi = {5132:(-1.6,-.5), 4112:(.5,1.8), 1126:(37.5,39.5),
+                     3670:(2,45), 5128:(3,54), 5553:(17,50)}[i]
+            end = (u>lo)&(u<hi)&(t>1)
+            if i == 3670:
+                q = end & (v>-.9)&(v<4)&(t>3)
+                radius = record['radius']
+                span = 11.269
+                assert abs(radius-span**2/(8*record['rise'])-record['rise']/2) < .003
+                err = np.median(abs(np.hypot(v[q]-span/2,t[q]-record['scanTop']+radius)-radius))
+                assert q.sum()==9082 and err < .08
+                print(i,'barrel samples',q.sum(),'median radial error',round(float(err),3),'m')
+            elif i == 5128:
+                q = end & (t>3.4)&(v>.3)&(v<10.5)
+                fit = record['scanTop']-record['rise']*v[q]/10.9
+                err = np.median(abs(fit-t[q]))
+                assert q.sum()==16340 and err < .06
+                print(i,'shed samples',q.sum(),'median absolute error',round(float(err),3),'m')
+                skin = end & (t>1.3)&(t<3.35)&(v>10.9)&(v<11.4)
+            elif i == 5553:
+                # The upper sheet is largely hidden. Use only a measured
+                # strip of the long wall and keep the BU height.
+                skin = end & (v>-.86)&(v<-.3)&(t>4)&(t<6.7)
+            else:
+                width = {5132:12.24,4112:11.97,1126:12.86}[i]
+                samples = []
+                for j in np.arange(.15,width-.65,.4):
+                    subset = end & (v>=j)&(v<j+.4)
+                    if subset.sum()>=3:
+                        samples.append([np.median(v[subset]),t[subset].max()])
+                pos,h = np.array(samples).T
+                left,peak,right,crest = record['measured']
+                err = np.median(abs(np.interp(pos,[0,crest,width],[left,peak,right])-h))
+                assert len(h)>=28 and err < .1
+                print(i,'gable slices',len(h),'median absolute error',round(float(err),3),'m')
+                skin = end & (v>2)&(v<10)&(t>left-.42)&(t<left+.22)
+            if i != 3670:
+                assert skin.sum() == {5132:223,4112:165,1126:96,5128:2804,5553:1373}[i]
+                rgb = np.median([r[skin],g[skin],b[skin]],axis=1)
+                assert record['wall']=='#%02x%02x%02x' % tuple(rgb.astype(int))
         if i == 4164:
             # One duplicate pass places the same wall at u=5.3 m.
             # Only the outer pass at u=11.3 m is close to the BU edge.

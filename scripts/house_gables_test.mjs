@@ -83,6 +83,17 @@ for(const current of models) {
     continue;
   }
   let row=b.i===5347?{h:3.8,top:6.82}:audit.get(b.i);
+  if(b.i===5645||b.i===5647){
+    // The two C 506 warehouse ridges appeared as contrasting slopes
+    // in the original coarse aerial test. HRES resolves both barrels.
+    // outer_halls_test also verifies all 16 slopes of each new roof.
+    assert.equal(row.category,'industrial');
+    assert.ok(Math.abs(row.top-row.h-4.7)<.01);
+    assert.deepEqual(row.buFootprint,b.p);
+    assert.equal(row.top,row.referenceTop);
+    row=b.i===5645?{h:2.94,top:6.14}:{h:1.98,top:5.15};
+    assert.equal(row.h,b.h);
+  }
   if (b.i===2777) {
     // The shop now has a pierced plaster gable and two dormers.
     // Its two upper planes meet the actual wall edges, not the former

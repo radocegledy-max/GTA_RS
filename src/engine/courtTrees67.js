@@ -23,6 +23,9 @@ export const courtCrowns67=[
   // Two distinct crowns in pass 15 and the orthophoto. The trunks are
   // hidden, so both axes are estimates within the unobstructed garden.
   [112.75,532.28,10.81,.735],[105.18,538.57,15.09,.75],
+  // 3046. Two crowns over the rear yard, seen in both runs 40 and 48.
+  // Axes are estimates. The tree to the west is partly occluded.
+  [-639.51,448.97,15.16,.896],[-646.59,445.56,14.18,.602],
   // 4637 Cukrovarská 51A. Two high points on the continuous canopy
   // behind the lean-to, with the taller eastern crown over the roof.
   [-584.85,-422.78,14.36,.786],[-579.06,-417.78,15.98,.886],
@@ -32,15 +35,21 @@ export const courtCrowns67=[
   [-1158.68,260.15,20.13,.433],
   // Garage 1828. Two overlapping crowns behind the gates. Preserve
   // the smaller existing tree further south outside the roof outline.
-  [-1277.22,822.63,20.20,.406],[-1281.01,820.22,17.95,.602]
+  [-1277.22,822.63,20.20,.406],[-1281.01,820.22,17.95,.602],
+  // 5043, hospital pavilion. Two crowns over opposite corners in the
+  // GKÚ/NLC orthophoto. The front also masks the right of 5043_0.
+  // Pass 47 fixes the heights. Trunk axes are estimated in the yard.
+  [133.8,-202.3,20.14,.706],[159.3,-207.4,16.43,.784]
 ];
 
-// Narrow, tapering crowns at 3174, 5053 and 1061. The heights include a
+// Narrow, tapering crowns at 3174, 5053, 1061 and 3046. The heights include a
 // correction for the depth of the stem base below the terrain.
 export const courtSpires67=[
   [146.6,29,18.48,.414],[135.5,-255,21.35,.476],
   // 130 stem samples between 1.3 and 3.2 m above the house datum.
-  [-1154.23,254.17,24.64,.405]
+  [-1154.23,254.17,24.64,.405],
+  // 3046. Independent passes put the narrow crown at 17.38 m.
+  [-622.18,468.34,17.81,.475]
 ];
 export const spireCards67=27;
 

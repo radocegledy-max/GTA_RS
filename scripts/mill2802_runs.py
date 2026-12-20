@@ -58,3 +58,15 @@ for run in (15,16):
             assert k.sum()>=7
             yellow=np.median(r[k]-blue[k])>48
             assert yellow==(i in (.96,1.76,1.92,2.56,2.72))
+    post=(abs(u-.42)<.24)&(abs(v-2.34)<.30)&(h>1.17)&(h<2.8)
+    front=(u>-2.2)&(u<3)&(v>2.20)&(v<2.7)&(h>2.78)&(h<3.46)
+    yellow=front&(r-blue>55)&(r>100)
+    assert post.sum()>=10 and abs(np.median(u[post])-.42)<.06
+    assert abs(np.median(v[post])-2.34)<.08 and np.ptp(h[post])>1.36
+    assert front.sum()>=36 and abs(np.median(h[front])-3.04)<.06
+    assert yellow.sum()>=6 and abs(np.median(u[yellow])-.42)<.12
+    print(run,'canopy',post.sum(),front.sum(),yellow.sum())
+    if run==16:
+        passage=(u>-2)&(u<-.25)&(v>-6.55)&(v< -1)&(h>2.58)&(h<4)
+        assert passage.sum()>430 and abs(np.median(h[passage])-3.04)<.06
+        print(run,'passage',passage.sum())

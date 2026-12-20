@@ -1,6 +1,6 @@
 // P. Dobšinského 1095. The coloured SRF1 returns at 4.7, 7.6, 10.6,
 // 13.4, 16.3, 19.2, 22.0 and 24.9 m include a vertically displaced
-// pass. Keep the existing BU-constrained landing and roof datums.
+// pass. The BU roof datum and lower pavement anchor the regular rows.
 // The two gables use isolated lights at different levels.
 const chalk=[.795,.794,.769],lead=[.368,.395,.436];
 function dobGables(i,cells,L,stripe,info){
@@ -18,6 +18,13 @@ function dobGables(i,cells,L,stripe,info){
       }
     }
   }else{
+    // Two squat plinth windows below the first full row on 2377_0.
+    // The returns at u ~31.3 and 34.8 (opposite edge) are ~20 cm
+    // behind the render. The photo does not cover the rest of the base.
+    if(i===0&&info.sill>3)for(const x of [2.81,6.42]){
+      bays.push({axis:-1,row:-1,kind:'window',source:'survey',l:x-1,r:x+1,b:1.10,t:1.78,
+        cellar:true,skol60:true,panes:2,balcony:false,deck:0});
+    }
     // On the other gable 2377_2, two small lights sit to the left
     // of two independent balcony doors. No repeat up the blank wall.
     for(const c of cells){

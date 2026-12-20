@@ -82,6 +82,9 @@ export function prepareEstateFacades50(models){
         prepareZeleznicna82(series);
         break;
       case 2377:
+        // Eight full rows, centred at 4.7…24.9 on the lower SRF1 pass.
+        // Match the pavement and BU parapet before fitting the sill.
+        Object.assign(series,{floors:8,sill:3.22,pitch:2.88,dob126:true});
         // The last pair on 2377_0 aligns with the seam at the first
         // entrance. Preserve the regular opening grid. This block has
         // individually mounted decks, see the surveyed locations below.

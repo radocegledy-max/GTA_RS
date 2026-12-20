@@ -93,7 +93,13 @@ def main(write=False):
             assert previous == dict(row, iou=r['previousIoU'])
         bu[str(i)] = row
         old = links.get(str(i), r['lots'])
-        if old != r['lots']:
+        # 4123 used to cover both 2730/55 and 2730/56. The west
+        # wing has its own measured BU (697605) wholly on 2730/56.
+        if i == 4123 and old != r['lots']:
+            assert sorted(old) == ['852422_2730/55.C','852422_2730/56.C']
+            assert r['lots'] == ['852422_2730/55.C']
+            assert ids[6572]['lots'] == ['852422_2730/56.C']
+        elif old != r['lots']:
             assert old == [{
                 3862: '852422_3778/9.C',
                 4132: '852422_2780/18.C',
@@ -120,6 +126,9 @@ def main(write=False):
             # Multiple measured structures can share C or E parcels.
             # Keep current occupants and add only missing references.
             assert sorted(refs[r] for r in get_refs(row) if r in refs) == sorted(expected[lot])
+            if lot == '852422_2730/56.C' and 4123 in row['buildings']:
+                assert expected[lot] == [6572]
+                row['buildings'].remove(4123)
             assert all(i not in ids or i in expected[lot] for i in row['buildings'])
             for i in expected[lot]:
                 if i not in row['buildings']:

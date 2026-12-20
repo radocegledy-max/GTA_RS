@@ -52,6 +52,7 @@ function scan(tile,inspect){
 import {estateBoards67} from '../src/engine/estateBoards67.js';
 import {layoutImage,signArtwork,verifyArtwork} from '../src/engine/billboardArt.js';
 import {evaluateSlotSchedule} from '../src/engine/billing.js';
+import {renderBlockRoof} from '../src/engine/blockRoofs.js';
 import {gables67} from '../src/engine/estateFacades67.js';
 
 function wallPoints(b,i,inspect){
@@ -112,7 +113,9 @@ test('Three independently editable wall panels align to the photos and leave the
 test('Dobšinského 40 and 42 keep 29 measured decks and the staggered end windows',()=>{
   const b=find(2377),info=blockInfo(b);
   assert.ok(atlas.photoKeys.includes('2377_2')&&atlas.photoKeys.includes('2377_4'));
-  assert.ok(info.sill<2);
+  assert.equal(info.sill,3.22);
+  assert.equal(info.pitch,2.88);
+  assert.equal(paint(b,0).filter(c=>c.cellar).length,2);
   assert.equal(info.floors,8);
   const decks=b.p.flatMap((_,i)=>paint(b,i)).filter(c=>c.balcony);
   assert.equal(decks.length,29);
@@ -125,9 +128,8 @@ test('Dobšinského 40 and 42 keep 29 measured decks and the staggered end windo
       const wall=i===2?.00691*x+.00013*y-.484:-.00752*x-.00206*y-.302;
       if(v<wall-.52||v>wall-.105)return;
       for(const [j,c] of cells.entries()){
-        // Match the eight observed bands of this pass to row indices.
-        // Its absolute elevations disagree with the adjacent scan.
-        const h=4.75+2.8*c.row;
+        // Compare with the lower pass in its original vertical datum.
+        const h=info.sill+.73+.70+info.pitch*c.row;
         if(x>=c.l-.10&&x<=c.r+.10&&Math.abs(y-h)<1.07)hits[j]++;
       }
     });
@@ -137,6 +139,47 @@ test('Dobšinského 40 and 42 keep 29 measured decks and the staggered end windo
   assert.equal(group.children.find(o=>o.material?.name==='shopDoorArch').count,2);
   for(const o of group.children)if(o.instanceMatrix)assert.ok(o.instanceMatrix.array.every(Number.isFinite));
 });
+test('Dobšinského setback and lights coincide with the lower SRF1 pass',()=>{
+  const b=find(2377),base=b.yg+.14,planes=[],lights=[],cellars=paint(b,0).filter(c=>c.cellar);
+  const hits=[0,0],{tx,tz}=blockInfo(b).edges[0],[x,z]=b.p[0];
+  renderBlockRoof(b,{addQuad(mat,A,B,C){
+    if(mat!=='winGlassModern'&&C[1]-B[1]<3.94)return;
+    const dx=B[0]-A[0],dz=B[2]-A[2],len=Math.hypot(dx,dz);
+    const group=mat==='winGlassModern'?lights:planes,prev=group.at(-1);
+    if(group===planes&&prev&&Math.abs(dx/len-prev.tx)+Math.abs(dz/len-prev.tz)<.001){
+      prev.len+=len+Math.hypot(A[0]-prev.end[0],A[2]-prev.end[2]);
+      prev.end=B;
+      return;
+    }
+    group.push({x:A[0],z:A[2],tx:dx/len,tz:dz/len,len,end:B,lo:A[1]+.70,hi:C[1]+.70,hits:0,cap:0});
+  }},base);
+  assert.equal(planes.length,24);
+  assert.equal(lights.length,7);
+  const spans=[...planes,...lights];
+  scan('-4_7',(X,Y,Z,r)=>{
+    if(X< -300||X> -285||Z<574||Z>613)return;
+    if(Y<base+3){
+      const u=(X-x)*tx+(Z-z)*tz,d=(Z-z)*tx-(X-x)*tz;
+      if(d<-.32&&d>-.72&&r<174)cellars.forEach((c,j)=>{
+        if(u>c.l&&u<c.r&&Y>base+.70+c.b&&Y<base+.70+c.t)hits[j]++;
+      });
+    }
+    if(Y<base+26.45||Y>base+29.92)return;
+    for(const span of spans){
+      const dx=X-span.x,dz=Z-span.z,u=dx*span.tx+dz*span.tz,v=dz*span.tx-dx*span.tz;
+      if(Y<span.lo-.02||Y>span.hi+.04)continue;
+      if(span.hi>base+29.5){
+        if(u<.12||u>span.len-.12||Math.abs(v)>.15)continue;
+        if(Y>span.hi-.33)span.cap++;
+      }else if(u<-.06||u>span.len+.06||v<-.28||v>.06)continue;
+      span.hits++;
+    }
+  });
+  assert.ok(Math.min(...hits)>=14,hits);
+  for(const [i,p] of planes.entries())assert.ok(p.hits>=12&&p.cap>0,[i,p.hits,p.cap]);
+  for(const [i,p] of lights.entries())assert.ok(p.hits>=10,[i,p.hits]);
+});
+
 test('K. Mikszátha gables retain blind walls and the two different central fields',()=>{
   const b=find(4605);
   assert.ok(atlas.photoKeys.includes('4605_0'));

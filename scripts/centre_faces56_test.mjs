@@ -103,12 +103,12 @@ for(const [id,h,walls] of cases){
       const {corners,v}=b.roof53;
       assert.deepEqual(outline,[...b.p.slice(0,11),...['P','O','N'].map(k=>v[corners[k]].slice(0,2))]);
     }
-    else if(collision===0 || (id!==2396 && id!==2570 && id!==4736))assert.deepEqual(outline,b.p);
+    else if(collision===0 || (id!==2396 && id!==2570 && id!==4736 && id!==2799))assert.deepEqual(outline,b.p);
     else assert.equal(outline.length,4);
     collision++;
   }});
   console.log({id,high,panels,glass,expected,pv});
-  assert.equal(collision,id===2396?11:id===2570?4:id===4736?9:1);
+  assert.equal(collision,id===2396?11:id===2570?4:id===4736?9:id===2799?3:1);
   assert.ok(glass>=expected);
   if(id===2362)assert.ok(Math.abs(high-6.40)<.001);
   if(id===2397)assert.ok(Math.abs(high-11.11)<.001);

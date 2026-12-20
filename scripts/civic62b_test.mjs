@@ -16,7 +16,11 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [6,['-11_13'],[3,5,15]], [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]]
+  [6,['-11_13'],[3,5,15]], [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]],
+  [4503,['-8_-5'],[13]],[4504,['-8_-5'],[2]],[4505,['-7_-4'],[3]],
+  [4506,['-8_-5','-8_-4','-7_-5','-7_-4'],[1]],
+  [2910,['3_1'],[1,3,7,9,13,15,25,27]],
+  [4801,['-4_-7','-4_-6','-3_-6'],[86,89,93,96]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -40,14 +44,14 @@ for(const [id,tiles,edges] of [
     });
     for(let k=0;k<size;k++){
       const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
-      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<11)cloud.push([x,z,y,data[36+6*size+k]]);
+      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<(id===4801?16:id===4503||id===4504?14:11))cloud.push([x,z,y,data[36+6*size+k]]);
     }
   }
   for(const j of edges){
     const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
     const dx=(a-x)/len,dz=(c-z)/len,edge=id+'_'+j;
     const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
-      .filter(([u,v])=>u>0&&u<len&&v>(id===6&&j===3?-4.5:-2)&&v<3);
+      .filter(([u,v])=>u>0&&u<len&&v>(id===4503?-5.2:id===6&&j===3?-4.5:-2)&&v<3);
     const check=(u,y,material,depth)=>{
       const ray=new THREE.Ray(new V(x+dx*u-dz*1.35,base+y,z+dz*u+dx*1.35),new V(dz,0,-dx));
       let distance=Infinity,key=null;
@@ -213,6 +217,146 @@ for(const [id,tiles,edges] of [
           assert.ok(recessed.length>=5,[edge,u,recessed.length]);
         }
         check(5.35,2.08,'plasterClean',0);
+      }
+    }else if(edge==='4503_13'){
+      assert.deepEqual(survey.facades[edge],[16,.73901,.44214,.91724,.5022]);
+      for(const [u,v] of [[2.32,3.31],[2.32,6.99],[2.32,10.81]]){
+        check(u,v,'winGlassModern',v>10 ? .45 : .35);
+        check(u,v+.63,'plasterClean',0);
+        const inset=wall.filter(([x,d,y])=>Math.abs(x-u)<.56&&Math.abs(y-v)<.4&&d<-.13&&d>-.68);
+        assert.ok(inset.length>=16,[v,inset.length]);
+      }
+      for(const u of [5.19,8.66,11.21,16.97]){
+        for(const y of [3.16,4.68])check(u+.26,y,'winGlassModern',.35);
+      }
+      for(const u of [5.20,8.18,11.16,14.18,16.97]){
+        for(const y of [6.82,8.41,10.56,12.06]){
+          check(u-.55,y,'winGlassModern',y>10 ? .45 : .35);
+          check(u+.55,y,'winGlassModern',y>10 ? .45 : .35);
+          const inset=wall.filter(([x,d,h])=>Math.abs(x-u)<1.07&&Math.abs(h-y)<.25&&d<-.12&&d>-.85);
+          assert.ok(inset.length>=10,[u,y,inset.length]);
+        }
+      }
+      check(13.71,2.36,'shopGlass',4.77);
+      check(14.81,4.67,'shopGlass',4.77);
+      for(const u of [12.95,15.35]){
+        check(u+(u<14?-.23:.23),2.16,'plasterClean',0);
+        const jamb=wall.filter(([x,d,y])=>Math.abs(x-u)<.095&&d<-.82&&d> -4.47&&y>1.1&&y<4.71);
+        assert.ok(jamb.length>=220,[u,jamb.length]);
+      }
+      for(const [d,h] of [[.5,.21],[1.22,.381],[2.42,1.066],[3.62,1.75],[4.32,1.75]]){
+        const ray=new THREE.Ray(new V(x+14.21*dx+dz*d,base+3,z+14.21*dz-dx*d),new V(0,-1,0));
+        let height=-Infinity;
+        for(const {t} of tris){
+          const q=ray.intersectTriangle(...t,false,new V());
+          if(q)height=Math.max(height,q.y-base);
+        }
+        assert.ok(Math.abs(height-h)<.002,[d,h,height]);
+      }
+      const slope=wall.filter(([u,v,y])=>u>13.2&&u<15&&v< -1.07&&v> -3.77&&Math.abs(y-.21+1.54*(v+1.07)/2.70)<.19);
+      const back=wall.filter(([u,v,y])=>u>13.2&&u<15&&Math.abs(v+4.77)<.12&&y>1.75&&y<4.8);
+      assert.ok(slope.length>=90&&back.length>=80,[slope.length,back.length]);
+    }else if(edge==='4504_2'){
+      for(const u of [3.38,6.34,12.37,15.37,18.37,21.37,24.37,27.37,30.37,33.31]){
+        const plane=.095-.009*u;
+        check(u,7.36,'plasterClean');
+        for(const [y,d] of [[3.31,.45],[11.41,.48]]){
+          const inset=wall.filter(([x,v,h])=>Math.abs(x-u)<1.17&&Math.abs(h-y)<.95&&Math.abs(v-plane+d)<.28);
+          assert.ok(inset.length>=120,[u,y,inset.length]);
+          check(u-1.11,y,'winGlassModern',d);
+          check(u+1.11,y,'winGlassModern',d);
+          check(u,y,'trimWhite',d-.032);
+        }
+      }
+    }else if(edge==='4505_3'){
+      for(const u of [2.97,5.97,8.97,11.97,14.97,17.97]){
+        for(const [y,d] of [[3.6,.48],[7.69,.54]]){
+          check(u-.49,y,'winGlassModern',d);
+          check(u+.49,y,'winGlassModern',d);
+        }
+      }
+      for(const u of [2.97,11.97,14.97,17.97]){
+        for(const y of [3.65,7.53]){
+          const pane=wall.filter(([x,v,h])=>Math.abs(x-u)<1.07&&Math.abs(h-y)<.93&&Math.abs(v+.93-.011*x+.49)<.26);
+          assert.ok(pane.length>=120,[u,y,pane.length]);
+        }
+      }
+      for(const u of [23.93,26.73])check(u+.33,7.93,'winGlassModern',.43);
+      for(const u of [23.81,25.06]){
+        check(u,2.12,'plasterClean',.43);
+        check(u,3.81,'shopGlass',.43);
+        const leaf=wall.filter(([x,v,y,r])=>Math.abs(x-u)<.48&&Math.abs(v+1.02)<.18&&y>1.17&&y<3.51&&r>135);
+        assert.ok(leaf.length>90,[u,leaf.length]);
+      }
+      check(27.02,3.29,'winGlassModern',.43);
+      check(27.02,2.07,'plasterClean',-.024);
+    }else if(edge==='4506_1'){
+      for(const u of [1.03,3.68,6.35,9.04,12.65,16.39,19.05,21.72,24.38,27.04]){
+        for(const y of [3.95,7.76]){
+          check(u-.42,y,'winGlassModern',.14);
+          check(u+.42,y,'winGlassModern',.14);
+          check(u,y,'trimWhite',.108);
+          const pane=wall.filter(([x,v,h])=>Math.abs(x-u)<.79&&Math.abs(h-y)<.8&&Math.abs(v+.11-.012*x+.14)<.09);
+          assert.ok(pane.length>=10,[u,y,pane.length]);
+        }
+      }
+      for(const y of [3.95,7.76])check(13.54,y,'winGlassModern',.14);
+      check(16.39,1.15,'plasterClean',-.018);
+    }else if(id===2910){
+      const [xs,lo,hi]={
+        1:[[3.78,8.68],.25,.19],3:[[2.34,5.06,7.8],.21,.22],
+        7:[[1.36,4.15,6.91],.33,.28],9:[[2.26],.28,.27],
+        13:[[1.22],.23,.27],15:[[1.32,4.07,6.82],.29,.23],
+        25:[[2.13,4.87,7.61],.20,.20],27:[[1.65,6.56],.22,.25]
+      }[j];
+      assert.ok([8,10].includes(survey.facades[edge][0]));
+      const median=points=>{
+        const values=points.map(q=>q[1]).sort((a,b)=>a-b);
+        return (values[Math.floor(values.length/2)]+values[Math.floor((values.length-1)/2)])/2;
+      };
+      for(const [s,t,depth] of [[3.78,5.75,lo],[8.18,10.03,hi]]){
+        const slice=wall.filter(([,v,h])=>Math.abs(v)<1&&h>s&&h<t);
+        const piers=slice.filter(([u])=>xs.every(x=>Math.abs(x-u)>.96));
+        const glass=slice.filter(([u])=>xs.some(x=>Math.abs(x-u)<.47));
+        assert.ok(piers.length>50&&Math.abs(median(piers)-median(glass)-depth)<.006,[edge,depth]);
+        for(const x of xs){
+          assert.ok(glass.filter(([u])=>Math.abs(x-u)<.47).length>=12);
+          check(x+.23,s+.39,'sashPane',depth);
+        }
+      }
+      if(j===7||j===15){
+        for(const x of [(xs[0]+xs[1])/2,(xs[1]+xs[2])/2]){
+          check(x,5.22,'plasterClean',-.024);
+          check(x,5.65,'plasterClean',0);
+          check(x,7.71,'plasterClean',-.111);
+        }
+        for(const x of xs)check(x+.27,5.24,'sashPane',lo);
+      }
+      if(j===9||j===13)check(j===9?.57:len-.57,4.41,'plasterClean',-.055);
+    }else if(id===4801){
+      // Check independently against the raw tile depths, including
+      // the narrow masonry piers separating paired lights.
+      const [xs,depths]={
+        86:[[2.28,5.48,6.86,9.82,13.19,16.17,17.62,20.62],[.30,.23,.21]],
+        89:[[3.05,6.15,7.53,10.58,13.82,15.23,17.89,19.26],[.32,.26,.29]],
+        93:[[1.22,2.63,5.47,6.89,9.99,13.11,14.54,17.58],[.31,.20,.18]],
+        96:[[1.67,3.06,6.26,9.48,10.87,14.1],[.30,.29,.22]]
+      }[j];
+      const median=points=>{
+        const values=points.map(q=>q[1]).sort((a,b)=>a-b);
+        return (values[Math.floor(values.length/2)]+values[Math.floor((values.length-1)/2)])/2;
+      };
+      for(const [row,[lo,hi]] of [[2.84,4.59],[7.53,9.3],[11.95,13.74]].entries()){
+        const slice=wall.filter(([,v,h])=>Math.abs(v)<1&&h>lo&&h<hi);
+        const piers=slice.filter(([u])=>xs.every(x=>Math.abs(x-u)>1));
+        assert.ok(piers.length>28);
+        for(const [index,u] of xs.entries()){
+          const inset=slice.filter(([x])=>Math.abs(x-u)<.47);
+          assert.ok(inset.length>=2&&median(piers)-median(inset)>.11,[edge,row,u,inset.length]);
+          check(u+.19,lo+.51,'sashPane',depths[row]);
+          if(index)check((u+xs[index-1])/2,lo+.51,'plasterClean');
+        }
+        assert.ok(Math.abs(median(piers)-median(slice.filter(([u])=>xs.some(x=>Math.abs(x-u)<.47)))-depths[row])<.01);
       }
     }else if(edge==='3668_0'){
       for(const [a,c,count,y] of [[.008,.392,12,2.69],[.536,.992,14,2.69],[.008,.992,30,6.3]])

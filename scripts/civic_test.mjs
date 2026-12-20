@@ -42,8 +42,13 @@ for (const b of models) {
 console.log(totals);
 for (const [key,count] of Object.entries({
   '1282_3':0,'1223_0':0,'1223_2':0,'1223_1':22,'1795_5':14,'2529_7':15,
-  '4504_1':0,'4504_2':20,'3871_7':0,'4104_3':0,'4104_6':18
+  '4801_86':24,'4801_89':24,'4801_93':24,'4801_96':18,
+  '4503_13':17,'4504_1':0,'4504_2':20,'4505_3':15,'4506_1':34,'3871_7':0,'4104_3':0,'4104_6':18
 })) assert.equal(walls[key]?.length,count,key);
+assert.equal(walls['3111_31'].filter(q=>q.source==='model').length,8);
+assert.equal(walls['3111_31'].filter(q=>q.source==='survey').length,16);
+assert.equal(walls['4505_3'].filter(q=>q.source==='model').length,2);
+assert.equal(walls['4506_1'].filter(q=>q.source==='model').length,14);
 assert.equal(models.find(b=>b.i===1280).h,10.58); // SRF1 parapet 11.00, school slabs only
 // Tauris now has a single retail floor and a separate pitched roof.
 const tauris=models.find(b=>b.i===1278);

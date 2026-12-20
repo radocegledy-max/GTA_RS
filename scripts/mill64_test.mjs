@@ -48,7 +48,7 @@ for(const shift of [0,.37,-.29]){
   let count=0;
   for(const [i,end,panes] of [
     [1,2,[[1.27,1.56],[2.91,1.56],[1.27,4.41],[2.91,4.41],[1.31,6.91],[3.1,6.91],[7.09,2.4],[7.09,5.86],[5.16,9.76]]],
-    [2,7,[[2.37,2.4],[2.37,5.6],[6.19,2.55,.42],[6.19,5.68],[10.48,1.55],[10.48,4.1],[10.50,7.08],
+    [2,7,[[2.37,2.4],[2.37,5.6],[6.19,2.55,.54],[6.19,5.68],[10.48,1.55],[10.48,4.1],[10.50,7.08],
       [4.57,9.62],[6.45,9.62],[8.34,9.62],[6.59,11.67]]],
     [7,0,[[1.87,1.57],[1.87,4.77],[1.90,7.05],[4.42,2.66],[4.42,5.66],
       [7.47,5.87],[8.52,5.87],[9.55,5.87],[10.58,5.87],[5.5,9.55],[7.47,9.28],[8.5,9.28],[9.49,9.28],[10.5,9.28]]]]){
@@ -60,6 +60,18 @@ for(const shift of [0,.37,-.29]){
     if(i===2){
       hit(new V(x+dx*6.59-dz*2.4,base+4.62,z+dz*6.59+dx*2.4),new V(dz,0,-dx),'plasterClean',1.92);
       assert.ok(grid.contains(x+dx*6.59-dz*1.52,z+dz*6.59+dx*1.52));
+      const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+      for(let j=0;j<=5;j++){
+        const [px,pz]=at(6.7,.16+.328*j);
+        hit(new V(px,base+1.4,pz),new V(0,-1,0),'plasterClean',.41+j*.16);
+      }
+      for(const [u,v] of [[3.55,2.95],[10.17,2.79]]){
+        assert.ok(grid.contains(...at(u,v)));
+        assert.ok(!grid.contains(...at(u+.55,v)));
+        const [px,pz]=at(u,v+.6);
+        hit(new V(px,base+2.65,pz),new V(dz,0,-dx),'plasterClean',.28,.04);
+      }
+      assert.ok(!grid.contains(...at(6.7,2.45)));
     }
   }
   assert.equal(count,34);
@@ -68,4 +80,4 @@ for(const shift of [0,.37,-.29]){
     hit(new V(x+u*tx+v*tz,base+18,z+u*tz-v*tx),new V(0,-1,0),h>14?'plasterClean':'roofTerra',18-h,.08);
   }
 }
-console.log('2799 34 openings, three ridges, chimney, landing and projected area');
+console.log('2799 34 openings, three ridges, chimney, six entrance levels, two parasols and projected area');

@@ -1,3 +1,4 @@
+import {draw4597,roof4597} from './eaves107.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs along the indicated surveyed edge. The two axes start at
@@ -24,8 +25,7 @@ const sections={
   1617:[12,0,6.71,'roofBrownTile','e0d9d4',[
     [...across(6.48,.92,12.03,1.31),[4.95,0,-13.761]]
   ]],
-  // The near gable remains open to the ridge. Hip only at the rear.
-  3666:[4,1,5.02,steel,'e2dedd',[[...along(5.74,0,11.42,2.84),[0,.575,0]]]],
+  3666:roof4597,
   // The tall points along the street are in foliage outside the roof.
   // Use only the 4m enclosure visible further back in both surveys.
   4911:[13,0,8.79,felt,'b6b0a7',[box(24.4,7.36,4.24,2.96,2.13)]],
@@ -101,6 +101,14 @@ function hillLights(b,builder,yTop){
 
 export function renderPublicRoof52(b,builder,yTop,key,color){
   const profile=b.publicRoof52,square={color:'#'+sections[b.i][4]};
+  if(b.i===3666){
+    // Close the gable on the wall polygon. The roof itself reaches the
+    // surveyed drip line outside this polygon, on the same three planes.
+    drawSquareRoof({addTri(){},addQuad:(...args)=>builder.addQuad(...args)},
+      {...b,squareRoof:profile,square},yTop,key,color);
+    draw4597(builder,b,yTop,key,color);
+    return;
+  }
   if(b.i===1617){
     const deck=profile.cells.filter(([,face])=>!face[0]&&!face[1]);
     const gable=profile.cells.filter(([,face])=>face[0]||face[1]);

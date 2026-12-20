@@ -35,8 +35,8 @@ const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
 import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
 const reviewed=[...records.filter(q=>!q.canopy),...revised];
-assert.equal(records.length,29);
-assert.equal(revised.length,21);
+assert.equal(records.length,31);
+assert.equal(revised.length,46);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
 for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
@@ -61,7 +61,7 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
   let largest=0,centre,covered=0,high=-Infinity;
   const slopes=new Set();
   for(const [key,{pos,nrm,col,uv}]of builder.buckets){
-    assert(['plasterClean','roofSoffit'].includes(key),key);
+    assert(['plasterClean','roofSoffit'].includes(key)||(i===3252&&key==='winGlassModern'),key);
     assert([pos,nrm,col,uv].every(row=>row.every(Number.isFinite)));
     for(let k=0;k<pos.length;k+=9){
       const tri=[0,3,6].map(j=>pos.slice(k+j,k+j+3));
@@ -80,10 +80,33 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
       }
     }
   }
+  if(i===3252){
+    const glass=builder.buckets.get('winGlassModern');
+    assert.equal(glass.pos.length,7*18);
+    // Compare true station ranges with the two wider scan openings.
+    // These are independent coordinates from civic-survey.json.
+    const a=b.buFootprint[6],c=b.buFootprint[7],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
+    for(const [j,l,r] of [[1,5.26,6.31],[2,8.66,9.61]]){
+      const u=[],y=[];
+      for(let k=j*18;k<(j+1)*18;k+=3){
+        const [x,t,z]=glass.pos.slice(k,k+3);
+        u.push(((x-a[0])*(c[0]-a[0])+(z-a[1])*(c[1]-a[1]))/L);
+        y.push(t+7);
+      }
+      assert(Math.abs(Math.min(...u)-l)<.13&&Math.abs(Math.max(...u)-r)<.13);
+      assert(Math.abs(Math.min(...y)-1.70)<.13&&Math.abs(Math.max(...y)-2.70)<.13);
+    }
+  }
   assert(Math.abs(covered-flat(p))<.001);
   if(i===4493)assert(slopes.size>=7);
   else if(i===4164)assert.equal(slopes.size,4);
-  else assert.equal(slopes.size,arch?16:[6560,4150,4132,4161].includes(i)?3:rise?2:1);
+  else assert.equal(slopes.size,arch?16:[6560,4150,4132,4161,5121].includes(i)?3:rise&&i!==5128?2:1);
+  if([4123,5132,5553,540,5648,5644].includes(i)){
+    const {col}=builder.buckets.get('roofSoffit');
+    const tints=new Set();
+    for(let k=0;k<col.length;k+=3)tints.add(col.slice(k,k+3).join(','));
+    assert.equal(tints.size,3);
+  }
   if(i===4150){
     // Isolate the highest part at the west end. The storage cells sit
     // under their own lower roof. Confirm all five curved setbacks.
@@ -165,7 +188,7 @@ console.log('Total projected area',total);
 // both asphalt edges with the actual game widths, including necks.
 import {streetProfile,streetWidthAt,applyRoadFits} from '../src/engine/roadFits.js';
 applyRoadFits(osm);
-for(const id of [20,69,560,598,606,689,700,714,735,739,969,970]){
+for(const id of [20,69,560,584,594,598,606,689,700,714,735,739,969,970]){
   const road=osm.roads[id],width=streetProfile(road)[1];
   assert.deepEqual(road.p,map.roads[id].p);
   for(let j=1;j<road.p.length;j++){

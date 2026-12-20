@@ -1,3 +1,4 @@
+import {openSite102} from './openSites102.js';
 import {prepare1949} from './dobsinskeho1949.js';
 // Field-verified and SRF1-measured corrections for misclassified buildings
 // around Štadión, Mestská záhrada, and Športová.
@@ -557,6 +558,9 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 3263:
+        // The curb and lawn in the measured ring have no roof returns.
+        // Keep the 796 ground samples and the driveable parking aisle.
+        if (openSite102(b)) break;
         // Industrial lot structure (629, 895): 1,485 non-veg SRF1 pts prove p95=1.70 m, p98=1.92 m
         // low flat-roof utility shed (previously 3.9 m eave / 5.53 m pitched house).
         b.c = 'industrial';
@@ -587,6 +591,9 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 4133:
+        // Prefer the two measured roof planes and BU 1749403 office
+        // over the fallback for the original unclassified OSM footprint.
+        if (b.outerHall) break;
         // súp. č. 1730 inside NW grain mill industrial complex (-1410, -1037):
         // orthophoto verifies industrial factory hall, not a residential cinziak.
         b.c = 'industrial';

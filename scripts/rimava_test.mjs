@@ -22,7 +22,7 @@ for(const b of blocks){
   assert.equal(b.rf.m,'flat');
   assert.equal(s.rooms.length,counts.get(b.i));
   assert.ok(near(roof+.42,s.rim));
-  assert.equal(s.floors,s.rooms.length===1 ? 11 : 8);
+  assert.equal(s.floors,s.rooms.length===1 ? 10 : 8);
   assert.ok(s.sill+(s.floors-1)*s.pitch+1.53 < b.h-.16);
   const info=blockInfo(b);
   assert.ok(near(info.sill,s.sill)&&near(info.pitch,s.pitch));

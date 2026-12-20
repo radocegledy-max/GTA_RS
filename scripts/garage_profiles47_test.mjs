@@ -63,7 +63,7 @@ function render(b){
 }
 
 const heights=[];
-const ends={1235:2,2242:3,2249:1,2619:0};
+const ends={1235:2,2242:3,2249:1,2619:0,3176:3};
 for(const b of revised){
   const o=old.get(b.i),expected=proposed.get(b.i);
   assert.equal(b.c,'garage');
@@ -84,7 +84,13 @@ for(const b of revised){
   if(ends[b.i]!=null){
     assert.equal(gates.length,1);
     const i=ends[b.i],[a,c]=b.p[i],[d,e]=b.p[(i+1)%b.p.length];
-    assert.ok(!(b.f[i]&1)&&Math.hypot(d-a,e-c)<3.7,b.i+' gate on side wall');
+    const width=Math.hypot(d-a,e-c);
+    assert.ok(!(b.f[i]&1),b.i+' shared wall');
+    // 3176 has a wider gable. Its surveyed opening is projected in garage103_test.
+    if(b.i===3176){
+      assert.ok(Math.abs(width-4.34)<.005);
+      assert.ok(Math.abs(gates[0]-1.84)<.001);
+    }else assert.ok(width<3.7,b.i+' gate on side wall');
   } else if(b.i===2205){
     assert.equal(prev.gates.length,1);
     assert.equal(gates.length,0,'2205 is between two measured gate centres');

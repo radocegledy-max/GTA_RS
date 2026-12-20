@@ -1,4 +1,5 @@
-import {Color} from 'three';
+import {Color,Vector3} from 'three';
+import {rod} from './mastRod91.js';
 import {localFacade47} from './retail47.js';
 
 const paint=hex=>new Color('#'+hex).toArray();
@@ -77,6 +78,7 @@ export function garageSide53(b,i,builder,yStreet) {
 // generic high latch and the four hinges of a two-leaf swing door.
 export function garageGate53(b,i,builder,base,u,width,h,rgb) {
   if(!rgb || b.west || b.c!=='garage' || h<1.6)return false;
+  if(yardGates[b.i]?.[0]===i&&b.surveyGates?.[i])return yardGate(b,i,builder,base,u,width,h,rgb);
   if(localGates[b.i]?.[0]===i&&b.surveyGates?.[i])return localGate70(b,i,builder,base,u,width,h,rgb);
   const key=b.i+'_'+i;
   const whiteRow=b.i>=1913 && b.i<=1932 && i===1;
@@ -122,6 +124,66 @@ export function garageGate53(b,i,builder,base,u,width,h,rgb) {
 // Rectified photo coordinates in wall-reviews. The crop stops above the
 // ground in 2619_0. Only its top, side edges and the wicket are measured.
 // [edge, first corner, centre along edge, width, top above datum, sRGB]
+// Gates in individually rectified XGRIDS views. Coordinates in metres
+// along the photographed wall. Colours are approximate in courtyard shade.
+// Left and right jambs, visible top and widths are checked in garage103_test.
+// The lower parts of 2068, 2655 and 2667 are partially hidden by vegetation.
+const yardGates={
+  2142:[1,352.7,556.3,2.01,2.32,2.30,[81,49,46]],
+  2712:[0,377.1,732.9,1.99,2.34,1.99,[90,81,76]],
+  3176:[3,290.8,434.4,1.95,2.94,1.84,[56,41,38]],
+  3200:[3,269,477.7,1.29,2.34,2.22,[76,49,39]],
+  2667:[3,272.3,676,1.78,2.16,2.28,[49,49,46]],
+  2068:[3,354.5,553.3,2.11,2.44,2.21,[60,39,42]],
+  2655:[2,323.1,592.6,1.82,2.6,2.42,[106,34,32]]
+};
+
+function yardGate(b,i,builder,base,u,width,h,rgb){
+  const f=localFacade47(b,i,builder,base);
+  const a=u-width/2,z=u+width/2;
+  const col=new Color().setRGB(...rgb.map(q=>q/255),'srgb').toArray();
+  f.face(a,z,.01,h-.01,.083,col);
+  if(b.i===2667){
+    // Two narrow lights are present on both independent sides of the door.
+    for(const mid of [1.32,2.39]){
+      f.box(mid-.104,mid+.104,h-1.11,h-.31,.084,.096,charcoal);
+      f.face(mid-.078,mid+.078,h-1.077,h-.34,.098,paint('81807a'));
+    }
+  }
+  if(b.i===3200||b.i===2667){
+    const trim=b.i===3200?paint('948775'):slate;
+    f.box(u-.032,u+.032,.01,h,.085,.124,trim);
+    if(b.i===3200){
+      // Three light uprights on the outer frame. The far left one is
+      // occluded, so only model the two visible full-height edges.
+      f.box(z+.018,z+.066,.02,h+.06,.106,.151,trim);
+      f.box(a-.072,z+.075,h+.025,h+.082,.13,.17,trim);
+    }
+  }
+  if(b.i===2712){
+    const lower=paint('403a38');
+    f.face(0,a-.07,-.04,.59,.012,lower);
+    f.face(z+.07,f.L,-.04,.59,.012,lower);
+  }
+  if(b.i===3176){
+    f.box(a-.12,z+.075,h+.14,h+.207,.01,.28,paint('968a7e'));
+  }
+  if(b.i===2655)f.box(.285,.435,1.53,1.65,.006,.04,paint('403733'));
+  if(b.i===2142){
+    // Small hoop just above the door. The rim and pale hanging net
+    // are visible, their projection from the wall is approximate.
+    const spot=2.12,t=h+.24,r=.212;
+    const red=paint('bd4f48');
+    f.box(spot-.091,spot+.091,t-.025,t+.025,0,.233,red);
+    const pt=(j,q,y)=>new Vector3(...f.p(spot+q*Math.cos(j*Math.PI/8),y,.426+q*Math.sin(j*Math.PI/8)));
+    for(let j=0;j<16;j++){
+      rod(builder,pt(j,r,t),pt(j+1,r,t),.021,red);
+      if(!(j%2))rod(builder,pt(j,r,t-.008),pt(j+1,.112,t-.31),.009,milk);
+    }
+  }
+  return true;
+}
+
 const localGates={
   2619:[0,329.5,475.2,1.63,2.52,2.09,[134,87,104]],
   2664:[1,282.9,662.6,2.03,2.02,2.11,[64,54,55]],
@@ -142,7 +204,7 @@ export function prepareLocalGates70(models){
         surveyGates:{0:[{span:[2.64,2.31],height:1.75,rgb:[69,61,55]}]}});
       continue;
     }
-    const row=localGates[b.i];
+    const row=yardGates[b.i]??localGates[b.i];
     if(!row||b.c!=='garage'||b.west||b.garageEntries)continue;
     const [i,x,z,u,w,t,rgb]=row;
     if(b.p?.[i]?.[0]!==x||b.p[i][1]!==z||b.f?.[i]&1)continue;

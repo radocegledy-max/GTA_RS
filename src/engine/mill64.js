@@ -84,16 +84,14 @@ export function mill64Face(b,i,builder,base,recess){
   perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,8.02,lower,pale);
   upper(f,s,high);
   for(const q of [...lower,...high]){
-    recess(f,q,dark,false,q.entry?-.43:-.19);
+    recess(f,q,dark,false,q.entry?-.55:-.19);
     if((i===2 && q.b===11.24)||q.b===6.73)oval(f,q);
   }
   f.box(0,f.L,-2,1.01,-.015,.026,baseTint);
   f.box(0,f.L,7.68,8.03,-.01,.07,dark);
   for(const u of s.corners)f.box(u-.32,u+.32,1,8.65,-.01,.068,dark);
   if(i===2){
-    // Only the porch and landing occupy the projecting footprint.
-    f.box(5.18,8.01,-1,1.03,-.02,1.77,baseTint);
-    f.box(5.18,8.01,-1,.78,1.77,1.97,dark);
+    stairs(f);
     for(const u of [5.37,8.1])f.box(u-.16,u+.16,.93,4.46,0,.39,dark);
     f.box(5.08,8.35,4.42,4.82,0,.48,dark);
     f.box(5.42,8,4.82,5.03,0,.35,wood);
@@ -101,10 +99,60 @@ export function mill64Face(b,i,builder,base,recess){
   return true;
 }
 
-export function renderMill64(b,builder,wall){
+// XGRIDS 1778490671.346041 and 1778490665.849461, SRF1 15/16.
+// Elevations are relative to the run 16 datum. The outer strip of
+// paving at 0.19 bridges the small difference to the game terrain.
+const stone=rgb('ada4a0'),edge=rgb('827a7a'),cloth=rgb('b09983');
+const poles=[[3.55,2.95],[10.17,2.79]];
+function stairs(f){
+  const left=5.96,right=7.56;
+  for(const [l,r] of [[5.33,left],[right,8.10]]){
+    f.box(l,r,-.62,.965,.015,1.94,edge);
+    f.box(l-.014,r+.014,.965,1.01,.026,1.955,stone);
+  }
+  for(let j=0;j<=5;j++){
+    const y=.99-.16*j,a=j*.328,v=a+.328;
+    f.box(left,right,-.62,y-.025,a,v,edge);
+    f.box(left,right,y-.025,y,a,v+.014,stone);
+  }
+}
+
+// Narrow pleated profiles are closed parasols, not full-width awnings.
+// Their axes and heights are measured. Folds and foliage approximate
+// the outer profile visible in the two scans.
+function profile(f,u,v,rings,col,fold=0){
+  const n=16,angle=i=>i*Math.PI*2/n;
+  const point=([y,r],i)=>{
+    const a=angle(i),radius=r*(i%2?1-fold:1);
+    return f.p(u+radius*Math.cos(a),y,v+radius*Math.sin(a));
+  };
+  for(let k=1;k<rings.length;k++)for(let i=0;i<n;i++){
+    const lo=rings[k-1],hi=rings[k],a=angle(i+.5),du=Math.cos(a),dv=Math.sin(a);
+    const tilt=(lo[1]-hi[1])/(hi[0]-lo[0]),s=1/Math.hypot(1,tilt);
+    const normal=[(du*f.a-dv*f.c)*s,tilt*s,(du*f.c+dv*f.a)*s];
+    const shade=col.map(x=>x*(1-(i%2)*fold*1.6));
+    f.builder.addQuad('plasterClean',point(lo,i),point(lo,i+1),point(hi,i+1),point(hi,i),
+      [0,0],[.17,0],[.17,.54],[0,.54],normal,shade,true);
+  }
+}
+function terrace(f,grid){
+  for(const [x,z] of poles){
+    f.box(x-.047,x+.047,-.64,3.98,z-.047,z+.047,dark);
+    profile(f,x,z,[[1.21,.06],[1.68,.22],[2.65,.32],[3.29,.29],[3.73,.19],[3.95,.072]],cloth,.18);
+    profile(f,x,z,[[3.91,.083],[4.01,.025]],dark);
+    grid?.addPolygon?.([f.at(x-.09,z-.09),f.at(x-.09,z+.09),f.at(x+.09,z+.09),f.at(x+.09,z-.09)]);
+  }
+  for(const [x,z] of [[5.68,.83],[7.83,.77]]){
+    profile(f,x,z,[[1.005,.20],[1.43,.30],[1.48,.32],[1.52,.32],[1.54,.21]],rgb('9b4931'));
+    profile(f,x,z,[[1.48,.19],[1.82,.38],[2.20,.32],[2.66,.25],[2.95,.13],[3.04,.02]],rgb('324223'),.21);
+  }
+}
+
+export function renderMill64(b,builder,wall,grid){
   if(!mill64Plan(b)||b.reviewedEave!==east||b.surveyRidge!==main)return false;
   const base=b.yg+.14+b.h-east,model=b.h===east?b:{...b,h:east};
   for(const i of [1,2,7])wall(model,i,builder,base);
+  terrace(front(model,2,builder,base),grid);
   // A bilinear frame follows the four actual surveyed corners rather
   // than replacing the slightly skewed footprint with a rectangle.
   const [a,b1,c,,,,,d]=b.p;

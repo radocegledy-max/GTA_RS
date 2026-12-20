@@ -32,7 +32,7 @@ function paint(b,i,portal){
   }
   return result;
 }
-function scan(tile,inspect){
+function scan(tile,inspect,registered=false){
   const [bx,bz]=read('rs-wall-alignment').registration.bias;
   const data=gunzipSync(file('scan-tiles/t_'+tile+'.srf.gz'));
   assert.equal(data.toString('ascii',0,4),'SRF1');
@@ -45,12 +45,16 @@ function scan(tile,inspect){
       return origin+val*f;
     };
   });
+  const registry=registered&&JSON.parse(readFileSync(new URL('../src/data/scan-registration.json',import.meta.url)));
+  const entry=registry&&registry.tiles['t_'+tile+'.srf.gz'];
+  const cm=entry&&gunzipSync(file('scan-registration/'+entry.key.slice(0,20)+'.bin.gz'));
+  if(cm)assert.equal(cm.length,size*2);
   const rgb=36+6*size;
-  for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz,data[rgb+k],data[rgb+k+size],data[rgb+k+2*size]);
+  for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k)-(cm?cm.readInt16LE(k*2)/100:0),Z(k)-bz,data[rgb+k],data[rgb+k+size],data[rgb+k+2*size]);
 }
 
 
-function wallPoints(b,i,inspect,width){
+function wallPoints(b,i,inspect,width,registered=false){
   const [x,z]=b.p[i],[x1,z1]=b.p[(i+1)%b.p.length];
   const {tx,tz,len}=blockInfo(b).edges[i];
   for(let a=Math.floor((Math.min(x,x1)-5.0)/80);a<=Math.floor((Math.max(x,x1)+5.0)/80);a++){
@@ -58,7 +62,7 @@ function wallPoints(b,i,inspect,width){
       scan(a+'_'+d,(p,h,q,r,g,blue)=>{
         const u=(p-x)*tx+(q-z)*tz,v=(q-z)*tx-(p-x)*tz;
         if(u>=0&&u<=(width??len)&&v>=-5.0&&v<=5.0)inspect(u,h-b.yg-.14,v,r,g,blue);
-      });
+      },registered);
     }
   }
 }
@@ -313,3 +317,80 @@ test('849/5 has four balcony positions per floor and fourteen visible vents',()=
   }
   for(const i of [0,10])assert.equal(paint(b,i).length,20);
 });
+
+// Cross-sections in the registered scene datum. Distinguish the level
+// beside the door from the road and the separate bedroom window grid.
+for(const [id,entry,plane,grade,rim,end,endPlane,rear,rearPlane] of [
+  [2313,6,-1.02,-2.00,29.65,3,-.57,14,.23],
+  [2314,2,-1.18,-1.83,29.77,15,-1.02,10,-.12],
+  [2315,13,-1.32,-1.84,29.73,9,-.98,4,.13],
+  [2316,4,-1.58,-1.68,30.02,0,-1.02,12,.13]
+]){
+  const b=find(id),before=structuredClone(b),s=roznavskaShell83(b),info=blockInfo(s);
+  const base=b.yg+.14;
+  test('Sídlisko Rimava '+id+' retains the measured height over its own pavement and a two-step entrance',()=>{
+    assert.equal(info.floors,10);
+    const landing=[],pavement=[],visor=[];
+    wallPoints(b,entry,(u,y,v)=>{
+      const h=y+base,d=v-plane;
+      if(h> -2.25&&h< -.95){
+        if(d>.1&&d<.71)landing.push(h);
+        if(d>1.83&&d<3.83)pavement.push(h);
+      }
+      if(d>.4&&d<1.8&&h>.45&&h<1.53)visor.push(h);
+    },undefined,true);
+    assert.ok(landing.length>=7&&pavement.length>=25&&visor.length>=4);
+    near(median(pavement),grade,.025);
+    const {positions,stairs}=blockEntrance(s,null,terrain(s));
+    assert.equal(positions.length,1);
+    assert.equal(positions[0].edge,entry);
+    const [stair]=stairs;
+    assert.equal(stair.count,2);
+    near(stair.base-stair.ground,median(landing)-grade,.03);
+    near(b.h+.42-stair.ground,rim-grade,.08);
+    const boxes=[];
+    roznavskaCanopy83(s,positions[0].x,stair.base,(...q)=>boxes.push(q),{},{},{});
+    near(boxes[0][2]-stair.ground,median(visor)-grade,.14);
+    const stairsLit=paint(s,entry);
+    assert.equal(stairsLit.length,10);
+    assert.equal(stairsLit.filter(c=>c.inferred).length,({2313:10,2314:1,2315:5,2316:0})[id]);
+    const polygons=[];
+    const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polygons.push(p);}},atlas);
+    assert.deepEqual(polygons.find(p=>p.length>4),s.p);
+    assert.equal(polygons.length,2);
+    assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch').count,1);
+    assert.deepEqual(b,before);
+  });
+  test('Sídlisko Rimava '+id+' has ten measured end rows and a fixed grid with alternating rear balconies',()=>{
+    const endCells=paint(s,end);
+    assert.equal(endCells.length,20);
+    const levels=Array(10).fill(0);
+    wallPoints(b,end,(u,y,v,r,g,blue)=>{
+      if(Math.abs(u-1.5)>.97||v<endPlane-.65||v>endPlane-.15||blue<.84*r)return;
+      const h=y+base;
+      for(let j=0;j<10;j++)if(Math.abs(h-2.94-2.81*j)<.92)levels[j]++;
+    },undefined,true);
+    assert.ok(levels.every(n=>n>=3),levels);
+    const counts=Array.from({length:10},()=>[0,0]);
+    const xs=id===2314?[5.97,9.59]:[20.05,23.72];
+    wallPoints(b,rear,(u,y,v)=>{
+      if(v<rearPlane+.60||v>rearPlane+1.145)return;
+      const h=y+base;
+      for(let j=0;j<10;j++)if(Math.abs(h-2.12-2.81*j)<.61){
+        for(const k of [0,1])if(Math.abs(u-xs[k])<1.36)counts[j][k]++;
+      }
+    },undefined,true);
+    const rearCells=paint(s,rear);
+    const all=info.edges.flatMap(e=>paint(s,e.i));
+    for(const [row,hits] of counts.entries()){
+      const deck=rearCells.find(c=>c.row===row&&c.deck59&&(c.l+c.r)/2>xs[0]-1.5);
+      assert.ok(deck);
+      near((deck.l+deck.r)/2,xs[row%2],1.44);
+      // The four upper rows of 1060/5 are weak. Use the same axis
+      // rhythm, without promoting those obscured bays to measurements.
+      if(id!==2313||row<5)assert.ok(hits[row%2]>hits[1-row%2],hits);
+      assert.equal(all.filter(c=>c.row===row&&c.deck59).length,4);
+    }
+    assert.ok(all.filter(c=>c.cellar).every(c=>!c.balcony&&c.t<info.sill-1));
+  });
+}

@@ -84,6 +84,10 @@ export function applyRoadFits(osm) {
   fit(65,814.3,1182.8,4.2,p=>[p[0],p[1],[786.4,1168.45],[777.15,1164.68],...p.slice(2)]);
   fit(129,-817.1,135,3.1,p=>[...p.slice(0,5),[-853.83,191.96],p[5]]);
   fit(571,727.3,527.8,3.2,p=>[...p.slice(0,3),[717.96,605.17],[711.53,614.05],...p.slice(3)]);
+  // At 3252 the BU southeast corner stands 1.82 m from way 584.
+  // Curve the 4.2 m service lane across the surfaced apron, keeping
+  // both the junction with 583 and the original terminal nodes.
+  fit(584,694.7,977.1,4.2,p=>[p[0],p[1],[681.45,992.65],[673.2,1001.1],p[2]]);
   // Service lanes by 6096, 3875 and 4482. At 6096 the original route
   // left only 41 cm from the axis to the extension's southern corner.
   fit(688,-1416.1,-1071.5,4.2,p=>[...p.slice(0,12),[-1917.4,-1148.74],[-1927.4,-1148.84],...p.slice(13)],[3.3,9,25,-1922,-1149]);

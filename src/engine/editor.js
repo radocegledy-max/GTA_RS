@@ -283,7 +283,7 @@ export async function openEditor(embedded) {
         6139:'Kaštieľ · krídla a nádvoria podľa parcely C 2889/2 a ortofotomapy. Výška po hrebeň 13 m podľa ZBGIS. Okná a sklon strechy sú odhadnuté.',
         6064:'Štíty a tri úseky strešnej krytiny podľa ortofotomapy GKÚ/NLC. Fasády sú odhadnuté.',
         6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
-        6092:'Odkvap a hrebeň podľa spodného profilu LiDAR. Druhý prejazd zobrazuje vyššie posunutú kópiu. Vstupy a okná sú odhady.',
+        6092:'Strecha podľa spodného profilu LiDAR. Po zarovnaní dvoch prejazdov vidno štyri bočné okná, široký otvor s dvoma priečkami a okno v štíte. Spodok otvoru, výplne a zvyšné steny sú odhadnuté.',
         6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
         6258:'Okná, vstup a štít podľa bodov LiDAR a kombinovanej projekcie čela. Bočná fasáda a pokračovanie strechy do dvora sú odhadnuté.',
         6364:'Tri rady po 12 okien a výška štítu podľa uličného skenu. Pozícia rámov a farba sú približné.',
@@ -291,6 +291,7 @@ export async function openEditor(embedded) {
         6209:'Sklon strechy vychádza z merania východného krídla. Výška odkvapu a fasáda sú odhadnuté.',
         6089:'Pôdorys podľa ZBGIS. Odkvap a sklon strechy podľa LiDARu. Dve zostavy fotovoltických panelov podľa ortofotomapy. Uchytenie a fasáda sú odhadnuté.',
         6534:'Obrys strechy podľa ortofotomapy GKÚ/NLC 2024. Pôdorys, výška a fasády sú odhady. Chýba samostatný záznam ZBGIS.',
+        6130:'Plechové pásy a bočné prístrešky podľa ortofotomapy GKÚ a NLC. LiDAR potvrdzuje západný sklon, dva stĺpy, rad otvorov a východné čelo. Dolné hrany otvorov, zadná stena, interiér a zakryté časti sú odhadnuté.',
         6481:'Tri nádrže podľa ortofotomapy GKÚ/NLC. Rozmery sú odhadnuté.',
         6511:'Otvorená kruhová konštrukcia podľa ortofotomapy GKÚ/NLC a OpenStreetMap. Výška steny je odhadnutá.'
       };

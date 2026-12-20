@@ -1,3 +1,5 @@
+import {fucikova108} from './fucikova108.js';
+import {sedliackaRoof105} from './sedliacka105.js';
 import {hatvanihoLights103} from './hatvaniho103.js';
 import {renderOpenSite102} from './openSites102.js';
 import {centralStacks101} from './centralStacks101.js';
@@ -215,6 +217,7 @@ import {centreElevation,renderCentreTrim} from './centreFronts.js';
 import {renderSquareDetails61} from './squareDetails61.js';
 import {renderSquareDetails59,courtFacade59} from './squareDetails59.js';
 import {sobotkaFactoryBays} from './sobotkaFactories.js';
+import {sobotka4852} from './sobotka4852.js';
 import {depotWall} from './sobotkaDepot.js';
 import {renderSobotkaOffice} from './sobotkaOffices.js';
 import {renderSobotkaWorks,westYard} from './sobotkaWorks.js';
@@ -607,7 +610,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.sobotkaManor){renderSobotkaManor(b,bldBuilder,dem);continue;}
     if(b.sobotkaUtility){renderSobotkaUtilities(b,bldBuilder,dem);continue;}
     if(b.daxnera){renderDaxnera(b,bldBuilder);continue;}
-    if(idx===2799 && renderMill64(b,bldBuilder,renderCentreFace56))continue;
+    if(idx===2799 && renderMill64(b,bldBuilder,renderCentreFace56,colliderGrid))continue;
     if(idx===2570 && renderBartok64(b,bldBuilder,dem,renderCentreFace56,colliderGrid))continue;
     if(b.bartokProfile && renderBartok(b,bldBuilder,dem)) continue;
     if(b.centreMall && renderCentreMall(b,bldBuilder,dem,colliderGrid))continue;
@@ -659,6 +662,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===4332)markusaMast74(b,bldBuilder,yTop);
     if(idx===2912||idx===3922||idx===5098||idx===5589)roofDetails73(b,bldBuilder,yTop);
     renderMeasuredStacks63(b,bldBuilder,yTop);
+    if(idx===1059)sedliackaRoof105(b,bldBuilder);
     if(idx===2147||idx===2770)centralStacks101(b,bldBuilder,yTop);
     if(idx===2806||idx===2990)skolskaStacks98(b,bldBuilder,yTop,buildings3d);
     if(idx===4929||idx===4936)zeleznicnaRoof97(b,bldBuilder,yTop);
@@ -763,6 +767,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(!isParty && renderCentreFace58(b,i,bldBuilder,yStreet,dem)) continue;
       if(renderPublicAnnex46(b,i,bldBuilder,yStreet,dem)) continue;
       if(idx===5138 && renderCivicEnd56(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
+      if(idx===6130&&sobotka4852(b,i,bldBuilder,dem,colliderGrid))continue;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem,colliderGrid)) continue;
       if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if(b.west && renderSobotkaOffice(b,i,bldBuilder,dem)) continue;
@@ -772,6 +777,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (b.bartok46 && renderBartok46Face(b,i,bldBuilder,yStreet,dem)) continue;
       if((idx===2901||idx===5331)&&houseFront91(b,i,bldBuilder,yStreet,sectionWalls))continue;
       if(idx===2937&&fucikova67(b,i,bldBuilder,yStreet,sectionWalls))continue;
+      if((idx===2946||idx===2920)&&fucikova108(b,i,bldBuilder,yStreet,sectionWalls))continue;
       const plan=idx===2924 ? tompovaElevation(i) : tomasikovaFacade(b,i) ?? elevations[idx+'_'+i] ?? historicElevation(b,i) ?? centreElevation(b,i) ?? courtFacade59(b,i) ?? bartokCounter62(b,i);
       if(plan){
         const terrain=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
@@ -838,7 +844,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!isParty && renderYard50(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop48(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderWorkshop47(b,i,bldBuilder,yStreet,dem)) continue;
-      if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && renderCommercial45(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderCivicFace50(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderCivicFace54(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
       if (!isParty && renderCivicFace53(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;

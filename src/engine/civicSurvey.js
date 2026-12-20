@@ -56,7 +56,52 @@ const split=(pairs,offset)=>pairs.flatMap(c=>[c-offset,c+offset]);
 // blind walls. Reconstructed portions have source=model even where the
 // pitch was measured in the visible portion. Avoid repeating a neighbouring
 // classroom through solid gym walls, recesses, service wings and portals.
+// K. Mikszátha 269/1, edge 13. Atlas 4503_13 and SRF1 show a small
+// horizontal light on the left of each floor, three tall lower singles,
+// a double unit to the right of the steps and two rows of wider lights.
+export const mikszath13=[
+  [1.14,[2.32],[[2.86,3.67],[6.57,7.36],[10.32,11.06]]],
+  [1.22,[5.19,8.66,11.21],[[2.86,4.98]]],
+  [2.34,[16.97],[[2.86,4.98]]],
+  [2.34,[5.20,8.18,11.16,14.18,16.97],[[6.57,8.64],[10.32,12.28]]]
+];
+// The gym has no middle strip of windows. The classroom behind
+// the tree follows the three-metre pitch on either side. For the
+// last seven axes of 4506 the scan is too sparse to confirm a layout.
+const floors4504=[[2.32,4.41],[10.04,12.68]],floors4506=[[2.91,4.76],[7.07,8.99]];
+export const mikszathWings={
+  '4504_2': [[2.46,[3.38,6.34,...sequence(12.37,3,7),33.31],floors4504]],
+  '4505_3': [[2.32,[2.97,5.97,11.97,14.97,17.97],[[2.32,4.51],[6.46,8.62]]],
+    [2.32,[8.97],[[2.32,4.51],[6.46,8.62]],'model'],
+    [2.16,[23.93],[[6.46,8.62]]],[1.76,[26.73],[[6.46,8.62]]],
+    [.97,[27.02],[[2.41,3.83]]]],
+  '4506_1': [[1.56,[1.03,3.68,6.35,9.04,16.39,19.05,21.72,24.38,27.04],floors4506],
+    [2.02,[12.65],floors4506],[1.47,sequence(29.76,2.69,7),floors4506,'model']]
+};
+// Daxnerova. Recesses in SRF1 on the two sides continue through the
+// street floor. On the central wings the wider single sits between
+// pairs 2 and 4. The outermost pair changes sides across the entrance.
+// Heights are relative to the raised street datum. Widths include jambs.
+export const daxnerovaRows=[[2.52,4.86],[7.24,9.59],[11.68,13.97]];
+const daxnerova=(wide,narrow)=>[[1.49,wide,daxnerovaRows],[1.02,narrow,daxnerovaRows]];
+export const daxnerovaSides={
+  '4801_86':daxnerova([2.28,9.82,13.19,20.62],[5.48,6.86,16.17,17.62]),
+  '4801_89':daxnerova([3.05,10.58],[6.15,7.53,13.82,15.23,17.89,19.26]),
+  '4801_93':daxnerova([9.99,17.58],[1.22,2.63,5.47,6.89,13.11,14.54]),
+  '4801_96':daxnerova([6.26,14.1],[1.67,3.06,9.48,10.87])
+};
+
+// South return of Šrobárova 11/12, SRF1 t_0_1. Four pairs, with a
+// 3.26 m pitch across the solid central strip. Below the low belt
+// coverage is sparse. Continue the small lights as an estimate.
+const axes3111=[2.05,3.8,6.11,7.88,11.14,12.86,15.14,16.87];
+export const south3111=[
+  [.91,axes3111,[[.74,2.30]],'model'],
+  [1.25,axes3111,[[3.64,6.06],[8.26,10.66]]]
+];
+
 const sections={
+  ...daxnerovaSides,
   '5_1': [[2.42,[9.78]]],
   '6_0': [],
   '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
@@ -94,7 +139,7 @@ const sections={
     [2.82,[3.87,9.87,15.87,21.87,27.87],[[1.45,3.34],[5.42,7.78]]],
     [2.82,[33.88],[[5.42,7.78]]]],
   '3111_1': [[1.38,[2.25,4.62,6.51,8.92,11.42,13.88,16.02,18.28]]],
-  '3111_31': [[1.55,[2.52,4.87,7.06,9.64,11.97,14.14,16.5]]],
+  '3111_31': south3111,
   '3255_1': [[.93,[1.97,4.59,6.14,7.58,9.12,10.64,12.08,13.61,15.21,19.1,21.18,22.43,23.91,25.39,26.99,28.59,30.21],[[2.15,2.88]]]],
   '3871_7': [],
   '3871_6': [[.79,[14.63,15.86],[[2.4,3.37],[4.02,5.1],[6.01,6.95]]],[.81,[17.37,18.62],[[2.4,3.37]]]],
@@ -116,14 +161,10 @@ const sections={
   '4196_15': [[2.15,sequence(1.61,2.65,10),[[2.46,4.02],[6.32,7.79]]]],
   '4503_0': [[1.87,[1.9,...sequence(7.86,3,10),...sequence(40.9,3,13)]]],
   '4503_3': [[.96,[2.59,6.37,9.78],[[6.53,8.1]]],[.81,[4.87],[[2.67,4.36]]]],
-  '4503_13': [[2.1,[5.23,8.19,11.23,14.21,17.22],[[7.31,8.34],[10.78,11.77]]],
-    [.99,[5.38,8.8,11.4,16.65],[[3.71,4.87]]]],
+  '4503_13': mikszath13,
   '4503_17': [[2.16,[3.12]]],
   '4504_1': [],
-  '4504_2': [[2.06,[3.38,6.34,...sequence(12.37,3,8)]]],
-  '4505_3': [[2.09,sequence(2.77,3,6)],[2.03,[23.78,26.54],[[6.41,8.39]]]],
-  '4506_1': [[1.47,[1.17,3.83,6.56,9.03,12.61,16.45,19.13,21.76,24.49,27.09]],
-    [1.47,sequence(29.76,2.69,7),null,'model']],
+  ...mikszathWings,
   '4709_3': [[1.26,[1.25,4.02,6.76,9.63,12.36],[[2.03,3.8],[6.32,8.13]]]],
   '4801_98': [[1.51,[4.93,7.86,11.43,14.41,17.72],[[7.5,9.56],[11.6,13.78]]]],
   '5133_0': [],

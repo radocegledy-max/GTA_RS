@@ -170,7 +170,7 @@ const faces={
     ...windows([1.38,6.79,9.94,13.07],2.3,.51,2.64),...windows([4.09],1.54,.75,2.64),door(16.29,2.34,2.65)]
     // 2802_11. Median setbacks in passes 15 and 16, relative to
     // the plaster strip above each bay. The last is the entrance.
-    .map((o,j)=>({...o,recess:[.21,.23,.245,.225,.22,.21,.19,.215,.20,.17,
+    .map((o,j)=>({...o,divisions:j>=10&&j<=13?1:undefined,recess:[.21,.23,.245,.225,.22,.21,.19,.215,.20,.17,
       .21,.225,.245,.23,.245,.58][j]})),
   // Photo 2876_0. Four broad windows below, five above and a
   // narrower pair on the stair axis. Vents are small squared groups.
@@ -252,7 +252,35 @@ function metal2802(f){
   }
 }
 
-export function renderCommercial45(b,i,builder,base,dem){
+// Panoramas 1778490671.346041, 1778490669.047472, 1778490665.849461.
+// A thin metal canopy turns into the passage between 2799 and 2802.
+// Its centre post is resolved independently in passes 15 and 16. The
+// underside shows a dark lattice, not a second storey of the pavilion.
+function canopy2802(f,base,grid){
+  const dark=new Color('#424146').toArray(),light=new Color('#cccdd0').toArray();
+  const sheet=new Color('#9e9a8d').toArray();
+  const rect=(l,r,v,w)=>[f.at(l,v),f.at(l,w),f.at(r,w),f.at(r,v)];
+  for(const [l,r,v,w,n,m] of [[-1.94,2.64,0,2.4,6,3],[-1.94,.04,-6.58,0,3,8]]){
+    f.box(l,r,3.015,3.09,v,w,sheet);
+    // Repeated subdivisions are an estimate based on the visible front.
+    for(let i=0;i<=n;i++){
+      const x=l+(r-l)*i/n;
+      f.box(x-.023,x+.023,2.935,3.014,v,w,dark);
+    }
+    for(let j=0;j<=m;j++){
+      const z=v+(w-v)*j/m;
+      f.box(l,r,2.91,2.98,z-.021,z+.021,dark);
+    }
+    grid?.addCeiling?.(rect(l,r,v,w),base+2.89);
+  }
+  f.box(-1.98,2.68,2.88,3.25,2.38,2.46,light);
+  f.box(-1.98,-1.91,2.88,3.25,-1.3,2.38,light);
+  f.box(2.61,2.68,2.88,3.25,0,2.38,light);
+  f.box(.36,.48,-.38,2.96,2.28,2.4,light);
+  grid?.addPolygon?.(rect(.36,.48,2.28,2.4));
+}
+
+export function renderCommercial45(b,i,builder,base,dem,grid){
   if(b.c!=='commercial'||b.f?.[i]&1)return false;
   const key=b.i+'_'+i,openings=faces[key];
   if(!openings)return false;
@@ -309,7 +337,11 @@ export function renderCommercial45(b,i,builder,base,dem){
     plan.transoms=false;
   }
   if(b.i===2802){
-    if(i===3)return lowSign2802(b,builder,base,h);
+    if(i===3){
+      if(b.commercial45&&b.p.length===13&&Math.abs(L-10.12)<.02)
+        canopy2802(localFacade47(b,3,builder,base),base,grid);
+      return lowSign2802(b,builder,base,h);
+    }
     if(i===9)metal2802(localFacade47(b,i,builder,base));
     const box=(l,r,s,t,d,depth,k,color)=>roofBox(builder,{x,z,dx,dz},(l+r)/2,d,
       base+s,base+t,r-l,depth,k,color);
