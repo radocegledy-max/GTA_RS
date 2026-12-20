@@ -8,7 +8,7 @@ const up=[0,1,0];
 export function addMappedWalks(builder,dem,mats,walks,zebra){
   if (!walks?.length) return;
   if (!mats.westTrail) mats.westTrail=new MeshStandardMaterial({
-    color:0xb39c77,roughness:1,map:mats.roadPlain?.map??null,normalMap:mats.roadPlain?.normalMap??null
+    color:0xc6bfa9,roughness:0.98,map:mats.roadPlain?.map??null,normalMap:mats.roadPlain?.normalMap??null
   });
   // Match the triangular ground rendered by city.js. On the hillside a
   // bilinear DEM sample can sit several centimetres beneath this diagonal.
@@ -34,7 +34,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
   for (const {p,width,surface,zebra:marked,bridge} of paths) {
     const field=!bridge&&earth.has(surface);
     const key=field?'westTrail':surface==='asphalt'?'roadPlain':'sidewalk';
-    const rise=field ? .068 : .126;
+    const rise=field ? .042 : .126;
     const at=(x,z,lift=0)=>[x,grade(x,z)+rise+(.24-rise)*lift,z];
     const uv=q=>[q[0]/2.2,q[2]/2.2];
     const length=bridge?p.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-p[i][0],z-p[i][1]),0):0;

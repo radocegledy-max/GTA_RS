@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.83, Košická cesta missing halls & fuel station, city-wide 157M SRF1 sunlit house calibration across 12 quarters + Sobôtka & Chrenovisko)
-const CACHE_NAME = 'gta-rs-3d-v42.83';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.84, Wave E second full-city audit: steep mansard taper fix across 495 roofs, +410 SRF1 ridges & +351 eaves incl. Chrenovisko, Sobôtka trails & palette, Košická roundabout polish)
+const CACHE_NAME = 'gta-rs-3d-v42.84';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

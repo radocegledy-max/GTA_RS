@@ -1484,8 +1484,62 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     } else if (rf.m === 'mansard' && rf.k && rf.k.length) {
       // Watertight Shapely-buffer + Mapbox-earcut ring-with-holes sloped mansard!
       // Distinct wings may have different ridge elevations.
-      const mH = b.rise ?? Math.min(2.4, Math.max(1.05, (rf.d || 1.2) * 1.18));
-      const deckExteriors = rf.k.map((dk) => dk[0]);
+      let mH = b.rise ?? Math.min(2.4, Math.max(1.05, (rf.d || 1.2) * 1.18));
+      let deckPairs = rf.k;
+      const baseInset = Math.max(0.9, rf.d || 1.2);
+      // Fix steep truncated-pyramid ("volcano") mansard roofs when SRF1/BU ridge rise
+      // exceeds realistic mansard pitch (> ~48°): taper solid deck rings inward along
+      // their short axis to form a crisp ~40° pitched Slovak roof ridge at exact mH!
+      if (!b.west && !b.ringHeights && (cat === 'house' || cat === 'historic' || cat === 'industrial' || cat === 'commercial') && mH > baseInset * 1.15) {
+        const ptInRing = (px, pz, ring) => {
+          let inside = false;
+          for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+            const xi = ring[i][0], zi = ring[i][1], xj = ring[j][0], zj = ring[j][1];
+            if (((zi > pz) !== (zj > pz)) && (px < ((xj - xi) * (pz - zi)) / (zj - zi + 1e-12) + xi)) inside = !inside;
+          }
+          return inside;
+        };
+        let taperedAll = true;
+        const nextPairs = deckPairs.map(([dExt, dHoles]) => {
+          if ((dHoles && dHoles.length) || dExt.length < 3) { taperedAll = false; return [dExt, dHoles]; }
+          // Find principal axis along longest edge of this deck ring
+          let bestL = 0, ux = 1, uz = 0;
+          for (let i = 0; i < dExt.length; i++) {
+            const [x0, z0] = dExt[i], [x1, z1] = dExt[(i + 1) % dExt.length];
+            const l = Math.hypot(x1 - x0, z1 - z0);
+            if (l > bestL) { bestL = l; ux = (x1 - x0) / l; uz = (z1 - z0) / l; }
+          }
+          const vx = -uz, vz = ux;
+          let minU = Infinity, maxU = -Infinity, minV = Infinity, maxV = -Infinity;
+          for (const [px, pz] of dExt) {
+            const u = px * ux + pz * uz, v = px * vx + pz * vz;
+            if (u < minU) minU = u; if (u > maxU) maxU = u;
+            if (v < minV) minV = v; if (v > maxV) maxV = v;
+          }
+          const midU = 0.5 * (minU + maxU), midV = 0.5 * (minV + maxV);
+          const halfU = Math.max(0.5, 0.5 * (maxU - minU)), halfV = Math.max(0.4, 0.5 * (maxV - minV));
+          const extra = Math.max(0, mH / 0.86 - baseInset);
+          const scaleV = Math.max(0.08, 1 - extra / halfV);
+          const scaleU = Math.max(0.50, 1 - (extra * 0.55) / halfU);
+          if (scaleV >= 0.94) return [dExt, dHoles];
+          const shrunk = dExt.map(([px, pz]) => {
+            const u = midU + ((px * ux + pz * uz) - midU) * scaleU;
+            const v = midV + ((px * vx + pz * vz) - midV) * scaleV;
+            return [u * ux + v * vx, u * uz + v * vz];
+          });
+          // Guarantee every shrunk vertex remains strictly inside original dExt (zero self-intersection!)
+          if (shrunk.every(([sx, sz]) => ptInRing(sx, sz, dExt))) {
+            return [shrunk, dHoles];
+          }
+          taperedAll = false;
+          return [dExt, dHoles];
+        });
+        deckPairs = nextPairs;
+        if (!taperedAll) {
+          mH = Math.min(mH, Math.max(2.3, baseInset * 1.32));
+        }
+      }
+      const deckExteriors = deckPairs.map((dk) => dk[0]);
 
       // 1) Sloped skirt: earcut(eavePts, deckExteriors) guarantees 0 holes & 0 self-intersections!
       const skirt = triangulateEarcut(eavePts, deckExteriors);
@@ -1502,7 +1556,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
 
       // 2) Cap each ridge at the same height as its skirt.
-      for (const [j,[dExt, dHoles]] of rf.k.entries()) {
+      for (const [j,[dExt, dHoles]] of deckPairs.entries()) {
         const capY=yTop+(b.ringHeights?.[j]??mH);
         const cap = triangulateEarcut(dExt, dHoles || []);
         for (let t = 0; t < cap.indices.length; t += 3) {

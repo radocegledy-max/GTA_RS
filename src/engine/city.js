@@ -972,17 +972,21 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }else roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0]);
 
       // Embankment concrete curb skirt on hillside levelled roads so edges never float above terrain!
-      if (roadKey !== 'waterRimava' && !forecourt && !(onBridge[i] || onBridge[i + 1])) {
+      // Skip junction endpoint ramps (where another road joins) and tuck top 4 cm below asphalt so no fin pokes through junctions.
+      const isJunctionRampEnd = (i === 0 || i === pts.length - 2) && (liftArr[i] > 0.04 || liftArr[i + 1] > 0.04);
+      if (roadKey !== 'waterRimava' && !forecourt && !isJunctionRampEnd && !(onBridge[i] || onBridge[i + 1])) {
         const Lp0 = withSidewalks ? Ls[i] : Lr[i], Lp1 = withSidewalks ? Ls[i + 1] : Lr[i + 1];
         const Rp0 = withSidewalks ? Rs[i] : Rr[i], Rp1 = withSidewalks ? Rs[i + 1] : Rr[i + 1];
         const nA = outNormals[i], nB = outNormals[i + 1];
         for (const [pA, pB, sgn] of [[Lp0, Lp1, 1], [Rp0, Rp1, -1]]) {
           const gA = dem.heightAt(pA[0], pA[2]), gB = dem.heightAt(pB[0], pB[2]);
-          if (pA[1] - gA > 0.24 || pB[1] - gB > 0.24) {
-            const bA = [pA[0], Math.min(gA - 0.35, pA[1] - 0.25), pA[2]];
-            const bB = [pB[0], Math.min(gB - 0.35, pB[1] - 0.25), pB[2]];
+          if (pA[1] - gA > 0.34 && pB[1] - gB > 0.34) {
+            const tA = [pA[0], pA[1] - 0.04, pA[2]];
+            const tB = [pB[0], pB[1] - 0.04, pB[2]];
+            const bA = [pA[0], Math.min(gA - 0.35, tA[1] - 0.25), pA[2]];
+            const bB = [pB[0], Math.min(gB - 0.35, tB[1] - 0.25), pB[2]];
             const outN = [(nA[0] + nB[0]) * 0.5 * sgn, 0, (nA[1] + nB[1]) * 0.5 * sgn];
-            roadBuilder.addQuad('stonePlinth', bA, bB, pB, pA, [0, 0], [1, 0], [1, 0.6], [0, 0.6], outN);
+            roadBuilder.addQuad('stonePlinth', bA, bB, tB, tA, [0, 0], [1, 0], [1, 0.6], [0, 0.6], outN);
           }
         }
       }

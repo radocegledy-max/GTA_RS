@@ -80,6 +80,40 @@ function buildHall(builder, dem, grid, p0, p1, depth, H, wallHex, trimHex, roofH
       addOrientedBox(builder, p0[0], p0[1], tx, tz, nx, nz, u0, u1, yTop + 0.10, yTop + 0.65, depth * 0.34, depth * 0.66, SKY);
     }
   }
+
+  // End-gable facade detailing (east gable facing roundabout fuel station + west gable):
+  // horizontal accent trim, vertical steel pilaster ribs, upper office windows & staff entrance canopy
+  for (const endU of [0, L]) {
+    const isEast = endU === L;
+    const sgn = isEast ? 1 : -1;
+    const outX = tx * sgn, outZ = tz * sgn;
+    const uOut = endU + sgn * 0.05;
+    const uTrim0 = isEast ? L - 0.02 : -0.08;
+    const uTrim1 = isEast ? L + 0.08 : 0.02;
+    addOrientedBox(builder, p0[0], p0[1], tx, tz, nx, nz, uTrim0, uTrim1, yTop - 1.55, yTop - 1.25, 0.3, depth - 0.3, TRIM);
+    // Vertical steel cladding ribs across gable width
+    const uRib0 = isEast ? L - 0.02 : -0.06;
+    const uRib1 = isEast ? L + 0.06 : 0.02;
+    for (let rv = 2.8; rv < depth - 2.0; rv += 3.6) {
+      addOrientedBox(builder, p0[0], p0[1], tx, tz, nx, nz, uRib0, uRib1, yBase + 0.45, yTop - 0.35, rv - 0.07, rv + 0.07, TRIM);
+    }
+    // 2 upper gable office windows
+    for (const wv of [depth * 0.28, depth * 0.72]) {
+      const gp = (uu, y, v) => [p0[0] + tx * uu + nx * v, y, p0[1] + tz * uu + nz * v];
+      const hw = 1.65;
+      if (isEast) {
+        builder.addQuad('shopGlass', gp(uOut, yTop - 3.05, wv + hw), gp(uOut, yTop - 3.05, wv - hw), gp(uOut, yTop - 1.7, wv - hw), gp(uOut, yTop - 1.7, wv + hw), [0, 0], [1, 0], [1, 1], [0, 1], [outX, 0, outZ]);
+      } else {
+        builder.addQuad('shopGlass', gp(uOut, yTop - 3.05, wv - hw), gp(uOut, yTop - 3.05, wv + hw), gp(uOut, yTop - 1.7, wv + hw), gp(uOut, yTop - 1.7, wv - hw), [0, 0], [1, 0], [1, 1], [0, 1], [outX, 0, outZ]);
+      }
+    }
+    // Staff entrance door + anthracite canopy on the roundabout-facing east gable of Hall A
+    if (isEast && hasSkylights) {
+      const dv = depth * 0.28;
+      addOrientedBox(builder, p0[0], p0[1], tx, tz, nx, nz, L - 0.02, L + 0.10, yBase, yBase + 2.35, dv - 0.95, dv + 0.95, DOOR);
+      addOrientedBox(builder, p0[0], p0[1], tx, tz, nx, nz, L, L + 1.15, yBase + 2.40, yBase + 2.58, dv - 1.35, dv + 1.35, TRIM);
+    }
+  }
 }
 
 export function buildKosickaHalls90(builder, dem, grid) {
