@@ -4,6 +4,7 @@ import {annex2792} from './branch2792.js';
 import earcut from 'earcut';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
+import {link833} from './link833.js';
 import {druzstevnaCanopy} from './centreFaces56.js';
 import {civicOpening56} from './civicPassage56.js';
 import {roofBox} from './rimava.js';
@@ -178,8 +179,15 @@ const faces={
   '1736_8':bank([1.68,4.59,7.51,10.43,13.35],2.46,[11.03,12.26]),
   '939_6':bank([3.9,9.96,16.02,22.08],4.24,[2.46,4.06],[5.92,7.31]),
   '939_7':[],
-  '2485_0':[...windows([2.59,5.73,8.87,12.01,15.15],2.94,1.33,3.32),
-    ...windows([2.59,5.73,8.87,12.01,15.15,18.29],2.94,5.25,7.59),door(18.22,2.77,3.49)],
+  // The six axes on the court side step by 3.10 m in pass 46.
+  // The last ground opening faces the link to Rožňavská.
+  '2485_0':[...windows([2.03,5.13,8.23,11.33,14.43],2.80,1.01,3.55),
+    ...windows([2.03,5.13,8.23,11.33,14.43,17.53],2.80,4.62,7.23),door(17.53,2.76,3.54)]
+    .map(o=>({...o,recess:o.type==='door'?.285:.28,divisions:2})),
+  // Three registered passes resolve the piers at 5.75 + 6k. Estimate
+  // the four lights per strip from the surviving narrow mullions.
+  '2485_1':bank([2.75,8.75,14.75,20.75,26.75],5.20,[1.97,3.61],[5.55,7.24])
+    .map(o=>({...o,recess:.23,divisions:4})),
   // 2485_3. The lower band ends beside the canopy. In the upper band
   // the last two glazed bays run further, to the pier at u=24.95.
   '2485_3':[...windows([8.26],2.08,2.43,3.54),...windows([11.41,14.67,17.49],2.61,2.43,3.54),
@@ -323,6 +331,16 @@ export function renderCommercial45(b,i,builder,base,dem,grid){
     plan.passage=civicOpening56(b,i);
     plan.color='#ebebef';
     plan.transoms=false;
+  }
+  if(key==='2485_0'||key==='2485_1'){
+    plan.color='#e7e6ea';
+    plan.ground='#777381';
+    plan.casement='#565865';
+    plan.cladding={height:3.64,joints:[]};
+    plan.transoms=i===0;
+    if(i===0&&b.p.length===4&&x===506.8&&z===92.1&&a===521.8&&c===70.8)
+      link833(localFacade47(b,0,builder,base),grid,base);
+    plan.floors=[{openings:openings.filter(o=>o.t<3.64)},{openings:openings.filter(o=>o.t>=3.64)}];
   }
   if(key==='2485_3'){
     plan.color='#e7e6ea';

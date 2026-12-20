@@ -197,6 +197,16 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(audit.get(i).h,3.35);
     b.h=height;
   }
+  // The old survey was scaled to the partial 4.57 m front.
+  // The new three-light elevation is checked in pivovarska136_test.
+  if(i===4066){
+    assert.equal(key,'4066_3');
+    assert.deepEqual(openings,[[5.72,2.60,6.58,4.17]]);
+    assert.equal(height,4.57);
+    assert.equal(audit.get(i).h,3.98);
+    assert.equal(audit.get(i).top,9.69);
+    b.h=height;
+  }
   if(i===4831)b.h=3.8;
   const raised59={2650:[5.42,6.96],2839:[4.57,6.88],2032:[5.62,6.44]}[i];
   if(raised59){assert.equal(audit.get(i).h,raised59[1],key);b.h=raised59[0];}

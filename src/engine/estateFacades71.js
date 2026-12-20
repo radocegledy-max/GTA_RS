@@ -1,3 +1,5 @@
+import {courtShell158} from './novomeskeho158.js';
+
 // Novomeského 1752, six raised staircases. Wall coordinates start at
 // b.p[i]. Rectified photographs 933_15, _21, _28, _34 and _54 show
 // different opening widths and cladding, checked against SRF1 returns.
@@ -20,7 +22,7 @@ const runs=[[17,18,1.76,1.43],[23,25,1.22,1.42],[30,31,1.64,1.41],
   [36,37,1.85,1.43],[42,44,1.96,1.41],[49,50,1.64,1.40]];
 const core=[.395,.054,.078],sand=[.804,.583,.398],red=[.546,.103,.119];
 const shade=[.317,.086,.093],panel=[.731,.157,.179];
-const isSlab=b=>b.i===933&&b.c==='cinziak'&&b.p?.length===58&&b.series?.floors===8;
+const isSlab=b=>b.i===933&&b.c==='cinziak'&&(b.p?.length===58||b.court158&&b.p?.length===60)&&b.series?.floors===8;
 const length=([x,z],[a,d])=>Math.hypot(a-x,d-z);
 
 export function prepareNovomeskeho71(models){
@@ -72,14 +74,15 @@ export function novomeskehoShell71(b){
     flights.push({x:l+tx*axis,z:r+tz*axis,tx,tz,span,courtyard:true,left:j,right:k+2,
       profile71:[rise,count,lip,(foot-lip)/(count-1),Math.min(1.15,axis-.08)]});
   }
-  return {...b,p,rimavaFlights:flights};
+  return courtShell158({...b,p,rimavaFlights:flights});
 }
 
 export function novomeskeho71(b,i,source,L,H,stripe){
   if(!isSlab(b))return;
   if(i>=16&&i<=52&&!fronts[i])return {paint:core,bays:[]};
-  if(!fronts[i]&&!courts[i])return;
-  const [xs,decks]=courts[i]??[[],[]];
+  const measured=b.court158&&[0,1,3,5,7,9,11,13,14,54,56].includes(i)?b.series.edges[i]:null;
+  if(!fronts[i]&&!courts[i]&&!measured)return;
+  const [xs,decks]=measured?[measured.windows.map(([x])=>x),measured.balconies]:courts[i]??[[],[]];
   stripe(0,L,0,2.38,core);
   for(const j of decks)stripe(xs[j]-1.77,xs[j]+1.77,0,H,red);
   const bays=[];
@@ -95,7 +98,7 @@ export function novomeskeho71(b,i,source,L,H,stripe){
         bays.push({...c,l:x-width/2,r:x+width/2,skol60:true,panes:width>1.8?3:2});
       }
     }else if(c.balcony){
-      const offset=i===7||i===11,y=2.57+2.8*c.row;
+      const offset=i===7||i===11,y=(measured?2.93:2.57)+2.8*c.row;
       bays.push({...c,l:x-w/2,r:x+w/2,b:y,t:y+2.60,deck:w+.055,reach:offset?.13:.27,
         recess:offset?1.50:1.19,panes:3,west64:true,skol60:true,paint:shade,
         panel,slabPaint:red,hood:c.row===7});

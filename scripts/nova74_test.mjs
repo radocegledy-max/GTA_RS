@@ -74,6 +74,7 @@ globalThis.document={createElement(type){
   assert.equal(type,'canvas');
   return {getContext(){return {
     createLinearGradient:()=>({addColorStop(){}}),measureText:()=>({width:700}),
+    beginPath(){},lineTo(){},stroke(){},fill(){},arc(){},save(){},restore(){},translate(){},scale(){},
     fillRect(){},strokeRect(){},fillText(msg){text.push(msg);}
   };}};
 }};

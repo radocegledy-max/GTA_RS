@@ -161,6 +161,14 @@ for(const current of models) {
     }
   }
   let target=b!==current && (section||current.i===2758) ? {h:b.h,top:b.surveyRidge} : audit.get(b.i);
+  if(b.i===4066){
+    // Historical editor roof on the old plan. pivovarska136_test
+    // verifies the complete surveyed roof and both flues.
+    assert.equal(b.h,4.57);
+    assert.equal(target.h,3.98);
+    assert.equal(roofPeak(target),9.69);
+    target={h:4.57,top:6.93};
+  }
   if(b.i===1507){
     // The archived 1507 editor mesh has its own wall and ridge.
     // putru132_test checks the fitted corner, roof and higher flue.

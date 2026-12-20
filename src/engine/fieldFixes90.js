@@ -1,3 +1,4 @@
+import {prepareRimavaWorks116} from './rimavaWorks116.js';
 import {prepareNarcisovaSolar} from './narcisovaSolar.js';
 import {prepareNarcisovaWorks} from './narcisovaWorks.js';
 import {prepareNarcisova} from './narcisova.js';
@@ -373,16 +374,7 @@ export function prepareFieldFixes90(models) {
 
       case 2847:
       case 3123:
-        // P. Hostinského (súp. č. 2834 & 5100): demolished/non-existent 4-5 storey
-        // blocks confirmed absent on site -> render flat ground pad (no building, no collider).
-        b.demolishedPad90 = true;
-        b.h = 0.08;
-        b.rf = { m: 'flat' };
-        b.calibrated = false;
-        b.estimate = { source: 'model', h: 0.08 };
-        delete b.rise;
-        delete b.surveyRidge;
-        delete b.orthoRoofRgb;
+        prepareRimavaWorks116(b);
         break;
 
       // 2075 uses the measured parking entrance in retail47, side returns

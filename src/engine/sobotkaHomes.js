@@ -44,6 +44,10 @@ import {isFan143,fan143,prepareFan143} from './sobotkaFan143.js';
 import {isDiagonal144,diagonal144,prepareDiagonal144} from './sobotkaDiagonal144.js';
 import {isElbow145,elbow145,prepareElbow145} from './sobotkaElbow145.js';
 import {isAwnings146,awnings146,prepareAwnings146} from './sobotkaAwnings146.js';
+import {isCascade147,cascade147,prepareCascade147} from './sobotkaCascade147.js';
+import {isBays148,bays148,prepareBays148} from './sobotkaBays148.js';
+import {isRadial149,radial149,prepareRadial149} from './sobotkaRadial149.js';
+import {isWalk150,walk150,prepareWalk150} from './sobotkaWalk150.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -136,6 +140,10 @@ export function prepareSobotkaHomes(models,dem) {
     preparePorch117(b);
     const parallel=parallel123(b);
     if(parallel)b.orthoRoofRgb=parallel.paint;
+    prepareWalk150(b,dem);
+    prepareRadial149(b);
+    prepareBays148(b);
+    prepareCascade147(b);
     prepareAwnings146(b);
     prepareElbow145(b);
     prepareDiagonal144(b);
@@ -530,6 +538,22 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isAwnings146(b)&&edge.length===20){
     awnings146(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isCascade147(b)&&edge.length===16){
+    cascade147(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isBays148(b)&&edge.length===20){
+    bays148(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isRadial149(b)&&edge.length===16){
+    radial149(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isWalk150(b)&&edge.length===16){
+    walk150(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

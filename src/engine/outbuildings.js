@@ -1,5 +1,6 @@
 import {prepareAmfiGate70} from './amfiGate70.js';
 import {prepareWestCourt76} from './westCourt76.js';
+import {rebaseKosickaPump} from './kosickaPump.js';
 import {prepareWestWorks} from './westWorks.js';
 import {prepareYardWing66} from './yardWing66.js';
 import {prepareYard64} from './yard64.js';
@@ -16,6 +17,8 @@ import {addChapel} from './chapel.js';
 import {addYard895} from './yard895.js';
 import {addRimavaCanopy} from './rimavaCanopy.js';
 import {addHalls2730} from './halls2730.js';
+import {addPivovarska136} from './pivovarska136.js';
+import {addTomasovska135} from './tomasovska135.js';
 import {addTolsteho134} from './tolsteho134.js';
 import {addTolsteho133} from './tolsteho133.js';
 import {addPutru132} from './putru132.js';
@@ -212,6 +215,8 @@ export function addOutbuildings(models, osmBuildings, dem) {
   addPutru132(models,osmBuildings);
   addTolsteho133(models,osmBuildings);
   addTolsteho134(models,osmBuildings);
+  addTomasovska135(models,osmBuildings);
+  addPivovarska136(models,osmBuildings);
   addNarcisovaSolar(models,osmBuildings,dem);
   preparePremises51(models,osmBuildings,dem);
   prepareCukrovarska59(models,osmBuildings,dem);
@@ -222,6 +227,7 @@ export function addOutbuildings(models, osmBuildings, dem) {
   prepareTormas5273(models,osmBuildings);
   prepareHousesBu60(models,osmBuildings,dem);
   prepareYard64(models,osmBuildings,dem);
+  rebaseKosickaPump(models,dem);
   prepareWestWorks(models,osmBuildings,dem);
   prepareYardWing66(models,osmBuildings,dem);
   prepareWestCourt76(models,osmBuildings);

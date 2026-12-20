@@ -60,6 +60,15 @@ for(const b of models.filter(q=>ids.has(q.i))){
     addPanel(k,p){expected.delete(JSON.stringify(p));},
     addQuad(){},addTri(){},
   },{addPolygon(p){rings.push(p);if(p===(b.campus47?.collision??b.p))collisions.add(b.i);}},survey);
+  if(b.i===3322){
+    const [[x,z],[a,c]]=b.p.slice(6),len=Math.hypot(a-x,c-z);
+    const at=(u,d)=>[x+(u*(a-x)-d*(c-z))/len,z+(u*(c-z)+d*(a-x))/len];
+    const expected=[...b.p.slice(0,7),at(.69,0),at(.69,-2.61),at(35.65,-2.61),at(35.65,0),...b.p.slice(7)];
+    assert.equal(rings.length,1);
+    assert.equal(rings[0].length,expected.length);
+    assert.ok(rings[0].flat().every((v,k)=>Math.abs(v-expected.flat()[k])<1e-8));
+    collisions.add(b.i);
+  }
   if(b.i===4501){
     assert.deepEqual(rings,[hatvanihoShell45(b).p]);
     collisions.add(b.i);

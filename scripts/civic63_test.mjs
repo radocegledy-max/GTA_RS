@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [2397,['-6_0','-6_1'],[7]], [2485,['6_0','6_1'],[3]], [2457,['0_-2'],[8,9]]
+  [2397,['-6_0','-6_1'],[7]], [2485,['6_0','6_1'],[0,1,3]], [2457,['0_-2'],[8,9]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -71,6 +71,25 @@ for(const [id,tiles,edges] of [
         check(u-.87,1.43,'plasterClean',-.009);
       }
       check(23.41,6.11,'plasterClean',0);
+    }else if(edge==='2485_0'){
+      for(const u of [2.03,5.13,8.23,11.33,14.43,17.53]){
+        check(u+.29,5.01,'sashPane',.28);
+        check(u+.29,2.26,'sashPane',u===17.53?.285:.28);
+        check(u+1.55,5.39,'plasterClean',0);
+        const bar=wall.filter(([t,v,y])=>Math.abs(t-u)<1.32&&v>.25&&v<.87&&Math.abs(y-6.41)<.13);
+        assert.ok(bar.length>=13,'2485_0 upper transom '+u);
+      }
+    }else if(edge==='2485_1'){
+      for(const u of [2.75,8.75,14.75,20.75,26.75]){
+        for(const y of [2.66,6.41]){
+          for(const d of [-1.95,-.65,.65,1.95])check(u+d,y,'sashPane',.23);
+          check(u+3,y,'plasterClean',0);
+          const below=wall.filter(([t,v,h])=>Math.abs(t-u)<2.53&&Math.abs(h-y)<.54&&
+            v-.011*t>-.24&&v-.011*t<.06);
+          assert.ok(below.length>=24,'2485_1 inset '+u+' '+y+' '+below.length);
+        }
+        check(u,4.4,'plasterClean',0);
+      }
     }else if(edge==='2485_3'){
       for(const u of [8.26,11.41,14.67,17.49,20.09])check(u+.22,2.93,'sashPane',.166);
       for(const u of [8.26,11.41,14.67,17.49,20.75,23.56])check(u+.2,6.41,'sashPane',.166);

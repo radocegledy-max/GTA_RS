@@ -75,7 +75,7 @@ test('Novomeského 1752: red balustrades in 11 registered stacks, none over the 
   for(const i of [5,7,9,11,13,14,54]){
     const cells=paint(shell,i);
     const columns=cells.filter(c=>c.row===0).map(c=>({x:mid(c),deck:c.balcony,red:0,depth:[]}));
-    wallPoints(b,i,(x,h,v,r,g,blue)=>{
+    wallPoints(shell,i,(x,h,v,r,g,blue)=>{
       if(v< -4.7||v>.65||h<6||h>24)return;
       for(const q of columns)if(Math.abs(x-q.x)<1.17){
         q.depth.push(v);
@@ -89,9 +89,10 @@ test('Novomeského 1752: red balustrades in 11 registered stacks, none over the 
       if(deck)stacks++;
     }
     const under=cells.filter(c=>c.niche64);
-    assert.equal(under.length,columns.filter(c=>c.deck).length,i);
+    const doors=shell.court158[i]?.doors??[];
+    assert.equal(under.length+doors.length,columns.filter(c=>c.deck).length,i);
     for(const c of cells.filter(c=>c.balcony)){
-      assert.ok(under.some(q=>Math.abs(mid(q)-mid(c))<.01));
+      assert.ok([...under,...doors].some(q=>Math.abs(mid(q)-mid(c))<.01));
       let pane=0;
       const box=(key,u,y,d,w,h,t)=>{
         if(key==='glass')pane=d;
@@ -185,9 +186,9 @@ test('The same shell, doors, collision shapes and over-door glazing reach the 3D
   }};
   const group=buildLoD3Buildings([b],dem,mats,mesh,{...grid,addPolygon:p=>colliders.push(p)},atlas);
   assert.deepEqual(colliders[0],shell.p);
-  assert.equal(colliders.length,7);
+  assert.equal(colliders.length,13);
   const doors=group.children.find(q=>q.material?.name==='shopDoorArch');
-  assert.equal(doors.count,6);
+  assert.equal(doors.count,12);
   assert.equal(quad.burgundyRoof.length,36);
   assert.equal(quad.winGlassModern.length,42);
   assert.ok(quad.novomeskehoCladding.length>150);

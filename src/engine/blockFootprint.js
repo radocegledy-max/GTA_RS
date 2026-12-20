@@ -114,6 +114,9 @@ export function blindEdges(b) {
   }
   let edges = classify(area > 0 ? p.slice().reverse() : p, h, c, b.i);
   if (area > 0) edges = new Set([...edges].map(i => (2*p.length-2-i)%p.length));
+  // The two measured projection faces are red loggias, opposite
+  // the actual stair cores on Novomeského 1752.
+  if(b.court158){edges.delete(7);edges.delete(11);}
   if(b.svobodu153){
     // 929_29 and registered traces behind the low flight on 929_17.
     // Only the left strip is glazed on each of the seven wide cores.

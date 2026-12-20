@@ -51,6 +51,20 @@ export function prepareEstateSurvey48(models){
         for(const x of [9.18,27.28,45.38])entry(1,x);
         edge[1]={windows:repeat(18.1,3).flatMap(d=>[1.9,5.5,9.18,12.76,16.3].map(x=>[x+d,1.66])),
           entryAxes:[2,7,12],balconies:[]};
+        if(b.p.length===4&&Math.abs(length(b,3)-54.304)<.03){
+          // The rear portals were superimposed on the default 17-bay
+          // elevation. Keep the unobserved upper grid unchanged, but
+          // reserve every ground opening which crosses a real doorway.
+          const xs=[8.93,26.98,45.03],windows=[],entryAxes=[];
+          for(const x of xs)series.entrances.push({edge:3,x});
+          for(let j=0;j<17;j++){
+            const x=length(b,3)*(j+.5)/17;
+            if(xs.some(a=>Math.abs(a-x)<2.57))entryAxes.push(j);
+            windows.push([x,1.66]);
+          }
+          edge[3]={windows,entryAxes,balconies:[]};
+          Object.assign(series,{janosikova159:true,floors:6,pitch:2.8,sill:1.41});
+        }
         break;
       case 854:
         // Stairs turn toward the photographer, left of 854_18.

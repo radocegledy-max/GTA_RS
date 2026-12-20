@@ -703,3 +703,127 @@ test('Športová 1539 · registered wall recesses, both stair passes and the roo
   near(median(roof.filter(t=>t.x>8.34).map(t=>t.v)),v+depth,.10);
   near(Math.max(...roof.map(t=>t.y)),b.h+.42+rise,.08);
 });
+
+import {novomeskehoShell71} from '../src/engine/estateFacades71.js';
+import {measuredSvobodu154} from '../src/engine/svobodu154.js';
+test('Novomeského 1752 meets Svobodu 1751 with four measured corner stacks and six real courtyard doors',()=>{
+  const b=find(933),before=structuredClone(b),s=novomeskehoShell71(b),next=measuredSvobodu154(find(930));
+  assert.equal(s.p.length,60);
+  assert.equal(s.f[59]&1,1);
+  assert.equal(s.f[57]&1,0);
+  for(const [i,j] of [[0,27],[59,28]])for(const k of [0,1])near(s.p[i][k],next.p[j][k],.002);
+  const info=blockInfo(s);
+  for(const i of [0,1,3,56]){
+    const cells=paint(s,i),stack=cells.filter(c=>!c.cellar);
+    assert.equal(stack.length,8);
+    assert.equal(cells.length,i===3?8:9);
+    const hits=stack.map(()=>0);
+    wallPoints(s,i,(u,h,v,r,g,blue)=>{
+      if(v< -1.05||v>.35||blue<=r+6||blue<=g-12)return;
+      for(const [j,c] of stack.entries()){
+        if(Math.abs(u-(c.l+c.r)/2)<.83&&h>4+2.8*j&&h<6.45+2.8*j)hits[j]++;
+      }
+    },undefined,true);
+    assert.ok(hits.every(n=>n>=2),i+' '+hits);
+  }
+  const access=blockEntrance(s,13,terrain(s)).positions;
+  assert.deepEqual(access.map(q=>q.edge),[17,23,30,36,42,49,3,7,11,13,13,13]);
+  const polys=[],group=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(q){polys.push(q);}},atlas);
+  assert.deepEqual(polys[0],s.p);
+  const doors=group.children.find(q=>q.material?.name==='shopDoorArch');
+  assert.equal(doors.count,12);
+  for(const [i,{edge,x}] of access.slice(6).entries()){
+    const {tx,tz}=info.edges[edge],[a,c]=s.p[edge],face=s.court158[edge];
+    const q=face.doors.find(d=>Math.abs(d.x-x)<.01),m=doors.instanceMatrix.array.subarray(16*(6+i));
+    const at=(u,v)=>[a+tx*u-tz*v,c+tz*u+tx*v];
+    const [X,Z]=at(x,q.d+.055);
+    near(m[12],X);near(m[14],Z);
+    assert.ok(m[5]>1.91&&m[5]<2.07);
+    near(m[13]-m[5]*.5-.05-dem.surfaceAt(...at(x,q.reach+.53)),.22);
+    assert.deepEqual(polys[i+7][1],at(q.l-.11,q.reach+.28));
+    assert.ok(face.plinth.every(([l,r])=>r<=q.l||l>=q.r));
+    assert.ok(paint(s,edge).every(cell=>cell.r<=q.l||cell.l>=q.r||cell.b>q.t+.15));
+    const returns=[],landing=[],cover=[];
+    wallPoints(s,edge,(u,h,v)=>{
+      if(Math.abs(u-x)>=1.02)return;
+      // Use the higher pass on all six approaches. The eastern three
+      // have a second matching, vertically offset pavement profile.
+      if(h>1.16&&h<2.83&&Math.abs(v-q.d)<.36)returns.push(v);
+      if(Math.abs(h-.92)<.085&&v>q.d-.15&&v<q.d+1.74)landing.push(v);
+      if(h>3.27&&h<3.82&&v>q.d+.38&&v<q.d+1.9)cover.push(v);
+    },undefined,true);
+    assert.ok(returns.length>=24&&landing.length>=10&&cover.length>=20,
+      edge+' '+[returns.length,landing.length,cover.length]);
+    near(median(returns),q.d,.12);
+  }
+  assert.deepEqual(b,before);
+});
+
+test('Jánošíkova 1524 · pavement offset, five rows of six decks and three measured front covers',()=>{
+  const b=find(607),info=blockInfo(b),{tx,tz}=info.edges[1];
+  const cells=paint(b,1),decks=cells.filter(c=>c.balcony);
+  assert.equal(info.floors,6);
+  assert.equal(decks.length,30);
+  assert.ok(decks.every(c=>c.row>=1&&c.row<=5&&c.deck>3.30&&c.reach>.88));
+  const probe={...b,p:b.p.slice()};
+  for(const i of [1,2])probe.p[i]=[b.p[i][0]-10*tz,b.p[i][1]+10*tx];
+  const pavement=[];
+  wallPoints(probe,1,(u,h,v)=>{
+    if(v>-.5&&v<2&&u<50&&h>4.7&&h<5.2)pavement.push(h);
+  },undefined,true);
+  assert.ok(pavement.length>=300);
+  const road=median(pavement);
+  near(road,4.95,.05);
+  const hits=decks.map(()=>0),hood=[[],[],[]],axis=Array(15).fill(0);
+  wallPoints(b,1,(u,h,v)=>{
+    const d=v-.009*u+.13;
+    if(d>.56&&d<1.38){
+      for(const [j,c] of decks.entries()){
+        if(Math.abs(u-(c.l+c.r)/2)<1.50&&h-road>c.b-.23&&h-road<c.b+1.10)hits[j]++;
+      }
+      for(const [j,[x]] of b.series.edges[1].windows.entries())if(Math.abs(u-x)<1.50)axis[j]++;
+    }
+    if(d>.9&&d<1.4&&h>7.72&&h<8.03){
+      for(const j of [0,1,2])if(Math.abs(u-8.54-18*j)<2.30)hood[j].push(u);
+    }
+  },undefined,true);
+  assert.deepEqual(axis.map((n,j)=>n>250?j:null).filter(j=>j!=null),[0,4,5,9,10,14]);
+  assert.ok(hits.every(n=>n>=6),hits);
+  for(const [j,row] of hood.entries()){
+    assert.ok(row.length>=3);
+    near(Math.min(...row),6.37+18*j,.21);
+    near(Math.max(...row),10.71+18*j,.40);
+  }
+});
+
+test('Jánošíkova 1524 · only the rear approach with the registered slope gets the high flight',()=>{
+  const b=find(607),before=structuredClone(b),info=blockInfo(b);
+  const {positions,stairs}=blockEntrance(b,null,terrain(b));
+  assert.deepEqual(positions.map(q=>q.edge),[1,1,1,3,3,3]);
+  assert.deepEqual(stairs.map(Boolean),[false,false,false,true,false,false]);
+  const s=stairs[3],u=positions[3].x;
+  near(s.base-s.ground,1.32);near(s.foot,3.79);near(s.half,1.57);
+  const landing=[],tread=[],pavement=[];
+  wallPoints(b,3,(x,y,v)=>{
+    if(Math.abs(x-u)>1.02)return;
+    if(v>1.3&&v<1.55)landing.push(y);
+    if(v>2.27&&v<2.77)tread.push(y);
+    if(v>3.9&&v<4.2)pavement.push(y);
+  },undefined,true);
+  assert.ok(landing.length>=2&&tread.length>=2&&pavement.length>0);
+  near(median(landing)-median(pavement),s.base-s.ground,.05);
+  assert.ok(median(tread)<median(landing)-.3&&median(tread)>median(pavement)+.5);
+  for(const {edge,x} of positions){
+    const openings=paint(b,edge);
+    assert.ok(openings.every(c=>c.b>2.87||c.l>x+.76||c.r<x-.76));
+  }
+  const polygons=[];
+  const group=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(q){polygons.push(q);}},atlas);
+  const doors=group.children.find(q=>q.material?.name==='shopDoorArch');
+  assert.equal(doors.count,6);assert.equal(polygons.length,8);
+  const {tx,tz}=info.edges[3],[a,c]=b.p[3];
+  const step=Math.max(...polygons.at(-1).map(([x,z])=>(z-c)*tx-(x-a)*tz));
+  near(step,s.foot+.02);
+  near(doors.instanceMatrix.array[3*16+13],b.yg+.14+s.base+1.10);
+  assert.deepEqual(b,before);
+});

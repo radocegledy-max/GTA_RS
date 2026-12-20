@@ -237,6 +237,7 @@ function watchCrops(t){
     assert.equal(type,'canvas');
     return {getContext(){const canvas=this;return {
       createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
+      beginPath(){},lineTo(){},stroke(){},fill(){},arc(){},save(){},restore(){},translate(){},scale(){},
       fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.set(canvas,args);}
     };}};
   }};
@@ -376,4 +377,22 @@ test('3131 · the ATHENA sign and four separate SFOS inserts are editable',async
     assert.equal(panel.material.map.image.width,852);
     assert.equal(panel.material.map.image.height,240);
   }
+});
+
+test('2629 · the painted name has no backing, an upload replaces the entire lettering',async t=>{
+  const id='rs_2629_16';
+  watchCrops(t);
+  const {tour,face}=openTour(t);
+  await tour.ready;
+  const sign=face(id);
+  assert.equal(sign.parent.children.length,1);
+  assert.equal(sign.material.map.image.width,740);
+  assert.equal(sign.material.alphaTest,.35);
+  const imageData='data:image/png;base64,ZW1wdHk=';
+  const custom=openTour(t,{local:[{id,mode:'image',imageData}]});
+  await custom.tour.ready;
+  const image=custom.images.find(img=>img.src===imageData);
+  image.onload();
+  assert.equal(custom.face(id).material.map.image,image);
+  assert.equal(custom.face(id).material.alphaTest,0);
 });

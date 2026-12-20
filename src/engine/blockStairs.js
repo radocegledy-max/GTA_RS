@@ -150,7 +150,10 @@ export function planStairs(b,e,u,cells,terrain,length=e.len){
   const depth124=rimava?({2313:.68,2314:.85,2315:.81,2316:.94})[b.i]:0;
   const tower=rimava?[b.i===2314?.33:.32,2.54,depth124,0,0,.31]:
     b.i===3330&&b.roznavska83===e.i?[.64,2.36,.63,0,0,.33]:undefined;
-  const profile=tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??stairProfile90(b,e)??profiles[b.i];
+  // 607_3: y=1.12 at 1.4–1.5 m, .68 at 2.32, .46 at 2.66 and
+  // −.20 at 3.99. Only the first of the three rear profiles survives.
+  const west=b.series?.janosikova159&&e.i===3&&Math.abs(u-8.93)<.01?[1.32,3.14,1.48,0,0,.33]:undefined;
+  const profile=west??tower??profile85(b,e)??westProfile75(b,e)??courtyardProfile74(b,e)??stairProfile73(b,e)??stairProfile90(b,e)??profiles[b.i];
   if(!profile || e.party)return;
   const [rise,span,landing,recess,skin,run=.29]=profile;
   if(recess && cells.length)return;

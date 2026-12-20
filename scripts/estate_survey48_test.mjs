@@ -15,10 +15,10 @@ const models=read('rs-buildings-3d'),atlas=read('rs-scan-facades');
 addOutbuildings(models,read('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,read('rs-bu'),atlas.facades,read('rs-height-estimates'));
 const mats=new Proxy({},{get:(_,name)=>({name})});
-const counts={607:3,854:5,2103:3,2202:2,2377:2,2383:1,3324:1,4605:3,4707:2,4711:3,4885:6};
+const counts={607:6,854:5,2103:3,2202:2,2377:2,2383:1,3324:1,4605:3,4707:2,4711:3,4885:6};
 const selected=models.filter(b=>b.i in counts);
 
-test('31 surveyed approaches line up with the actual door geometry across sloping terrain',()=>{
+test('34 surveyed approaches line up with the actual door geometry across sloping terrain',()=>{
   assert.equal(selected.length,Object.keys(counts).length);
   const old=structuredClone(selected);
   prepareEstateSurvey48(selected);

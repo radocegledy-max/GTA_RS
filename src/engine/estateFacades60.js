@@ -158,12 +158,10 @@ function entryFace(b,i,source,L,H,stripe,p,doors){
     const x=d.x;
     if(b.i!==2616)stripe(x-1.65,x+1.65,y,H,band);
     const j=source.find(c=>Math.abs((c.l+c.r)/2-x)<.4)?.axis??-1;
-    if(b.i===2598||b.i===2629){
-      const narrow=b.i===2629;
-      const heights=narrow?[[4.49,5.91],[7.12,8.02],[8.95,10.48]]:
-        [[4.43,5.96],[6.56,8.06],[8.59,10.05]];
-      heights.forEach(([low,top],row)=>bays.push(pane(x,narrow?1.26:1.77,low,top,j,row,
-        {landing:true,transom:!narrow})));
+    if(b.i===2598){
+      const heights=[[4.43,5.96],[6.56,8.06],[8.59,10.05]];
+      heights.forEach(([low,top],row)=>bays.push(pane(x,1.77,low,top,j,row,
+        {landing:true,transom:true})));
     }else{
       // The SRF1 returns of the outside rails occur at +0.65 m,
       // around 3.5–4.5 m and 6.5–7.5 m above grade.
@@ -199,13 +197,13 @@ function entryFace(b,i,source,L,H,stripe,p,doors){
     stripe(28.32,L,y+.36,H,[.773,.72,.418]);
     for(let j=0;j<3;j++)bays.push(pane(2.94,1.32,sill+2.99*j,sill+2.99*j+1.55,8,j,{inferred:j>0}));
   }
-  if(b.i===2629)lights(bays,[5.53,8.76,11.85,14.91,24.52,25.37,27.87,28.76],1.19,.67);
   if(b.i===2598&&i===14)lights(bays,[16.32,20.44,23.68],.96,.6);
   return {paint:wall,bays};
 }
 
 export function skolska60(b,i,source,L,H,stripe){
   const p=profiles[b.i];
+  if(has878(b)&&(i===14||i===15))return front878(b,i,L,H,stripe,p);
   if(!p||b.c!=='cinziak'||b.series?.floors!==3||H<11||!source.length)return;
   if(i===p.front&&L>35.55&&source.length===30)return longFace(b,source,L,H,stripe,p);
   if(i===({2597:6,2603:1,2616:7})[b.i]&&L>12&&L<12.5)return sideFace(b,L,H,stripe,p);
@@ -319,4 +317,104 @@ function condenser(f,u,y,w,h){
     f.builder.addTri('plasterClean',f.p(mid,y,.395),point(a),point(a+Math.PI/8),
       [0,0],[1,0],[0,1],f.n,[.109,.117,.127]);
   }
+}
+
+// Školská 878/12 and 878/10. 1776946571.629518, 1776946574.927467
+// and 1776946576.726346. The frontage turns slightly before no. 12.
+// Keep the two edge frames and account for the narrow plinth openings
+// and the blank bay behind the seat, visible in the middle image.
+const fronts878=[[2.58,5.91],[2.07,5.43,8.56,11.67,14.78,17.88,21.34,24.76,28.09]];
+const door878=b=>b.series.entrances.map(d=>d.x);
+export const has878=b=>b.i===2629&&b.p.length===17&&b.h===11.69&&
+  b.series?.entrances?.length===2&&b.series.entrances.every(d=>d.edge===15);
+function front878(b,i,L,H,stripe,p){
+  const {wall,band}=p,bays=[];
+  stripe(0,L,0,1.75,stone);
+  stripe(0,L,1.75,2.34,band);
+  if(i===15){
+    stripe(3.72,19.69,2.34,H,[.675,.676,.488]);
+    for(const x of door878(b)){
+      stripe(x-1.65,x+1.65,1.75,H,band);
+      stripe(x-.72,x+.72,0,2.68,stone);
+    }
+  }
+  for(const [j,x] of fronts878[i-14].entries()){
+    const landing=i===15&&(j===0||j===6);
+    const heights=landing?[[4.49,5.91],[7.12,8.02],[8.95,10.48]]:
+      [[2.93,4.46],[5.92,7.45],[8.91,10.44]];
+    for(const [row,[low,top]] of heights.entries())
+      bays.push(pane(x,1.35,low,top,j,row,{landing}));
+  }
+  const cellar=i===14?[[3.48,.8],[5.62,.45],[6.35,.45]]:
+    [[5.47,.84],[8.48,.84],[11.68,.84],[17.86,.84],[24.29,.45],[25,.45],[27.36,.8]];
+  for(const [x,w] of cellar)bays.push(pane(x,w,.94,1.58,-bays.length,-1,{cellar:true,panes:1}));
+  return {paint:wall,bays,step46:i===15?recess878:null};
+}
+function recess878(b,i,H,builder,base,bottom,quad){
+  const doors=door878(b);
+  return (l,r,y,h,d,col)=>quad(l,r,y,h,
+    h<=2.68&&doors.some(x=>l>=x-.72&&r<=x+.72)?-.44:d,col);
+}
+export function plinth878(b,L){
+  const [a,c]=door878(b);
+  return [[0,a-.72],[a+.72,c-.72],[c+.72,L]];
+}
+export function collision878(b,grid){
+  const f=localFacade47(b,15,null,0),ring=b.p.slice(0,16);
+  for(const x of door878(b))ring.push(f.at(x-.72,0),f.at(x-.72,-.31),f.at(x+.72,-.31),f.at(x+.72,0));
+  grid.addPolygon([...ring,b.p[16]]);
+  return true;
+}
+
+const figures878={0:'abcedf',1:'bc',2:'abged',7:'abc',8:'abcdefg'};
+function plaque878(f,x,y,id){
+  f.box(x-.109,x+.109,y-.081,y+.081,.143,.16,cream);
+  const ink=id==='878'?dark:wine;
+  for(const [i,n] of [...id].entries()){
+    const a=x+(i-(id.length-1)*.5)*.056;
+    for(const letter of figures878[n]){
+      if('agd'.includes(letter)){
+        const h=y+.044*(1-'agd'.indexOf(letter));
+        f.face(a-.019,a+.019,h-.005,h+.005,.164,ink);
+      }else{
+        const h=y+('bf'.includes(letter)?.022:-.022),u=a+('bc'.includes(letter)?.016:-.016);
+        f.face(u-.005,u+.005,h-.022,h+.022,.164,ink);
+      }
+    }
+  }
+}
+
+// The two passes duplicate the pavement and soffits 0.63 m apart.
+// Follow the low pass at game grade. Both entries have a shallow lip,
+// a door behind the jambs and a row of mail slots to its right.
+export function entry878(b,x,builder,base,dem,grid,addDoor){
+  const f=localFacade47(b,15,builder,base),is12=x<5,red=profiles[2629].band;
+  const grade=dem.surfaceAt(...f.at(x,.68))-base,threshold=grade+.078;
+  const alloy=[.56,.57,.6],slate=[.27,.28,.31];
+  f.box(x-1.08,x+1.08,grade-.21,threshold,-.44,.94,slate);
+  f.face(x-.72,x+.72,threshold,.36,-.44,stone);
+  for(const sign of [-1,1]){
+    const a=x+.72*sign,l=Math.min(a,a+sign*.25),r=l+.25;
+    f.box(l,r,threshold,2.68,-.44,.15,stone);
+    grid.addPolygon([f.at(l,0),f.at(r,0),f.at(r,.15),f.at(l,.15)]);
+  }
+  const [X,Z]=f.at(x-.225,-.415);
+  addDoor(X,base+threshold,Z,f.n[0],f.n[2],f.a,f.c,Math.atan2(-f.c,f.a),.98,2.13);
+  f.box(x-.71,x+.25,threshold+.02,threshold+.43,-.29,-.265,alloy);
+  f.box(x+.26,x+.72,threshold,2.26,-.429,-.292,alloy);
+  for(let n=0;n<10;n++)f.face(x+.34,x+.61,threshold+.87+n*.089,threshold+.9+n*.089,-.286,dark);
+  f.face(x+.30,x+.62,1.9,2.19,-.284,slate);
+  f.slab(x-.72,x+.72,2.68,-.44,0,[0,-1,0],stone);
+  f.box(x-1.17,x+1.17,2.68,2.89,0,.71,red);
+  f.box(x-1.21,x+1.21,2.89,2.96,0,.74,slate);
+  f.box(x-1.51,x-1.14,1.12,1.67,.008,.047,slate);
+  plaque878(f,x-.844,2.08,is12?'12':'10');
+  if(is12){
+    plaque878(f,x-.844,1.89,'878');
+    condenser(f,13.13,7.41,.84,.59);
+    const floor=dem.surfaceAt(...f.at(14.91,.37))-base;
+    for(const a of [14.32,15.46])f.box(a-.02,a+.02,floor-.06,floor+.37,.03,.45,slate);
+    f.box(14.27,15.52,floor+.326,floor+.394,.02,.47,[.169,.118,.089]);
+    grid.addPolygon([f.at(14.27,0),f.at(15.52,0),f.at(15.52,.47),f.at(14.27,.47)]);
+  }else f.box(18.68,19.08,.88,1.48,.002,.07,[.62,.43,.107]);
 }

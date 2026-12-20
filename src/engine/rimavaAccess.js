@@ -1,3 +1,4 @@
+import {renderCourt158} from './novomeskeho158.js';
 import {novomeskehoStair71} from './estateFacades71.js';
 import {renderRimavaCovers} from './rimavaCovers.js';
 import {renderStairs} from './blockStairs.js';
@@ -72,4 +73,5 @@ export function renderRimavaAccess(b,dem,builder,grid,addDoor,trim,frame,iron){
     if(profile71)novomeskehoStair71(flight,builder,b,box,trim);
     addDoor(x,base,z,nx,nz,tx,tz,angle,1.04,2.16);
   }
+  if(b.court158)renderCourt158(b,dem,builder,grid,addDoor);
 }

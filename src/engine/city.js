@@ -520,7 +520,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const step = span / (res - 1);
     const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
     const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
-    const insets=[dem.narcisovaGround,dem.westWorksGround].filter(Boolean);
+    const insets=[dem.narcisovaGround,dem.westWorksGround,dem.kosickaPumpGround].filter(Boolean);
     const count=cols*rows+insets.reduce((n,q)=>n+q.vertices,0);
     const pos = new Float32Array(count * 3);
     const uv = new Float32Array(count * 2);
@@ -724,6 +724,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const pts = subdividePolyline(rawPts, withSidewalks ? 2.1 : 5.0);
     if (pts.length < 2) return;
     const road=allRoads[roadIdx];
+    const forecourt=road?.t==='service'&&!isBridge&&dem.kosickaPumpGround&&
+      rawPts.some(p=>dem.kosickaPumpGround.delta(...p)!==0);
     // The DEM already carries the approach grade. Blend the additional
     // bridge crown from zero at each joint, including the transverse grade.
     let bridgeLength=0;
@@ -826,7 +828,26 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const mz = (pts[i][1] + pts[i + 1][1]) * 0.5;
       if (clipAgainstCarRoads && pointHitsCarRoad(mx, mz, -1, 0.25)) continue;
       const v0 = vs[i], v1 = vs[i + 1];
-      roadBuilder.addQuad(roadKey, Lr[i], Lr[i + 1], Rr[i + 1], Rr[i], [0, v0], [0, v1], [1, v1], [1, v0], [0, 1, 0]);
+      if(forecourt){
+        // The narrow ramp and curved edges of the service lanes cross
+        // several 1.97 m terrain triangles. Keep their original plan and
+        // UVs, draping each face independently over the corrected grade.
+        const along=Math.ceil(Math.max(1,
+          Math.hypot(Lr[i][0]-Lr[i+1][0],Lr[i][2]-Lr[i+1][2]),
+          Math.hypot(Rr[i][0]-Rr[i+1][0],Rr[i][2]-Rr[i+1][2]))/.8);
+        const across=Math.ceil(roadW/.8);
+        const point=(u,v)=>{
+          const at=j=>(1-v)*((1-u)*Lr[i][j]+u*Rr[i][j])+v*((1-u)*Lr[i+1][j]+u*Rr[i+1][j]);
+          const x=at(0),z=at(2);
+          return [x,dem.heightAt(x,z)+yOff,z];
+        };
+        for(let l=0;l<along;l++)for(let k=0;k<across;k++){
+          const a=k/across,b=(k+1)/across,c=l/along,d=(l+1)/along;
+          const s=v0+(v1-v0)*c,t=v0+(v1-v0)*d;
+          roadBuilder.addQuad(roadKey,point(a,c),point(a,d),point(b,d),point(b,c),
+            [a,s],[a,t],[b,t],[b,s],[0,1,0]);
+        }
+      }else roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0]);
       // Solid 3D concrete curb walls + twin-rail anthracite steel guardrails on bridges & river crossings!
       if ((isBridgeCapable || isBridge) && (onBridge[i] || onBridge[i + 1])) {
         const Lp0 = withSidewalks ? Ls[i] : Lr[i];

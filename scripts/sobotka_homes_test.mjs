@@ -184,7 +184,7 @@ for(const b of homes) {
     doors+=entries;
   }
 }
-assert.equal(doors,114);
+assert.equal(doors,115); // Includes the inferred axis of the open path at #6141.
 assert.equal(measured,53);
 assert.deepEqual(cleared,[6062,6324,6422,6425]);
 assert.equal(measured+cleared.filter(i=>survey[i]).length,55);

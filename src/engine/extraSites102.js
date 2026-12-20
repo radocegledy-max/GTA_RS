@@ -62,6 +62,9 @@ export const extraSites102={
     ring:[[-2267.98,-751.92],[-2267.76,-749.5],[-2252.2,-749.56],[-2251.91,-758.16],[-2268.08,-758.4]]},
   3052:{c:'industrial',source:'ortho',h:0,render:cleared,
     ring:[[493.8,784.7],[486,792.4],[513,819.8],[520.9,812]]},
+  5755:{c:'hall',zbgis:'3C69A193-2B90-476C-AEC2-B7BEB235555A',source:'ortho',h:0,render:ground,
+    evidence:'C 470/3 pri čerpacej stanici. V troch snímkovaniach GKÚ a NLC je viditeľný pás trávy s hranou oplotenia. BU 3 m. V pôdoryse chýbajú body SRF1.',
+    ring:[[78.8573,-881.3143],[82.1561,-879.5962],[84.0039,-883.1535],[80.6944,-884.881]]},
   3951:{c:'garage',source:'ortho',h:0,render:ground,
     evidence:'C 2399/20, otvorená plocha popri hranici dvora. V pôdoryse nie sú skenované fasády. Pozdĺžne uložené prvky nemajú v troch cykloch obrys stálej garáže.',
     ring:[[-1672.1,-402.2],[-1678.7,-407.5],[-1680.6,-405.1],[-1674,-399.8]]},
@@ -162,6 +165,8 @@ function ground(b,builder,dem){
     // Neither BU nor SRF1 identifies a fixed envelope at either site.
     // Retain both source plans for review, clear the solid colliders
     // and avoid baking movable equipment into the ground surface.
+    case 5755:
+      return strip(f,dem,'grass',0,f.L,-3.98,0,[.8,.87,.69],.4);
     case 3951:
       return strip(f,dem,'roadPlain',0,f.L,-3.04,0,[1.34,1.31,1.22],.4);
     case 3960:

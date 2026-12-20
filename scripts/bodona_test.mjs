@@ -1,3 +1,4 @@
+import {novomeskehoShell71} from '../src/engine/estateFacades71.js';
 import assert from 'node:assert/strict';
 import {test} from 'node:test';
 import {readFileSync} from 'node:fs';
@@ -84,7 +85,7 @@ test('The reviewed estates have two, three, four, five, six, eight or ten comple
   const reviewed=models.filter(b=>['cinziak','tower'].includes(b.c)&&blockInfo(b).basement);
   assert.deepEqual(new Set(reviewed.map(b=>b.i)),new Set(counts.keys()));
   for(const model of reviewed){
-    const b=svoboduShell153(model);
+    const b=svoboduShell153(novomeskehoShell71(model));
     const info=blockInfo(b),n=counts.get(b.i);
     assert.equal(info.floors,n,b.i);
     const terrain=(x,z)=>dem.surfaceAt(x,z)-b.yg-.14;

@@ -13,8 +13,8 @@ const carbaxKiosk=new Color('#6e6a70').toArray();
 const stations = {
   4225:{angle:122.528, width:23.29, join:14.25, end:23.2, deck:5.48, crest:7.45,
     axes:[5.14,12.1,19.1], posts:[16.84,20.54], left:8.1,right:15.86, trim:[.56,.032,.031]},
-  // There is no ground return under 5433. Relative heights follow the
-  // matching 4234 canopy, not the 2–3 m offset of this scan pass.
+  // Fallback for standalone models without the local DMR. Full city
+  // loads fit the 5433 deck and arch to their own SRF1 profiles.
   5433:{angle:-67.56155, width:26.76, join:5.94, end:17.65, deck:6.42, crest:7.21,
     axes:[7.94,15.14,22.26], posts:[9.61,13.4], left:9.4,right:25.6, trim:[.92,.59,.041]},
   4230:{angle:-86.43847,width:24.14,end:6.68,deck:4.71,crest:4.71,
@@ -129,6 +129,7 @@ export function renderStation(b,builder,dem,grid){
   const x0=Math.min(...b.p.map(([x,z])=>x*dx+z*dz));
   const z0=Math.min(...b.p.map(([x,z])=>x*dz-z*dx));
   const f={x:x0*dx+z0*dz,z:x0*dz-z0*dx,dx,dz};
+  const measured=b.i===5433 && b.pumpDeck===b.h && b.pumpGrade;
   const base=b.y0+b.h-s.deck;
   const point=(u,v,h)=>[f.x+dx*u+dz*v,base+h,f.z+dz*u-dx*v];
   function box(u,v,lo,hi,w,d,key,colour){
@@ -155,7 +156,7 @@ export function renderStation(b,builder,dem,grid){
     }
     return true;
   }
-  const thick=b.i===4225 ? .53 : .91;
+  const thick=measured ? 1.28 : b.i===4225 ? .53 : .91;
   const centre=(s.join+s.end)/2,depth=s.end-s.join;
   box(s.width/2,centre,s.deck-thick,s.deck-.15,s.width,depth,'plasterClean',[.82,.81,.76]);
   box(s.width/2,centre,s.deck-.16,s.deck-.045,s.width+.06,depth+.06,'plasterClean',s.trim);
@@ -169,12 +170,26 @@ export function renderStation(b,builder,dem,grid){
   }
   // The shop link rises towards the pumps at 4225. At 4234
   // and 5433 it is a barrel vault, steep at either end.
-  const profile=b.i===4225?[[0,6.12],[s.join,7.45]]:
+  const profile=measured ?
+    [[0,29.84],[.45,30.32],[.7,30.48],[1.17,30.88],[1.77,31.25],
+     [2.4,31.44],[3.3,31.6],[3.97,31.44],[4.63,31.28],[5.3,31.12],
+     [5.67,30.8],[s.join,30.64]].map(([v,h])=>[v,h-base]) :
+    b.i===4225?[[0,6.12],[s.join,7.45]]:
     Array.from({length:15},(_,j)=>{
       const t=j*Math.PI/14;
       return [(1-Math.cos(t))*s.join/2,6.12+1.09*Math.sin(t)];
     });
   const {left:l,right:r}=s, thickness=.4;
+  if(measured){
+    const ceiling=(l,r,s,t,h)=>grid.addCeiling?.([[l,s],[r,s],[r,t],[l,t]].map(([u,v])=>{
+      const [x,,z]=point(u,v,0);return [x,z];
+    }),h);
+    ceiling(0,s.width,s.join,s.end,base+s.deck-thick);
+    for(let i=1;i<profile.length;i++){
+      const [v,a]=profile[i-1],[w,h]=profile[i];
+      ceiling(l,r,v,w,base+Math.min(a,h)-thickness);
+    }
+  }
   function quad(key,p,q,r,t,n,c){
     const width=Math.hypot(...p.map((a,i)=>a-q[i]))/4, height=Math.hypot(...p.map((a,i)=>a-t[i]))/4;
     builder.addQuad(key,p,q,r,t,[0,0],[width,0],[width,height],[0,height],n,c);

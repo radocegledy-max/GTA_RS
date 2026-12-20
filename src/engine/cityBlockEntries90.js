@@ -291,7 +291,7 @@ function distributeAlongSide(runs, side, targetCount) {
 // All other blocks keep entrances ONLY on their real entrance elevation (never
 // inventing doors on balcony/cellar walls such as #929, #930, #5872, #5724).
 const STAIRCORE_THROUGH_BLOCKS = new Set([
-  601, 603, 604, 607,
+  601, 603, 604,
   2201, 2203,
   2381, 2384, 2542,
 ]);
@@ -411,7 +411,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   }
 
   // 4. Mirror through-entrances ONLY on photo-verified projecting-staircore blocks
-  //    (Jánošíkova #2203, I. Hatvaniho #2201, Malohontská #601/#603/#604, #607,
+  //    (Jánošíkova #2203, I. Hatvaniho #2201, Malohontská #601/#603/#604,
   //    #2381, #2384, #2542). Never invent doors on unverified balcony/cellar elevations.
   if (STAIRCORE_THROUGH_BLOCKS.has(b.i)) {
     const presentSides = new Set(primarySeeds.map(d => d.side).filter(Boolean));

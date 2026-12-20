@@ -150,6 +150,7 @@ import {prepareTatraRoof} from './tatraRoof.js';
 import {prepareRybarskaShop} from './rybarskaShop.js';
 import {prepareHouseSections} from './houseSections.js';
 import {applyGarageSurvey} from './garageSurvey.js';
+import {prepareKosickaPump} from './kosickaPump.js';
 import {prepareStations} from './stationRoofs.js';
 import {prepareDriveBays} from './passage.js';
 import {prepareReviewedRoofs} from './reviewedRoofs.js';
@@ -331,6 +332,8 @@ function applyRoofSections(models) {
 function surveyForPlan(b,survey) {
   const match=survey[b.i];
   if (!b.zbgis && (
+    (b.i===4066 && match?.ref==='CC2C7118-E529-418B-B0BD-428B7281718D') ||
+    (b.i===829 && match?.ref==='34C0F886-71BB-45CD-9FB2-60934CBFC35B') ||
     (b.i===4964 && match?.ref==='7C16499C-B7F1-4012-9258-D274FEEB089B') ||
     (b.i===4977 && match?.ref==='3CA0D7C1-666C-4CCB-9CFE-BB31AA24858E') ||
     (b.i===1507 && match?.ref==='BCB40812-AAC7-44D4-8F20-7635FA806693') ||
@@ -447,6 +450,7 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
   prepareSlabDetails(models);
   prepareIndustrialRoofs(models);
   prepareStations(models);
+  prepareKosickaPump(models);
   prepareCommercialRoofs(models);
   applyGarageSurvey(models);
   prepareWestRestaurant(models);

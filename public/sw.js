@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.78, Mlynská, Tolstého, Športová, Západ and Sobôtka)
-const CACHE_NAME = 'gta-rs-3d-v42.78';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.79, Rimava, Košická, Školská, L. Novomeského and Sobôtka)
+const CACHE_NAME = 'gta-rs-3d-v42.79';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
