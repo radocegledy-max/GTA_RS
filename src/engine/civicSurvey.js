@@ -152,7 +152,24 @@ export function school610Bays(i,L){
     row(axes,w,2.52,4.7,5);
     row(axes,w,5.04,7.19,5);
   }
-  if([11,12,13,17,18,36,37].includes(i)){
+  // Športová. Edge 36: pass 24 resolves two narrow openings every
+  // 3.60 m. The court side on 18 has six tall lights per 7.2 m bay
+  // in pass 8. Repeat the visible ends behind trees and over the
+  // unobserved far end. Sills are relative to each local roof cap.
+  if(i===18||i===36){
+    for(let k=0;k<4;k++){
+      const y=1.30+3.31*k;
+      if(i===18)row(bank(8,7.2),6.54,y,y+2.03,6);
+      else row(bank(16,3.6).flatMap(u=>[u-.975,u+.975]),.90,y,y+2.03,1);
+    }
+  }
+  // Blue stair tower. Passes 8 and 48 see the high half-landings,
+  // pass 24 shows all five triple lights at a 3.30 m pitch.
+  if(i===33)for(let k=0;k<5;k++){
+    const y=1.46+3.30*k;
+    row([4.12],2.96,y,y+.71,3,'survey');
+  }
+  if([11,12,13,17,37].includes(i)){
     const axes=bank(Math.floor(L/3.03),3.03);
     for(const y of [1.01,4.41,7.81,11.21])row(axes,2.56,y,y+1.91,3);
   }

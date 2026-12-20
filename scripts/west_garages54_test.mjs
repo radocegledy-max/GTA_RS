@@ -21,7 +21,24 @@ prepareWestGarages54(revised);
 assert.deepEqual(revised,snapshot);
 const mats=new Proxy({},{get:(t,k)=>t[k]??=new THREE.MeshStandardMaterial({name:k,map:new THREE.Texture()})});
 const area=(a,b,c)=>Math.abs((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))*.5;
+// Side and back paint follows each measured wall through to the sloping
+// eave. Gates and neighbouring walls retain their own materials.
+const measured={
+  6098:{0:['7586a9','7e8aab']},
+  6515:{0:['e0e4ed','e9e8ec'],1:['8b91b1','9095b6']}
+};
 function render(b){
+  const tone=b.westGarage54&&measured[b.i];
+  const colours={};
+  function colour(k,vs,col){
+    if(!tone||k!=='plasterClean'||!col)return;
+    for(const i of Object.keys(tone)){
+      const [x,z]=b.p[i],[u,v]=b.p[(Number(i)+1)%b.p.length];
+      if(vs.every(([a,,c])=>Math.abs((u-x)*(c-z)-(v-z)*(a-x))<1e-5)){
+        (colours[i]??=[]).push(new THREE.Color(...col).getHexString());
+      }
+    }
+  }
   let high=-Infinity,total=0,collisions=0;
   const collect=(...vertices)=>{
     assert(vertices.flat().every(Number.isFinite));
@@ -30,8 +47,8 @@ function render(b){
   const builder={
     antennaPass(){},
     addTri(k,a,c,d){collect(a,c,d);if(k.includes('roof'))total+=area(a,c,d);},
-    addQuad(k,a,c,d,e){collect(a,c,d,e);},
-    addPanel(k,vs){collect(...vs);}
+    addQuad(k,a,c,d,e,s,t,u,v,n,col){collect(a,c,d,e);colour(k,[a,c,d,e],col);},
+    addPanel(k,vs,s,t,n,col){collect(...vs);colour(k,vs,col);}
   };
   const root=buildLoD3Buildings([{...b,s:null}],dem,mats,builder,{addPolygon(){collisions++;}},null);
   const gates=[];
@@ -45,6 +62,7 @@ function render(b){
       gates.push(size.y);
     }
   }
+  if(tone)assert.deepEqual(colours,tone);
   assert.equal(collisions,1,b.i+' collision polygon');
   return {high,total,gates};
 }

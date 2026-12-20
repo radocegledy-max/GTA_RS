@@ -6,6 +6,7 @@ python3 scripts/west_hall_links.py --yard --write
 python3 scripts/west_hall_links.py --chapel --write
 python3 scripts/west_hall_links.py --shelter --write
 python3 scripts/west_hall_links.py --rimava --write
+python3 scripts/west_hall_links.py --warehouses --write
 python3 scripts/west_hall_links.py
 """
 from pathlib import Path
@@ -30,8 +31,16 @@ def compact(data):
     return json.dumps(data, ensure_ascii=False, separators=(',', ':'), allow_nan=False).encode()
 
 
-def main(write, *, yard=False, chapel=False, shelter=False, rimava=False):
-    if rimava:
+def main(write, *, yard=False, chapel=False, shelter=False, rimava=False, hall=None):
+    if hall == 6541:
+        ref, index = '3A946611-EF84-4EC0-BF72-0E8CEE5F363A', 6541
+        lots = ['852422_2730/115.C']
+        label, use = 'Building.2424005', 'industrial'
+    elif hall == 6542:
+        ref, index = '43DD2B4D-FE62-49C7-882D-E9757C4CBF39', 6542
+        lots = ['852422_2730/116.C']
+        label, use = 'Building.2426524', 'industrial'
+    elif rimava:
         ref, index = 'E1460BF2-FBB9-48AC-BBF0-974CB7BACA67', 6540
         lots = ['852422_1670/13.C']
         label, use = 'Building.1063313', 'trade'
@@ -56,7 +65,7 @@ def main(write, *, yard=False, chapel=False, shelter=False, rimava=False):
     for k, v in [('status','measured'), ('heightReference','topOfConstruction'),
                  ('lowReference','lowestgroundPoint'), ('currentUse',use)]:
         assert props[k].endswith('/' + v)
-    assert props['heightAboveGround_uom'] == 'm' and props['heightAboveGround'] == {6538:11, 6539:2, 6540:3}.get(index,6)
+    assert props['heightAboveGround_uom'] == 'm' and props['heightAboveGround'] == {6538:11, 6539:2, 6540:3, 6542:7}.get(index,6)
     geo = source['geometry']['coordinates'][0][:-1]
     origin = read('rimavska-sobota-osm.json')['origin']
     cx, cz = origin['lon'], origin['lat']
@@ -161,9 +170,14 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--write', action='store_true')
     which = parser.add_mutually_exclusive_group()
+    which.add_argument("--warehouses", action="store_true", help="Haly C 2730/115 a 2730/116")
     which.add_argument("--rimava", action="store_true", help="Prestrešenie C 1670/13")
     which.add_argument("--shelter", action="store_true", help="Priemyselný dvor C 895/3")
     which.add_argument("--chapel", action="store_true", help="Kaplnka C 494/36 a E 502")
     which.add_argument("--yard", action="store_true", help="Dostojevského C 428")
     args = parser.parse_args()
-    main(args.write, yard=args.yard, chapel=args.chapel, shelter=args.shelter, rimava=args.rimava)
+    if args.warehouses:
+        for i in [6541,6542]:
+            main(args.write, hall=i)
+    else:
+        main(args.write, yard=args.yard, chapel=args.chapel, shelter=args.shelter, rimava=args.rimava)

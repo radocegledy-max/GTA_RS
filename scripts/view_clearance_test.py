@@ -45,7 +45,8 @@ def check():
     plans = [sh.Polygon(r['p'], r.get('ho')) for r in rows]
     index = sh.STRtree(plans)
     cameras = list(places())
-    assert len(cameras) >= 380
+    assert len(cameras) >= 393
+    assert len({key for key, *_ in cameras}) == len(cameras), "Duplicate camera URL"
     conflicts = {}
     for key, _, owner, camera, target in cameras:
         ids = list(blocked(camera, target, owner, rows, plans, index))

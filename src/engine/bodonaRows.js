@@ -24,6 +24,7 @@ const rows={
 // The 916 rear wall has no offsets for the individual loggias. Index its
 // visible stacks from the end of the run (increasing wall distance).
 function bays(id,i,L,front) {
+  if(id===922&&i===48)return {windows:[[1.99,2.07],[5.59,2.16]],balconies:[1]};
   const measured=profiles[id+'_'+i];
   if(measured)return {windows:measured.windows,balconies:measured.balconies};
   const n=Math.max(1,Math.round(L/3.6)),windows=[],balconies=[];

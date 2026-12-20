@@ -467,6 +467,27 @@ wall('2827_0','dfc28c',[
   [band('aa9072',[0,30.34,.01,.46]),band('c19b66',[0,30.34,3.37,3.88]),
     band('dfd5bb',[0,30.34,7.08,8.0]),band('77746d',[0,30.34,8.01,8.22])]);
 for(const i of [1,34])wall('2827_'+i,'dac89d',[],band('aa9072',[0,18.1,.01,.46]));
+// Pass 24 from the courtyard. Subtract the 4.72 m pavement bias
+// of this swath before fitting the transoms. The hall return has
+// a 3 m cadence and an intermediate upright on its lower bank only.
+// The first edge and the lower sill behind the trees are estimates.
+const hallReturn2827=[1.74,4.74,7.77,10.72,13.61,16.42];
+wall('2827_2','d6bd90',hallReturn2827.slice(1).flatMap((u,j)=>{
+  const left=hallReturn2827[j]+.105,right=u-.105;
+  return [
+    ...ribbon(left,right,[(left+right)/2],[[3.88,5.08],[5.41,6.99]]),
+    ...ribbon(left,right,[],[[7.58,8.52]])
+  ].map(q=>({...q,depth:.24,rail:[]}));
+}),[band('aa9072',[0,16.64,.01,.46]),band('c19b66',[0,16.64,5.08,5.41],[0,16.64,6.99,7.58])]);
+// The perpendicular link has a 1.8 m grid on either side of a
+// solid break at U=13.7. Glass sits about 30 cm behind the spandrel.
+// The last two obscured lights continue the upper row's rhythm.
+const link2827=[[2.81,4.66],[5.94,7.67]];
+wall('2827_11','e3d8ba',[
+  ...ribbon(.24,13.33,[1.13,2.82,4.53,6.46,8.29,10.05,11.76],link2827),
+  ...ribbon(14.17,27.39,[15.77,17.55,19.37,21.21,23,24.76,26.83],link2827)
+].map(q=>({...q,depth:.30,rail:[]})),[band('aa9072',[0,27.64,.01,.46]),
+  band('e2dfd1',[0,27.64,4.66,5.94]),band('d2c19e',[0,27.64,7.67,8.22])]);
 // Pass 15. The low ribbon on the return is entirely below the
 // three upper windows. Its vertical bars are estimates.
 wall('2827_18','ddbd82',[

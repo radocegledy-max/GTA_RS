@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [2827,['-1_6'],[18,23]]
+  [2827,['-2_6','-2_7','-1_6','-1_7'],[2,11,18,23]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -60,7 +60,47 @@ for(const [id,tiles,edges] of [
       if(depth!==undefined)assert.ok(Math.abs(distance-.54-depth)<.002,message);
       return color;
     };
-    if(j===18){
+    if(j===2){
+      const posts=[1.74,4.74,7.77,10.72,13.61,16.42];
+      // Pass 24. The 25 mm/m skew is against the cadastral edge.
+      const upper=wall.filter(([u,v,y])=>y>12.42&&y<13.12&&Math.abs(v+.025*u-.9)<.55);
+      for(const post of posts){
+        const n=upper.filter(([u])=>Math.abs(u-post)<.3).length;
+        assert.ok(n>=2,[edge,post,n]);
+        check(post,8.02,'plasterClean',0);
+      }
+      for(let k=1;k<posts.length;k++){
+        const mid=(posts[k-1]+posts[k])/2;
+        for(const y of [4.51,6.09]){
+          check(mid,y,'trimWhite',.208);
+          for(const d of [-.61,.61])check(mid+d,y,'winGlassModern',.24);
+        }
+        check(mid,8.02,'winGlassModern',.24);
+        for(const y of [3.03,5.26,7.22,8.91])check(mid,y,'plasterClean');
+      }
+    }else if(j===11){
+      const posts=[1.13,2.82,4.53,6.46,8.29,10.05,11.76,15.77,17.55,19.37,21.21,23,24.76,26.83];
+      const median=points=>points.map(([u,v])=>v+.014*u).sort((a,b)=>a-b)[Math.floor(points.length/2)];
+      const band=wall.filter(([u,v,y])=>u>2&&u<20&&y>9.52&&y<10.35&&v>-.21&&v<.63);
+      assert.ok(band.length>60,band.length);
+      for(const y of [3.68,6.92]){
+        const glass=wall.filter(([u,v,h])=>u>2&&u<20&&Math.abs(h-4.72-y)<.68&&v>-.21&&v<.38);
+        const depth=median(band)-median(glass);
+        assert.ok(glass.length>28&&Math.abs(depth-.30)<.075,[depth,glass.length]);
+        for(const post of posts){
+          check(post,y,'trimWhite',.268);
+          for(const d of [-.31,.31])check(post+d,y,'winGlassModern',.30);
+        }
+        for(const x of [.12,13.74,27.54])check(x,y,'plasterClean',0);
+      }
+      for(const post of posts.slice(0,12)){
+        check(post,5.14,'plasterClean');
+        if(post===11.76)continue; // no surviving returns on this narrow post in the reduced tile
+        const n=wall.filter(([u,v,y])=>Math.abs(u-post)<.23&&v>-.21&&v<.38&&
+          ((y>7.72&&y<9.21)||(y>10.84&&y<12.25))).length;
+        assert.ok(n>=1,[edge,post,n]);
+      }
+    }else if(j===18){
       const ribbon=wall.filter(([u,v,y])=>u>6.04&&u<8.88&&y>3.44&&y<4.17&&v>.25&&v<.6);
       assert.ok(ribbon.length>18,ribbon.length);
       for(const mid of [6.45,7.51,8.48])check(mid,3.77,'winGlassModern',.36);

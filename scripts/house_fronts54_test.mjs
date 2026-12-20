@@ -1,3 +1,6 @@
+import {Matrix4,Vector3} from 'three';
+import {fitFronts} from '../src/engine/photoGeometry.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import sections from '../src/data/house-sections54.json' with {type:'json'};
 import {renderWestHomeGates} from '../src/engine/westHomeFronts.js';
 import {readFileSync} from 'node:fs';
@@ -102,3 +105,37 @@ for(const [id,s] of Object.entries(sections)){
 console.log({houses:ids.size,walls:Object.keys(fronts).length,windows,doors,gates,pairs,quads,roofs:Object.keys(sections).length});
 assert.deepEqual([ids.size,Object.keys(fronts).length,windows,doors,gates,pairs,Object.keys(sections).length],
   [17,21,41,1,4,10,5]);
+
+// Železničná 29. Re-registering the rear roof lifted the low eave
+// from 3.46 to 4.12 m. Check the original opening in the final wall
+// and the glass instance after photo fitting, without scaling the sill.
+{
+  const scan=fitFronts(models,atlas,()=>{});
+  const b=models.find(q=>q.i===4936),base=b.yg+.14;
+  const [x,z]=b.p[0],[a,c]=b.p[1],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const relative=([u,y,v])=>[(u-x)*dx+(v-z)*dz,y-base,(v-z)*dx-(u-x)*dz];
+  assert.equal(b.h,4.12);
+  const close=(a,b)=>Math.abs(a-b)<.001;
+  const holes=[];
+  const group=buildLoD3Buildings([b],dem,new Proxy({},{get:(_,name)=>({name})}),{
+    addQuad(){},addTri(){},
+    addPanel(key,p){
+      const ps=p.map(relative);
+      if(key==='plasterClean'&&ps.length===8&&ps.every(q=>close(q[2],0)))holes.push(ps.slice(4));
+    }
+  },{addPolygon(p){assert.deepEqual(p,b.p);}},scan);
+  assert.equal(holes.length,1);
+  const expected=[[2.46,.74],[2.46,1.87],[3.44,1.87],[3.44,.74]];
+  assert.ok(expected.every(([l,h])=>holes[0].some(([u,y])=>close(l,u)&&close(h,y))));
+  const glass4936=group.children.find(q=>q.material?.name==='winGlassModern');
+  assert.ok(glass4936);
+  const panes=[];
+  for(let i=0;i<glass4936.count;i++){
+    const matrix=new Matrix4();
+    glass4936.getMatrixAt(i,matrix);
+    const [u,h,d]=relative(new Vector3().setFromMatrixPosition(matrix).toArray());
+    if(close(u,2.95)&&close(h,1.305)&&close(d,-.16))panes.push(new Vector3().setFromMatrixScale(matrix));
+  }
+  assert.equal(panes.length,1);
+  assert.ok(close(panes[0].x,.965)&&close(panes[0].y,1.115));
+}

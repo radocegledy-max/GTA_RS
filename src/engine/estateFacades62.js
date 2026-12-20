@@ -24,6 +24,42 @@ function lights(bays,x,lo,hi,L,paired){
     bays.push(cell(u,.462,lo,hi,-bays.length-1,-1,{cellar:true}));
   }
 }
+// Blank ends of the five-storey blocks. Distances are local to the
+// indicated ring edge. Keep these out of the window and entrance grids.
+export function rybarskaEnds(b,i,L,H,stripe,builder,base){
+  if(b.c!=='cinziak'||b.series?.floors!==5)return false;
+  const {basement}=b.series;
+  if(b.i===922&&i===25&&L>15&&L<16){
+    // Coloured SRF1 returns, tile -22_-1. The dark red horizontal
+    // stroke crosses the left upright and ends inside the pale field.
+    const apricot=[.759,.386,.216],wine=[.435,.099,.063];
+    stripe(0,L,0,3.23,basement);
+    stripe(5.27,11.50,6.91,13.55,apricot);
+    stripe(6.32,10.64,7.99,12.51,b.series.tint[i]);
+    stripe(4.44,8.48,9.65,10.90,wine);
+    return true;
+  }
+  if(b.i===920&&(i===0||i===2)&&L>11&&L<12){
+    // Both 920_0 and 920_2 are mint at grade. Registered vertical
+    // profiles show the two higher transitions on each end as well.
+    stripe(0,L,0,2.95,basement);
+    stripe(0,L,8.55,14.18,[.548,.635,.673]);
+    stripe(0,L,14.18,H,basement);
+    return true;
+  }
+  if(b.i===916&&(i===0||i===5)&&L>12&&L<13){
+    // 916_0 and 916_5. The narrow lavender band is visible on _5
+    // only. The low projecting covers are not full-height doors.
+    stripe(0,L,0,2.81,basement);
+    if(i===5)stripe(0,L,2.81,4.12,[.455,.421,.523]);
+    const f=localFacade47(b,i,builder,base),x=i===5?2.36:8.08;
+    f.box(x-.67,x+.67,.86,1.94,-.01,.31,[.162,.125,.129]);
+    f.box(x-.78,x+.78,1.94,2.055,-.01,.48,[.495,.521,.559]);
+    return true;
+  }
+  return false;
+}
+
 export function rybarska62(b,i,source,L,H,stripe){
   if((b.i!==916&&b.i!==920)||b.c!=='cinziak'||b.series?.floors!==5||!source.length)return;
   const profile=elevations[b.i+'_'+i],stairs=b.i===920&&i===3;

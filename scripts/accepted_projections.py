@@ -15,6 +15,9 @@ ACCEPTED = {
     '829_6': ('dff7c1d73ba64cd885d0ec18', '0fdc79c544fd56f1edf98cda96eaa54180f5092adffaeb502f889d2a493a5d62', 3.8),
     '1064_0': ('1123c46a43d96aaf5d9f8962', '3b6ae3ae80f7e40b65ddef1232c902b6b0db983b8b5a52b194567b2661d91054', 3.8),
     '5759_2': ('139559af99ba715d15273a9b', '5734d59ccacfb5219a1df4c13d6b2f890b77c807f08b038535a5cbd4a27fc54d', 2.515),
+    '5760_2': ('842ef860da9b57a6e2d06b3d', '934ef745c265b93b39093f897957d72b7bae9a97ef1807f2ba3ade9c1e8571a8', 2.906),
+    '5760_3': ('e69b5bc3631c5064a34753cf', '30e053a926b2d6ff82a02d8d7cb4d5aebb06dca9c4bab8d7027aab3fc8d076ba', 2.906),
+    '5665_3': ('5f4df0782186d83a590566e8', 'b5d32a7af8da355da162863d06dcfef22a2208c73ee734b80908a3d2511b1368', 2.908),
     '5718_3': ('1ecb0457ec12c78df812dd01', '50050c3ee74a04f785ad5e950078855e71b580af6ade41265a1a0cd43d124f44', 5.549),
     '5942_3': ('0aa5f34f8272587b2cacb4e1', '098edeee49b06691fef6c0b20e361a85f53dd3f10ffdd45e86d39b50eef10463', 5.474),
     '5872_1': ('9830eb125133bf205eaf6beb', '0f0903e42e09bf654693387aa6fd380330a764343b70bada252d737ace8e8be5', 28.979),
@@ -64,6 +67,8 @@ def publish(source):
                                base=top*(1-74/height), top=top*(1-8/height))
     # Measured in the original plan axis against red and blue gate centres.
     frames['5759_2']['shiftAlong'] = -.4851
+    # 5760_2: central upright at pixel 48 aligned to U=1.935 in SRF1.
+    frames['5760_2']['shiftAlong'] = -.46
     frames['5718_3']['shiftAlong'] = -.08128
     # As in sobotkaOffices.js, U=4.90 m in the offset scan maps to
     # the centre of the gable on the surveyed plan. Keep the BU outline.

@@ -1,4 +1,5 @@
 import earcut from 'earcut';
+import {Color} from 'three';
 
 // Four facing rows. Across the two SRF1 driveways the low edges read
 // y=0.65–0.87 and the high edges y=2.2–2.4 in world coordinates.
@@ -126,8 +127,9 @@ export function renderGarageSurvey(b,yTop,builder,roofKey,roofRgb) {
     const [u,v,w]=high[j];
     const len=Math.hypot(u-x,w-z);
     const n=[(z-w)/len,0,(u-x)/len];
+    const top=b.slopePaint?.[i];
     builder.addQuad('plasterClean',[x,yTop,z],[u,yTop,w],high[j],high[i],
-      [0,0],[len/3,0],[len/3,(v-yTop)/3],[0,(y-yTop)/3],n,[.67,.66,.63],true);
+      [0,0],[len/3,0],[len/3,(v-yTop)/3],[0,(y-yTop)/3],n,top?new Color(top).toArray():[.67,.66,.63],true);
   });
   return true;
 }

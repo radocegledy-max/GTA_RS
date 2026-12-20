@@ -48,7 +48,7 @@ function scan(tile,inspect){
     };
   });
   const rgb=36+6*size;
-  for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz,data[rgb+k],data[rgb+k+size],data[rgb+k+2*size]);
+  for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz,data[rgb+k],data[rgb+k+size],data[rgb+k+2*size],k);
 }
 
 
@@ -212,5 +212,36 @@ test('Družstevná 839/8 has two narrow stacks on the back pitch',()=>{
     });
     assert.ok(samples.length>=35);
     assert.ok(Math.abs(Math.max(...samples)-top)<.01&&Math.min(...samples)<10.5);
+  }
+});
+
+test('Jánošíkova 1531 has three separate ridge blocks in the registered cloud',()=>{
+  const b=find(2202),base=b.yg+.14,[x,z]=b.p[2],{tx,tz}=blockInfo(b).edges[2];
+  const local=(X,Z)=>[(X-x)*tx+(Z-z)*tz,(X-x)*tz-(Z-z)*tx];
+  const caps=[];
+  buildLoD3Buildings([b],dem,mats,{
+    ...builder,
+    addQuad(key,a,c,d,e,...rest){
+      if(key!=='plasterClean'||rest[4][1]<.99||a[1]-base<14.68)return;
+      const [u,v]=local((a[0]+d[0])/2,(a[2]+d[2])/2);
+      caps.push({u,v,top:a[1]-base,w:Math.hypot(a[0]-c[0],a[2]-c[2]),hits:[]});
+    }
+  },grid,atlas);
+  assert.equal(caps.length,3);
+  assert.equal(blockInfo(b).floors,3);
+  const registry=JSON.parse(readFileSync(new URL('../src/data/scan-registration.json',import.meta.url)));
+  const entry=registry.tiles['t_-7_-1.srf.gz'];
+  const cm=gunzipSync(file('scan-registration/'+entry.key.slice(0,20)+'.bin.gz'));
+  scan('-7_-1',(X,y,Z,r,g,b,k)=>{
+    const h=y-base-cm.readInt16LE(k*2)/100;
+    if(h<14.68||h>15.5)return;
+    const [u,v]=local(X,Z);
+    for(const cap of caps)
+      if(Math.abs(u-cap.u)<cap.w/2+.05&&Math.abs(v-cap.v)<.45)cap.hits.push([u,h]);
+  });
+  for(const {u,w,hits,top} of caps){
+    assert.ok(hits.length>=16);
+    assert.ok(hits.some(p=>p[0]<u-w*.32)&&hits.some(p=>p[0]>u+w*.32));
+    assert.ok(hits.some(p=>p[1]<14.83)&&hits.filter(p=>Math.abs(p[1]-top)<.12).length>=3);
   }
 });

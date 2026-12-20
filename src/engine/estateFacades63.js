@@ -15,7 +15,10 @@ const faces={
   922:{
     26:[2.37,3.58,'lw'],31:[1.18,3.57,'wllw'],33:[2.01,0,'d'],
     35:[1.17,3.57,'wllw'],37:[1.49,0,'d'],39:[1.2,3.25,'wl'],
-    41:[1.71,3.35,'lwdw'],43:[2.98,0,'l'],45:[1.72,3.07,'lwd']
+    41:[1.71,3.35,'lwdw'],43:[2.98,0,'l'],45:[1.72,3.07,'lwd'],
+    // 922_48 shows a single triple window and a single stack of
+    // loggias. The far right of the frame is beyond the gable.
+    48:[1.99,3.60,'wl']
   }
 };
 const pearl=[.807,.789,.769],clay=[.56,.256,.172];

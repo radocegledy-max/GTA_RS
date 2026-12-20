@@ -33,7 +33,7 @@ function paint(b,i,portal){
   }
   return result;
 }
-function scan(tile,inspect){
+function scan(tile,inspect,withColor=false){
   const [bx,bz]=read('rs-wall-alignment').registration.bias;
   const data=gunzipSync(file('scan-tiles/t_'+tile+'.srf.gz'));
   assert.equal(data.toString('ascii',0,4),'SRF1');
@@ -46,7 +46,19 @@ function scan(tile,inspect){
       return origin+val*f;
     };
   });
-  for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz);
+  if(!withColor){
+    for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz);
+    return;
+  }
+  const registration=JSON.parse(readFileSync(new URL('../src/data/scan-registration.json',import.meta.url)));
+  const entry=registration.tiles['t_'+tile+'.srf.gz'];
+  const cm=entry&&gunzipSync(file('scan-registration/'+entry.key.slice(0,20)+'.bin.gz'));
+  if(cm)assert.equal(cm.length,size*2);
+  for(let k=0;k<size;k++){
+    const offset=36+6*size+k;
+    inspect(X(k)-bx,Y(k)-(cm?cm.readInt16LE(k*2)/100:0),Z(k)-bz,
+      data[offset],data[offset+size],data[offset+2*size]);
+  }
 }
 
 const faces={
@@ -136,5 +148,81 @@ test('SRF1 returns at the relocated loggias and canopies on 918 and 922',()=>{
         assert.ok(t.hits*3<measured.hits,id+'_'+i);
       }else assert.ok(t.hits>(t.door?18:260),id+'_'+i);
     }
+  }
+});
+
+function wallSamples(b,i,tile){
+  const [x,z]=b.p[i],{tx,tz,len}=blockInfo(b).edges[i],samples=[];
+  scan(tile,(a,h,d,r,g,blue)=>{
+    const u=(a-x)*tx+(d-z)*tz,v=(d-z)*tx-(a-x)*tz;
+    if(u>=0&&u<len&&Math.abs(v)<1.5)samples.push({u,v,y:h-b.yg-.14,r,g,blue});
+  },true);
+  return samples;
+}
+test('Rybárska 1632, photo 922_48 and five registered loggia levels leave no third axis',()=>{
+  const b=find(922),samples=wallSamples(b,48,'-22_-1'),cells=paint(b,48);
+  assert.ok(atlas.photoKeys.includes('922_48'));
+  assert.equal(cells.filter(c=>c.cellar).length,6);
+  assert.equal(cells.filter(c=>c.door63).length,0);
+  for(let row=0;row<5;row++){
+    const level=cells.filter(c=>c.row===row);
+    assert.equal(level.length,2);
+    assert.ok(level[0].triple59&&level[1].balcony&&level[1].deck56==='sides');
+    const hits=level.map(c=>samples.filter(({u,v,y})=>
+      Math.abs(u-(c.l+c.r)/2)<1.45&&v>-.41&&v<.43&&y>2.92+2.8*row&&y<5.72+2.8*row).length);
+    assert.ok(hits[1]>=42&&hits[1]>hits[0]*5);
+  }
+  assert.equal(apartmentLayout(b,48,()=>0).filter(c=>c.row===1).length,2);
+});
+
+function endPanels(b,i){
+  const [x,z]=b.p[i],info=blockInfo(b),{tx,tz}=info.edges[i],base=b.yg+.14;
+  const panels=[];
+  const mesh={addQuad(key,a,c,d,e,uv1,uv2,uv3,uv4,n,color){
+    const u=p=>(p[0]-x)*tx+(p[2]-z)*tz,v=p=>(p[2]-z)*tx-(p[0]-x)*tz;
+    panels.push({l:u(a),r:u(c),lo:a[1]-base,hi:d[1]-base,v:v(a),color});
+  }};
+  const cells=paintEstateFacades50(mesh,b,info,i,[x,z],[tx,tz],[-tz,0,tx],base,.36,[],[1,1,1]);
+  assert.equal(cells.length,0);
+  return panels;
+}
+function colorAt(panels,x,y){
+  const hits=panels.filter(p=>Math.abs(p.v)<1e-4&&x>p.l&&x<p.r&&y>p.lo&&y<p.hi);
+  assert.equal(hits.length,1);
+  return hits[0].color;
+}
+test('Rybárska, blank gables keep the scanned frame, colour bands and two low covers',()=>{
+  const b=find(922),panels=endPanels(b,25),samples=wallSamples(b,25,'-22_-1');
+  const field=colorAt(panels,9.3,11.8),frame=colorAt(panels,5.75,11.8),stroke=colorAt(panels,5.75,10.3);
+  assert.ok(frame[0]>frame[1]*1.6&&stroke[0]<frame[0]&&field[1]>frame[1]);
+  for(const [x,y,tint] of [[5.75,11.8,frame],[11.1,10.3,frame],[8,13.1,frame],[8,7.5,frame],
+    [6.9,10.3,stroke],[8.7,11.7,field]]){
+    assert.deepEqual(colorAt(panels,x,y),tint);
+    const red=samples.filter(p=>Math.abs(p.u-x)<.48&&Math.abs(p.y-y)<.42&&p.v>-.61&&p.v<.04)
+      .map(p=>p.r-p.g).sort((a,b)=>a-b);
+    assert.ok(red.length>=5);
+    const median=red[Math.floor(red.length/2)];
+    assert.ok(tint===field?median<10:tint===stroke?median>37:median>19);
+  }
+  for(const i of [0,2]){
+    assert.ok(atlas.photoKeys.includes('920_'+i));
+    const b=find(920),panels=endPanels(b,i),samples=wallSamples(b,i,'-23_-2');
+    const upper=colorAt(panels,5,16),middle=colorAt(panels,5,11),lower=colorAt(panels,5,6);
+    assert.deepEqual(colorAt(panels,5,2),upper);
+    assert.ok(upper[1]>upper[2]&&middle[0]<lower[0]);
+    const changes=[6,11,16].map(y=>{
+      const g=samples.filter(p=>Math.abs(p.y-y)<.85&&p.u>1&&p.u<10&&Math.abs(p.v-(i===2?.18:-.73))<.36)
+        .map(p=>p.g-p.blue).sort((a,b)=>a-b);
+      assert.ok(g.length>70);
+      return g[Math.floor(g.length/2)];
+    });
+    assert.ok(changes[0]<changes[1]&&changes[1]<0&&changes[2]>0);
+  }
+  for(const i of [0,5]){
+    assert.ok(atlas.photoKeys.includes('916_'+i));
+    const panels=endPanels(find(916),i);
+    const cover=panels.find(p=>Math.abs(p.v-.48)<.001&&p.r>p.l&&p.hi>p.lo);
+    assert.ok(cover&&cover.hi<2.1&&cover.r-cover.l>1.5);
+    assert.equal((cover.l+cover.r)/2<4,i===5);
   }
 });

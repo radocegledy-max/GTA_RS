@@ -82,7 +82,7 @@ const area = ring => Math.abs(ring.reduce((sum,[x,z],i)=>{
 test('Roof-only structures do not become floors, and low wings tile the parent footprint',()=>{
   const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
   for(const [id,floors,top,sections] of [
-    [2202,3,14.48,1],[2383,2,12.99,1],[2587,6,24.01,1],[2796,4,12.98,3],
+    [2202,3,15.26,1],[2383,2,12.99,1],[2587,6,24.01,1],[2796,4,12.98,3],
     [3128,4,20.92,1],[4093,4,15.8,2],[5065,5,18.91,1]
   ]){
     const b=blocks.find(b=>b.i===id);
@@ -107,6 +107,7 @@ test('Roof-only structures do not become floors, and low wings tile the parent f
       addOrientedBox(){}
     },null);
     for(const part of parts)assert.ok(footprints.has(part.p),id+' no collision footprint');
+    if(id===2202)near(b.surveyRidge,14.48);
     near(max-b.yg-.14,top);
   }
 });

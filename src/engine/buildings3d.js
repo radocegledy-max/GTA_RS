@@ -1,3 +1,4 @@
+import {zeleznicnaRoof97} from './zeleznicna97.js';
 import {zeleznicnaStacks93} from './zeleznicna93.js';
 import {porchCollider92,renderOkruzna92} from './okruzna92.js';
 import {stacks91,houseFront91} from './houseSurvey91.js';
@@ -232,6 +233,8 @@ import {drawDostojevskehoYard} from './dostojevskehoYard.js';
 import {drawChapel} from './chapel.js';
 import {renderYard895} from './yard895.js';
 import {drawRimavaCanopy} from './rimavaCanopy.js';
+import {drawHalls2730} from './halls2730.js';
+import {drawOuterHall} from './outerHalls.js';
 import {buildWestRestaurant} from './westRestaurant.js';
 import {renderStairs,stairOpening} from './blockStairs.js';
 import {renderSlabDetails} from './slabDetails.js';
@@ -639,6 +642,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===4332)markusaMast74(b,bldBuilder,yTop);
     if(idx===2912||idx===3922||idx===5098||idx===5589)roofDetails73(b,bldBuilder,yTop);
     renderMeasuredStacks63(b,bldBuilder,yTop);
+    if(idx===4929||idx===4936)zeleznicnaRoof97(b,bldBuilder,yTop);
     if(idx===4933)zeleznicnaStacks93(b,bldBuilder,yTop);
     if(idx===1906&&renderOkruzna92(b,bldBuilder,yTop,roofKey,roofRgb))continue;
     if(idx===2901||idx===5331)stacks91(b,bldBuilder,yTop);
@@ -648,6 +652,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.shopParts){renderRybarskaShop(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.dostojevskehoYard){drawDostojevskehoYard(b,bldBuilder);continue;}
     if(b.chapel){drawChapel(b,bldBuilder,colliderGrid);continue;}
+    if(b.halls2730){drawHalls2730(b,bldBuilder);continue;}
+    if(b.outerHall){drawOuterHall(b,bldBuilder);continue;}
     if(b.restaurant || b.westHall){buildWestRestaurant(b,bldBuilder,dem);continue;}
     if (idx===2972) {
       buildHouse2972(b,bldBuilder,roofKey,roofRgb);

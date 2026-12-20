@@ -102,3 +102,21 @@ for(const id of ids){
 }
 assert.equal(walls,serviceFaces48.length);
 console.log({buildings:ids.length,walls,bays,roofs:Object.keys(top).length,canopies:4});
+
+// Photo 1_11 looks into a recess with two landings, not a row of glass.
+{
+  const service=blocks.get(1),base=service.yg+.14,grid=new SpatialCollisionGrid();
+  const [x,z]=service.p[11],[u,v]=service.p[12],L=Math.hypot(u-x,v-z);
+  const at=(s,d)=>[x+((u-x)*s-(v-z)*d)/L,z+((v-z)*s+(u-x)*d)/L];
+  const depth=([px,,pz])=>((pz-z)*(u-x)-(px-x)*(v-z))/L;
+  const floor=[];
+  assert.ok(renderServices48(service,11,{addPanel(k,p){assert.equal(p.length,8);},
+    addQuad(k,a,b,c,d,uv,st,qt,rt,n){
+      assert.ok(!k.toLowerCase().includes('glass'));
+      if(n[1]===1&&Math.min(...[a,b,c,d].map(depth))<-.4)floor.push([a[1]-base,depth(a)]);
+    }},base,dem,grid));
+  assert.ok(floor.some(([y,z])=>Math.abs(y-.55)<.001&&z< -1.18));
+  assert.ok(floor.some(([y,z])=>Math.abs(y-1.87)<.001&&z< -5.51));
+  assert.ok(grid.contains(...at(5.4,1.11)));
+  assert.ok(!grid.contains(...at(5.4,1.56)));
+}

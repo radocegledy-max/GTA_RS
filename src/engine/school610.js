@@ -44,7 +44,7 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
     perforatedWall(builder,a,[dx,dz],n,L,base,foot*scale,top*scale,
       cells.map(q=>({...q,b:q.b*scale,t:q.t*scale})),tint);
     for(const {l,r,b:s,t,panes,door,gate} of cells){
-      const depth=i===27?.35:i===3||i===5?.26:.15;
+      const depth=i===27?.35:i===36?.29:i===33?.22:i===18||i===3||i===5?.26:.15;
       const key=door ? iron:trim;
       panel(gate?iron:'winGlassModern',l,r,s,t,-depth);
       for(const u of [l,r]){
@@ -65,7 +65,10 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
         const u=l+j*(r-l)/panes,w=j===0||j===panes?.069:.035;
         panel(key,u-w,u+w,s,t,-depth+.029);
       }
-      panel(key,l,r,t-.53,t-.475,-depth+.03);
+      if(i!==33){
+        const cross=i===36?t-.99:t-.53;
+        panel(key,l,r,cross,cross+.055,-depth+.03);
+      }
       if(door){
         box(iron,(l+r)/2,.65,t+.19,t+.34,r-l+.98,1.61);
         for(const s of [-1,1])box(trim,(l+r)/2+.13*s,-.056,.89,1.42,.037,.052);
@@ -80,7 +83,7 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
       for(const q of cells)if(q.b<3)box(plaster,q.l-.16,.058,.45,top-.13,.22,.21,pale);
       box(plaster,L/2,.018,4.74,4.99,L,.08,blue);
     }
-    if(i===18||i===36||i===12){
+    if(i===12){
       for(const h of [3.39,6.79,10.19,13.59])box(plaster,L/2,.015,h,h+.28,L,.06,blue);
     }
     if([3,5,6,10,12,15,18,30,36].includes(i))box(iron,L-.11,.07,.29,top-.1,.09,.13);

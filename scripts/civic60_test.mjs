@@ -50,6 +50,9 @@ for(const i of ids){
       close(best-offset,d,.003);
     };
     const points=[],tiles=new Set();
+    // Športová court wall in pass 8 lies 1.28 m outside the parcel
+    // plane. Read that distinct strip for the new six-light check.
+    const outer=i===610&&edge===18?1.77:i===2577?3.1:i===2596?1.25:.78;
     for(let j=0;j<=L+1;j++)for(const d of [0,-2.1])
       tiles.add(Math.floor((x+j*dx-dz*d+bx)/80)+'_'+Math.floor((z+j*dz+dx*d+bz)/80));
     for(const name of tiles){
@@ -64,7 +67,7 @@ for(const i of ids){
       for(let k=0;k<size;k++){
         const sx=X(k)-bx-x,sz=Z(k)-bz-z,y=Y(k)-base;
         const u=sx*dx+sz*dz,v=sz*dx-sx*dz;
-        if(u>0&&u<L&&v> -2.45&&v<(i===2577?3.1:i===2596?1.25:.78))points.push([u,v,y]);
+        if(u>0&&u<L&&v> -2.45&&v<outer)points.push([u,v,y]);
       }
     }
     const depth=(l,r,s,t,min=8,limit=-.76)=>{
@@ -198,6 +201,48 @@ for(const i of ids){
     hit(1.37,1.93,'plasterClean',0);
     hit(1.37,2.57,'winGlassModern',.35);
     hit(9.43,1.73,'winGlassModern',.35);
+    const stair=wall(33);
+    for(const [k,h] of [6.82,10.15,13.42,16.75,20.05].entries()){
+      // Pass 24 is high by about 4.8 m. Compare only local depths.
+      const surface=y=>stair.depth(2.4,4.85,y-.25,y+.25,15,.30);
+      assert.ok(surface(h-.75)-surface(h)>.075,h);
+      const y=1.81+3.30*k;
+      for(const x of [3.15,4.12,5.09])stair.hit(x,y,'winGlassModern',.22);
+      for(const x of [3.627,4.613])stair.hit(x,y,'trimWhite',.191);
+      stair.hit(4.12,y-.61,'plasterClean',0);
+    }
+    const street=wall(36);
+    for(const [k,[a,b]] of [[5.4,7.23],[8.64,10.48],[11.95,13.65],[15.27,17.09]].entries()){
+      const y=1.94+3.31*k;
+      const rows=street.points.filter(([u,v,h])=>u<38&&v>-1.09&&v<.35&&h>a&&h<b);
+      // Correct for the slight yaw of the observed wall to distinguish
+      // recesses from masonry across the 38 m unoccluded portion.
+      const deep=points=>points.filter(([u,v])=>v-.01093*u<-.62).length;
+      const lights=rows.filter(([u])=>{const s=u%3.6;return s>.22&&s<1.10||s>2.19&&s<3.12;});
+      const piers=rows.filter(([u])=>{const s=u%3.6;return s>1.24&&s<2||s>3.15&&s<3.58;});
+      assert.ok(lights.length>315&&piers.length>315);
+      assert.ok(deep(lights)/lights.length>.30&&deep(piers)/piers.length<.035);
+      for(let j=0;j<16;j++){
+        const c=1.68+3.6*j;
+        for(const x of [c-.975,c+.975])street.hit(x,y,'winGlassModern',.29);
+        street.hit(c,y,'plasterClean',0);
+      }
+    }
+    const court=wall(18);
+    for(const [lo,hi] of [[5,5.83],[7.52,9.12],[10.7,12.41]]){
+      const count=x=>court.points.filter(([u,v,h])=>v>.61&&h>lo&&h<hi&&Math.abs(u-x)<.22).length;
+      for(const l of [43.02,50.2]){
+        const posts=Array.from({length:7},(_,j)=>count(l+1.09*j));
+        const glass=Array.from({length:6},(_,j)=>count(l+1.09*(j+.5)));
+        const sum=arr=>arr.reduce((s,n)=>s+n,0);
+        assert.ok(sum(posts)>40&&sum(posts)>6*sum(glass),[lo,l,posts,glass]);
+      }
+    }
+    for(const y of [2.2,5.51,8.82,12.13])for(let j=0;j<8;j++){
+      const u=.226+7.2*j;
+      for(let n=0;n<6;n++)court.hit(u+1.09*(n+.5),y,'winGlassModern',.26);
+      for(let n=1;n<6;n++)court.hit(u+1.09*n,y,'trimWhite',.231);
+    }
   }else{
     // At P. Dobšinského the short upper lights start later than
     // the classroom bands. Sample wall depth either side of the sill.

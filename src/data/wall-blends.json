@@ -27,6 +27,34 @@
     "correlation": 0.91787,
     "shiftAlong": -0.4851
   },
+  "5760_2": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 2.906,
+    "composite": true,
+    "batch": "842ef860da9b57a6e2d06b3d",
+    "correlation": 0.64685,
+    "shiftAlong": -0.46
+  },
+  "5760_3": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 2.906,
+    "composite": true,
+    "batch": "e69b5bc3631c5064a34753cf",
+    "correlation": 0.71266
+  },
+  "5665_3": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 2.908,
+    "composite": true,
+    "batch": "5f4df0782186d83a590566e8",
+    "correlation": 0.50441
+  },
   "5718_3": {
     "left": 0,
     "right": 1,

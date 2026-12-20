@@ -16,6 +16,7 @@ import shapely as sh
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
+OUTER_HALLS = {q['i'] for q in json.loads((ROOT/'src/data/outer-halls.json').read_bytes())}
 FLAGS = {
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
@@ -157,7 +158,7 @@ def report(models):
             mixed = [e for e in row['photoCrops'] if f'{i}_{e}' in blends]
             if mixed:
                 row['blendedCrops'] = mixed
-        if b.get('buFootprint') or i in (6535,6536,6537,6540):
+        if b.get('buFootprint') or i in OUTER_HALLS or i in (6535,6536,6537,6540,6541,6542):
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
             # Snap each original vertex with GEOS as for shape above.

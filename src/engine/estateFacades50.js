@@ -21,7 +21,7 @@ import {prepareSvobodu66,svobodu66} from './estateFacades66.js';
 import {malohontska65} from './estateFacades65.js';
 import {prepareWest64,west64} from './estateFacades64.js';
 import {rear63} from './estateFacades63.js';
-import {rybarska62} from './estateFacades62.js';
+import {rybarska62,rybarskaEnds} from './estateFacades62.js';
 import {druzstevna61} from './estateFacades61.js';
 import {skolska60} from './estateFacades60.js';
 import {shapeEstateFacades59,prepareMladeze59,skolska59} from './estateFacades59.js';
@@ -185,6 +185,10 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
   function quad(l,r,lo,hi,d,rgb,material='plasterClean'){
     builder.addQuad(material,point(l,lo,d),point(r,lo,d),point(r,hi,d),point(l,hi,d),
       [l/4.2,lo/4.2],[r/4.2,lo/4.2],[r/4.2,hi/4.2],[l/4.2,hi/4.2],n,rgb);
+  }
+  if(!bays.length&&rybarskaEnds(b,i,L,H,stripe,builder,base)){
+    wallCourses(L,bottom,H,bays,patches,b.series.tint[i],quad);
+    return bays;
   }
   if(b.series?.sidlisko97){
     const wall=paintSidlisko97(b,i,bays,L,H,stripe,quad);

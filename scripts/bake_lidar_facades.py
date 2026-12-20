@@ -57,15 +57,16 @@ def building_plans():
     # the survey rather than transferring the legacy 60_0 strip.
     for model in models:
         i = model['i']
-        if i not in (60, 3849, 5798, 5809):
+        if i not in (60, 3849, 4119, 4121, 5798, 5809):
             continue
         row = audit[i]
         p = row['p']
-        if row.get('buFootprint') != model['p'] or len(p) != 4:
+        if row.get('buFootprint') != model['p'] or len(p) != (5 if i==4119 else 4):
             raise ValueError(f"Rebuild city audit for updated footprint {i}")
         # 3849 now has the true outline 4..7 and no closed facade planes.
         # The two other indices are retained at the ends of the depot.
-        flags = {60: [2, 0, 0, 0], 3849: [2, 2, 2, 0], 5798: [1, 0, 0, 1], 5809: [1, 1, 0, 0]}[i]
+        flags = {60: [2, 0, 0, 0], 3849: [2, 2, 2, 0],
+                 4119: [0,0,2,2,0], 4121: [0,0,2,0], 5798: [1, 0, 0, 1], 5809: [1, 1, 0, 0]}[i]
         model.update(p=p, f=flags, c=row['category'], yg=row['baseY']-.14, h=row['h'])
     depot = audit.get(6535)
     if not depot or len(depot['p']) != 9 or depot['category'] != 'industrial':
@@ -97,6 +98,20 @@ def building_plans():
         raise ValueError("Rebuild city audit for the canopy at 1670/13")
     models.append(dict(i=6540, p=cover['p'], f=[0,0,2,0],
                        c='canopy', yg=cover['baseY'], h=cover['h']))
+    for i, flags in [(6541, [0,0,2,0]), (6542, [0,2,2,2])]:
+        hall = audit.get(i)
+        if not hall or len(hall['p']) != 4 or hall['category'] != 'industrial':
+            raise ValueError(f"Rebuild city audit for industrial hall {i}")
+        models.append(dict(i=i, p=hall['p'], f=flags, c='industrial',
+                           yg=hall['baseY']-.14, h=hall['h']))
+    with open(os.path.join(ROOT, "src/data/outer-halls.json")) as f:
+        for record in json.load(f):
+            i = record['i']
+            hall = audit.get(i)
+            if not hall or hall['p'] != record['p'] or hall['category'] != 'industrial':
+                raise ValueError(f"Rebuild city audit for outer hall {i}")
+            models.append(dict(i=i, p=hall['p'], f=record['f'], c='industrial',
+                               yg=hall['baseY']-.14, h=hall['h']))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

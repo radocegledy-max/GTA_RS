@@ -110,3 +110,30 @@ assert.ok(Math.abs(Math.max(...side[0].slice(4).map(along))-36.05)<.001);
 assert.equal(walls,retail47Faces.length);
 assert.equal(boards,29);
 console.log({buildings:ids.length,walls,boards,roofs:Object.keys(tops).length,glazing,panels,bays:4});
+
+// Pass 7, original edges. At street height the long front has six
+// recesses. The shorter return carries the red band over a much deeper door.
+for(const i of [4,5,9,13]){
+  const m=blocks.get(934),base=m.yg+.14,[x,z]=m.p[i],[u,v]=m.p[i+1],L=Math.hypot(u-x,v-z);
+  const local=p=>[+(((p[0]-x)*(u-x)+(p[2]-z)*(v-z))/L).toFixed(2),+(p[1]-base).toFixed(2),
+    +(((p[2]-z)*(u-x)-(p[0]-x)*(v-z))/L).toFixed(2)];
+  const faces=[];
+  assert.ok(renderRetail47(m,i,{addPanel(k,p,uv,idx){
+    assert.ok(idx.length>0&&idx.every(j=>j<p.length));
+  },addQuad(k,a,b,c){faces.push([k,local(a),local(c)]);}},base,dem));
+  const display=faces.filter(([k])=>k==='shopGlass');
+  if(i===4){
+    assert.deepEqual(display.map(([,p])=>p[0]),[7.06,12.4,18.44,24.42,30.4,36.42]);
+    assert.ok(display.every(([,p,q])=>p[1]===1.12&&q[1]===2.77&&p[2]===-.59));
+    const spans=faces.filter(([,a,b])=>a[1]===-.5&&b[1]===3.71&&a[0]<b[0]);
+    assert.deepEqual(spans.map(([,a])=>a[2]),[-.22,-.24,-.26,-.12,-.13]);
+  }else if(i===9){
+    assert.equal(display.length,1);
+    assert.deepEqual(display[0][2],[8.97,2.44,-.91]);
+    assert.ok(faces.some(([,p,q])=>p[0]===6.7&&q[0]===8.78&&p[2]===-.04&&q[2]===-.04));
+  }else{
+    assert.equal(display.length,0);
+    const depth=i===5?-.46:-.41;
+    assert.ok(faces.some(([,p,q])=>p[2]===depth&&q[2]===depth&&q[1]>2));
+  }
+}

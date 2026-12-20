@@ -1,4 +1,4 @@
-import {renderDepotFront57} from './civicDepot57.js';
+import {renderDepotFront57,renderDepotEntry57} from './civicDepot57.js';
 import {Color} from 'three';
 import {localFacade47 as local,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -16,7 +16,7 @@ const wallPlans={
   '1_9':['898e92',[...seq(2.6,4.87,6).map(x=>[x-2.05,x+2.05,null,4.13,'gate']),
     ...row([13.14,17.59],2.65,5.84,7.37)]],
   '1_10':['a2a3a5',[[3.32,5.95,2.52,4.14],[3.6,5.85,5.93,7.46]]],
-  '1_11':['969899',[door(5.36,2.13,4.19)]],
+  '1_11':['969899',[]],
   '1_12':['bf3533',[...row(seq(6.39,1.48,9),1.31,5.91,7.44),
     ...row([5.96,7.36,8.76,10.16],1.28,2.61,4.07),
     ...row(seq(11.62,1.47,5),1.3,3.38,4.11)]],
@@ -145,10 +145,16 @@ export function renderServices48(b,i,builder,base,dem,grid){
     const ground=dem.surfaceAt(...f.at((l+r)*.5,0))-base;
     return {l,r,b:bottom??ground-.04,t,kind};
   });
+  if(key==='1_11'&&renderDepotEntry57(b,f,base,grid))return true;
   if(key==='1_9'&&renderDepotFront57(b,f,base,dem,grid,cells))return true;
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,rgb(tint));
   for(const cell of cells)inset(f,cell,b.i);
   const grey=rgb('979a9f'),red=rgb('bd3935');
+  if(key==='1_10'){
+    // Visible in 1_10 and the offset cluster in pass 9 at U=5.8…6.66.
+    f.box(5.90,6.74,3.54,4.4,-.01,.36,rgb('bebdc0'));
+    f.face(6.09,6.60,3.64,4.29,.37,rgb('777880'));
+  }
   if(key==='1_0')face(17.37,L,-2,b.h,.02,grey);
   if(key==='1_12')face(0,3.74,-2,b.h,.02,grey);
   if(key==='1_9'){

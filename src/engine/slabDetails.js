@@ -70,6 +70,18 @@ export function prepareSlabDetails(models){
 }
 
 export function renderSlabDetails(b,builder,base){
+  // Jánošíkova 1531/16,18. Three continuous blocks directly over
+  // the measured ridge, registered tile -7_-1. No extrapolation to
+  // the sparse blue samples at either end or the higher scan pass.
+  if(b.i===2202&&b.p.length===9&&b.rf?.m==='hip'&&b.surveyRidge===14.48){
+    const [x,z]=b.p[2],[p,q]=b.p[3],L=Math.hypot(p-x,q-z);
+    const frame={x,z,dx:(p-x)/L,dz:(q-z)/L};
+    for(const [u,w,top] of [[12.86,2.24,15.26],[17.85,2.50,15.15],[22.58,1.22,15.04]]){
+      const ridge=base+b.h+3.75;
+      roofBox(builder,frame,u,-5.34,ridge-.92,ridge+(top-14.48),w,.58,
+        'plasterClean',[.385,.329,.297]);
+    }
+  }
   // Two rectangular returns on the rear slope of Družstevná 839/8.
   // Both appear in the ortho. The cluster beyond the front eave is
   // separate from the roof and does not determine the chimney heights.

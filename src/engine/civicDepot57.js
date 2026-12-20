@@ -26,6 +26,9 @@ export function renderDepotFront57(b,f,base,dem,grid,cells){
     ...c,b:dem.surfaceAt(...at((c.l+c.r)/2,door))-base-.04
   }));
   wall(0,L,door,-3,beam,doors,grey);
+  // Only the small burgundy fields are legible, not their symbols.
+  for(const u of [2.46,7.37,12.83,17.7,22.53,27.44])
+    f.face(u-.13,u+.13,1.66,1.93,door-.113,new Color('#75354d').toArray());
   f.side(0,-3,beam,0,door,-1,grey);
   f.side(L,-3,beam,0,door,1,grey);
   grid?.addPolygon?.(floor(0,L,0,door));
@@ -48,6 +51,46 @@ export function renderDepotFront57(b,f,base,dem,grid,cells){
     f.box(u-.154,u+.154,beam,t,depth-.01,depth+.065,red);
     grid?.addPolygon?.(floor(u-.154,u+.154,door,depth+.065));
   }
+  return true;
+}
+
+// Photo 1_11. This is a deep stairwell, previously a flat shop window.
+// The landings, sloping run and rear plane are distinct in SRF1 pass 9.
+// Individual treads are interpolated between the measured levels. The
+// ornate support and notice are reduced to their visible extents and hues.
+export function renderDepotEntry57(b,outer,base,grid){
+  if(b.i!==1||b.c!=='commercial'||b.p.length!==13||b.h<7.8||b.rf?.m!=='flat')return false;
+  const {builder,at,L}=outer;
+  const shift=.689,end=1.195;
+  const f=localFacade47({p:[at(0,shift),at(L,end)]},0,builder,base);
+  const c=hex=>new Color('#'+hex).toArray();
+  const wall=c('87888e'),reveals=c('5a5660'),step=c('786f69'),dark=c('211e26');
+  const l=4.25,r=6.43,back=-6.43,head=4.29,foot=.55;
+  perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,-3,b.h,[{l,r,b:foot,t:head}],wall);
+  outer.side(0,-3,b.h,0,shift,-1,wall);
+  outer.side(L,-3,b.h,0,end,1,wall);
+  builder.addQuad('plasterClean',outer.p(0,b.h,0),outer.p(L,b.h,0),outer.p(L,b.h,end),outer.p(0,b.h,shift),
+    [0,0],[L/4,0],[L/4,end/4],[0,shift/4],up,felt);
+  f.side(l,foot,head,back,0,1,reveals);f.side(r,foot,head,back,0,-1,reveals);
+  f.slab(l,r,head,back,0,down,dark);f.face(l,r,1.87,head,back,dark);
+  f.slab(l,r,foot,-2.14,0,up,step);
+  for(let j=0;j<8;j++){
+    const d=-2.14-j*.29,y=foot+j*.165;
+    f.face(l,r,y,y+.165,d,step);
+    f.slab(l,r,y+.165,d-.29,d,up,step);
+  }
+  f.slab(l,r,1.87,back,-4.46,up,reveals);
+  f.box(l,r,-.12,.33,-.011,.36,step);
+  f.face(l,r,.33,foot,.012,step);
+  f.box(2.94,3.53,2.72,3.53,-.01,.47,dark);
+  f.box(3.04,3.48,3.53,4.39,-.01,.37,c('979294'));
+  f.box(3.04,3.23,4.39,4.76,-.01,.37,c('979294'));
+  f.box(6.77,7.47,2.69,3.54,-.01,.05,c('cdcad2'));
+  f.face(6.78,7.46,2.83,3.12,.06,c('34486f'));
+  f.face(7.01,7.18,3.24,3.46,.06,c('906676'));
+  const line=at(0,0),other=at(L,0);
+  grid?.addPolygon?.([line,at(0,shift),at(L,end),other]);
+  grid?.addPolygon?.([f.at(l,0),f.at(l,.36),f.at(r,.36),f.at(r,0)]);
   return true;
 }
 

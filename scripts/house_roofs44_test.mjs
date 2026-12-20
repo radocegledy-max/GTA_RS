@@ -113,7 +113,29 @@ for(const current of models) {
   const section=current.roof46;
   if(section && current.sectionEave && records[current.i]){
     assert.equal(section.crest,current.surveyRidge,current.i);
-    assert.ok(Math.abs(section.crest-roofPeak(audit.get(current.i)))<.006,current.i+' section audit');
+    if(current.i===4936){
+      // Železničná 29. The two measured chimney caps project above the
+      // street ridge. Verify the roof and the reported masonry separately.
+      const base=current.yg+.14,caps=[];
+      let ridge=-Infinity;
+      const collect=(key,pts)=>{
+        if(key.endsWith(current.r))ridge=Math.max(ridge,...pts.map(p=>p[1]-base));
+      };
+      buildLoD3Buildings([current],dem,mats,{
+        addPanel(){},
+        addTri(key,a,b,c){collect(key,[a,b,c]);},
+        addQuad(key,a,b,c,d,u,v,w,t,n){
+          collect(key,[a,b,c,d]);
+          if(key==='anthraciteMetal'&&n?.[1]>.99&&a[1]>base+section.crest)
+            caps.push(a[1]-base);
+        },
+      },{addPolygon(p){assert.deepEqual(p,current.p);}});
+      assert.equal(caps.length,2);
+      assert.ok(Math.abs(ridge-9.95)<.006&&Math.abs(ridge-section.crest)<.006);
+      assert.ok(Math.abs(Math.min(...caps)-10.49)<.006);
+      assert.ok(Math.abs(Math.max(...caps)-11.13)<.006);
+      assert.ok(Math.abs(Math.max(...caps)-roofPeak(audit.get(current.i)))<.006);
+    }else assert.ok(Math.abs(section.crest-roofPeak(audit.get(current.i)))<.006,current.i+' section audit');
     if(records[current.i].mesh){
       checkSection(current);
       replacements++;

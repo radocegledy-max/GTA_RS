@@ -69,8 +69,7 @@ const panes=(xs,w,b,t)=>xs.map(x=>[x-w/2,x+w/2,b,t]);
 const run=(l,r,count,b,t)=>Array.from({length:count},(_,i)=>[l+i*(r-l)/count+.05,l+(i+1)*(r-l)/count-.05,b,t]);
 const sheds=[14.21,30.73,47.2,74.62,102.3];
 const walls={
-  '934_4':[ash,[...run(7.25,41.25,12,1.35,3.05),...run(.6,48.5,23,5.95,7.62)]],
-  '934_9':[ash,[shop(6.57,8.65,2.64),...run(.7,18,11,5.71,7.5)]],
+  '934_4':[ash,[]],'934_5':[ash,[]],'934_9':[ash,[]],'934_13':[ash,[]],
   '934_20':[ash,[]],
   '1225_1':[ash,[shop(7.88,9.57,2.95),shop(10.43,12.08,2.95)]],
   '1225_2':[ash,[shop(.9,3.17,2.75)]],
@@ -214,12 +213,96 @@ export function drawSign(f,board,mats){
     [u+.002,v-.121],[u+.248,v-.121],[u+.248,v-.004],[u+.002,v-.004],n);
 }
 
+// Súpisné 1803. Photos 934_5 and 934_13 cover the short returns.
+// Edges 4 and 9 use colour and distance profiles of pass 7 only. Keep the
+// signs as measured colour fields. None of their legends is reliable here.
+const marketBays=[
+  [7.06,11.86,[8.08,9.20]],
+  [12.4,17.87,[15.12]],
+  [18.44,23.88,[21.2]],
+  [24.42,29.88,[27.12]],
+  [30.40,35.88,[33.04]],
+  [36.42,41.19,[38.64,39.92]]
+];
+function marketFront(f,i,base,h,dem){
+  const {builder,x,z,a,c,n,L}=f;
+  const dark=paint('34323c'),metal=paint('93939d'),trim=paint('c5c6cf');
+  const offsets={4:[.24,.25],5:[.25,.11],9:[.12,.14],13:[.02,.15]};
+  const [over,setback]=offsets[i];
+  const aperture=({l,r,b,t},front,d)=>{
+    f.side(l,b,t,d,front,1,metal);f.side(r,b,t,d,front,-1,metal);
+    f.slab(l,r,t,d,front,down,slate);f.slab(l,r,b,d,front,up,metal);
+  };
+  const top={l:.2,r:L-.2,b:5.74,t:7.5},step=3.76,glazing=over-setback;
+  perforatedWall(builder,f.at(0,over),[a,c],n,L,base,step,h,[top],ash);
+  f.side(0,step,h,0,over,-1,ash);f.side(L,step,h,0,over,1,ash);
+  f.slab(0,L,h,0,over,up,steel);f.slab(0,L,step,0,over,down,slate);
+  aperture(top,over,glazing);
+  f.face(top.l,top.r,top.b,top.t,glazing,i===5?paint('6e7c91'):paint('707381'));
+  // High contrast traces only. A complete upper grid is not resolved.
+  const breaks={4:[1.84,3.12,4.4,11.44,24.4,26.48,30,31.28,36.4,46.32,47.76],
+    5:[.56,4.24,5.04],9:[2.8,3.44,7.28,8.56,9.04,9.84,10.96,12.08,14.48,15.12,15.76,16.88,18],13:[2.32]};
+  for(const u of breaks[i])f.face(u-.045,u+.045,top.b,top.t,glazing+.014,metal);
+
+  if(i===4){
+    // Six deep display recesses around five raised piers. The sill, glazing
+    // and header have separate depths. The glazing stops below the header.
+    const windows=marketBays.map(([l,r])=>({l,r,b:1.12,t:3.71}));
+    const sides=[{l:.68,r:5.37,b:3.1,t:3.71},{l:42.64,r:47.44,b:3.1,t:3.71}];
+    const main={l:7.06,r:41.19,b:-.5,t:3.71};
+    perforatedWall(builder,[x,z],[a,c],n,L,base,-3,step,[main,...sides],ash);
+    const piers=[-.22,-.24,-.255,-.115,-.13];
+    f.side(main.l,main.b,main.t,-.26,0,1,metal);f.side(main.r,main.b,main.t,-.26,0,-1,metal);
+    f.slab(main.l,main.r,main.b,-.26,0,up,metal);
+    f.slab(main.l,main.r,main.t,-.26,0,down,slate);
+    for(const s of sides){
+      aperture(s,0,-.21);
+      f.face(s.l,s.r,s.b,s.t,-.21,dark);
+    }
+    for(const [j,s] of windows.entries()){
+      f.face(s.l,s.r,main.b,s.b,-.26,metal);
+      aperture(s,-.26,-.59);
+      if(j>0){
+        const d=piers[j-1],prev=windows[j-1];
+        f.face(prev.r,s.l,main.b,main.t,d,trim);
+        f.side(prev.r,main.b,main.t,-.26,d,-1,trim);f.side(s.l,main.b,main.t,-.26,d,1,trim);
+      }
+      f.face(s.l,s.r,2.77,s.t,-.59,trim);
+      f.face(s.l,s.r,s.b,2.77,-.59,undefined,'shopGlass');
+      for(const u of marketBays[j][2])f.face(u-.054,u+.054,s.b,2.77,-.565,trim);
+    }
+  }else{
+    const cells=[];
+    const field=(l,r,b,t,d,col)=>{
+      const s={l,r,b,t};
+      cells.push(s);aperture(s,0,d);f.face(l,r,b,t,d,col);
+    };
+    if(i===5){
+      field(1.76,3.12,.62,2.33,-.46,paint('4c4a59'));
+      field(3.55,6.04,.62,2.33,-.24,paint('525061'));
+      field(.67,L-.09,3.10,3.71,-.15,paint('373945'));
+    }else if(i===9){
+      const door={l:6.08,r:8.97,b:dem.surfaceAt(...f.at(7.5,0))-base-.03,t:2.44};
+      cells.push(door);aperture(door,0,-.91);
+      f.face(door.l,door.r,door.b,door.t,-.91,undefined,'shopGlass');
+      field(6.7,8.78,2.53,3.09,-.04,paint('bc564f'));
+      field(.12,L-.12,3.17,3.71,-.25,dark);
+    }else{
+      field(.09,L-.09,.56,2.85,-.41,paint('4b3e47'));
+      field(.09,L-.09,3.02,3.71,-.12,dark);
+    }
+    perforatedWall(builder,[x,z],[a,c],n,L,base,-3,step,cells,ash);
+  }
+  return true;
+}
+
 export function renderRetail47(b,i,builder,base,dem,mats){
   const key=b.i+'_'+i;
   if((b.f?.[i]&1)&&key!=='4056_0')return false;
   const boards=signs[key],plan=walls[key];
   if(!boards&&!plan)return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
+  if(b.i===934&&i!==20&&b.p.length===24&&b.h>7.55)return marketFront(f,i,base,b.h,dem);
   if(boards)for(const board of boards)drawSign(f,board,mats);
   // A sign above already surveyed glazing is additive, not a second wall.
   if(!plan)return false;

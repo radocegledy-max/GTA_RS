@@ -17,6 +17,14 @@ const runs=
   [[6515,6516,6517,6518,6519,6520,6521,6524,6525,6527],-1961.931,-119.97,0.084963,0.04768,4.835]
 ];
 
+// [lower wall, upper wall] from registered SRF1. Checked against the
+// unmasked part of 6098_0 and 6515_0/1 on the isolated Západ 4 scan.
+// Leave the independent gate colours and all shared walls untouched.
+const endPanels={
+  6098:{0:['#7586a9','#7e8aab']},
+  6515:{0:['#e0e4ed','#e9e8ec'],1:['#8b91b1','#9095b6']}
+};
+
 const inferred=new Set([6181,6288,6305,6472,6326]);
 const plans=new Map(west.map(p=>[p.i,p]));
 const roofs=new Map();
@@ -56,6 +64,14 @@ export function prepareWestGarages54(models){
     b.surveyRidge=b.h+b.rise;
     b.estimate={source:'scan',h:b.h};
     b.westGarage54=inferred.has(b.i)?'row':'section';
+    if(endPanels[b.i]){
+      b.sectionPaint={...b.sectionPaint};
+      b.slopePaint={};
+      for(const [edge,[wall,top]] of Object.entries(endPanels[b.i])){
+        b.sectionPaint[edge]=wall;
+        b.slopePaint[edge]=top;
+      }
+    }
     if(b.i===6124)b.sectionPaint={...b.sectionPaint,1:'#e0c7c8'};
   }
 }

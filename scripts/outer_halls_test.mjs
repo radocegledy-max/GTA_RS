@@ -1,0 +1,82 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {addOutbuildings} from '../src/engine/outbuildings.js';
+import {addOuterHalls} from '../src/engine/outerHalls.js';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
+import {SpatialCollisionGrid,BucketBuilder} from '../src/engine/city.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {buildingQuery} from '../src/engine/buildingPicker.js';
+import {roadsideSlots} from '../src/engine/roadsideBoards.js';
+
+import cityTrees from '../src/data/rs-city-trees.json' with {type:'json'};
+import extraTrees from '../src/data/rs-extra-trees.json' with {type:'json'};
+const read=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
+const all=read('rs-buildings-3d'),osm=read('rimavska-sobota-osm'),raw=osm.buildings;
+const dem=new DemField(read('rimavska-sobota-dem')),bu=read('rs-bu');
+const atlas=read('rs-scan-facades'),map=read('rs-city-map');
+addOutbuildings(all,raw,dem);
+const before=structuredClone(raw);
+addOuterHalls(all,raw,dem);
+assert.deepEqual(raw,before);
+const links=read('rs-building-parcels');
+const parcels=read('rs-parcels');
+useMeasuredHeights(all,bu,atlas.facades,read('rs-height-estimates'));
+const mats=new Proxy({},{get:(t,k)=>t[k]??=new THREE.MeshStandardMaterial({name:k})});
+const grid=new SpatialCollisionGrid(),hit=buildingQuery(all,new THREE.Group());
+const down=(x,z)=>new THREE.Raycaster(new THREE.Vector3(x,60,z),new THREE.Vector3(0,-1,0));
+const area=p=>p.reduce((s,[x,,z],i)=>{
+  const [u,,v]=p[(i+1)%p.length];return s+x*v-z*u;
+},0)/2;
+
+const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
+
+import records from '../src/data/outer-halls.json' with {type:'json'};
+assert.equal(records.length,17);
+assert.equal(all.filter(q=>q.outerHall).length,records.length);
+let total=0;
+for(const {i,height,rise,ref,lots,arch,p} of records){
+  const b=all.find(q=>q.i===i);
+  assert.deepEqual(b.p,p);
+  assert.deepEqual(map.buildings[i].p,p);
+  assert.equal(b.c,'industrial');
+  assert.equal(bu[i].ref,ref);
+  assert.equal(bu[i].h,height);
+  assert.deepEqual(links[i],lots);
+  assert.deepEqual(parcels.filter(q=>q.buildings.includes(i)).map(q=>q.id).sort(),lots);
+  const builder=new BucketBuilder();
+  buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+  let largest=0,centre,covered=0,high=-Infinity;
+  const slopes=new Set();
+  for(const [key,{pos,nrm,col,uv}]of builder.buckets){
+    assert(['plasterClean','roofSoffit'].includes(key),key);
+    assert([pos,nrm,col,uv].every(row=>row.every(Number.isFinite)));
+    for(let k=0;k<pos.length;k+=9){
+      const tri=[0,3,6].map(j=>pos.slice(k+j,k+j+3));
+      const [x,y,z]=tri.map(v=>new THREE.Vector3(...v));
+      const normal=y.sub(x).cross(z.sub(x));
+      assert(normal.length()>1e-8 && normal.normalize().dot(new THREE.Vector3(...nrm.slice(k,k+3)))>.999);
+      high=Math.max(high,...tri.map(p=>p[1]));
+      if(key!=='roofSoffit')continue;
+      const a=-area(tri);
+      assert(a>0 && normal.y>0);
+      slopes.add(normal.toArray().map(x=>Math.round(x*100)).join(','));
+      covered+=a;
+      if(a>largest){
+        largest=a;
+        centre=[0,2].map(j=>tri.reduce((s,p)=>s+p[j],0)/3);
+      }
+    }
+  }
+  assert(Math.abs(covered-flat(p))<.001);
+  assert.equal(slopes.size,arch?16:rise?2:1);
+  assert(Math.abs(high-.14-b.y0-height)<.001);
+  assert.equal(hit(down(...centre)),i);
+  assert(grid.contains(...centre));
+  console.log({i,covered,height,slopes:slopes.size});
+  total+=covered;
+}
+for(const {x,z}of roadsideSlots)assert(!grid.contains(x,z));
+for(const [x,z]of [...osm.trees,...cityTrees,...extraTrees])assert(!grid.contains(x,z));
+console.log('Total projected area',total);
