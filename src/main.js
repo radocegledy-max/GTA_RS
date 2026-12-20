@@ -36,6 +36,7 @@ import { ScanSurfelEngine, fetchScanManifest } from './engine/scanSurfels.js';
 import { createItineraryEngine } from './engine/itinerary.js';
 import kurinecData from './data/kurinec-osm.json' with { type: 'json' };
 import { createCityAutoDrive90 } from './engine/cityAutoDrive90.js';
+import { buildCityFences90 } from './engine/cityFences90.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -131,7 +132,7 @@ async function boot() {
   // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam model Rimavskej Soboty…';
-  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, gltfAssets] = await Promise.all([
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
     fetch('/data/rs-buildings-3d.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
@@ -139,6 +140,7 @@ async function boot() {
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
+    fetch('/data/rs-fences90.json?v=42', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     inspection ? (params.get('pohlad')==='potraviny' ? loadBayCars().catch(()=>null) : null) : loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
@@ -167,6 +169,8 @@ async function boot() {
   applyHeights(buildings3d);
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i));
+  const fencesGroup = buildCityFences90(fencesData, dem, mats);
+  scene.add(fencesGroup);
   if(inspection) {
     partitionDriveGeometry(city.cityRoot);
     const {cityViews}=await import('./engine/cityViews.js');
@@ -860,6 +864,18 @@ async function boot() {
     document.getElementById('tb-audio-label').textContent = sound.enabled ? 'Zvuk' : 'Ticho';
   };
   document.getElementById('tb-music')?.addEventListener('click', cycleMusic);
+  const tbFencesBtn = document.getElementById('tb-fences');
+  const tbFencesLabel = document.getElementById('tb-fences-label');
+  const setFencesVisible = (on) => {
+    fencesGroup.visible = !!on;
+    tbFencesBtn?.classList.toggle('active', fencesGroup.visible);
+    if (tbFencesLabel) tbFencesLabel.textContent = fencesGroup.visible ? 'Ploty: Zap.' : 'Ploty: Vyp.';
+    return fencesGroup.visible;
+  };
+  tbFencesBtn?.addEventListener('click', () => {
+    const on = setFencesVisible(!fencesGroup.visible);
+    showToast(on ? 'Ploty a zábradlia: Zapnuté' : 'Ploty a zábradlia: Vypnuté');
+  });
   document.getElementById('tb-audio').addEventListener('click', () => {
     sound.unlock();
     sound.setEnabled(!sound.enabled);
@@ -991,6 +1007,9 @@ async function boot() {
     } else if (e.code === 'KeyR') {
       cycleMusic();
       showToast(`Rádio: ${sound.getMusicLabel()}`);
+    } else if (e.code === 'KeyO') {
+      const on = setFencesVisible(!fencesGroup.visible);
+      showToast(on ? 'Ploty a zábradlia: Zapnuté' : 'Ploty a zábradlia: Vypnuté');
     }
   });
   window.addEventListener('keyup', (e) => {
@@ -1162,6 +1181,7 @@ async function boot() {
   window.__GTA_RS__ = {
     startGame,
     setTouchUI,
+    setFencesVisible,
     enterVehicle: (idx) => enterVehicle(vehicles[idx]),
     exitVehicle,
     toggleMood,

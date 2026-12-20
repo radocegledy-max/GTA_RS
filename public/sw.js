@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.80, Teátrium facade/door, Mlynská #3071 bulk storage, Rimava playground & Zmrzlina, music default OFF)
-const CACHE_NAME = 'gta-rs-3d-v42.80';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.81, city-wide 0-degree flat roads, spanning 3D bridges with piers, toggleable cadastral fences & guardrails)
+const CACHE_NAME = 'gta-rs-3d-v42.81';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
