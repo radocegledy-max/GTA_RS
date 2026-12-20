@@ -157,7 +157,7 @@ def report(models):
             mixed = [e for e in row['photoCrops'] if f'{i}_{e}' in blends]
             if mixed:
                 row['blendedCrops'] = mixed
-        if b.get('buFootprint') or i in (6535,6536,6537):
+        if b.get('buFootprint') or i in (6535,6536,6537,6540):
             # Preserve the renderer's wall order for LiDAR projection.
             # GEOS normalises the first vertex when snapping coordinates.
             # Snap each original vertex with GEOS as for shape above.

@@ -100,6 +100,7 @@ for(const [id,peaks] of heights){
     assert.equal(b.campus47.collision.length,16);
   }
   // Four connector faces each have two continuous ribbons instead of six cuts.
-  assert.equal(glass,({1280:198,1281:63,1282:50,1283:1,1284:0,3082:53,2596:52})[id]);
+  // At 1280 two continuous six-light strips run over the vestibule.
+  assert.equal(glass,({1280:196,1281:63,1282:50,1283:1,1284:0,3082:53,2596:52})[id]);
   console.log({id,levels,doors,glass,recess});
 }

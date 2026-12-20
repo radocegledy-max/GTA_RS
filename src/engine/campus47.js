@@ -248,6 +248,6 @@ export function renderCampus47(b,builder,dem,grid){
   face(p[3],p[4],3.38,bays([.68,1.91],.94,[[1.31,3.23]]),cream);
   face(p[4],p[5],3.38,bays([1.06],1.29,[[1.31,3.22]]),cream);
   deck([p[2],p[3],p[4],p[5]],3.8);
-  solid(p[2],p[5],3.8,h,cream);
+  // The wall above the entrance is part of the continuous front 1–5.
   return true;
 }

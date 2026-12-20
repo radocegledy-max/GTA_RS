@@ -13,7 +13,7 @@ const repeated=(count,start,step)=>Array.from({length:count},(_,j)=>start+j*step
 const sites={
   859:[9,-1196.9,164.9,9.42],
   939:[27,-1215.7,210.5,5.41],
-  1608:[12,-698,460.5,4.06],
+  1608:[12,-698,460.5,3.66],
   1797:[5,-1510.8,266.1,11.98],
   4372:[6,-495.7,-471.9,4.89]
 };
@@ -88,6 +88,29 @@ export function renderPlantFace58b(b,i,builder,base,dem,grid){
     if(b.i===4372){
       f.face(s.l,s.r,s.t-.43,s.t-.365,-.1,pearl);
       f.box(s.l-.053,s.r+.053,s.b-.055,s.b,-.055,.098,steel);
+    }
+  }
+  if(key==='1608_4'){
+    // 22 green and 12 grey returns at the right end of the gate wall.
+    // The small plate on the photograph is not legible.
+    f.face(9.26,10.08,.61,1.10,.035,tint('649487'));
+    f.face(9.39,9.92,1.11,1.74,.021,tint('c8c9ce'));
+    f.face(0,3.56,-.1,.55,.013,tint('996867'));
+    f.face(6.78,L,-.1,.55,.013,tint('996867'));
+  }else if(key==='1608_2'||key==='1608_6'){
+    const depth=i===2?.55:.61;
+    // The scanner resolves a dark projecting edge beneath both pitches.
+    // Terminate the lateral returns at the perpendicular wing.
+    const l=i===2?0:depth,r=i===2?L-depth:L;
+    f.box(l,r,3.19,3.34,-.012,depth,tint('563937'));
+    const rise=b.h-3.34,size=Math.hypot(depth,rise);
+    const normal=[f.n[0]*rise/size,depth/size,f.n[2]*rise/size];
+    f.builder.addQuad('plasterClean',f.p(l,3.34,depth),f.p(r,3.34,depth),
+      f.p(r,b.h,0),f.p(l,b.h,0),[0,0],[L/3,0],[L/3,.2],[0,.2],normal,tint('ae6b68'));
+    for(const [u,sign]of [[l,-1],[r,1]]){
+      const end=f.p(u,3.34,depth),top=f.p(u,b.h,0);
+      f.builder.addTri('plasterClean',f.p(u,3.34,0),sign>0?top:end,sign>0?end:top,
+        [0,0],[.1,0],[0,.1],[f.a*sign,0,f.c*sign],tint('563937'));
     }
   }
   if(key==='1797_0'){

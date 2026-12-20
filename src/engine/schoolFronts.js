@@ -233,12 +233,23 @@ wall('2528_5',lemon,[bank([1.94,3.21,4.49,5.77],.79,[2.16,3.21],[5.85,6.91]),
 wall('2528_9',lemon,[bank([5.25,6.52,7.79,9.06],.79,[1.93,3.04],[5.61,6.73]),
   {...pane(1.92,2.42,'screen',2.67,7.53),depth:.78},{...door(1.92,2.1,2.43),depth:.84}],
   band('bf9652',[.62,3.25,2.4,2.66]));
-const lower2528=[1.17,3.01],upper2528=[4.91,6.85];
-wall('2528_7',lemon,[bank([2.57,5.63,8.65,11.67,14.7],2.22,lower2528,upper2528)]);
-wall('2528_12',lemon,[bank([1.66,7.68],2.19,lower2528,upper2528),
-  bank([4.69],2.19,upper2528),pane(4.69,2.1,'recess',0,3.61)]);
-wall('2528_15',lemon,[bank([7.76,10.79,13.85,16.91,19.92,22.94,25.9,28.93,31.98,35.04,38.02],
-  2.26,lower2528,upper2528)]);
+// Passes 46 and 47 resolve three classroom bays behind the trees
+// on 2. Repeat those axes one floor up where foliage masks the wall.
+// On 7 and 12 the glass sits about .30 m behind the pier face on both
+// levels. The sills of 15 were measured in the lower pass 46.
+const rooms2528=(axes,width,...levels)=>bank(axes,width,...levels).map(q=>({
+  ...triple2529(q),depth:.30
+}));
+const lower2528=[1.57,3.29],upper2528=[5.27,6.96];
+wall('2528_2',lemon,[rooms2528([2.03,5.04,8.05],2.26,[1.45,3.20],[5.15,6.87])]);
+wall('2528_7',lemon,[rooms2528([2.57,5.63,8.65,11.67,14.7],2.22,lower2528,upper2528)]);
+// The hood crosses the centre opening. Outer lip at V=1.15 m,
+// measured underside at Y=3.12. The obscured back stays opaque.
+wall('2528_12',lemon,[rooms2528([1.66,7.68],2.19,lower2528,upper2528),
+  rooms2528([4.69],2.19,upper2528),pane(4.55,2.18,'recess',0,3.12)],
+  [],[2.88,6.13,3.27,1.15]);
+wall('2528_15',lemon,[rooms2528([7.76,10.79,13.85,16.91,19.92,22.94,25.9,28.93,31.98,35.04,38.02],
+  2.26,[1.17,3.01],[4.91,6.85])]);
 
 // 2087_7, green bands and eighteen axes. The dark entrance interrupts
 // only the first tier. The slab extends 5.96 m; posts lie 3.4 m out.
@@ -270,7 +281,6 @@ export const dobsinskeho1280=[[1.24,3.16],[4.58,6.52],[7.94,9.72]];
 export const dobsinskeho1281=[[1.38,3.35],[4.74,6.68],[8.02,10.01]];
 const [first,second,third]=dobsinskeho1280;
 for(const i of [0,13,21])wall('1280_'+i,'d5d2c8');
-wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
 // SRF1: at each of the three heights the deep returns on edge 5
 // cluster around U=6.93,14.20,21.35. Inside each 7.2 m classroom
 // module the five mullions are ~0.90 m apart, with wider end lights.
@@ -279,6 +289,14 @@ wall('1280_1',oat,[bank([1.43,3.95],2.17,first,second,third)]);
 const ribbon=(l,r,mullions,levels)=>levels.map(([b,t])=>({
   ...pane((l+r)/2,r-l,'light',b,t),mullions
 }));
+// Runs 8 and 48 continue both classroom ribbons over the narrow
+// entrance. Their far reveals on chord 1–5 are at U=7.6. At street
+// level the deep post moves to U=4.04 and the vestibule starts at 5.41.
+wall('1280_1',oat,[
+  ...ribbon(1.13,3.93,[1.96,2.50,3.38],[first]),
+  ...ribbon(4.18,5.31,[4.74],[first]),
+  ...ribbon(1.13,7.53,[2.45,3.35,4.25,5.15,6.05],[second,third])
+].map(q=>({...q,depth:.20})));
 for(const [i,start,end] of [[5,3.50,43.04],[14,4.35,39.86],[22,4.58,39.88]]){
   const blocks=seq(start,7.2,5).map(u=>ribbon(u-3.23,u+3.23,seq(u-1.8,.90,5),dobsinskeho1280));
   const tail=i===5?[37.70,39.00,40.15,41.33]:i===14?[38.58,39.50]:[38.68,39.61];
@@ -530,6 +548,8 @@ export function renderSchoolFront(b,i,builder,base,dem,collision){
     strip('anthraciteMetal',b.h-.14,b.h,false);
     return schoolFace(b,'1725_3',builder,base,dem,collision,corner,t,plans.get('1725_3'));
   }
+  if(b.i===1280&&i===1&&b.campus47)
+    return schoolFace(b,'1280_1',builder,base,dem,collision,b.p[1],b.p[5],plans.get('1280_1'));
   if(b.i===1281&&i===6){
     if(!b.campus47)return false;
     return schoolFace(b,'1281_6',builder,base,dem,collision,b.p[5],b.p[8],plans.get('1281_6'));

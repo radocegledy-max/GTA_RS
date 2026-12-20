@@ -16,16 +16,28 @@ for(const [id,peak,windows,entries] of [[1616,4.73,3,0],[3039,4.96,5,1]]){
   const b=models.find(q=>q.i===id),before=structuredClone(b);
   preparePavilions48([b]);
   assert.deepEqual(b,before);
-  let glass=0,doors=0,high=-Infinity,caps=0;
+  let glass=0,doors=0,high=-Infinity,caps=0,upright=false;
+  const tips=[],sides=[];
   const rings=[];
   const point=([x,y,z])=>{assert.ok(Number.isFinite(x+y+z));high=Math.max(high,y-b.yg-.14);};
   buildLoD3Buildings([b],dem,mats,{
+    antennaPass(state){upright=state;},
     addPanel(k,p){p.forEach(point);},
-    addQuad(k,a,c,d,e){[a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');caps+=+(k==='roofFlatWhite');},
+    addQuad(k,a,c,d,e){
+      if(upright){tips.push([a,c,d,e]);return;}
+      if(k==='plasterClean'&&Math.abs(a[1]-b.yg-.14-3.98)<.001&&d[1]>a[1])
+        sides.push([e[1],d[1]].map(y=>Math.round((y-b.yg-.14)*100)));
+      [a,c,d,e].forEach(point);glass+=+(k==='winGlassModern');doors+=+(k==='shopGlass');caps+=+(k==='roofFlatWhite');},
     addTri(k,a,c,d){[a,c,d].forEach(point);}
   },{addPolygon(p){rings.push(p);}},survey);
   assert.deepEqual(b,before);
-  if(id===3039)assert.deepEqual(rings[0],b.p);
+  if(id===3039){
+    assert.deepEqual(rings[0],b.p);
+    assert.deepEqual(sides,[[480,480],[432,432],[496,496],[496,480]]);
+    assert.equal(tips.length,12);
+    for(const i of [4,10])for(const q of tips[i])assert.ok(Math.abs(q[1]-b.yg-.14-5.44)<.001);
+    for(let i=0;i<4;i++)assert.ok(survey.photoKeys.includes('3039_'+i));
+  }
   else{
     assert.equal(rings[0].length,4);
     assert.deepEqual(rings[0].slice(2),b.p.slice(2));

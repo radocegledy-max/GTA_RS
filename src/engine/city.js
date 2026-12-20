@@ -1,3 +1,4 @@
+import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine96.js';
 import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
 import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
@@ -632,6 +633,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. Buildings from OSM and ZBGIS
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  const kupelnaLine=buildings3d?.some(hasKupelnaLine96);
   const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
   // Only rectified views with fitted openings are used in the city. The full
   // survey archive is accessible on demand from the editor.
@@ -649,6 +651,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const flues=courtyardFlues(buildings3d.find(b=>b.i===2105),BucketBuilder,mats,dem,colliderGrid);
     if(flues)cityRoot.add(flues);
     if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
+    if(kupelnaLine)addKupelnaLine96(bldBuilder,colliderGrid,dem);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
@@ -1184,7 +1187,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // =========================================================================
   {
     lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
-    const clear=pavilionLine?lampCandidates.filter(([x,z])=>!nearPavilionPost(x,z)):lampCandidates;
+    const clear=lampCandidates.filter(([x,z])=>
+      !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z)));
     const lamps = uniqueLamps(clear,840,osm.buildings);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);
     poleGeo.translate(0, 3.8, 0);

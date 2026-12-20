@@ -142,6 +142,7 @@ import {roznavskaShell83,roznavskaCanopy83} from './estateApproaches83.js';
 import {zeleznicnaDeck82,zeleznicnaDoor82,zeleznicnaGrille82} from './estateApproaches82.js';
 import {janosikovaDeck79} from './estateApproaches79.js';
 import {renderEstateBay56,renderEstateDeck56} from './estateFacades56.js';
+import {rimavaRoof96} from './estateRimava96.js';
 import {paintEstateFacades50} from './estateFacades50.js';
 import {renderBottovaDormer50} from './houseFronts50.js';
 import {renderSmallRoofs50} from './smallRoofs50.js';
@@ -229,6 +230,8 @@ import {renderAmphitheatre} from './amphitheatre.js';
 import {renderPurpleHouse} from './purpleHouse.js';
 import {drawDostojevskehoYard} from './dostojevskehoYard.js';
 import {drawChapel} from './chapel.js';
+import {renderYard895} from './yard895.js';
+import {drawRimavaCanopy} from './rimavaCanopy.js';
 import {buildWestRestaurant} from './westRestaurant.js';
 import {renderStairs,stairOpening} from './blockStairs.js';
 import {renderSlabDetails} from './slabDetails.js';
@@ -503,6 +506,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.westCourt76&&renderWestCourt76(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(renderYardWing66(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
     if(renderCemetery69(b,bldBuilder,b.yg+.14,colliderGrid))continue;
+    if(b.yard895){renderYard895(b,bldBuilder,colliderGrid);continue;}
+    if(b.rimavaCanopy){drawRimavaCanopy(b,bldBuilder,colliderGrid);continue;}
     if(renderYard64(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if((idx===3174||idx===5434)&&renderInnerYards67(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     if(renderUtility48(b,bldBuilder,b.yg+.14,colliderGrid))continue;
@@ -1168,6 +1173,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(b.series?.rimava96&&rimavaRoof96(b,bldBuilder,yTop))continue;
     if(b.skultetyho72&&skultetyho72Roof(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(idx===2652&&novaRoof87(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(cat==='house'&&housePitch68(b,bldBuilder,yStreet,pitchTriangle))continue;

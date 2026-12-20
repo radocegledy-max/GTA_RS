@@ -258,6 +258,26 @@ for(const i of ids){
     }
   }
   if(i===1280){
+    // The upper strips cross vertex 2. Verify the last two lights
+    // and both deep jambs against the raw tile on chord 1–5.
+    {
+      const {hit,depth,points}=wall(1,5);
+      const plaster=depth(5.65,7.37,6.84,7.42);
+      for(const [lo,hi,y] of [[4.98,6.26,5.86],[8.49,9.52,9.05]]){
+        close(plaster-depth(5.65,7.37,lo,hi),.20,.08);
+        const jamb=points.filter(([u,v,h])=>u>7.47&&u<7.85&&v<-.65&&h>lo&&h<hi);
+        assert.ok(jamb.length>=8,jamb.length);
+        for(const m of [2.45,3.35,4.25,5.15,6.05]){
+          hit(m,y,'trimWhite',.168);
+          for(const d of [-.32,.32])hit(m+d,y,'winGlassModern',.20);
+        }
+        hit(7.10,y,'winGlassModern',.20);
+        for(const u of [.82,7.76])hit(u,y,'plasterClean',0);
+      }
+      for(const y of [4.17,7.13,10.03])hit(6.39,y,'plasterClean',0);
+      for(const u of [1.73,3.70,4.42,5.11])hit(u,2.44,'winGlassModern',.20);
+      hit(4.04,2.44,'plasterClean',0);
+    }
     // Use differences from the local spandrel. The supporting planes
     // are offset from the parcel edge by 42 to 65 cm in this run.
     for(const [j,mid] of [[15,3.54],[19,3.64],[23,3.54],[27,3.64]]){

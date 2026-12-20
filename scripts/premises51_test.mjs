@@ -58,3 +58,24 @@ const clearance=grid.ceilingAlong({x,z},{x,z})-dem.surfaceAt(x,z);
 assert.ok(clearance>3.1&&clearance<4.4);
 assert.ok(Object.keys(scan.facades).every(k=>!k.startsWith('3849_')));
 console.log({faces:keys.length,clearance});
+
+// The loading side has a real set-back below the upper wall. Check each
+// cross-section and the two pale runs instead of counting generic windows.
+for(const [i,over,depth] of [[18,.245,.15],[22,.25,.20],[23,.315,.11]]){
+  const b=blocks.get(934),base=b.yg+.14,f=localFacade47(b,i,null,base);
+  const q=[],coord=p=>[+(f.a*(p[0]-f.x)+f.c*(p[2]-f.z)).toFixed(3),
+    +(p[1]-base).toFixed(3),+(-f.c*(p[0]-f.x)+f.a*(p[2]-f.z)).toFixed(3)];
+  const capture={addPanel(){},addQuad(key,a,b,c,d,...rest){
+    assert.equal(key,'plasterClean');
+    q.push([coord(a),coord(c),rest.at(-1)]);
+  }};
+  assert.ok(renderPremises51(b,i,capture,base,dem));
+  assert.ok(q.some(([a,c])=>a[1]===3.77&&a[2]===0&&c[1]===3.77&&c[2]===over));
+  const strip=q.filter(([a,c])=>a[1]===3.1&&a[2]===-depth&&c[1]===3.77&&c[2]===-depth);
+  assert.equal(strip.length,i===23?5:1);
+  if(i===23){
+    assert.deepEqual(strip.map(([a,c])=>[a[0],c[0]]),[[.2,12.32],[12.32,26.42],[26.42,30.42],[30.42,36.1],[36.1,39.19]]);
+    assert.ok(strip[1][2][0]>strip[0][2][0]&&strip[3][2][0]>strip[4][2][0]);
+    assert.ok(q.some(([a,c])=>a[0]===10.45&&c[0]===11.99&&a[2]===-.17&&c[2]===-.17));
+  }
+}

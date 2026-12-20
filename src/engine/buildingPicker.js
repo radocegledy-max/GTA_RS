@@ -23,7 +23,8 @@ function envelope(b) {
   box.max.y=b.yg+.14+Math.max(b.h+rise,b.i===610?b.h*16.39/11.35:0,b.surveyRidge??0,...(b.ringHeights||[]).map(h=>b.h+h));
   if(b.c==='canopy') {
     box.max.y=b.y0+b.h;
-    box.min.y=box.max.y-.42;
+    // A non-flat canopy extends below the usual 42 cm fascia.
+    box.min.y=box.max.y-(b.canopyDepth??.42);
   }
   for(const [x,z] of b.p) {
     box.min.x=Math.min(box.min.x,x); box.min.z=Math.min(box.min.z,z);

@@ -200,6 +200,15 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
     if(r>len || t>b.h-.1 || openings.some(q=>q.r>l && q.l<r && q.t>s && q.b<t))continue;
     quad('plasterClean',point(l,s,.01),point(r,s,.01),point(r,t,.01),point(l,t,.01),n,tint);
   }
+  if(b.i===5576&&i===5&&x===665.3&&z===-345.3&&a===694.3&&c===-345.3&&b.h===4.58){
+    // 5576_5 is a scan, not the photograph of the adjacent end.
+    // The full-length ochre strip sits below an overhanging metal edge.
+    const f=localFacade47(b,i,builder,base);
+    f.face(0,len,3.89,4.13,.016,new Color('#a6684c').toArray());
+    f.face(0,len,4.13,4.29,.016,new Color('#874530').toArray());
+    f.box(0,len,4.29,4.47,-.012,.50,new Color('#482a28').toArray());
+    f.box(0,len,4.47,4.56,-.012,.51,new Color('#45424b').toArray());
+  }
   if(b.i===5778&&i===0&&b.h>=10)supplyHall69(b,builder,base,openings,mats);
   face('anthraciteMetal',0,len,b.h-.093,b.h,.028);
   if(kuzmanyho)kuzmanyhoDetails(localFacade47(b,i,builder,base),i,openings,b.h);

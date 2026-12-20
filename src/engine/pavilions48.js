@@ -115,10 +115,10 @@ export function renderPavilion48(b,builder,dem,grid){
     grid.addPolygon([[11.67,.59],[11.67,.69],[12.23,.69],[12.23,.59]].map(([u,d])=>pos(back,u,d)));
   }
 
-  // The return profiles of 3039 have a shallow fall towards wall 1.
-  // Subtract .16 m median local pavement bias from the 5.12/4.48 bands.
-  // The isolated line of points at 7.52 m continues beyond the site.
-  const top=small?[h+.96,h+.32,h+.32,h+.96]:[h+.42,h+.42,h+.42,h+.42];
+  // 3039: the deck falls towards 1, but the outer sides stay level.
+  // Six stations per side in pass 40, using the same .16 m registration
+  // as the rear ladder. The independent overhead wire passes at 7.52 m.
+  const top=small?[h+.80,h+.32,h+.32,h+.96]:[h+.42,h+.42,h+.42,h+.42];
   const rim=p.map(([x,z],i)=>{
     const a=frame(i),c=frame((i+3)%4),d=small?.5:.08;
     return [x-d*(a.dz+c.dz),z+d*(a.dx+c.dx)];
@@ -126,7 +126,27 @@ export function renderPavilion48(b,builder,dem,grid){
   for(let i=0;i<4;i++){
     const j=(i+1)%4,f=frame(i),lo=h-.02;
     quad('roofSoffit',[at(p[i],lo),at(p[j],lo),at(rim[j],lo),at(rim[i],lo)],f.len/3,.2,[0,-1,0],trim);
-    quad('plasterClean',[at(rim[i],lo),at(rim[j],lo),at(rim[j],top[j]),at(rim[i],top[i])],f.len/3,.3,[-f.dz,0,f.dx],trim);
+    const raised=small&&(i===0||i===2),level=Math.max(top[i],top[j]);
+    quad('plasterClean',[at(rim[i],lo),at(rim[j],lo),at(rim[j],raised?level:top[j]),at(rim[i],raised?level:top[i])],
+      f.len/3,.3,[-f.dz,0,f.dx],trim);
+    if(raised){
+      // Close the face behind the raised edge, its cap and the rear end.
+      const front=i===0?0:3,back=i===0?1:2;
+      const inner=k=>rim[k].map((x,n)=>x+(rim[3-k][n]-x)*.009);
+      const u=at(rim[front],level),v=at(rim[back],level);
+      const a=at(inner(front),level),c=at(inner(back),level),d=at(inner(back),top[back]);
+      quad('plasterClean',[u,v,c,a],f.len/3,.035,[0,1,0],trim);
+      quad('plasterClean',[v,c,d,at(rim[back],top[back])],.035,.16,[-frame(1).dz,0,frame(1).dx],trim);
+      builder.addTri('plasterClean',a,c,d,[0,0],[1,0],[1,.15],[f.dz,0,-f.dx],trim);
+    }
+  }
+  if(small){
+    // Two short, isolated roof traces rise 48 cm above the 5.12 band.
+    // The survey resolves no crossbars or signs on them.
+    builder.antennaPass?.(true);
+    for(const [u,d] of [[3.51,.21],[9.75,.09]])
+      box(frame(3),u,d,h+.68,h+1.44,.115,.115,trim,'anthraciteMetal');
+    builder.antennaPass?.(false);
   }
   quad('roofFlatWhite',rim.map((q,i)=>at(q,top[i])),frame(0).len/4,frame(1).len/4,[0,1,0],
     small?[.65,.66,.65]:[.39,.31,.23]);

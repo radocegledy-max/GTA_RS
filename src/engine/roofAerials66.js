@@ -27,10 +27,15 @@ const surveyed={
   4928:[397.79,-238.72,5.15,13.02,[[11.74,34,.13,-.56,.65]],'commercial',387.1,-233.7],
   4938:[78.59,-424.80,5.26,11.50,[
     [9.90,57,-.52,-1.07,1.79],[10.70,16,0,-.93,.93],[11.50,87,.25,-1.62,.66]],'house',78,-430.5],
+  // 3236. The seven paired levels at the top of each shaft sit
+  // immediately behind the front trim. Pass 19 resolves no arms.
+  5576:[670.908,-345.684,4.58,6.12,[],'commercial',694.3,-357.4,[[684.828,-345.524,6.12]]],
   5071:[436.51,-284,7.89,14.05,[[12.77,85,.57,-1.33,2.25]],'commercial',417.4,-310.8],
 };
 
 export function roofAerial66(b){
+  if(b.i===5576&&(b.p?.length!==7||b.p[5][0]!==665.3||b.p[5][1]!==-345.3||
+     b.p[6][0]!==694.3||b.p[6][1]!==-345.3||b.zbgis||b.square||b.rf?.m!=='flat'))return;
   if(b.i===3208&&(!b.hostinskeho65||b.w!=='retailLidl'||b.h!==6.25||
      b.surveyRidge!==7.49||b.rf?.m!=='shed'||b.p?.length!==7||
      b.p[1][0]!==-4.4||b.p[1][1]!==350.3||b.p[2][0]!==-2.8||b.p[2][1]!==356))return;

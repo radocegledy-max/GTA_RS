@@ -1,3 +1,5 @@
+import earcut from 'earcut';
+import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {druzstevnaCanopy} from './centreFaces56.js';
 import {civicOpening56} from './civicPassage56.js';
@@ -52,7 +54,9 @@ export function prepareCommercial45(models){
     const top=commercialHeights45[b.i];
     if(!top||b.c!=='commercial'||b.ho?.length||b.zbgis||b.square||b.surveyedComplex)continue;
     const s=sections[b.i];
-    b.h=b.i===1608?4.06:s?Math.min(...s.points.map(q=>q[1])):+(top-.42).toFixed(2);
+    // 4006: pavement-side pitches in drives 40, 48 intersect the
+    // plaster at 3.64/3.65 m (2) and 3.70/3.70 m (6). Keep the ridge.
+    b.h=b.i===1608?3.66:s?Math.min(...s.points.map(q=>q[1])):+(top-.42).toFixed(2);
     b.calibrated=false;
     b.estimate={source:'scan',h:b.h};
     b.rf={m:'flat'};
@@ -67,11 +71,31 @@ export function prepareCommercial45(models){
   }
 }
 
+// The gable on 1608_1 is pierced above a solid end wall. Eight rows
+// show the same gap and a 12 cm return. The scan does not resolve any
+// panes or slats. Give it a dark backing without inventing a sash.
+function gable4006(b,builder,base){
+  const f=localFacade47(b,1,builder,base),{L}=f;
+  const l=5.16,r=5.71,s=3.70,t=4.94,d=-.12;
+  const points=[[0,b.h],[L,b.h],[L/2,b.h+b.rise],[l,s],[l,t],[r,t],[r,s]];
+  const indices=earcut(points.flat(),[3]);
+  const uv=points.map(([u,y])=>[u/4.2,(y-b.h)/4.2]);
+  const xyz=points.map(([u,y])=>f.p(u,y,0));
+  const plaster=new Color('#dfb8ad').toArray(),shade=new Color('#66494b').toArray();
+  for(let i=0;i<indices.length;i+=3){
+    const ix=indices.slice(i,i+3);
+    builder.addTri('plasterClean',...ix.map(j=>xyz[j]),...ix.map(j=>uv[j]),f.n,plaster);
+  }
+  f.side(l,s,t,d,0,1,shade);f.side(r,s,t,d,0,-1,shade);
+  f.slab(l,r,s,d,0,[0,1,0],shade);f.slab(l,r,t,d,0,[0,-1,0],shade);
+  f.face(l,r,s,t,d,new Color('#2f292c').toArray());
+}
+
 // The low red roof at 1608 has two crossing ridges. Split each arm at
 // its real gable midpoint. Valleys run from the four internal corners
 // to the same crest, without overlaying two complete overlapping roofs.
 function crossed(b,builder,y,key,rgb){
-  const apex=y+2.7;
+  const apex=y+b.rise;
   const midpoint=(p,q)=>[(p[0]+q[0])/2,apex,(p[2]+q[2])/2];
   const p=b.p.map(([x,z])=>[x,y,z]),c=midpoint(p[3],p[9]);
   const uv=([x,h,z])=>[x/3.2,z/3.2];
@@ -79,7 +103,10 @@ function crossed(b,builder,y,key,rgb){
   for(const i of [1,4,7,10]){
     const a=p[i],d=p[i+1],m=midpoint(a,d),l=p[i-1],r=p[(i+2)%p.length];
     const dx=d[0]-a[0],dz=d[2]-a[2],len=Math.hypot(dx,dz);
-    builder.addTri('plasterClean',a,d,m,[0,0],[len/4.2,0],[len/8.4,2.7/4.2],[-dz/len,0,dx/len]);
+    if(i===1&&b.h===3.66&&len>10.7&&len<10.75&&p[1][0]===-700.6&&p[1][2]===470.4)
+      gable4006(b,builder,y-b.h);
+    else builder.addTri('plasterClean',a,d,m,[0,0],[len/4.2,0],[len/8.4,b.rise/4.2],[-dz/len,0,dx/len],
+      i===4?new Color('#daa389').toArray():undefined);
     tri(l,a,m);tri(l,m,c);tri(m,d,r);tri(m,r,c);
   }
   return true;

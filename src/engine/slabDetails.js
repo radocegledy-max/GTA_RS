@@ -70,6 +70,17 @@ export function prepareSlabDetails(models){
 }
 
 export function renderSlabDetails(b,builder,base){
+  // Two rectangular returns on the rear slope of Družstevná 839/8.
+  // Both appear in the ortho. The cluster beyond the front eave is
+  // separate from the roof and does not determine the chimney heights.
+  if(b.i===3341&&b.p.length===4&&b.rf?.m==='hip'&&b.surveyRidge===12.03){
+    const [x,z]=b.p[0],[p,q]=b.p[1],L=Math.hypot(p-x,q-z);
+    const frame={x,z,dx:(p-x)/L,dz:(q-z)/L};
+    for(const [u,v,w,d,h] of [[2.88,-7.86,.55,1.22,12.02],[13.25,-7.78,.53,1.12,12.18]]){
+      const top=base+b.h+(h-7.73);
+      roofBox(builder,frame,u,v,base+b.h+.14,top,w,d,'plasterClean',[.43,.39,.37]);
+    }
+  }
   const fit=fittings[b.i];
   if(!fit || b.fittingDatum==null)return;
   const [dx,dz,sites]=fit,at=axes(b.fittingPlan??b.p,dx,dz);

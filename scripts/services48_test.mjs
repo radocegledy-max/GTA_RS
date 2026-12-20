@@ -74,6 +74,16 @@ for(const id of ids){
   assert.ok(pierced>=expectedWalls,id+' lost walls');
   assert.ok(glass>=expected,id+' lost glazing '+glass+' / '+expected);
   if(id in top)assert.ok(Math.abs(highest-base-top[id])<.02,id+' dispatch '+highest);
+  if(id===1610){
+    assert.ok(scan.photoKeys.includes('1610_7'));
+    const [x,z]=b.p[7],[a,c]=b.p[0],L=Math.hypot(a-x,c-z);
+    const at=(u,v)=>({x:x+((a-x)*u-(c-z)*v)/L,z:z+((c-z)*u+(a-x)*v)/L});
+    const pile=at(11.5,.4),apron=at(11.5,1.26),beyond=at(11.5,1.62);
+    assert.ok(grid.contains(pile.x,pile.z));
+    assert.ok(!grid.contains(apron.x,apron.z));
+    assert.ok(Math.abs(grid.ceilingAlong(apron,apron)-base-3.15)<.001);
+    assert.ok(!Number.isFinite(grid.ceilingAlong(beyond,beyond)));
+  }
   if(id!==3036)continue;
   assert.equal(grid.ceilings.length,12);
   for(const [i,s,v]of [[2,5.18,5.31],[4,4.69,5.47]]){
@@ -91,4 +101,4 @@ for(const id of ids){
   }
 }
 assert.equal(walls,serviceFaces48.length);
-console.log({buildings:ids.length,walls,bays,roofs:Object.keys(top).length,canopies:3});
+console.log({buildings:ids.length,walls,bays,roofs:Object.keys(top).length,canopies:4});

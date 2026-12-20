@@ -24,7 +24,8 @@ crowns = {
     (3174,20): [(148.3,24.8,3.7,12.3),(146.6,29,2.1,17.98)],
     (5053,30): [(135.5,-255,3.6,20.77)],
     (2473,17): [(392.25,-136.1,4.6,14.99),(390.45,-128.6,4.3,14.03),(384.5,-126.25,3.6,14.03)],
-    (5434,30): [(369.7,-252.55,5.9,11.98)]
+    (5434,30): [(369.7,-252.55,5.9,11.98)],
+    (2160,15): [(112.75,532.28,4.4,10.56),(105.18,538.57,6.1,14.72)]
 }
 
 
@@ -52,7 +53,10 @@ for (id_,unit), row in crowns.items():
         nearest = np.argmin([(x-a)**2+(z-b)**2 for a,b,_,_ in row],axis=0)
         for k,(a,b,r,target) in enumerate(row):
             d = np.hypot(x-a,z-b)
-            cover = (nearest==k)&(d<r)&(h>8.5)
+            # At 2160 the surveyed ridge is 6.68 m and crown returns
+            # begin below 8.5 m. Keep at least 0.8 m of roof clearance.
+            above = 7.5 if id_==2160 else 8.5
+            cover = (nearest==k)&(d<r)&(h>above)
             top = np.percentile(h[cover],99)
             assert cover.sum()>1100 and abs(top-target)<(.36 if id_==3079 else .10)
             assert np.ptp(h[cover])>2.65 and np.ptp(x[cover])>2.4 and np.ptp(z[cover])>2.4

@@ -190,3 +190,27 @@ test('4620: the measured end moves together with its collider and editor pick, k
   useMeasuredHeights([b],read('rs-bu'),atlas.facades,read('rs-height-estimates'));
   assert.deepEqual([b.p,b.source4620,b.series.edges],original);
 });
+
+test('Družstevná 839/8 has two narrow stacks on the back pitch',()=>{
+  const b=find(3341),base=b.yg+.14,[x,z]=b.p[0],{tx,tz}=blockInfo(b).edges[0];
+  const local=(X,Z)=>[(X-x)*tx+(Z-z)*tz,(X-x)*tz-(Z-z)*tx];
+  const caps=[];
+  buildLoD3Buildings([b],dem,mats,{
+    ...builder,
+    addQuad(key,a,c,d,e,...rest){
+      if(key!=='plasterClean'||rest[4][1]<.99||Math.abs(a[1]-base-12.10)>.09)return;
+      caps.push([...local((a[0]+d[0])/2,(a[2]+d[2])/2),a[1]-base]);
+    }
+  },grid,atlas);
+  assert.equal(caps.length,2);
+  assert.ok(caps[1][0]-caps[0][0]>10);
+  for(const [u,v,top] of caps){
+    const samples=[];
+    scan('6_-1',(X,y,Z)=>{
+      const [a,d]=local(X,Z);
+      if(Math.abs(a-u)<.4&&Math.abs(d-v)<.83&&y-base>10.2&&y-base<12.3)samples.push(y-base);
+    });
+    assert.ok(samples.length>=35);
+    assert.ok(Math.abs(Math.max(...samples)-top)<.01&&Math.min(...samples)<10.5);
+  }
+});

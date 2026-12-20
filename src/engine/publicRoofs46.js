@@ -83,6 +83,56 @@ function panel(builder,a,c,y0,y1,color){
     [0,0],[len/4,0],[len/4,(y1-y0)/4],[0,(y1-y0)/4],[-dz/len,0,dx/len],color);
 }
 
+// Družstevná 9. Passes 44, 45, 47 agree on a step in the end wall.
+// Only the plinth follows the survey ring. The low room is at U=1.54,
+// the blind upper wall at U=2.43. Two external flues, visible in HRES,
+// rise above the eave. Diameters, brackets and hidden returns estimated.
+function serviceEnd2529(b,builder,base,dem){
+  const A=profiles[2529].angle*Math.PI/180,dx=Math.cos(A),dz=Math.sin(A);
+  const a=Math.min(...b.p.map(([x,z])=>x*dx+z*dz));
+  const c=Math.min(...b.p.map(([x,z])=>z*dx-x*dz));
+  const frame={dx,dz,x:a*dx-c*dz,z:a*dz+c*dx};
+  const at=(u,v)=>[frame.x+dx*u-dz*v,0,frame.z+dz*u+dx*v];
+  const box=(u,v,w,d,h,k,key,color)=>roofBox(builder,frame,u,v,base+h,base+k,w,d,key,color);
+  const p=vertices(b,base),corner=at(2.43,12.59);
+  const wall=[.41,.53,.23],slate=[.32,.35,.42],stone=[.26,.27,.25];
+  const curb=.82;
+  for(let i=13;i<=17;i++)panel(builder,p[i],p[i+1],base-3,base+curb,stone);
+  // Close the plinth and the underside of the overhanging hips.
+  p.push(corner);
+  for(const [h,ny] of [[curb,1],[b.h,-1]]){
+    const deck=i=>[p[i][0],base+h,p[i][2]];
+    for(const f of [[15,16,17],[14,15,17],[14,17,13],[13,17,18],[13,18,27]]){
+      const pts=f.map(deck);
+      builder.addTri('plasterClean',...pts,...pts.map(([x,,z])=>[x/3,z/3]),[0,ny,0],stone);
+    }
+  }
+  panel(builder,p[13],corner,base+curb,base+b.h,wall);
+  panel(builder,corner,p[18],base+curb,base+b.h,wall);
+  panel(builder,p[18],p[19],base-3,base+b.h,wall);
+  const l=at(1.54,12.62),r=at(1.54,15.82),xz=t=>[t[0],t[2]];
+  panel(builder,p[13],l,base+curb,base+3.46,slate);
+  panel(builder,r,p[18],base+curb,base+3.46,slate);
+  schoolFace({...b,h:3.46},'2529_14',builder,base,dem,null,xz(l),xz(r),{
+    color:slate,bottom:curb,bands:[],omitFascia:true,
+    cells:[{x:2.07,w:1.41,b:2.39,t:3.23,type:'light',depth:.67,mullions:[2.07]}]
+  });
+  box(1.91,14.22,1.08,3.27,3.46,3.56,'anthraciteMetal');
+  const steel=[.55,.65,.76];
+  for(const [v,top] of [[15.94,14.53],[16.65,14.69]]){
+    const [x,,z]=at(1.91,v);
+    for(let i=0;i<10;i++){
+      const radius=.145,t=i*Math.PI/5,k=t+Math.PI/5;
+      const pt=(s,y)=>[x+radius*Math.cos(s),base+y,z+radius*Math.sin(s)];
+      builder.addQuad('plasterClean',pt(t,2.1),pt(k,2.1),pt(k,top),pt(t,top),
+        [0,0],[.09,0],[.09,3],[0,3],[Math.cos((t+k)/2),0,Math.sin((t+k)/2)],steel);
+      builder.addTri('anthraciteMetal',pt(t,top),pt(k,top),[x,base+top,z],
+        [0,0],[1,0],[0,1],[0,1,0]);
+    }
+    for(const h of [2.14,4.81,7.99,11.02])box(2.18,v,.60,.09,h-.04,h+.04,'anthraciteMetal');
+  }
+}
+
 // At 2529, the L-shaped strip wrapping the end of the wing ends at the lower
 // grey metal deck. The return at U=42.28 carries the upper classroom floors.
 // The collision ring stays at street level. No cuts assumed on the blind return.
@@ -91,7 +141,12 @@ export function renderPublicAnnex46(b,i,builder,base,dem){
     tompaCrown(b,builder,base,vertices(b,base));
     return false; // The entrance and both storeys below still use the school frontage.
   }
-  if(!b.publicRoof46||b.i!==2529||i>3)return false;
+  if(!b.publicRoof46||b.i!==2529)return false;
+  if(i>=13&&i<=18){
+    if(i===13)serviceEnd2529(b,builder,base,dem);
+    return true;
+  }
+  if(i>3)return false;
   const a=b.p[i],c=b.p[i+1];
   if(i===2 && !(b.f?.[i]&1) && schoolFace({...b,h:annexTop},'2529_2',builder,base,dem,null,a,c,annexWall))return true;
   panel(builder,[a[0],0,a[1]],[c[0],0,c[1]],base-3,base+annexTop,[.54,.56,.27]);

@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [2529,['5_2'],[2,5,7,9,12,19]], [2528,['5_1','5_2'],[5,9]],
+  [2529,['5_2'],[2,5,7,9,12,19]], [2528,['5_1','5_2','6_1'],[2,5,7,9,12,15]],
   [3666,['6_0'],[2,3]], [1613,['-8_7','-8_6','-9_6'],[3]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
@@ -100,6 +100,40 @@ for(const [id,tiles,edges] of [
       const rear=wall.filter(([t,v,y])=>Math.abs(t-u)<1.17&&v<-.45&&v>-.93&&y>2.7&&y<11);
       const front=wall.filter(([t,v,y])=>Math.abs(t-u)<1.17&&v>-.15&&v<.35&&y>2.7&&y<11);
       assert.ok(rear.length>=60&&front.length>=60,[j,rear.length,front.length]);
+    }else if(id===2528&&[2,7,12,15].includes(j)){
+      const [xs,width]=({
+        2:[[2.03,5.04,8.05],2.26],
+        7:[[2.57,5.63,8.65,11.67,14.7],2.22],
+        12:[[1.66,4.69,7.68],2.19],
+        15:[[7.76,10.79,13.85,16.91,19.92,22.94,25.9,28.93,31.98,35.04,38.02],2.26]
+      })[j];
+      const d=width/6;
+      for(const u of xs){
+        for(const y of j===12&&u===4.69?[6.28]:[2.62,6.28]){
+          for(const s of [-2*d,0,2*d])glass(u+s,y,.30);
+          for(const s of [-d,d])check(u+s,y,'trimWhite',.268);
+          solid(u-1.28,y);
+        }
+        if(j===2){
+          // Even through foliage, three recesses have independent returns.
+          const depth=(lo,hi)=>{
+            const a=wall.filter(([x,v,y])=>Math.abs(x-u)<.99&&v>-.48&&v<.57&&y>lo&&y<hi)
+              .map(p=>p[1]).sort((a,b)=>a-b);
+            assert.ok(a.length>=4,[edge,u,lo,a.length]);
+            return a[Math.floor(a.length/2)];
+          };
+          assert.ok(depth(.58,1.22)-depth(1.74,2.99)>.15,u);
+        }
+      }
+      if(j===12){
+        check(4.55,2.13,'plasterClean',2.45);
+        check(4.55,3.22,'plasterClean',-1.15);
+        const hood=cloud.filter(([u,v,y])=>{
+          const s=(u-x)*dx+(v-z)*dz,d=(v-z)*dx-(u-x)*dz;
+          return s>2.68&&s<6.31&&d>.82&&d<1.38&&y>3.05&&y<3.51;
+        });
+        assert.ok(hood.length>=20,hood.length);
+      }
     }else if(id===2528){
       const u=j===5?9.08:1.92;
       check(u+.31,1.39,'shopGlass',.84);

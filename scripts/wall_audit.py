@@ -37,9 +37,11 @@ def walls(rows):
     source = {}
     # Custom surveyed rings retain renderer order in the city audit.
     corrected = {r['id']: r['p'] for r in rows if r.get('buFootprint')}
-    depot = [dict(i=r['id'], p=r['p']) for r in rows if r['id'] in (6535,6536,6537,6538)]
+    depot = [dict(i=r['id'], p=r['p']) for r in rows if r['id'] in (6535,6536,6537,6538,6539,6540)]
     for model in read(DATA/'rs-buildings-3d.json') + read(DATA.parents[1]/'src/data/sobotka.json') + depot:
-        p = corrected.get(model['i'], model['p'])
+        # Atlas 60_0 was baked against the older OSM west edge.
+        # The corrected C 895/23 wall has different endpoints.
+        p = model['p'] if model['i'] == 60 else corrected.get(model['i'], model['p'])
         for k in range(len(p)):
             key = f"{model['i']}_{k}"
             if key in scans:

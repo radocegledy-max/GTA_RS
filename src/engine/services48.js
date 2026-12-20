@@ -72,6 +72,66 @@ function shelter(f,i,grid,base){
   }
 }
 
+// The short side of 4027. Camera 1610_7 resolves a rainwater pipe,
+// projecting red apron and a stack against the end wall. Reconstruct
+// its visible surface from pass 40, without inferring individual logs.
+// Each sample = depth in cm (hex byte), then RGB, low to high.
+// Regenerate with scripts/wood4027.py <units> --extract.
+const stack4027=[
+  '47767744 5a6e803b 53727a3d 41917966 4a8e725c 4d896057 658a6f5a 6699806a 41876559 3c9a7668',
+  '417c6453 448d8052 3e9d975e 37937564 358b6d60 3e84605a 3b895e5e 35946452 389c6c5c 3c976c51',
+  '416a514f 3b936b5d 3e795948 396c5a4f 4b8a6a61 47836b6a 3e7a5c5d 388e6b52 3f8c6454 3c806048',
+  '3273585c 3b8f6b5b 3e8c6c60 3968585c 637c635e 47726667 3e78686e 3a815847 41846357 3c906a55',
+  '3268565a 369a6d6c 3eba9a80 417b635f 68645251 54645258 416e6569 3c8e665e 41927364 3e9a6749',
+  '323a2a32 39685055 3c524244 485b4b4f 5b675252 4d604f4f 41503e45 3e3c2b2b 416a5956 4447393d',
+  '321e141a 3b25181d 3e22191c 411c1417 535e4944 4a4c3534 46140c0f 40181010 43272022 4a1a1418',
+].map(line=>line.split(' ').map(s=>[parseInt(s.slice(0,2),16)/100,rgb(s.slice(2))]));
+function canopy4027(f,grid,base){
+  const red=rgb('9f5454'),dark=rgb('593c39');
+  f.box(9.92,10.06,-.12,4.87,.01,.17,red);
+  f.box(.03,f.L,4.8,4.96,-.02,.52,dark);
+  f.box(9.95,f.L-.035,3.15,3.34,-.015,1.45,dark);
+  f.face(9.95,f.L-.035,3.15,3.34,1.455,red);
+  grid?.addCeiling?.([f.at(9.95,0),f.at(f.L-.035,0),f.at(f.L-.035,1.45),f.at(9.95,1.45)],base+3.15);
+
+  const vertex=(i,j,d)=>{
+    const x=10.14+.32*i,y=j===0?-.085:.67+.32*j;
+    return f.p(x,y,d);
+  };
+  const tri=(a,b,c,tint)=>{
+    const A=b.map((q,i)=>q-a[i]),B=c.map((q,i)=>q-a[i]);
+    const n=[A[1]*B[2]-A[2]*B[1],A[2]*B[0]-A[0]*B[2],A[0]*B[1]-A[1]*B[0]];
+    const length=Math.hypot(...n);
+    f.builder.addTri('plasterClean',a,b,c,[0,0],[.1,0],[.1,.1],n.map(v=>v/length),tint);
+  };
+  const surface=Array.from({length:8},(_,j)=>Array.from({length:11},(_,i)=>{
+    const adjacent=stack4027.slice(Math.max(j-1,0),j+1).flatMap(row=>row.slice(Math.max(i-1,0),i+1));
+    return vertex(i,j,adjacent.reduce((s,[z])=>s+z,0)/adjacent.length);
+  }));
+  for(let j=0;j<7;j++){
+    const row=surface[j],top=surface[j+1];
+    for(let i=0;i<10;i++){
+      const tint=stack4027[j][i][1];
+      tri(row[i],row[i+1],top[i+1],tint);
+      tri(row[i],top[i+1],top[i],tint);
+      if(j===6){
+        const l=vertex(i,7,0),r=vertex(i+1,7,0);
+        tri(top[i],top[i+1],r,tint);tri(top[i],r,l,tint);
+      }
+    }
+    const l=vertex(0,j,0),r=vertex(10,j,0);
+    tri(l,row[0],top[0],dark);tri(l,top[0],vertex(0,j+1,0),dark);
+    tri(row[10],r,vertex(10,j+1,0),dark);tri(row[10],vertex(10,j+1,0),top[10],dark);
+  }
+  // The stack is solid. Keep the overhang outside it free at grade.
+  const outline=[f.at(10.14,0),f.at(13.34,0)];
+  for(let i=9;i>=0;i--){
+    const d=Math.max(...stack4027.map(row=>row[i][0]));
+    outline.push(f.at(10.14+.32*(i+.5),d));
+  }
+  grid?.addPolygon?.(outline);
+}
+
 export function renderServices48(b,i,builder,base,dem,grid){
   if(b.f?.[i]&1)return false;
   const key=b.i+'_'+i,plan=wallPlans[key],covered=b.i===3036&&shelters[i];
@@ -95,6 +155,10 @@ export function renderServices48(b,i,builder,base,dem,grid){
     face(10.49,19.83,4.98,5.84,.02,red);
     face(10.49,19.83,7.37,b.h,.02,red);
     for(const [l,r] of [[10.49,11.815],[14.465,16.265],[18.915,19.83]])face(l,r,5.84,7.37,.02,red);
+  }
+  if(key==='1610_7'&&b.services48&&b.h===3.74&&b.p.length===8&&
+    f.x===-742.8&&f.z===575.8&&b.p[0][0]===-737.8&&b.p[0][1]===563.2){
+    canopy4027(f,grid,base);
   }
   if(key==='1610_1')for(const x of [12.06,32.39])f.box(x-1.6,x+1.6,2.66,2.9,0,1.05,rgb('875743'));
   if(key==='3036_1')for(const x of [17.02,23.08])face(x-1.23,x+1.23,2.37,4.05,.008,grey);

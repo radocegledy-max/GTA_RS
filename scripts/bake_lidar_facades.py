@@ -53,11 +53,11 @@ def building_plans():
         west = json.load(f)
     with open(os.path.join(ROOT, "public/data/rs-city-audit.json")) as f:
         audit = {b["id"]: b for b in json.load(f)["buildings"]}
-    # These three source plans changed after the offline 3D export.
-    # No legacy atlas frame uses them. Do not retain obsolete wall indices.
+    # Source plans changed after the offline 3D export. Reproject from
+    # the survey rather than transferring the legacy 60_0 strip.
     for model in models:
         i = model['i']
-        if i not in (3849, 5798, 5809):
+        if i not in (60, 3849, 5798, 5809):
             continue
         row = audit[i]
         p = row['p']
@@ -65,7 +65,7 @@ def building_plans():
             raise ValueError(f"Rebuild city audit for updated footprint {i}")
         # 3849 now has the true outline 4..7 and no closed facade planes.
         # The two other indices are retained at the ends of the depot.
-        flags = {3849: [2, 2, 2, 0], 5798: [1, 0, 0, 1], 5809: [1, 1, 0, 0]}[i]
+        flags = {60: [2, 0, 0, 0], 3849: [2, 2, 2, 0], 5798: [1, 0, 0, 1], 5809: [1, 1, 0, 0]}[i]
         model.update(p=p, f=flags, c=row['category'], yg=row['baseY']-.14, h=row['h'])
     depot = audit.get(6535)
     if not depot or len(depot['p']) != 9 or depot['category'] != 'industrial':
@@ -87,6 +87,16 @@ def building_plans():
         raise ValueError("Rebuild city audit for the chapel at 494/36")
     models.append(dict(i=6538, p=chapel['p'], f=[2]+[0]*16,
                        c=chapel['category'], yg=chapel['baseY']-.14, h=chapel['h']))
+    court = audit.get(6539)
+    if not court or len(court['p']) != 9 or court['category'] != 'canopy':
+        raise ValueError("Rebuild city audit for the industrial yard at 895/3")
+    models.append(dict(i=6539, p=court['p'], f=[0,0,0,0,0,2,0,0,0],
+                       c='canopy', yg=court['baseY'], h=court['h']))
+    cover = audit.get(6540)
+    if not cover or len(cover['p']) != 4 or cover['category'] != 'canopy':
+        raise ValueError("Rebuild city audit for the canopy at 1670/13")
+    models.append(dict(i=6540, p=cover['p'], f=[0,0,2,0],
+                       c='canopy', yg=cover['baseY'], h=cover['h']))
     ids = {b["i"] for b in models}
     for b in west:
         row = audit[b["i"]]

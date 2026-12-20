@@ -60,14 +60,10 @@ export function renderShelter51(b,builder,dem,grid){
 
 const row=(xs,w,b,t)=>xs.map(x=>[x-w*.5,x+w*.5,b,t]);
 const band=(l,r,n,b,t)=>Array.from({length:n},(_,i)=>[l+(r-l)*i/n+.04,l+(r-l)*(i+1)/n-.04,b,t]);
-const lights=(l,n)=>[...band(.2,l,n,3.13,3.77),...band(.2,l,n,6.86,7.49)];
 const pair=(xs,w,...levels)=>levels.flatMap(([b,t])=>row(xs,w,b,t));
 // Individual photographic projections and SRF1 returns in local metres.
 // Keep high service strips separate from the ground-level storefronts.
 const plans={
-  '934_18':['d0cbca',lights(9.78,4)],
-  '934_22':['d0cbca',lights(9.73,4)],
-  '934_23':['d0cbca',lights(39.19,16)],
   '1608_2':['d5a28a',[[.83,4.27,null,2.98,'gate'],[6.91,8.35,2.05,3.07]]],
   '2115_0':['ac9991',[]],
   // Lidl, P. Hostinského. A second scan vertically displaced by 5.12 m
@@ -91,6 +87,51 @@ const plans={
   '5071_1':['b6aea4',[...pair([13.37,22.64,27.09],1.95,[1.65,2.95],[4.83,6.21]),
     [17.12,19.09,5.59,6.97],[17.31,18.88,null,2.49,'door']]]
 };
+
+// Súpisné 1803. Photos 934_18, _22 and _23 show an unbroken shadow
+// under the projecting storey. The SRF1 pass 7 section separates the two
+// wall planes and the slot. The two lighter lengths in _23 have no visible
+// mullions. Preserve their colour without assigning a shop or glazing.
+const loadingWalls={
+  18:{end:9.78,over:.245,depth:.15,upper:.25,joints:[5.75]},
+  22:{end:9.73,over:.25,depth:.20,upper:.195,joints:[2.78,9.05]},
+  23:{end:39.19,over:.315,depth:.11,upper:.20,joints:[1.24,7.03,12.85,18.64,24.41,30.31,36.16]}
+};
+function loadingWall(f,i,base,h){
+  const {builder,x,z,a,c,n,L}=f;
+  const {end,over,depth,upper,joints}=loadingWalls[i];
+  const wall=tint('d0cbca'),joint=tint('8a8588'),reveal=tint('625e64');
+  const vent={l:10.45,r:11.99,b:.64,t:1.32};
+  const slot={l:.2,r:end,b:3.1,t:3.77};
+  const light={l:.2,r:end,b:6.86,t:7.49};
+  const up=[0,1,0],down=[0,-1,0];
+  const opening=({l,r,b,t},front,d)=>{
+    f.side(l,b,t,d,front,1,reveal);f.side(r,b,t,d,front,-1,reveal);
+    f.slab(l,r,t,d,front,down,reveal);f.slab(l,r,b,d,front,up,reveal);
+  };
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,slot.t,i===23?[slot,vent]:[slot],wall);
+  opening(slot,0,-depth);
+  const shaded=tint('241f26'),pale=tint('565360');
+  if(i===23){
+    for(const [l,r,col] of [[.2,12.32,shaded],[12.32,26.42,pale],[26.42,30.42,shaded],
+      [30.42,36.1,pale],[36.1,end,shaded]])f.face(l,r,slot.b,slot.t,-depth,col);
+    opening(vent,0,-.17);
+    f.face(vent.l,vent.r,vent.b,vent.t,-.17,tint('3a292c'));
+  }else f.face(slot.l,end,slot.b,slot.t,-depth,shaded);
+  // Close the soffit, both returns and the cap back to the roof contour.
+  perforatedWall(builder,f.at(0,over),[a,c],n,L,base,slot.t,h,[light],wall);
+  f.side(0,slot.t,h,0,over,-1,wall);f.side(L,slot.t,h,0,over,1,wall);
+  f.slab(0,L,slot.t,0,over,down,reveal);f.slab(0,L,h,0,over,up,grey);
+  opening(light,over,over-upper);
+  f.face(light.l,end,light.b,light.t,over-upper,i===23?tint('77798c'):tint('3a373e'));
+  for(const u of joints){
+    f.face(u-.012,u+.012,-1,slot.b,.009,joint);
+    f.face(u-.012,u+.012,slot.t,light.b,over+.009,joint);
+  }
+  f.face(0,L,1.82,1.84,.01,joint);
+  f.face(0,L,5.36,5.38,over+.01,joint);
+  return true;
+}
 
 function daxnerWall(f,i,cells){
   const front=i===11,L=f.L,frame=tint(front?'513b33':'5b514c');
@@ -210,6 +251,8 @@ export function renderPremises51(b,i,builder,base,dem,grid){
   if(b.i===3668&&i===0&&b.p.length===8&&!(b.f?.[i]&1)&&b.h>=7.48)
     return schoolLanding(b,builder,base,dem,grid);
   if(b.i===4731&&b.roof52?.steps86&&daxnerRecess86(b,i,builder,base))return true;
+  if(b.i===934&&loadingWalls[i]&&b.p.length===24&&b.h>7.55&&!(b.f?.[i]&1))
+    return loadingWall(localFacade47(b,i,builder,base),i,base,b.h);
   const key=b.i+'_'+i,plan=plans[key];
   if(!plan||(b.f?.[i]&1))return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;

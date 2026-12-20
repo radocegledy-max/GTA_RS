@@ -33,6 +33,7 @@ export function prepareWestFloors(models){
 // their own measured axes. Reserve all entrances and keep shafts blind.
 export function serviceWindows(b,edge,ref,columns){
   if(b.series?.bartok78&&edge===14)return [];
+  if(b.series?.rimava96)return ref.serviceLights??[];
   if(ref.cellar)return ref.cellar.map(x=>[x,.462]);
   const entrances=b.series.entrances?.filter(d=>d.edge===edge)??[];
   const result=[];

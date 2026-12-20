@@ -56,5 +56,6 @@ export function prepareWestGarages54(models){
     b.surveyRidge=b.h+b.rise;
     b.estimate={source:'scan',h:b.h};
     b.westGarage54=inferred.has(b.i)?'row':'section';
+    if(b.i===6124)b.sectionPaint={...b.sectionPaint,1:'#e0c7c8'};
   }
 }

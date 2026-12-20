@@ -17,7 +17,11 @@ export const courtCrowns67=[
   // 2473, pass 17
   [392.25,-136.1,15.12,.744],[390.45,-128.6,14.52,.671],[384.5,-126.25,14.76,.64],
   // 5434, pass 30
-  [369.7,-252.55,12.17,.943]
+  [369.7,-252.55,12.17,.943],
+  // Kúpeľná 14. The front photograph shows bare branches over the gate.
+  // Two distinct crowns in pass 15 and the orthophoto. The trunks are
+  // hidden, so both axes are estimates within the unobstructed garden.
+  [112.75,532.28,10.81,.735],[105.18,538.57,15.09,.75]
 ];
 
 // Narrow, tapering crowns at 3174 and 5053. The heights include a
@@ -66,7 +70,9 @@ export function fitCourtCrown67(mesh,first,end,y,h){
     bottom=Math.min(bottom,m[13]-half);
     top=Math.max(top,m[13]+half);
   }
-  const span=.55*h/(top-bottom);
+  // Keep the smaller crown clear of the low shed behind the gate.
+  // The trunk ends at 48% of H and still overlaps the lowest leaf.
+  const span=(h < 11 ? .53 : .55)*h/(top-bottom);
   const fit=new Matrix4().makeScale(1,span,1).setPosition(0,y+h-span*top,0);
   for(let i=first;i<end;i++){
     mesh.getMatrixAt(i,matrix);

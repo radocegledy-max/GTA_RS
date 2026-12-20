@@ -256,6 +256,8 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Súp. č. 630 · priečelie s ôsmimi hornými oknami podľa jázd 25 a 43. Rebrík a strešné prvky podľa bodov skenu, presné členenie výkladov je odhadnuté.';
     }else if(id===2383&&b.source4620){
       el('#origin').textContent='Súp. č. 4620 · kratšia čelná stena a dva rady okien podľa jázd 25 a 43. Pôvodný obrys ostáva v evidencii. Tvary strešných zariadení sú približné.';
+    }else if(id===1610&&b.services48){
+      el('#origin').textContent='Súp. č. 4027 · prístrešok, zvod a povrch uloženého materiálu podľa záberu 1610_7 a jazdy 40. Zakryté časti ostávajú neoverené.';
     }else if(id===610){
       el('#origin').textContent='Športová 1 · výšky podľa skenu, skladba striech podľa ortofotomapy. Skryté fasády a vstupy sú odhadnuté.';
     }else if(id===2166){

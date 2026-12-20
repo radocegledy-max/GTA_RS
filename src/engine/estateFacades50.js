@@ -1,3 +1,4 @@
+import {prepareRimava96,rimavaWall96} from './estateRimava96.js';
 import {gorkehoWall84} from './estateApproaches84.js';
 import {roznavskaWall83} from './estateApproaches83.js';
 import {prepareZeleznicna82,paintZeleznicna82} from './estateApproaches82.js';
@@ -7,6 +8,7 @@ import {malohontska76} from './estateApproaches76.js';
 import {westLanding75} from './estateApproaches75.js';
 import {courtyardWall74} from './estateApproaches74.js';
 import {prepareApproaches73,approachWall73} from './estateApproaches73.js';
+import {prepareSidlisko97,paintSidlisko97} from './estateSidlisko97.js';
 import {prepareApproaches90} from './estateApproaches90.js';
 import {svobodu91} from './svobodu91.js';
 import {svobodu90} from './svobodu90.js';
@@ -110,9 +112,11 @@ export function prepareEstateFacades50(models){
     }
     b.series=series;
   }
+  prepareSidlisko97(models);
   prepareApproaches73(models);
   prepareBartok78(models);
   prepareApproaches90(models);
+  prepareRimava96(models);
 }
 
 // P. Dobšinského 40/42. Only at these particular windows is there
@@ -182,11 +186,22 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     builder.addQuad(material,point(l,lo,d),point(r,lo,d),point(r,hi,d),point(l,hi,d),
       [l/4.2,lo/4.2],[r/4.2,lo/4.2],[r/4.2,hi/4.2],[l/4.2,hi/4.2],n,rgb);
   }
+  if(b.series?.sidlisko97){
+    const wall=paintSidlisko97(b,i,bays,L,H,stripe,quad);
+    wallCourses(L,bottom,H,wall.bays,patches,wall.paint,quad);
+    return wall.bays;
+  }
   function triangle(l,r,lo,hi,d,rgb){
     builder.addTri('plasterClean',point(l,lo,d),point(r,lo,d),point((l+r)/2,hi,d),
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
+  if(b.series?.rimava96){
+    const wall=rimavaWall96(b,i,bays,L,H,stripe,quad,builder,point,n);
+    if(!wall)return normal();
+    wallCourses(L,bottom,H,wall.bays,patches,wall.paint,quad);
+    return wall.bays;
+  }
   if(b.series?.svobodu90||b.series?.svobodu91){
     const decorate=b.series.svobodu91?svobodu91:svobodu90;
     const wall=decorate(b,i,bays,L,H,stripe);

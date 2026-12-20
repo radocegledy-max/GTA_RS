@@ -95,3 +95,29 @@ for(const id of ids){
   glazing+=actual;
 }
 console.log({models:ids.size,walls:commercialFronts45.length,glazing,heights:Object.keys(commercialHeights45).length,sections});
+
+// Passes 40 and 48 independently resolve the lower eave. Edge 1
+// has a dark opening in the triangular infill, not another window row.
+const hall=blocks.get(1608),base4006=hall.yg+.14;
+assert.equal(hall.h,3.66);assert.equal(hall.rise,3.10);
+for(const i of [2,4,6])assert.ok(scan.photoKeys.includes('1608_'+i));
+const [[x,z],[a,c]]=hall.p.slice(1,3),width=Math.hypot(a-x,c-z);
+const depth=([u,,v])=>((v-z)*(a-x)-(u-x)*(c-z))/width;
+let covered4006=0,recess4006=0,green4006=0;
+buildLoD3Buildings([hall],dem,mats,{
+  addPanel(){},
+  addQuad(k,p,q,r,s,uv,v,w,t,n,colour){
+    if(k!=='plasterClean')return;
+    if([p,q,r,s].every(pt=>Math.abs(depth(pt)+.12)<.001)&&Math.abs(p[1]-base4006-3.70)<.001){
+      assert.ok(Math.abs(r[1]-base4006-4.94)<.001);recess4006++;
+    }
+    if(colour&&new THREE.Color().fromArray(colour).getHexString()==='649487')green4006++;
+  },
+  addTri(k,p,q,r){
+    if(k==='plasterClean'&&[p,q,r].every(pt=>Math.abs(depth(pt))<.001&&pt[1]>base4006+3.65)){
+      covered4006+=new THREE.Triangle(...[p,q,r].map(pt=>new THREE.Vector3(...pt))).getArea();
+    }
+  }
+},{addPolygon(){}},scan);
+assert.equal(recess4006,1);assert.equal(green4006,1);
+assert.ok(Math.abs(covered4006-width*3.10/2+.55*1.24)<.00001);

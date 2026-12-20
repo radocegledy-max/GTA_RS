@@ -69,10 +69,11 @@ test('Both ridges of the Družstevná blocks and the separate mast follow local 
   }
 });
 
-test('The reviewed estates have three, four, five, six, eight or ten complete residential rows separate from the service level',()=>{
+test('The reviewed estates have two, three, four, five, six, eight or ten complete residential rows separate from the service level',()=>{
   const counts=new Map();
   for(const [floors,ids] of [
-    [3,[4347]],
+    [2,[2355]],
+    [3,[4347,2022]],
     [4,[2321]],
     [5,[2201,2203,2542,3050,916,920,922,4045,4885,2354,2356,2358,2361,2363,2379,2380]],
     [6,[2374,857,2378]],

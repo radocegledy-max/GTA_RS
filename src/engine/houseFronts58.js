@@ -1,3 +1,4 @@
+import {compositeFronts93,prepareSedliacka93} from './compositeFronts93.js';
 import {prepareInnerYard67} from './innerYards67.js';
 import {prepareGarage60,renderHouseFront60} from './houseFronts60.js';
 import sections60 from '../data/house-sections60.json' with {type:'json'};
@@ -21,6 +22,7 @@ const white=paint('eae3d9'),iron=paint('57443f'),grey=paint('8b8783');
 export function prepareHouseFronts58(models){
   for(const b of models){
     adjustCornice(b);
+    if(b.i===1064)prepareSedliacka93(b);
     if(b.i===3207)prepareGarage60(b);
     if(b.i===5434)prepareInnerYard67(b);
     const s=sections[b.i]??sections59[b.i]??sections60[b.i];
@@ -358,7 +360,7 @@ export function renderHouseFront58(b,i,builder,base,sectionWalls){
   if((b.i===3207||b.i===4933)&&renderHouseFront60(b,i,builder,base,sectionWalls))return true;
   if(b.i===2670 && (i===2||i===3))return mladSides60(b,i,builder,base,sectionWalls);
   if(b.i===2670 && i===0)return mladFront59(b,builder,base,sectionWalls);
-  const key=b.i+'_'+i,w=fronts[key]??fronts59[key];
+  const key=b.i+'_'+i,w=fronts[key]??fronts59[key]??compositeFronts93[key];
   if(!w || !eligible(b) || Math.abs(w.h-b.h)>.005 || !b.p[i] ||
      (b.f?.[i]&1) || b.sectionWindows?.[i] || b.westGates?.[i] ||
      [...b.p[i],...b.p[(i+1)%b.p.length]].some((v,j)=>Math.abs(v-w.plan[j])>.002))return false;
@@ -372,7 +374,7 @@ export function renderHouseFront58(b,i,builder,base,sectionWalls){
   }
   if(sectionWalls)sectionWalls[i]={tint,street:false,exposed:true};
   perforatedWall(builder,f.at(0,0),[f.a,f.c],f.n,L,base,-3,b.h,cuts,tint);
-  if(fronts59[key])relief(f,cuts,0,L,-.47,w.line,paint(w.plinth),.009);
+  if(fronts59[key]||compositeFronts93[key])relief(f,cuts,0,L,-.47,w.line,paint(w.plinth),.009);
   else stripe(f,cuts,-.47,w.line,paint(w.plinth));
   if(w.band)stripe(f,cuts,w.band[0],w.band[1],paint(w.band[2]));
   for(const [j,q] of cuts.entries()){
@@ -398,6 +400,9 @@ export function renderHouseFront58(b,i,builder,base,sectionWalls){
   }
   for(const x of w.lamps??[])box(x-.069,x+.069,3.54,3.652,.008,.115,iron);
   if(fronts59[key])measuredDetails(key,w,f,cuts);
+  // The small pale box above the plinth is visible in 829_6. Its
+  // projecting edge coincides with the light SRF1 returns at u=5.7 m.
+  if(key==='829_6')box(5.43,5.79,1.00,1.54,.002,.123,paint('a3bdb7'));
   if(w.air)unit(f,...w.air);
   const profile=sections[b.i]??sections59[b.i]??originalSections[b.i];
   if(w.upper && profile && (b.roof46??originalSections[b.i])?.crest===profile.crest && sectionWalls){

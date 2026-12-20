@@ -1,3 +1,4 @@
+import sedliacka93 from '../src/data/sedliacka93.json' with {type:'json'};
 import cloud from '../src/data/cloud-roofs90.json' with {type:'json'};
 import sections59 from '../src/data/house-sections59.json' with {type:'json'};
 import sections58 from '../src/data/house-sections58.json' with {type:'json'};
@@ -124,6 +125,13 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
   if(sections58[i]){
     assert.equal(audit.get(i).h,sections58[i].h,key);
     if(!roofs[i])b.h=sections58[i].previous[0];
+  }
+  if(i===1064){
+    // Retain original opening coordinates at the survey datum. The
+    // enlarged upper openings are checked in composite_fronts93_test.
+    assert.equal(audit.get(i).h,sedliacka93.h,key);
+    assert.ok(Math.abs(audit.get(i).top-sedliacka93.crest)<.01,key);
+    b.h=sedliacka93.previous;
   }
   const correction=markusa.find(([id])=>id===i);
   if(correction)b.h=correction[1];
