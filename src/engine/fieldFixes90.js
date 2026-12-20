@@ -496,6 +496,112 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 2204:
+        // súp. č. 2594 (park pavilion beside Jánošíkova #2203): previously defaulted to 13.8 m
+        // 4-storey cinziak; 3,336 non-veg SRF1 pts prove p95=5.30 m, p98=5.51 m flat-roof pavilion.
+        b.c = 'commercial';
+        b.h = 5.15;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 5.15 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4162:
+        // Industrial yard outbuilding (-1795, -544): previously 5.6 m + pitched 8.12 m;
+        // 1,066 non-veg SRF1 pts prove p95=3.04 m, p98=3.26 m low flat-roof industrial structure.
+        b.c = 'industrial';
+        b.h = 3.15;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 3.15 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 1707:
+        // Okružná 1486/114–116D (4-entry residential rowhouse): previously 12.2 m eave / 14.56 m ridge;
+        // 7,890 non-veg SRF1 pts prove p95=9.65 m, p98=9.87 m. Use clean flat parapet at 9.15 m
+        // (avoids radial hip-roof slits on its 40-vertex indented polygon) while keeping 'cinziak'
+        // so all 4 verified cityBlockEntries90 entrances stay intact.
+        b.h = 9.15;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 9.15 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 5011:
+        // Gorkého 337/46: previously defaulted to 13.8 m flat-roof cinziak;
+        // 14,876 non-veg SRF1 pts prove p95=10.03 m, p98=10.51 m 2-storey pitched-roof town block.
+        b.c = 'historic';
+        b.h = 7.15;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 10.40;
+        b.rise = 3.25;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.15 };
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 3263:
+        // Industrial lot structure (629, 895): 1,485 non-veg SRF1 pts prove p95=1.70 m, p98=1.92 m
+        // low flat-roof utility shed (previously 3.9 m eave / 5.53 m pitched house).
+        b.c = 'industrial';
+        b.h = 2.10;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 2.10 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 606:
+        // Športová 1563/12: previously defaulted to 24.10 m 8-storey tower; orthophoto shadow
+        // and SRF1 returns (p95=9.18 m, p98=9.30 m) prove a 2–3 storey flat-roof commercial wing.
+        b.c = 'commercial';
+        b.h = 8.90;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 8.90 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4133:
+        // súp. č. 1730 inside NW grain mill industrial complex (-1410, -1037):
+        // orthophoto verifies industrial factory hall, not a residential cinziak.
+        b.c = 'industrial';
+        b.h = 9.50;
+        b.rf = { m: 'flat' };
+        b.w = 'industrialWall';
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 9.50 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.series;
+        delete b.orthoRoofRgb;
+        break;
+
       case 2194:
       case 2196:
       case 2197:
