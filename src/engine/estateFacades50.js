@@ -179,7 +179,8 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
     return bays;
   };
   if(opening&&b.i===4529&&(i===32||i===33)&&b.series?.floors===5)bays=loggias57(bays);
-  if(opening||info.edges[i].party)return normal();
+  const recess129=opening&&b.i===3128&&i===1&&b.series?.entrances?.[0]?.recess129;
+  if((opening&&!recess129)||info.edges[i].party)return normal();
   bays=shapeEstateFacades56(b,i,info,bays);
   bays=shapeEstateFacades59(b,i,info,bays);
   const L=info.edges[i].len,H=b.h;
@@ -229,7 +230,8 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
   if(update){
     const face=update.step46?update.step46(b,i,H,builder,base,bottom,quad):update.cladding71 ? (a,c,y,h,d,col)=>
       quad(a,c,y,h,d,col,col===update.paint?'novomeskehoCladding':'plasterClean') : quad;
-    wallCourses(L,bottom,H,update.bays,patches,update.paint,face);
+    const cuts=recess129?[...update.bays,{l:opening[0],r:opening[1],b:bottom,t:opening[2]}]:update.bays;
+    wallCourses(L,bottom,H,cuts,patches,update.paint,face);
     return update.bays;
   }
   switch(b.i){

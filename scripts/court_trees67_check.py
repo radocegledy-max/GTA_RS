@@ -26,6 +26,15 @@ crowns = {
     (2473,17): [(392.25,-136.1,4.6,14.99),(390.45,-128.6,4.3,14.03),(384.5,-126.25,3.6,14.03)],
     (5434,30): [(369.7,-252.55,5.9,11.98)],
     (2160,15): [(112.75,532.28,4.4,10.56),(105.18,538.57,6.1,14.72)],
+    (1428,49): [(-1127.69,746.76,6.0,12.68)],
+    (1503,48): [(-809.45,667.8,4.82,17.21)],
+    # 5018. Only 32 fully captures the stem. Report the other two
+    # profiles separately, without mixing their vertical datums.
+    (5018,32): [(-206.68,-684.0,6.55,20.16)],
+    (5018,31): [(-206.68,-684.0,6.55,20.48)],
+    (5018,28): [(-206.68,-684.0,6.55,21.92)],
+    (1448,48): [(-772.58,539.62,6.8,14.38)],
+    (1034,10): [(-1382.77,366.58,6.1,10.97)],
     # Same three positions in two independent surveys. Pass 48 sees
     # the north side and the complete outline of the first tree.
     (3046,40): [(-639.51,448.97,6.25,14.98),(-646.59,445.56,4.4,14.02),
@@ -74,11 +83,12 @@ for (id_,unit), row in crowns.items():
             # At 2160 the surveyed ridge is 6.68 m and crown returns
             # begin below 8.5 m. Keep at least 0.8 m of roof clearance.
             above = 7.5 if id_==2160 else 8.5
+            if id_==5018:above=10.65  # ridge at 9.76
             cover = (nearest==k)&(d<r)&(h>above)
             top = np.percentile(h[cover],99)
             assert cover.sum()>1100 and abs(top-target)<(.36 if id_==3079 else .10)
             assert np.ptp(h[cover])>2.65 and np.ptp(x[cover])>2.4 and np.ptp(z[cover])>2.4
-            if (id_==3079 and k) or (id_==1061 and k==1):
+            if (id_==3079 and k) or (id_==1061 and k==1) or id_==1503 or (id_==5018 and run==32):
                 stem = (d<.48)&(h>1.3)&(h<3.2)
                 assert stem.sum()>50 and np.ptp(h[stem])>1.45
             print(id_,run,k,'samples',cover.sum(),'P99',round(top,2))

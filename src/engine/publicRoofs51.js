@@ -61,10 +61,13 @@ const sections={
     [...along(11.55,8.4,14.7,3.08),[0,.65,0],[0,-.52,7.4]],
     [...along(7.12,3,11.1,2.44),[0,.62,-.81],[0,-.62,8.06]]
   ]],
-  // The school gym rises to a long red ridge above its flat extension.
+  // The school gym rises to a long red ridge above its lean-to.
   // End section 6 has its apex 8.6 m from the start of the return.
   2525:[8,1,5.83,tile,'edd68d',[
-    [...across(8.55,0,14.35,3.21),[4,0,-12.56],[-4,0,132.16]]
+    [...across(8.55,0,14.35,3.21),[4,0,-12.56],[-4,0,132.16]],
+    // SRF1 returns on 0 and 2 drop by about 1.5 m over 7.8 m.
+    // The full-width strip at the rear follows this shallower slope.
+    [[0,0,0],[0,-.19,.19*14.42]]
   ]],
   // Dom Matice slovenskej: hip to the street, shorter return into
   // the party wall. Dom osvety: long range meeting a transverse wing.
@@ -115,7 +118,8 @@ export function preparePublicRoofs51(models){
       b.surveyRidge=8.23;
       b.rise=.7;
     }else if(planes.length){
-      b.publicRoof51=squareMesh(b,b.i===4733 ? {...osvetaProfile62,edge,eave} : {edge,eave,wings});
+      const leanTo=b.i===2525 ? {floor:4.34,wallLevels:[4.34,4.34,4.34]} : {};
+      b.publicRoof51=squareMesh(b,b.i===4733 ? {...osvetaProfile62,edge,eave} : {edge,eave,wings,...leanTo});
       // Three pre-existing survey rings retain the same eave and
       // crest. Keep them available as source data in the inspector.
       if(!ringFits.has(b.i))b.rf={m:'hip'};

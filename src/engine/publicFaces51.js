@@ -1,5 +1,6 @@
 import {roofBox} from './rimava.js';
 import {Color} from 'three';
+import {gym2525} from './civicSurvey.js';
 import {schoolFace} from './schoolFronts.js';
 
 // SRF1 cross-sections and available registered wall photographs.
@@ -65,7 +66,10 @@ add(2472,[9],'d6c6bd',[row([.99,2.57,4.17],1.04,[1.9,3.42])],base);
 add(4733,[1],'d0cfc5',[],[band(-.5,1.28,'757576')]);
 
 // Gym: blind end walls beyond the long high window band.
-add(2525,[4,6],'edd68d',[],[band(-.5,.63,'a5a18e')]);
+add(2525,[0,1,2,4,6],'edd68d',[],[band(-.5,.63,'a5a18e')]);
+const [width2525,axes2525,levels2525]=gym2525;
+add(2525,[5],'edd68d',row(axes2525,width2525,...levels2525)
+  .map(q=>({...q,depth:.19,mullions:[],rail:[]})),[band(-.5,1.3,'a6b492')]);
 add(1624,[3],'d7d1ca',[door(5.19,1.43,2.46)],[band(-.5,.49,'857e77')]);
 add(1624,[5],'d7d1ca',[],[band(-.5,.49,'857e77')]);
 add(3037,[0],'a8acb3',[
@@ -79,6 +83,12 @@ export function renderPublicFace51(b,i,builder,base,dem){
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
   const a=b.p[i],c=b.p[(i+1)%b.p.length];
+  if(b.i===2525&&b.publicRoof51&&i<=2){
+    // Leave the slope above the horizontal courses to drawSquareRoof.
+    const {floor,eave}=b.publicRoof51;
+    const h=b.h-Math.min(b.h-1,eave-floor);
+    return schoolFace({...b,h},key,builder,base,dem,null,a,c,plan);
+  }
   if(b.i===5043&&b.publicRoof51&&i===0){
     if(!schoolFace(b,key,builder,base,dem,null,a,c,plan))return false;
     const L=Math.hypot(c[0]-a[0],c[1]-a[1]);

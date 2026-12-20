@@ -22,7 +22,7 @@ for(const i of ids){
   const b=models.find(q=>q.i===i),p=plans.get(i),base=b.yg+.14;
   assert.deepEqual(b.p,p);
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),before=structuredClone(b);
-  buildLoD3Buildings([b],dem,mats,bucket,grid,survey);
+  const glazing=buildLoD3Buildings([b],dem,mats,bucket,grid,survey);
   assert.deepEqual(b,before);
   const triangles=[];
   for(const [key,q] of bucket.buckets){
@@ -113,5 +113,32 @@ for(const i of ids){
   hit(6,3.45,'plasterClean',0);
   hit(5.29,3.61,'anthraciteMetal',-.6);
   assert.ok(grid.contains(x+dx*3+dz,z+dz*3-dx));
+
+  // Measure p[7]–p[1] across the upper part of the shared boundary.
+  // Include instanced glass in the ray test so that a pane behind
+  // an uncut party wall or inside the annex still fails.
+  const panes=glazing.children.find(o=>o.material?.name==='winGlassModern');
+  const matrix=new THREE.Matrix4(),geometry=panes.geometry;
+  for(let n=0;n<panes.count;n++){
+    panes.getMatrixAt(n,matrix);
+    const pos=geometry.getAttribute('position'),index=geometry.index;
+    for(let k=0;k<index.count;k+=3)triangles.push(['winGlassModern',
+      ...[0,1,2].map(j=>new V().fromBufferAttribute(pos,index.getX(k+j)).applyMatrix4(matrix))]);
+  }
+  const side=wall(7,1);
+  for(const [j,centre] of [1.76,5.75,9.74,13.73].entries()){
+    for(const [row,y] of [5.50,8.66,11.82].entries()){
+      // The cadastral edge diverges from the surveyed wall by 1.8 cm/m.
+      const recess=side.points.filter(([u,v,h])=>Math.abs(u-centre)<.86&&
+        Math.abs(h-y)<.62&&v<.10-.018*u-.19&&v>-.88);
+      if(j===2&&!row){
+        assert.ok(recess.length<3);
+        side.hit(centre,5.78,'plasterClean',0);
+      }else{
+        assert.ok(recess.length>=10,[j,row,recess.length]);
+        for(const offset of [-.26,.26])side.hit(centre+offset,y,'winGlassModern',.107);
+      }
+    }
+  }
 }
 console.log('Mlynská 2796: three unequal windows, rising red roof, two separate lower links');

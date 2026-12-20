@@ -159,6 +159,22 @@ for(const [id,tiles,edges] of [
       for(const mid of [1.79,5.57,7.79,11.57,13.79,17.57,19.79,23.57,25.79,29.57,32.08])
         check(mid,4.31,'plasterClean',-.316);
       check(2.83,4.31,'plasterClean',0);
+      // The glass is recessed. A white crossbar in the lower third
+      // used to obscure the reflection in all of these upper lights.
+      for(const mid of [3.87,9.87,15.87,21.87]){
+        check(mid,7.14,'winFrameDark',.277);
+        check(mid,6.11,'winGlassModern',.33);
+        for(const offset of [-.46,.46])check(mid+offset,6.72,'winFrameDark',.298);
+      }
+      check(19.25,4.72,'plasterClean',-.395);
+      check(19.25,5.28,'plasterClean',0);
+      const stack=cloud.map(([u,v,y])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y])
+        .filter(([u,v,y])=>u>15.8&&u<17.5&&v> -4.3&&v< -2.6&&y>10.9&&y<12.6);
+      const cap=stack.filter(([u,v,y])=>y>12.25);
+      assert.ok(stack.length>=150&&cap.length>=18,stack.length);
+      assert.ok(Math.abs(median(cap,2)-12.37)<.02);
+      check(16.72,11.53,'plasterClean',2.83);
+      check(16.72,12.31,'plasterClean',2.74);
     }
     console.log(edge,wall.length,'SRF1 returns');
   }

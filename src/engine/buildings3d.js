@@ -1,3 +1,4 @@
+import {yardFront104} from './yard104.js';
 import {fucikova108} from './fucikova108.js';
 import {sedliackaRoof105} from './sedliacka105.js';
 import {hatvanihoLights103} from './hatvaniho103.js';
@@ -18,6 +19,8 @@ import {renderKupelna84} from './kupelna84.js';
 import {cornerCaps83,cornerWall83} from './cornerHips83.js';
 import {courtFace82,courtRoof82} from './courtyards82.js';
 import {kubanyhoStacks81} from './housePitches81.js';
+import {renderOffice2795} from './office2795.js';
+import {renderWorkshop2800} from './workshop2800.js';
 import {renderUtility2801} from './utility2801.js';
 import {renderCourt90} from './court90.js';
 import {novaRoof87} from './nova87.js';
@@ -108,7 +111,7 @@ import {renderWestSections55} from './westSections55.js';
 import {renderStreetFace55,renderStreetRoof55} from './streetSurvey55.js';
 import {renderManor65} from './manor65.js';
 import {renderGarageEnds86} from './garageEnds86.js';
-import {renderMlynska78} from './mlynska78.js';
+import {renderMlynska78,renderMillEntry129} from './mlynska78.js';
 import {renderSkolska55} from './skolska55.js';
 import {renderWorkshop55,renderCentreDetails55} from './centreFronts55.js';
 import {renderHouseDetails54} from './houseFronts54.js';
@@ -217,6 +220,7 @@ import {centreElevation,renderCentreTrim} from './centreFronts.js';
 import {renderSquareDetails61} from './squareDetails61.js';
 import {renderSquareDetails59,courtFacade59} from './squareDetails59.js';
 import {sobotkaFactoryBays} from './sobotkaFactories.js';
+import {side4450} from './sobotka4450.js';
 import {sobotka4852} from './sobotka4852.js';
 import {depotWall} from './sobotkaDepot.js';
 import {renderSobotkaOffice} from './sobotkaOffices.js';
@@ -692,6 +696,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2105&&renderHurbanova2629(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(renderHurbanova60(b,bldBuilder,yStreet,roofKey,roofRgb,dem))continue;
     if(renderNorthCourts62(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
+    if(idx===2795&&renderOffice2795(b,bldBuilder,yStreet,mats))continue;
+    if(idx===2800&&renderWorkshop2800(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
     if(idx===2801&&renderUtility2801(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
     if(b.court90&&renderCourt90(b,bldBuilder,yStreet,dem,roofKey,roofRgb,colliderGrid))continue;
     if(renderCukrovarska59(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
@@ -767,6 +773,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(!isParty && renderCentreFace58(b,i,bldBuilder,yStreet,dem)) continue;
       if(renderPublicAnnex46(b,i,bldBuilder,yStreet,dem)) continue;
       if(idx===5138 && renderCivicEnd56(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
+      if(idx===6258&&side4450(b,i,bldBuilder))continue;
       if(idx===6130&&sobotka4852(b,i,bldBuilder,dem,colliderGrid))continue;
       if(idx===6082 && depotWall(b,i,bldBuilder,dem,colliderGrid)) continue;
       if((b.rf?.office42 || idx===4313) && renderCityFront42(b,i,bldBuilder,yStreet,dem,colliderGrid)) continue;
@@ -874,6 +881,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       if (!isParty && renderHouseFront57(b,i,bldBuilder,yStreet,dem,sectionWalls)) continue;
       if (!isParty && renderWestHomeGates(b,i,bldBuilder,yStreet,dem)) continue;
+      if (!isParty && yardFront104(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderMeasuredFront(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && b.c==='house' && renderStreetHouse(b,i,bldBuilder,yStreet,dem)) {
         const profile=houseFace69(b,i);
@@ -882,7 +890,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
       const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
-      const aperture=opening??stairOpening(entries,i,seg);
+      const aperture=opening??onFace[0]?.recess129??stairOpening(entries,i,seg);
       const plinth=aperture?[[0,aperture[0]],[aperture[1],seg]]:[[0,seg]];
       for(const [a,d] of plinth)if(d-a>.001){
         bldBuilder.addQuad('plinthArch',
@@ -1054,6 +1062,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           b.homeDoors?.[i]?.filter(clear) ?? options.filter(clear).slice(0,1);
         for(const u of doors){
           const stairs=onFace.find(d=>d.x===u)?.stairs;
+          if(block&&idx===3128&&onFace[0]?.recess129){
+            renderMillEntry129(b,i,aperture,bldBuilder,yStreet,groundAt(u),addDoor);
+            continue;
+          }
           if(block&&b.dobs88){
             const base=dobsEntry88(b,i,u,bldBuilder,yStreet,(x,z)=>dem.surfaceAt(x,z)-yStreet,colliderGrid,box,trimPool,framePool);
             addDoor(x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,rotY,1.14,2.16);

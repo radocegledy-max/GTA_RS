@@ -44,8 +44,11 @@ function mlynska(b) {
   // U=16.1 and U=32.0. Its one-storey links have separate measured tops.
   const p=b.p, cut=between(p[5],p[6],.504);
   plate(b,12.56,4,3.14,1.31);
-  const main=wing(b,[p[1],p[2],p[3],cut,p[6],p[7]],[1,1,1,2,1,1],
-    b.h,4,3.14,1.31,{3:grid([3.23,8.06,12.9],1.92)});
+  // Only the bottom of p[7]–p[1] adjoins the link. At the upper
+  // levels t_0_5 has four paired recesses across the exposed wall.
+  const side={...grid([1.76,5.75,9.74,13.73],1.36),noDoor:true};
+  const main=wing(b,[p[1],p[2],p[3],cut,p[6],p[7]],[1,1,1,2,1,0],
+    b.h,4,3.14,1.31,{3:grid([3.23,8.06,12.9],1.92),5:side});
   const west=wing(b,[p[3],p[4],p[5],cut],[0,1,2,1],
     3.06,1,2.95,1.04,{2:grid([1.1,3.42,5.74,8.06,10.38,12.7,15.02],1.05)});
   const east=wing(b,[p[0],p[1],p[7],...p.slice(8)],[1,1,0,2,0,1,2,2,2],
@@ -74,11 +77,11 @@ export function prepareApartmentSections(models) {
       case 2796: mlynska(b); break;
       case 4093: cerencianska(b); break;
       case 3128:
-        // Repeated rows on edge 1 end at Y=13.0. The taller return on
-        // the court side is confined to the last ten metres of the slab.
-        plate(b,12.62,4,3.14,1.26);
+        // The end-wall pass repeats both street and coping ~4.5 m
+        // higher. Only two stair housings cast shadows in GKÚ 2024.
+        plate(b,12.62,4,3.21,1.26);
         rooms(b,.49101,-.87115,[[2.55,7.88,4.88,7.54,16.5],
-          [26.11,7.93,5.14,7.62,16.5,20.92],[39.24,4.65,9.46,8.78,17.54]]);
+          [26.11,7.93,5.14,7.62,16.5,20.92]]);
         break;
       case 2587:
         // Two almost identical 4 m service cores. The east aerial is the

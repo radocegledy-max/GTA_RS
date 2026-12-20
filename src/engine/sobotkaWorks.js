@@ -1,3 +1,4 @@
+import {is4450,roof4450} from './sobotka4450.js';
 import {is4852,roof4852} from './sobotka4852.js';
 // Orthophoto GKÚ/NLC HRES 2024. The fold lines and sheet colour changes
 // are visible in plan. Eaves and rises below use SRF1 sections from the
@@ -47,8 +48,8 @@ export function prepareSobotkaWorks(models,survey){
       b.surveyRidge=b.h+b.rise;
       b.calibrated=false;
     }else if(!b.estimate && !b.calibrated) b.h=4.4;
-    if(is4852(b)){
-      b.x='#784e55';
+    if(is4852(b)||is4450(b)){
+      if(is4852(b))b.x='#784e55';
       b.r='roofStanding85';
       b.roofFinish44={key:b.r,rgb:[1,1,1]};
     }
@@ -73,6 +74,7 @@ export function renderSobotkaWorks(b,builder,top,key,rgb,color){
   if(!b.sobotkaWork || !halls[b.i])return false;
   const [i,j]=halls[b.i].ends;
   const p=b.p.map(([x,z])=>[x,top,z]);
+  if(is4450(b))return roof4450(b,builder,p,key,face,gable);
   const a=p[i],c=p[(i+1)%p.length];
   const r=lerp(a,c,.5);r[1]+=b.rise;
   const s=lerp(p[j],p[(j+1)%p.length],.5);s[1]+=b.rise;

@@ -1,4 +1,4 @@
-import {daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,south3111} from './civicSurvey.js';
+import {daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,ribbons1287,south3111} from './civicSurvey.js';
 import {galleries1724,end1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
@@ -328,6 +328,15 @@ for(const i of [0,13,21])wall('1280_'+i,'d5d2c8');
 const ribbon=(l,r,mullions,levels)=>levels.map(([b,t])=>({
   ...pane((l+r)/2,r-l,'light',b,t),mullions
 }));
+// The ends are not mirrored. On 1 the last six metres are solid
+// below the middle row. On 3 all three ribbons end at the same pier.
+// Ground level on 2 has just two visible lights in a masonry wall.
+for(const [i,rows] of ribbons1287.entries()){
+  const cells=rows.map(([u,n,b,t,depth])=>({
+    ...pane(u+.75*n,1.5*n,'light',b,t),depth,mullions:seq(u+1.5,1.5,n-1)
+  }));
+  wall('1287_'+i,'d8d6ca',cells,band('b3ac9d',[0,31,-.42,1.28]));
+}
 // Runs 8 and 48 continue both classroom ribbons over the narrow
 // entrance. Their far reveals on chord 1–5 are at U=7.6. At street
 // level the deep post moves to U=4.04 and the vestibule starts at 5.41.
@@ -558,6 +567,10 @@ wall('2827_18','ddbd82',[
 // The narrow and broad openings alternate. Below the deep fascia,
 // the piers stand 0.32 m ahead of the spandrels. The upper right
 // bay is visible in both passes 15 and 20, its sill is occluded.
+// Panorama 1776945887.955116, wall 23. The second wide upper
+// window resolves three panes with dark frames and a
+// transom 0.62 m below its head. Continue the same frame pattern
+// in the partly hidden bays. The sills are light.
 const levels2827=[[1.45,3.34],[5.42,7.78]];
 wall('2827_23','dfc490',[
   bank([.96,6.96,12.96,18.96,24.96],1.09,...levels2827).map(q=>({...q,depth:.33})),
@@ -786,7 +799,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     const red=key==='6_1'&&isGate;
     if(red)face('plasterClean',l,r,s,t,d,burgundy);
     else face(isGate?'garageWall':isDoor?'shopGlass':'winGlassModern',l,r,s,t,d);
-    const trim=isGate||screen?'anthraciteMetal':'trimWhite';
+    const trim=key==='2827_23'?'winFrameDark':isGate||screen?'anthraciteMetal':'trimWhite';
     const divisions=red||gym?2:isGate?1:screen?7:isDoor?Math.max(2,Math.round(w/.9)):Math.max(1,Math.round(w/1.03));
     const posts=mullions?[l+.03,...mullions,r-.03]:seq(l+.03,(w-.06)/divisions,divisions+1);
     for(const u of posts){
@@ -806,7 +819,8 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     else if(gym){
       face('plasterClean',l,r,s+h*.49,s+h*.59,d+.02,sage);
       for(const f of [.18,.31,.49,.59,.79])rails.push(s+h*f);
-    }else if(Array.isArray(rail)){
+    }else if(key==='2827_23')rails.push(t-.65);
+    else if(Array.isArray(rail)){
       for(const fraction of rail)rails.push(s+h*fraction);
     }else if(!isGate&&h>1.3)rails.push(isDoor?t-.55:s+h*(rail??.28));
     for(const y of rails)face(trim,l,r,y,y+.06,d+.053);
@@ -816,6 +830,16 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     }
   }
   if(key==='2827_23'){
+    // The light outdoor unit is to the left of the pilaster.
+    // The survey resolves the stand-off, grille details are estimated.
+    const frost=tone('dddfdc');
+    for(const u of [18.72,19.34])bar('anthraciteMetal',u-.03,u+.03,4.42,4.49,.18,.39);
+    bar('plasterClean',18.58,19.47,4.49,5.08,.22,.35,frost);
+    face('anthraciteMetal',18.64,19.12,4.55,5.02,.397);
+    for(let i=0;i<8;i++){
+      const lo=4.57+i*.058;
+      face('plasterClean',18.64,19.12,lo,lo+.018,.401,frost);
+    }
     const ochre=tone('d2b37f');
     for(const u of [1.56,5.34,7.56,11.34,13.56,17.34,19.56,23.34,25.56,29.34,31.85]){
       bar('plasterClean',u,u+.47,.59,7.78,.141,.35,ochre);

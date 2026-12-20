@@ -1,3 +1,4 @@
+import {workshopFront} from './workshopFronts.js';
 import measuredWindows from '../data/house-openings.json' with {type:'json'};
 import {loadingCanopy} from './loadingCanopy.js';
 import {Color} from 'three';
@@ -21,6 +22,11 @@ import {drawSection} from './industrialRoofs.js';
 // Keep the two curved halls on C 506/12 and /13 separate. Their
 // upper elevation is registered, the curvature is an estimate.
 // C 1157/48: clip the service wing at the wall shared with 3848.
+// C 483/10: keep the notch between 4306 and 4409. BU covers
+// 483/24 and 483/46 as well. Store the complete parcel association
+// without overlapping the two adjoining garage models.
+// C 358/4: a light flat roof. The 5 cm correction at 5006 uses its
+// registered joint. Do not extend the older BU across all three neighbours.
 // Do not generate doors, shopfronts, windows or other unseen details.
 export function addOuterHalls(models,raw,dem){
   if(raw.length<halls[0].i||halls.some(q=>raw[q.i]))return;
@@ -48,13 +54,13 @@ export function addOuterHalls(models,raw,dem){
     const scanTop=record.scanTop??record.measured?.[1];
     const top=scanTop!=null ? scanTop-(yg+.14-y0) : height-(yg-y0);
     const patch={i,p,yg,y0,h:top-rise,rise,surveyRidge:top,calibrated:true,
-      zbgis:ref,outerHall:record,c:record.use==='office'?'commercial':'industrial',f:record.f.slice(),l:0,
+      zbgis:ref,outerHall:record,c:['office','commerceAndServices'].includes(record.use)?'commercial':'industrial',f:record.f.slice(),l:0,
       rf:rise?{m:'hip',e:p}:{m:'flat'},w:'industrialWall',r:'roofSoffit',x:'#ced1d2'};
     if(scanTop!=null)patch.estimate={source:'scan',h:patch.h};
     if(old)Object.assign(old,patch,{buFootprint:old.p});
     else models.push(patch);
     raw[i]={...raw[i],...(old?{buFootprint:raw[i].p}:{}),
-      p,t:record.use==='office'?'office':'industrial',n:raw[i]?.n??'',h:height,zbgis:ref};
+      p,t:record.use==='office'?'office':patch.c,n:raw[i]?.n??'',h:height,zbgis:ref};
   }
 }
 
@@ -201,6 +207,92 @@ function windows3252(b,builder){
   roofPart(b,builder,base);
 }
 
+// Two industrial parcels with hipped roofs rather than detached-house
+// templates. Coordinates are measured from the first BU corner.
+// Elevations refer to the lowest surveyed ground, not the street offset.
+// Unseen slopes extend the main roof pitch to the opposite BU edge.
+function workshopHip(b,builder){
+  const {p,outerHall:r,y0}=b;
+  const colors=r.tones.map(paint);
+  const corners=p.map(([x,z])=>[x,y0+r.scanTop-r.rise,z]);
+  const [offset,v1,v2]=r.hip;
+  const f=localFacade47(b,0,builder,y0);
+  const at=(u,v,h)=>f.p(u,h,-v);
+  function slope(tint,...points){
+    const uv=([x,,z])=>[(x-f.x)/4,(z-f.z)/4];
+    for(let i=2;i<points.length;i++){
+      const tri=[points[0],points[i-1],points[i]];
+      builder.addTri(b.r,...tri,...tri.map(uv),[0,1,0],colors[tint],true);
+    }
+  }
+  if(b.i===3080){
+    // GKÚ/NLC, C 628. The orange end and dark end meet a short
+    // longitudinal ridge. Locate it parallel to the scanned west wall.
+    const [a,c,d,e]=corners;
+    const L=Math.hypot(e[0]-a[0],e[2]-a[2]);
+    const tip=v=>at(offset+(e[0]-a[0])*f.a*v/L+(e[2]-a[2])*f.c*v/L,v,r.scanTop);
+    const l=tip(v1),h=tip(v2);
+    slope(0,a,c,l);
+    slope(1,c,d,h,l);
+    slope(2,d,e,h);
+    slope(3,e,a,l,h);
+    return;
+  }
+  // C 3220/2. The west edge rises from 4.88 to about 7 m over
+  // the middle 5.5 m. The raised strip reaches 8.42 m about 2 m
+  // inside the west edge. The eastern return has its own cap. The
+  // unobserved far junctions and the lower ridge height are estimates.
+  const [a,c,d,e,h,j,k,m]=corners;
+  const l=at(offset,v1,r.scanTop),t=at(v2,v1,r.scanTop);
+  const west=localFacade47(b,7,builder,y0);
+  const w=(v,y)=>west.p(west.L-v,y,0);
+  const s=w(2.2,4.88),n=w(7.7,4.88),S=w(2.2,6.98),N=w(7.7,6.98);
+  const ls=at(offset,2.2,6.43),ln=at(offset,7.7,6.61);
+  slope(0,c,t,l,ls,a);
+  slope(4,k,m,ln,l,t);
+  slope(5,m,n,ln);
+  slope(6,s,a,ls);
+  slope(5,N,S,l);
+  slope(6,l,S,ls);
+  slope(5,N,l,ln);
+  const east=localFacade47(b,3,builder,y0);
+  const tip=east.p(east.L/2,5.78,0),joint=at(8.15,4.09,5.78);
+  slope(1,c,d,joint,t);
+  slope(1,j,k,t,joint);
+  slope(2,d,e,tip,joint);
+  slope(3,tip,h,j,joint);
+  const cheek=(i,a,c,d,f)=>builder.addTri('plasterClean',a,c,d,[0,0],[1,0],[.5,1],
+    f.n,i===7?paint(r.wall):wall,true);
+  cheek(7,s,S,ls,f);
+  cheek(7,n,ln,N,localFacade47(b,6,builder,y0));
+  cheek(3,e,h,tip,east);
+}
+
+function workshopSide(b,f,base){
+  const r=b.outerHall,tint=paint(r.wall),bottom=b.y0-base-.5;
+  if(b.i===5584){
+    f.face(0,f.L,bottom,b.h,0,tint);
+    f.face(f.L-7.7,f.L-2.2,b.h,b.y0-base+6.98,0,tint);
+    return;
+  }
+  // Three measured recesses at four-metre spacing. Colour returns
+  // do not establish glazing, so do not insert frames or glass.
+  const low=b.y0-base+4.24,high=b.y0-base+5.25;
+  let start=0;
+  for(const [l,h]of r.returns){
+    f.face(start,l,bottom,b.h,0,tint);
+    f.face(l,h,bottom,low,0,tint);
+    f.face(l,h,high,b.h,0,tint);
+    f.side(l,low,high,-.12,0,1,tint);
+    f.side(h,low,high,-.12,0,-1,tint);
+    f.slab(l,h,low,-.12,0,[0,1,0],tint);
+    f.slab(l,h,high,-.12,0,[0,-1,0],tint);
+    f.face(l,h,low,high,-.12,tint);
+    start=h;
+  }
+  f.face(start,f.L,bottom,b.h,0,tint);
+}
+
 export function drawOuterHall(b,builder){
   if(b.i===3252)return windows3252(b,builder);
   if(b.i===4493)return stepped4493(b,builder);
@@ -209,7 +301,20 @@ export function drawOuterHall(b,builder){
   for(let i=0;i<b.p.length;i++){
     const f=localFacade47(b,i,builder,base);
     const sample=(b.i===6564&&i===2)||b.outerHall.face===i?paint(b.outerHall.wall):wall;
-    if(b.i===3841&&i===6){
+    if(b.outerHall.hip&&b.outerHall.face===i){
+      workshopSide(b,f,base);
+      continue;
+    }
+    if(b.i===3080&&i===2){
+      f.face(0,f.L,b.y0-base-.5,b.h,0,paint(b.outerHall.gableWall));
+      continue;
+    }
+    if(workshopFront(b,i,f,base))continue;
+    if(b.i===4389&&i===2){
+      const cut=b.y0+6.05-base;
+      f.face(0,f.L,b.y0-base-.5,cut,0,wall);
+      f.face(0,f.L,cut,b.h,0,sample);
+    }else if(b.i===3841&&i===6){
       // Colour from 212 registered samples on this part of the wall.
       // Keep neighbouring surfaces unassigned.
       const bottom=b.y0-base-.5;
@@ -219,7 +324,15 @@ export function drawOuterHall(b,builder){
     }else f.face(0,f.L,b.y0-base-.5,b.h,0,sample);
   }
   const {p,outerHall:record}=b;
-  if(b.i===5121){
+  if(record.hip)return workshopHip(b,builder);
+  if(b.i===4100){
+    // C 2730/19. The longitudinal crest stops at the BU wall break.
+    // The light strip projecting to the southeast has a separate flat
+    // cover. Its height is estimated at the measured lower eave.
+    const main=[...p.slice(0,6),p[9]];
+    roofPart({...b,p:main},builder,base);
+    roofPart({...b,p:p.slice(5),rise:0,outerHall:{tones:record.annex}},builder,base);
+  }else if(b.i===5121){
     // C 509/2. Only the pale yellow sheets share a ridge. The white
     // apron starts about 39% from the southeast end in the orthophoto.
     const mix=(a,c)=>{
@@ -305,15 +418,19 @@ export function drawOuterHall(b,builder){
 // Cut the existing roof triangles at sheet boundaries visible in HRES.
 // Position and UV are interpolated together. No overlay or extra roof area.
 function sheetFinish(b){
-  const {caps,sheet,seams,strip,oxidation}=b.outerHall;
-  if(!caps&&!seams&&!oxidation)return;
+  const {caps,sheet,seams,strip,oxidation,repair}=b.outerHall;
+  if(!caps&&!seams&&!oxidation&&!repair)return;
   const [a,c]=b.p,dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);
   const pos=([x,z])=>[((x-a[0])*dx+(z-a[1])*dz)/L,((x-a[0])*dz-(z-a[1])*dx)/L];
   const W=Math.max(...b.p.map(p=>pos(p)[1]));
   const bands=caps??seams??[[0,1]],range=b.outerHall.mark??(caps?[0,1]:seams?[.64,.76]:[.46,.54]);
-  const tint=paint(sheet??strip??oxidation);
-  const cuts=[...new Set(bands.flat().filter(x=>x>0&&x<1))].map(x=>[5,x]);
-  for(const x of range)if(x>0&&x<1)cuts.push([6,x]);
+  const patches=(repair??bands.map(pair=>[...pair,...range,sheet??strip??oxidation]))
+    .map(([l,r,s,t,tint])=>[l,r,s,t,paint(tint)]);
+  const cuts=[];
+  for(const index of [0,2]){
+    const edges=new Set(patches.flatMap(p=>p.slice(index,index+2)));
+    for(const x of edges)if(x>0&&x<1)cuts.push([index?6:5,x]);
+  }
   function split(poly,[axis,edge]){
     const sides=[[],[]];
     for(let i=0;i<poly.length;i++){
@@ -336,12 +453,12 @@ function sheetFinish(b){
     for(const poly of parts){
       const avg=j=>poly.reduce((s,p)=>s+p[j],0)/poly.length;
       const u=avg(5),v=avg(6);
-      const marked=v>=range[0]&&v<=range[1]&&bands.some(([l,r])=>u>=l&&u<=r);
+      const marked=patches.find(([l,r,s,t])=>u>=l&&u<=r&&v>=s&&v<=t);
       for(let j=2;j<poly.length;j++){
         const tri=[poly[0],poly[j-1],poly[j]],[a,c,d]=tri;
         if(Math.abs((c[0]-a[0])*(d[2]-a[2])-(d[0]-a[0])*(c[2]-a[2]))<1e-8)continue;
         builder.addTri(k,...tri.map(p=>p.slice(0,3)),...tri.map(p=>p.slice(3,5)),
-          [0,1,0],marked?tint:color,true);
+          [0,1,0],marked?marked[4]:color,true);
       }
     }
   };
@@ -356,7 +473,7 @@ function roofPart(b,builder,base){
       const second=profile.side && profile.side(a)+profile.side(c)+profile.side(d)>0;
       let color=n[1]===0?wall:tones[second?1:0];
       if(n[1]===0 && b.outerHall.silo)color=paint(b.outerHall.silo.tint);
-      if(n[1]===0 && b.outerHall.measured){
+      if(n[1]===0 && b.outerHall.measured && b.outerHall.face!=null){
         const i=b.outerHall.face,l=b.p[i],r=b.p[(i+1)%b.p.length];
         if(n[0]*(l[1]-r[1])+n[2]*(r[0]-l[0])>1)color=paint(b.outerHall.wall);
       }

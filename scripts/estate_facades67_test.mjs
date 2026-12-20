@@ -69,8 +69,8 @@ function wallPoints(b,i,inspect){
 }
 
 test('Three independently editable wall panels align to the photos and leave their windows clear',async()=>{
-  assert.equal(estateBoards67.length,4);
-  assert.equal(new Set(estateBoards67.map(s=>s.id)).size,4);
+  assert.equal(estateBoards67.length,5);
+  assert.equal(new Set(estateBoards67.map(s=>s.id)).size,5);
   const pair=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},true,['sign','verify']);
   for(const [id,i,count] of [[2202,1,2],[2381,22,1]]){
     assert.ok(atlas.photoKeys.includes(id+'_'+i));
@@ -178,6 +178,24 @@ test('Dobšinského setback and lights coincide with the lower SRF1 pass',()=>{
   assert.ok(Math.min(...hits)>=14,hits);
   for(const [i,p] of planes.entries())assert.ok(p.hits>=12&&p.cap>0,[i,p.hits,p.cap]);
   for(const [i,p] of lights.entries())assert.ok(p.hits>=10,[i,p.hits]);
+});
+
+test('K. Mikszátha 294 gable panel fits the original light field with blue lettering',()=>{
+  const slot=estateBoards67.find(s=>s.id==='rs_4605_16'),b=find(4605),[a,d]=b.p[16];
+  const {tx,tz}=blockInfo(b).edges[16],{x,z,yOff,w,h,rotY}=slot;
+  const u=(x-a)*tx+(z-d)*tz,y=dem.heightAt(x,z)+yOff-b.yg-.14;
+  assert.ok(Math.abs(rotY-Math.atan2(-tz,tx))<1e-5);
+  assert.ok(Math.abs((z-d)*tx-(x-a)*tz-.16)<1e-5);
+  assert.ok(Math.abs(u-w/2-2.98)<.001&&Math.abs(u+w/2-8.37)<.001);
+  assert.ok(Math.abs(y-h/2-4.4)<.001&&Math.abs(y+h/2-10.41)<.001);
+  const stripes=[0,0,0,0];
+  let upper=0;
+  wallPoints(b,16,(a,d,v,r,g,blue)=>{
+    if(Math.abs(v)>.21||Math.abs(a-u)>=w/2||Math.abs(d-y)>=h/2)return;
+    if(r-blue<12)stripes[Math.floor((a-u+w/2)/w*4)]++;
+    if(d>y+1.5&&blue>r+15)upper++;
+  });
+  assert.ok(Math.min(...stripes)>100&&upper>50,[...stripes,upper]);
 });
 
 test('K. Mikszátha gables retain blind walls and the two different central fields',()=>{

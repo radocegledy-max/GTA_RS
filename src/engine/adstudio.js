@@ -322,6 +322,16 @@ const DEFAULT_SLOTS = [
   {...amfiBoard70, ...defaultScheduleFields('B')},
   {...board1949, ...defaultScheduleFields('B')},
   {...bartokBoard, ...defaultScheduleFields('B')},
+  // 1778491068.498934 and 1778490671.346041. The panel facing the
+  // parking yard is blank. The entrance banner has a readable headline.
+  {id:'rs_2800_6',label:'Mlynská · súp. č. 2043 · štít',x:101.511369,z:336.089879,
+    yOff:5.179444,rotY:2.608909,w:5.97,h:1.42,viewX:104.81,viewZ:330.01,
+    bg:'#d7d4d7',fg:'#57535b',builtin:true,enabled:true,gable:true,mode:'text',
+    title:'ZÁHRADNÁ TECHNIKA',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  {id:'rs_2800_5',label:'Mlynská · súp. č. 2043 · parkovisko',x:105.660854,z:342.401699,
+    yOff:2.835275,rotY:1.038113,w:2.33,h:1.17,viewX:112.97,viewZ:345.26,
+    bg:'#7c8991',fg:'#ede7e5',builtin:true,enabled:true,gable:true,mode:'text',
+    title:'',subtitle:'',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
   {...utilityBanner, ...defaultScheduleFields('B')},
   {...millBanner2171, ...defaultScheduleFields('B')},
   ...[...millBoards,...millFilms,millFascia].map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -365,6 +375,13 @@ function isUnchangedDemo(slot, invoices) {
 // graphic or edited text takes precedence over these atlas rectangles.
 const atlasPanels=new Map([
   ['rs_1038_2',['#1b6e55',22,887,107,39,18]],
+  // The two Jánošíkova signs have separate owners' controls. Keep the
+  // dark gap out of both crops and the adjacent windows out of all five.
+  ['rs_2202_1_upper',['#e1e3e7',7,1388,1625,113,104]],
+  ['rs_2202_1_lower',['#344861',7,1388,1737,112,31]],
+  ['rs_2381_22',['#e2dfd9',6,1123,289,115,202]],
+  ['rs_4711_1',['#e6e5e3',7,1830,1397,138,35]],
+  ['rs_4605_16',['#ebe6eb',7,1737,836,117,115]],
   [millBanner2171.id,[millBanner2171.bg,10,41,1364,65,47]]
 ]);
 
@@ -480,6 +497,22 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
   const meshMap = new Map(); // id -> { group, faceMesh, frameMesh, slot }
   let isNightMode = false;
 
+  // Several gables use atlas 7. Decode it once per batch, retain just
+  // their small canvases and recheck the active material on completion.
+  const loading=new Map();
+  function loadPanels(index,paint){
+    const pending=loading.get(index);
+    if(pending){pending.push(paint);return;}
+    const queue=[paint],img=new Image();
+    loading.set(index,queue);
+    img.onload=()=>{
+      loading.delete(index);
+      if(img.naturalWidth===2048&&img.naturalHeight===2048)for(const draw of queue)draw(img);
+    };
+    img.onerror=()=>loading.delete(index);
+    img.src='/textures/scan-atlases/atlas_'+index+'.jpg?v=32';
+  }
+
   function rebuildSlotMesh(slot) {
     const old = meshMap.get(slot.id);
     if (old) {
@@ -510,7 +543,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
     const panelSource=atlasPanels.get(slot.id);
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||panelSource ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id===millFascia.id||slot.id==='rs_2801_0'||slot.id==='rs_2800_6'||slot.id==='rs_2800_5'||panelSource ? .015 : .12;
     // Adhesive films are bonded to the panes inside their recesses.
     const film=millFilms.some(q=>q.id===slot.id);
     if(!film){
@@ -563,9 +596,8 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
       }else if(panelSource&&slot.bg===panelSource[0]&&typeof document!=='undefined'){
         const [,index,x,y,width,height]=panelSource;
         faceMat.color.set(slot.bg);
-        const img=new Image();
-        img.onload=()=>{
-          if(meshMap.get(slot.id)?.faceMat!==faceMat||img.naturalWidth!==2048||img.naturalHeight!==2048)return;
+        loadPanels(index,img=>{
+          if(meshMap.get(slot.id)?.faceMat!==faceMat)return;
           const panel=document.createElement('canvas');
           panel.width=width;panel.height=height;
           const ctx=panel.getContext('2d');
@@ -573,8 +605,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
           ctx.drawImage(img,x,y,width,height,0,0,width,height);
           faceMat.color.set(0xffffff);
           applyTex(new THREE.CanvasTexture(panel));
-        };
-        img.src='/textures/scan-atlases/atlas_'+index+'.jpg?v=32';
+        });
       }else faceMat.color.set(slot.bg);
       faceMat.roughness = .78;
     } else if (graphic) {

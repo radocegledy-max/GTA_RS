@@ -44,12 +44,21 @@ export function prepareCivic(models) {
     delete b.rise;
     if (flat) b.rf={m:'flat'};
     if (b.i===909 || b.i===1795) b.r='roofBitumen';
-    if (b.i===2827 || b.i===610) b.r='roofFlatWhite';
+    if (b.i===2827 || b.i===610 || b.i===1287) b.r='roofFlatWhite';
   }
 }
 
 const sequence=(start,step,count)=>Array.from({length:count},(_,i)=>start+step*i);
 const split=(pairs,offset)=>pairs.flatMap(c=>[c-offset,c+offset]);
+
+// Družstevná sports hall, wall 5. There are four lights per group.
+// Passes 45 and 47 put the glazing behind two horizontal courses
+// at about 2.75 and 3.73 m above their respective pavement levels.
+// The exact reveal widths and frame thickness are estimates.
+export const gym2525=[1.20,[
+  1.05,2.47,3.87,5.38,6.90,8.34,9.77,11.23,12.71,14.15,
+  15.59,17.08,18.57,20.03,21.47,22.93,24.41,25.88,27.34,28.79
+],[[1.43,2.64],[2.87,3.61],[3.84,4.94]]];
 
 // Local U in metres along the original footprint. Each group has a width,
 // centres, and optionally its own [sill, head] pairs. Empty records mark
@@ -100,6 +109,18 @@ export const south3111=[
   [1.25,axes3111,[[3.64,6.06],[8.26,10.66]]]
 ];
 
+// Dobšinského, building 3669. The 12.36 m cap and three courses
+// in SRF1 include a local ground offset of ~.20 m on wall 2.
+// U start, light count at 1.50 m pitch, sill, head, reveal depth.
+// Mark the hidden continuation on 0, the far end of the middle row
+// on 2 and the obscured middle row on 3 as modelled.
+export const ribbons1287=[
+  [[.18,20,5.26,7.60,.21,'model'],[.18,20,8.85,10.94,.18,'model']],
+  [[.75,12,1.66,3.99,.18],[.75,16,5.26,7.60,.17],[.75,16,8.85,10.94,.15]],
+  [[6.24,2,1.98,3.99,.16],[.24,20,5.26,7.60,.21,'model'],[.24,20,8.85,10.94,.20]],
+  [[.6,12,2.02,3.99,.22],[.6,12,5.26,7.60,.18,'model'],[.6,12,8.85,10.94,.18]]
+];
+
 const sections={
   ...daxnerovaSides,
   '5_1': [[2.42,[9.78]]],
@@ -131,7 +152,7 @@ const sections={
   '1795_19': [[2.52,[5.4,8.5,11.4,14.37,17.38,20.46],[[3.8,8.4]]]],
   '2024_1': [],
   '2024_5': [[2.35,sequence(8.66,3,5),[[1.55,3.21],[5.16,6.51],[8.29,9.64]]]],
-  '2525_5': [[2.51,split([2.95,8.94,14.88,20.91,26.86],1.36)]],
+  '2525_0': [], '2525_1': [], '2525_2': [], '2525_4': [], '2525_5': [gym2525], '2525_6': [],
   '2526_2': [[2.26,[4.87,7.75,10.8,13.91,16.99,19.93,22.94]]],
   '2529_7': [[2.27,[2.66,5.66,8.7,11.71,14.69]]],
   '2827_18': [[1.89,[4.93,8.03,11.14],[[6.44,8.16]]],[3.14,[7.43],[[3.43,4.17]]]],
@@ -244,6 +265,10 @@ export function civicLayout(b,edge,L,groundAt,street,entry) {
     if (sill<Math.max(groundAt(l),groundAt(center),groundAt(r))+.14) return;
     if (cells.some(q=>Math.max(l-q.r,q.l-r,sill-q.t,q.b-head)<.15)) return;
     cells.push({kind:'window',l,r,b:sill,t:head,source});
+  }
+  if(b.i===1287&&b.p.length===4){
+    for(const [u,n,lo,hi,,source] of ribbons1287[edge])add(u+.75*n,1.5*n,lo,hi,source);
+    return cells;
   }
   if(b.i===610){
     // Sectioned wings can rise above the principal eave. Consumers

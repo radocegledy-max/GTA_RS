@@ -7,6 +7,21 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['sobotka-4450-strecha','Sobôtka 4450 · zlom strechy',6258,[-2396.92,30.13,-1337.13],[-2417.29,9.55,-1305.77]],
+  ['sobotka-policka','Sobôtka · strešné polia',6117,[-2480.01,54.59,-478.87],[-2460.28,29.39,-472.74]],
+  ['sobotka-51-52','Sobôtka 51 a 52 · krytina',6373,[-2458.99,42.79,-676.56],[-2477.75,27.26,-688.54]],
+  ['sobotka-atika','Sobôtka 92 až 99 · strechy',6312,[-2236.87,42.69,-588.77],[-2257.69,19.77,-619.24]],
+  ['dobsinskeho-3669','P. Dobšinského 3669 · triedy',1287,[-824.56,4.78,414.09],[-815.45,3.08,394.25]],
+  ['druzstevna-tribuna','Družstevná · telocvičňa',2525,[439.69,5.48,248.72],[455.6,4.18,234.7]],
+  ['gymnazium-kridlo','Gymnázium I. Kraska · komín',2827,[-27.0,9.31,479.1],[-30.11,2.16,502.52]],
+  ['mlynska-2a-okna','Mlynská 2A · okná nad prístavbou',2796,[19.15,5.6,472.12],[20.46,4.0,457.94]],
+  ['mlynska-2172','Mlynská 2172 · vstup',3128,[50.13,-0.55,424.65],[37.24,0.55,419.01]],
+  ['mlynska-dielna','Mlynská · záhradná technika',2800,[108.73,0.14,328.49],[101.95,-0.24,336.6]],
+  ['mlynska-valba','Mlynská · strecha pri Bille',2795,[91.05,37.1,275.16],[55.18,11.2,309.52]],
+  ['mikszatha-71','K. Mikszátha 71 · bočná stena',5018,[-202.59,9.18,-683.11],[-208.8,8.58,-688.0]],
+  ['garaz-5835','Garáž č. 5835 · zapustenie brány',3167,[158.88,-4.14,609.57],[153.15,-4.46,607.25]],
+  ['garaz-4748','Garáž č. 4748 · plechová brána',2083,[167.14,-4.03,594.38],[161.85,-3.87,590.7]],
+  ['garaz-5426','Garáž č. 5426 · bočné okno',2649,[298.94,-2.97,549.62],[292.7,-3.52,546.8]],
   ['sobotka-4846','Sobôtka · hala 4846',6092,[-2164.35,9.39,-769.59],[-2170.18,8.92,-750.27]],
   ['sobotka-4852','Sobôtka · podpery haly 4852',6130,[-2442.84,6.08,-1370.71],[-2424.07,5.66,-1374.11]],
   ['rimava-1060','Sídlisko Rimava 1060 · balkóny',2313,[-219.88,17.64,435.26],[-243.85,15.92,429.75]],

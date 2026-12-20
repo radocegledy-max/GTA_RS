@@ -126,13 +126,22 @@ test('Service level, entrance axes and industrial gable stay distinct',()=>{
   }
   const b=find(2800);
   assert.equal(b.use,'industrial');
-  assert.equal(paint(b,6).length,3);
-  assert.equal(paint(b,2).length,1);
-  assert.equal(paint(b,0).length+paint(b,5).length,0);
+  assert.equal(b.c,'industrial');
+  assert.equal(b.rf.m,'gable');
+  assert.equal(b.surveyRidge,6.57);
+  const quads=[],base=b.yg+.14;
+  buildLoD3Buildings([b],dem,mats,{
+    ...builder,addQuad(k,...p){if(k==='sashPane')quads.push(p.slice(0,4));}
+  },grid,atlas);
+  assert.equal(quads.length,9); // four side windows, three gable windows, door and grille
+  const centres=quads.map(p=>p.reduce((sum,v)=>sum+v[1]/4,0)-base);
+  for(const [h,n] of [[2.22,4],[2.61,3],[1.715,1],[2.99,1]]){
+    assert.equal(centres.filter(y=>Math.abs(y-h)<.001).length,n);
+  }
 });
 
 test('Full renderer preserves door counts and finite geometry after repeated setup',()=>{
-  const selected=[2522,3019,2985,3330,855,931,936,944,2800].map(find),before=structuredClone(selected);
+  const selected=[2522,3019,2985,3330,855,931,936,944].map(find),before=structuredClone(selected);
   prepareEstateFacades50(selected);
   assert.deepEqual(selected,before);
   for(const b of selected){

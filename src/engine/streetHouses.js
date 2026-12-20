@@ -78,7 +78,10 @@ const rows={
   '4966_1':[[1.48,3.01,1.87,2.62,6.7]],
   '4981_0':[[2.03,4.16,1.36,7.64]],
   '4983_1':[[1.42,2.87,1.98,2.28,6.53]],
-  '5018_5':[[2.03,3.32,2.17,3.05]],
+  // K. Mikszátha 71. The shaded return at 5018_4 is solid.
+  // In both runs the broad front light is slightly left of centre.
+  '5018_4':[],
+  '5018_5':[[2.21,3.64,2.32,2.84]],
   '5028_1':[[.51,1.06,2.08,1.93,6.72],[2.63,4.06,1.99,1.93,6.72]],
   '5030_0':[[.5,1.07,1.85,1.81,8.43],[2.56,3.93,1.85,1.81,8.43]],
   '5033_4':[[.47,1.08,1.22,6.79],[2.56,3.89,1.22,6.79]],
@@ -155,7 +158,7 @@ const ledges={
   '5300_2':[[.18,4.21,.68,2.47,5.49],[4.61,8.24,.68,2.47,5.49]],
 };
 
-const darkFrames=new Set([2471,2772,2990,3017,4833,4966,5054,5074,5096]);
+const darkFrames=new Set([2471,2772,2990,3017,4833,4966,5018,5054,5074,5096]);
 const gates={
   1618:'#814934',2152:'#2a4779',3018:'#8c5645',3099:'#514d4d',3126:'#3e4047',
   3912:'#6c3942',4760:'#595b69',4920:'#674c48',5275:'#794d4f',5404:'#494854',
@@ -168,7 +171,7 @@ const glass=linear('#536772'),shade=linear('#303030');
 // blue-grey glazing. The return 5098_1 is continuous plaster. Among its
 // 1,725 red SRF1 returns at 2.5–7 m, median sRGB is (199,87,104). Both
 // the small side windows and the opposite return confirm the same finish.
-const plaster={2623:linear('#e6c6b7'),5098:linear('#c75768')};
+const plaster={5018:linear('#a19a76'),2623:linear('#e6c6b7'),5098:linear('#c75768')};
 
 // Porches are independent from balcony slabs. Each location is measured
 // along the wall, followed by depth, spring line, rise and segment count.
@@ -257,6 +260,9 @@ export function renderStreetHouse(b,i,builder,base,dem){
     start=q.r;
   }
   if(len>start)face(foundation,start,len,bottom,.28,.009);
+  // The change from a pink-grey plinth to yellow is at 1.3 m.
+  // Use the nearby sunlit panel on 5018_7 for both shaded surfaces.
+  if(b.i===5018&&(i===4||i===5))face(linear('#c7a89c'),0,len,bottom,1.30,.013);
   strip(grey,0,len,b.h-.088,b.h,.084);
   if(b.i===4656&&i===3)strip(grey,0,6.88,3.88,4.19,1.14);
   for(const [j,{l,r,b:y,t,kind}] of bays.entries()){
@@ -279,7 +285,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
     if(gate)continue;
     const transom=t-y>1.82 ? t-(t-y)*.265 : t;
     if(transom<t)face(frame,l,r,transom-.031,transom+.031,d+.052);
-    const count=w<.88?1:w<2.11?2:3;
+    const count=b.i===5018&&i===5 ? 2 : w<.88?1:w<2.11?2:3;
     for(let k=1;k<count;k++){
       const u=l+w*k/count;
       face(frame,u-.03,u+.03,y,transom,d+.038);

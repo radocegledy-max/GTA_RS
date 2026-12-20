@@ -36,7 +36,7 @@ import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
 const reviewed=[...records.filter(q=>!q.canopy),...revised];
 assert.equal(records.length,31);
-assert.equal(revised.length,46);
+assert.equal(revised.length,58);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
 for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
@@ -47,7 +47,11 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
     assert(Number.isFinite(dem.heightAt(x,z)));
   }
   assert.deepEqual(map.buildings[i].p,p);
-  if(i===4133||i===4164){
+  if(i===4100){
+    assert.equal(b.c,'commercial');
+    assert.equal(bu[i].use,'commerceAndServices');
+    assert.equal(raw[i].t,'commercial');
+  }else if(i===4133||i===4164||i===1214){
     assert.equal(b.c,'commercial');
     assert.equal(bu[i].use,'office');
     assert.equal(raw[i].t,'office');
@@ -61,7 +65,7 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
   let largest=0,centre,covered=0,high=-Infinity;
   const slopes=new Set();
   for(const [key,{pos,nrm,col,uv}]of builder.buckets){
-    assert(['plasterClean','roofSoffit'].includes(key)||(i===3252&&key==='winGlassModern'),key);
+    assert(['plasterClean','roofSoffit'].includes(key)||([3252,5013,5131,4046].includes(i)&&key==='winGlassModern'),key);
     assert([pos,nrm,col,uv].every(row=>row.every(Number.isFinite)));
     for(let k=0;k<pos.length;k+=9){
       const tri=[0,3,6].map(j=>pos.slice(k+j,k+j+3));
@@ -78,6 +82,61 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
         largest=a;
         centre=[0,2].map(j=>tri.reduce((s,p)=>s+p[j],0)/3);
       }
+    }
+  }
+  if([5013,5131,4046].includes(i)){
+    const glass=builder.buckets.get('winGlassModern');
+    assert.equal(glass.pos.length,18*({5013:15,5131:2,4046:2}[i]));
+    const solids=builder.buckets.get('plasterClean');
+    if(i===5013){
+      // A recessed paired entrance, two shop windows with transoms,
+      // two measured upper windows and two side windows.
+      const [x,z]=b.p[4],[u,v]=b.p[5],L=Math.hypot(u-x,v-z);
+      const stations=[];
+      for(let j=0;j<glass.pos.length;j+=18){
+        const bounds=[0,3,6,9,12,15].map(k=>{
+          const [a,y,c]=glass.pos.slice(j+k,j+k+3);
+          return [((a-x)*(u-x)+(c-z)*(v-z))/L,y-7.58];
+        });
+        if(Math.min(...bounds.map(q=>q[0]))>5)stations.push(bounds);
+      }
+      assert.equal(stations.length,13);
+      assert(Math.abs(Math.max(...stations.flat().map(q=>q[1]))-7.505)<.001);
+      const entrance=[];
+      for(let j=0;j<solids.pos.length;j+=3){
+        const [a,y,c]=solids.pos.slice(j,j+3);
+        const d=((a-x)*(v-z)-(c-z)*(u-x))/L;
+        const t=((a-x)*(u-x)+(c-z)*(v-z))/L;
+        if(Math.abs(d-.398)<.001)entrance.push(t);
+      }
+      assert(entrance.length===6 && Math.abs((Math.min(...entrance)+Math.max(...entrance))/2-2.06)<.001);
+    }
+    if(i===4046){
+      const red=new THREE.Color('#942f38').toArray();
+      const fascia=[];
+      for(let k=0;k<solids.col.length;k+=3){
+        if(red.every((v,j)=>solids.col[k+j]===v))fascia.push(solids.pos[k+1]);
+      }
+      assert(fascia.length>=24 && Math.abs(Math.max(...fascia)-Math.min(...fascia)-.35)<.001);
+    }
+  }
+  if(i===3080||i===5584){
+    const points=builder.buckets.get('plasterClean').pos;
+    const edge=b.outerHall.face,a=p[edge],c=p[0],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);
+    const side=[];
+    for(let k=0;k<points.length;k+=3){
+      const x=points[k]-a[0],z=points[k+2]-a[1],y=points[k+1]-b.y0;
+      side.push([(x*dx+z*dz)/L,(x*dz-z*dx)/L,y]);
+    }
+    if(i===3080){
+      const inset=side.filter(([,d])=>Math.abs(d-.12)<.001);
+      const stations=new Set(inset.map(([u])=>u.toFixed(2)));
+      assert.deepEqual([...stations].sort(),['2.49','3.55','6.48','7.53','10.49','11.58'].sort());
+      assert(inset.every(([,d,y])=>Math.abs(y-4.24)<.001||Math.abs(y-5.25)<.001));
+    }else{
+      const lifted=side.filter(([,d,y])=>Math.abs(d)<.001&&Math.abs(y-6.98)<.001);
+      const stations=new Set(lifted.map(([u])=>(L-u).toFixed(2)));
+      assert.deepEqual([...stations].sort(),['2.20','7.70']);
     }
   }
   if(i===3252){
@@ -99,13 +158,14 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
   }
   assert(Math.abs(covered-flat(p))<.001);
   if(i===4493)assert(slopes.size>=7);
-  else if(i===4164)assert.equal(slopes.size,4);
-  else assert.equal(slopes.size,arch?16:[6560,4150,4132,4161,5121].includes(i)?3:rise&&i!==5128?2:1);
-  if([4123,5132,5553,540,5648,5644].includes(i)){
+  else if(i===4164||i===3080)assert.equal(slopes.size,4);
+  else if(i===5584)assert(slopes.size>=8);
+  else assert.equal(slopes.size,arch?16:[6560,4150,4132,4161,5121,4100].includes(i)?3:rise&&i!==5128?2:1);
+  if([4123,5132,5553,540,5648,5644,4100,2023,4046].includes(i)){
     const {col}=builder.buckets.get('roofSoffit');
     const tints=new Set();
     for(let k=0;k<col.length;k+=3)tints.add(col.slice(k,k+3).join(','));
-    assert.equal(tints.size,3);
+    assert.equal(tints.size,i===4100?6:[2023,4046].includes(i)?2:3);
   }
   if(i===4150){
     // Isolate the highest part at the west end. The storage cells sit
@@ -188,7 +248,7 @@ console.log('Total projected area',total);
 // both asphalt edges with the actual game widths, including necks.
 import {streetProfile,streetWidthAt,applyRoadFits} from '../src/engine/roadFits.js';
 applyRoadFits(osm);
-for(const id of [20,69,560,584,594,598,606,689,700,714,735,739,969,970]){
+for(const id of [20,69,493,560,584,594,598,606,689,700,714,735,739,878,969,970,1017]){
   const road=osm.roads[id],width=streetProfile(road)[1];
   assert.deepEqual(road.p,map.roads[id].p);
   for(let j=1;j<road.p.length;j++){

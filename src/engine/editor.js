@@ -2,6 +2,9 @@ import {wallCamera,renderWall,captureWallPlans} from './wallComparison.js';
 import crops from '../data/wall-reviews.json' with {type:'json'};
 import blends from '../data/wall-blends.json' with {type:'json'};
 const reviews={...crops,...blends};
+import {slabInfo105} from './sobotkaSlabs105.js';
+import {coverSource104} from './sobotkaCovers104.js';
+import {flatDetail103} from './sobotkaSolar103.js';
 import measuredGates from '../data/west-gates.json' with {type:'json'};
 import {catholicPlan} from './catholicChurch.js';
 import {reformedPlan} from './reformedChurch.js';
@@ -285,7 +288,7 @@ export async function openEditor(embedded) {
         6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
         6092:'Strecha podľa spodného profilu LiDAR. Po zarovnaní dvoch prejazdov vidno štyri bočné okná, široký otvor s dvoma priečkami a okno v štíte. Spodok otvoru, výplne a zvyšné steny sú odhadnuté.',
         6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
-        6258:'Okná, vstup a štít podľa bodov LiDAR a kombinovanej projekcie čela. Bočná fasáda a pokračovanie strechy do dvora sú odhadnuté.',
+        6258:'Čelo podľa projekcie 6258_2 a skenu. Sedem otvorov na západe a výškový zlom hrebeňa z 8,40 na 5,27 m podľa LiDARu. Ortofotomapa GKÚ a NLC potvrdzuje zmenu krytiny. Východná a zadná fasáda, výplne a tvar tyčí sú odhadnuté.',
         6364:'Tri rady po 12 okien a výška štítu podľa uličného skenu. Pozícia rámov a farba sú približné.',
         6375:'Plný štít a sklon strechy podľa uličného skenu. Nápis sa nepodarilo spoľahlivo prečítať.',
         6209:'Sklon strechy vychádza z merania východného krídla. Výška odkvapu a fasáda sú odhadnuté.',
@@ -296,6 +299,9 @@ export async function openEditor(embedded) {
         6511:'Otvorená kruhová konštrukcia podľa ortofotomapy GKÚ/NLC a OpenStreetMap. Výška steny je odhadnutá.'
       };
       const detail=[6327,6408,6422].includes(id)?'Ortofotomapa nepotvrdzuje strechu. Zobrazený je odhad podľa registra.':
+        slabInfo105(b)?'Odtieň krytiny a šesť strešných prvkov podľa ortofotomapy GKÚ/NLC. Výška prvkov, steny a schodiská pri vstupoch nie sú overené.':
+        coverSource104(b)?'Deliace línie a odtiene krytiny podľa ortofotomapy GKÚ/NLC. Členenie fasád a sklon strechy sú odhadnuté.':
+        flatDetail103(b)?'Poloha strešných polí a pásov podľa ortofotomapy GKÚ/NLC. Presné rozmery, uchytenie a fasády sú odhadnuté.':
         b.sobotkaWork?'Tvar strechy podľa ortofotomapy a dostupných meraní. Neviditeľné časti fasády sú odhadnuté.':
         'Členenie fasády a sklon strechy sú odhadnuté.';
       el('#origin').textContent=measuredGates[id+'_'+b.garageEntry] ? 'Západ · farba brány odvodená z farebných bodov skenu. Tieň ovplyvňuje odtieň. Kovania sú odhadnuté.' : assessment[id] ?? ('Sobôtka · pôdorys '+plan+'. '+source+' '+detail);

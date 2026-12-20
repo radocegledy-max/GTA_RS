@@ -23,6 +23,16 @@ export const courtCrowns67=[
   // Two distinct crowns in pass 15 and the orthophoto. The trunks are
   // hidden, so both axes are estimates within the unobstructed garden.
   [112.75,532.28,10.81,.735],[105.18,538.57,15.09,.75],
+  // Rear of Kpt. Šmála 11. The stem is occluded. Place it in
+  // the garden under the lobe visible in run 49 and the orthophoto.
+  [-1127.69,746.76,13.18,.875],
+  // J. Kráľa 26 and K. Mikszátha 71. Stems in runs 48 and 32.
+  // Three passes on the latter have different vertical registrations.
+  // Use the densest run, which sees both the trunk and the crown.
+  [-809.45,667.80,17.56,.488],[-206.68,-684.00,20.39,.597],
+  // J. Kráľa 12 and Sedliacka 40. Rear canopies in passes 48
+  // and 10. Approximate stem axes under the measured crowns.
+  [-772.58,539.62,14.58,.878],[-1382.77,366.58,11.12,1.00],
   // 3046. Two crowns over the rear yard, seen in both runs 40 and 48.
   // Axes are estimates. The tree to the west is partly occluded.
   [-639.51,448.97,15.16,.896],[-646.59,445.56,14.18,.602],

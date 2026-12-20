@@ -1,8 +1,9 @@
 import fronts from '../data/house-openings50.json' with {type:'json'};
 
 // Local, oriented distances in metres from the first footprint vertex.
-// A fully surveyed face with no openings is kept unperforated. The last
-// field records whether a camera view supplemented the SRF1 cross-section.
+// A fully surveyed face with no openings is kept unperforated.
+// Column four gives the source. When present, column five ties the
+// observation to the oriented pair of endpoints of this particular wall.
 const byHouse=new Map();
 for(const [key,wall] of Object.entries(fronts)){
   const [id,edge]=key.split('_').map(Number);
@@ -18,6 +19,7 @@ export function prepareHouseFronts50(models){
       if(b.sectionWindows?.[edge] || Math.abs(b.h-wall[0])>.01 ||
           !b.p[edge] || (b.f?.[edge]&1))continue;
       const [x,z]=b.p[edge],[a,c]=b.p[(edge+1)%b.p.length];
+      if(wall[4] && ![x,z,a,c].every((v,k)=>Math.abs(wall[4][k]-v)<.002))continue;
       const length=Math.hypot(a-x,c-z);
       if(wall[1].some(q=>q[2]>length-.13) || (wall[2]!=null && wall[2]>length-.68))continue;
       (b.sectionWindows??={})[edge]=wall;

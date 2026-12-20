@@ -9,7 +9,15 @@ const pale=[.628,.663,.642],peach=[.764,.352,.269];
 export function prepareEstateFacades52(models){
   for(const b of models){
     if(b.c!=='cinziak')continue;
-    if(b.i===3324){
+    if(b.i===3128&&b.p.length===4&&b.series?.edges?.[1]?.surveyKey==='3128_1'){
+      // The deep entrance spans u=25.14–27.38 and replaces the seventh
+      // lower window. On edge 2 the stair side of the gable stays solid.
+      const edges={...b.series.edges};
+      edges[1]={...edges[1],entryAxes:[6]};
+      edges[2]={windows:[[2.05,1.58],[7.01,1.58]],balconies:[],noDoor:true};
+      const entrance={edge:1,x:26.26,confirmed:true,recess129:[25.14,27.38,2.95]};
+      b.series={...b.series,edges,entrances:[entrance]};
+    }else if(b.i===3324){
       // Rims 31.0–31.5 m. Ten residential rows at y=4.4..29.6 m,
       // above the small vents in 3324_11 and _15, not eleven.
       b.series={...b.series,floors:10,pitch:2.79,sill:3.64,basement:slate};
@@ -40,7 +48,16 @@ function service(cells,x,w,low,height,index){
 // the same openings that are handed back to the glazing renderer.
 export function paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle){
   let paint=stone;
-  if(b.i===3324){
+  if(b.i===3128&&b.series?.entrances?.[0]?.recess129&&(i===1||i===2)){
+    // 3128_1 and SRF1: cool grey base up to 3.70 m. The end-wall
+    // recesses are paired at 6.45, 9.98, 13.2, 16.35 on the upper pass.
+    paint=[.776,.476,.248];
+    stripe(0,L,0,3.70,[.423,.411,.51]);
+    bays=bays.map(c=>{
+      const y=c.row===0?1.26:4.82+(c.row-1)*3.18;
+      return {...c,b:y,t:y+(c.row===0?1.53:1.24),skol60:true,panes:2};
+    });
+  }else if(b.i===3324){
     paint=amber;
     const front=i===11||i===15;
     if(front){
@@ -108,6 +125,16 @@ export function paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle){
       const x=(q.l+q.r)*.5,w=q.deck*.5-.065;
       quad(x-w,x+w,q.b+.065,q.b+.326,1.107,ochre);
     }
+  }else if(b.i===2796&&i===5&&b.p.length===6&&b.series?.edges?.[5]?.noDoor){
+    // Gable above the single-storey annex. The pair at 9.74 m
+    // starts one level up: at the crest of the red roof SRF1 shows
+    // continuous plaster, including the strip just above the ridge.
+    paint=[.776,.476,.248];
+    for(const y of [6.74,10.11])stripe(0,L,y,y+.39,[.539,.293,.123]);
+    bays=bays.filter(c=>c.row>0&&(c.axis!==2||c.row>1)).map(c=>{
+      const sill=4.93+3.16*(c.row-1);
+      return {...c,b:sill,t:sill+1.14,skol60:true,panes:2};
+    });
   }else if(b.i===2796&&b.series?.edges?.[i]&&(
     b.h===12.56&&i===3||b.h===3.06&&i===2)){
     // Mlynská: this is a rendering section, not the parent polygon.

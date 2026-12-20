@@ -35,6 +35,13 @@ export function gymnasiumRoof58(b,builder,top,key,rgb){
   }
   cap(lower,low);
   cap(upper,high);
+  // Stack near the solar strip. Pass 15 resolves the two near
+  // faces and the pale cap, also visible in 1776945887.955116.
+  // Position relative to wall 23. Back edges are inferred.
+  const [x,z]=p[23],[u,v]=p[24],L=Math.hypot(u-x,v-z);
+  const stack={x,z,dx:(u-x)/L,dz:(v-z)/L};
+  roofBox(builder,stack,16.72,-3.43,top,top+2.32,1.18,1.20,'plasterClean',[.50,.35,.23]);
+  roofBox(builder,stack,16.72,-3.43,top+2.32,top+2.45,1.36,1.38,'plasterClean',[.77,.74,.72]);
   // Close the two parts of the short end wall at the step.
   wall(p[25],a,b.y0-2.5,top,warm);
   wall(c,p[32],low,top,warm);

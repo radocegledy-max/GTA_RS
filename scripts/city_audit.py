@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
 OUTER_HALLS = {q['i'] for q in json.loads((ROOT/'src/data/outer-halls.json').read_bytes())}
 FLAGS = {
-    'open_ground':'Pôvodný obrys domu je podľa merania otvorená plocha',
+    'open_ground':'Na pôvodnom pôdoryse stavby je otvorená plocha',
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
     'bridge':'Premostenie mimo modelov budov',
@@ -33,6 +33,7 @@ FLAGS = {
     'height':'Výrazný rozdiel oproti výške ZBGIS',
 }
 HEIGHTS = {
+    'ortho':'Plocha terénu podľa ortofotomáp GKÚ a NLC',
     'fence':'Odhad výšky oplotenia podľa snímok',
     'airborne':'Strecha podľa leteckého LiDARu',
     'wall':'Odkvap odhadnutý zo skenu', 'peak':'Odvodená z výšky ZBGIS',

@@ -83,6 +83,14 @@ for(const current of models) {
     continue;
   }
   let row=b.i===5347?{h:3.8,top:6.82}:audit.get(b.i);
+  if(b.i===1214){
+    // Office on Športová: reprojected to its BU ring with a red gable.
+    assert.equal(row.category,'commercial');
+    assert.deepEqual(row.buFootprint,b.p);
+    assert.ok(Math.abs(row.top-row.h-1.68)<.01);
+    row={h:3.25,top:5.90};
+    assert.equal(b.h,row.h);
+  }
   if(b.i===5645||b.i===5647){
     // The two C 506 warehouse ridges appeared as contrasting slopes
     // in the original coarse aerial test. HRES resolves both barrels.

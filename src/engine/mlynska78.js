@@ -1,6 +1,22 @@
 import {drawSection} from './industrialRoofs.js';
 import {buildElevation} from './squareMasonry.js';
 import {roofBox} from './rimava.js';
+import {localFacade47} from './retail47.js';
+
+// Building 2172 across the shared wall. Plaster at d≈−.07 m and
+// the door plane at d≈−.89 m on precisely the same lower pass.
+// Keep the original solid collision plan at this shallow recess.
+export function renderMillEntry129(b,i,[l,r,t],builder,base,ground,addDoor){
+  const f=localFacade47(b,i,builder,base),d=-.84;
+  const grey=[.423,.411,.51],shade=[.21,.22,.275];
+  const low=Math.min(ground-.15,-.34);
+  f.side(l,low,t,0,d,1,grey);
+  f.side(r,low,t,d,0,-1,grey);
+  f.slab(l,r,t,d,0,[0,-1,0],grey);
+  f.face(l,r,low,t,d,shade);
+  const [x,z]=f.at((l+r)/2,d);
+  addDoor(x,base+ground,z,f.n[0],f.n[2],f.a,f.c,Math.atan2(-f.c,f.a),r-l-.06,t-ground-.11);
+}
 
 // The eastern annex of Mlynská. 2796_9 is edge 4 on the rendering wing.
 // Its grid is unrelated to the three bays of the tall block on edge 5.

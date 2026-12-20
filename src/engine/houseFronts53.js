@@ -199,6 +199,11 @@ export function renderHouseDetails53(b,i,builder,base,groundAt,bays,access){
       for(let x=l+.055;x<r-.02;x+=.151)box(x,x+.025,4.93,6.1,.082,.093,shadow);
     }
   }
+  // Leave the raised doorway and cellar vent clear of the plinth.
+  if(id===5018 && (i===3||i===7)){
+    const end=i===3 ? 1.92 : f.L;
+    f.face(0,end,-.24,1.30,.007,paint('c7a89c'));
+  }
   if(id===5018 && i===7){
     cellarVent(f,2.16,.85,.58,.23);
     box(.94,3.36,1.77,1.85,.004,.094,ivory);

@@ -83,6 +83,11 @@ test('Tour shows gable, shop and roadside panels without creating storage or an 
     assert.equal(panel.geometry.parameters.width,s.w);
     assert.equal(panel.geometry.parameters.height,s.h);
   }
+  const gable=face('rs_2800_6'),parking=face('rs_2800_5');
+  assert.equal(gable.geometry.parameters.width,5.97);
+  assert.equal(gable.userData.vacant,false);
+  assert.equal(parking.userData.vacant,true);
+  assert.equal(parking.geometry.parameters.height,1.17);
   const banner=face('rs_2801_0');
   assert.equal(banner.geometry.parameters.width,5.86);
   assert.equal(banner.geometry.parameters.height,1.47);
@@ -170,41 +175,61 @@ test('Súp. č. 2638 · artwork replaces the vacant face',async t=>{
   assert.equal(face(id).material.map.image,images[0]);
 });
 
+function watchCrops(t){
+  const draws=new Map();
+  const old=Object.getOwnPropertyDescriptor(globalThis,'document');
+  t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
+  globalThis.document={createElement(type){
+    assert.equal(type,'canvas');
+    return {getContext(){const canvas=this;return {
+      createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
+      fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.set(canvas,args);}
+    };}};
+  }};
+  return draws;
+}
+
 for(const [id,index,x,y,w,h] of [
   ['rs_1038_2',22,887,107,39,18],
-  ['rs_2794_0',10,41,1364,65,47]
+  ['rs_2794_0',10,41,1364,65,47],
+  ['rs_2202_1_upper',7,1388,1625,113,104],
+  ['rs_2202_1_lower',7,1388,1737,112,31],
+  ['rs_2381_22',6,1123,289,115,202],
+  ['rs_4711_1',7,1830,1397,138,35],
+  ['rs_4605_16',7,1737,836,117,115]
 ]){
   const url='/textures/scan-atlases/atlas_'+index+'.jpg?v=32';
   test(id+' · atlas panel uses only the sign rectangle',async t=>{
-    const draws=[];
-    const old=Object.getOwnPropertyDescriptor(globalThis,'document');
-    t.after(()=>old?Object.defineProperty(globalThis,'document',old):delete globalThis.document);
-    globalThis.document={createElement(type){
-      assert.equal(type,'canvas');
-      return {getContext(){return {
-        createLinearGradient(){return {addColorStop(){}};},measureText(){return {width:50};},
-        fillRect(){},strokeRect(){},fillText(){},drawImage(...args){draws.push(args);}
-      };}};
-    }};
+    const draws=watchCrops(t);
     const {tour,face,images}=openTour(t);
     await tour.ready;
-    const atlas=images.find(img=>img.src===url);
-    assert.ok(atlas);
+    const sources=images.filter(img=>img.src===url);
+    assert.equal(sources.length,1);
+    const [atlas]=sources;
     atlas.naturalWidth=atlas.naturalHeight=2048;
     atlas.onload();
     assert.ok(face(id)?.userData.vacant);
-    assert.deepEqual(draws,[[atlas,x,y,w,h,0,0,w,h]]);
+    assert.equal(draws.size,index===7?4:1);
     assert.ok(face(id).material.map?.isCanvasTexture);
+    assert.deepEqual(draws.get(face(id).material.map.image),[atlas,x,y,w,h,0,0,w,h]);
   });
 
   test(id+' · custom panel replaces the atlas',async t=>{
     const imageData='data:image/png;base64,ZW1wdHk=';
+    const draws=watchCrops(t);
     const next=openTour(t,{local:[{id,mode:'image',imageData}]});
     await next.tour.ready;
     const custom=next.images.find(img=>img.src===imageData);
     assert.ok(custom);
-    assert.ok(!next.images.some(img=>img.src===url));
+    const siblings=next.images.filter(img=>img.src===url);
+    assert.equal(siblings.length,index===7?1:0);
     custom.onload();
+    for(const atlas of siblings){
+      atlas.naturalWidth=atlas.naturalHeight=2048;
+      atlas.onload();
+      assert.equal(draws.size,3);
+      assert.ok([...draws.values()].every(([,a,b])=>a!==x||b!==y));
+    }
     assert.equal(next.face(id).material.map.image,custom);
   });
 }

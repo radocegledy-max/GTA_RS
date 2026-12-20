@@ -33,10 +33,10 @@ def check():
         walk = p.distance(walks.geometries[walks.nearest(p)])
         # These service roads are 4.2 m wide. Check their actual
         # asphalt edge and retain a positive gap to the nearest wall.
-        if i in (4163,6563,6564,5553,540,3884):
+        if i in (4163,6563,6564,5553,540,3884,2023):
             road_id = roads.nearest(p)
             road = read(DATA/'rimavska-sobota-osm.json')['roads'][road_id]
-            assert road_id == {4163:689,6563:69,6564:739,5553:1035,540:69,3884:594}[i] and road['t']=='service'
+            assert road_id == {4163:689,6563:69,6564:739,5553:1035,540:69,3884:594,2023:493}[i] and road['t']=='service'
             assert lane > 2.2
         else:
             assert lane > 3
@@ -45,6 +45,106 @@ def check():
         above = y-dem.height(x,z)
         near = contains_xy(p.buffer(2),x,z) & (above>.65) & (above<record['height']+1)
         near &= ~((g>1.08*r)&(g>1.1*b))
+        if i in (3080,5584):
+            corners = np.array(record['p'])
+            a,c = corners[:2]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            t = y-np.min(dem.height(*corners.T))
+            peak = record['scanTop']
+            eave = peak-record['rise']
+            offset,v1,v2 = record['hip']
+            if i == 3080:
+                skin = (u>-.9)&(u<-.2)&(v>1)&(v<13)&(t>2.9)&(t<6.9)
+                end = (v>13.65)&(v<14.4)&(u>.1)&(u<5.5)&(t>3)&(t<6.4)
+                rgb = np.median([r[end],g[end],b[end]],axis=1)
+                assert end.sum()==831 and record['gableWall']=='#%02x%02x%02x'%tuple(rgb.astype(int))
+                slope = (u>.12)&(u<3.1)&(v>2)&(v<11)&(t>7)&(t<10)
+                tilt = (corners[3]-a) @ [dx,dz] / np.linalg.norm(corners[3]-a)
+                fit = eave+(peak-eave)*(u[slope]-tilt*v[slope])/offset
+                err = np.median(abs(t[slope]-fit))
+                assert slope.sum()==569 and err<.1
+                print(i,'slope samples',slope.sum(),'median absolute error',round(float(err),3),'m')
+                # The wall plane is offset from the parcel edge. Compare
+                # each recess with its two immediately adjacent faces.
+                a,c = corners[[3,0]]
+                dx,dz = (c-a)/np.linalg.norm(c-a)
+                station,depth = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+                band = (t>4.32)&(t<5.22)&(depth>-1.27)&(depth<.1)
+                for l,h in record['returns']:
+                    mid = (l+h)/2
+                    inset = band & (abs(station-mid)<.46)
+                    side = band & (abs(station-mid)>1)&(abs(station-mid)<1.9)
+                    change = np.mean(depth[inset])-np.mean(depth[side])
+                    assert inset.sum()>45 and .07<change<.18, (mid,change)
+                    print(i,'wall station',round(mid,2),'m, recess depth',round(float(change),3),'m')
+            else:
+                skin = (u>-.25)&(u<.4)&(v>.1)&(v<10)&(t>1.5)&(t<5)
+                high = (u>-.5)&(u<3.5)&(v>.1)&(v<10)&(t>4)&(t<8.6)
+                top = []
+                for j in np.arange(0,10,.5):
+                    s = high & (v>j)&(v<j+.5)
+                    top.append((np.median(v[s]),t[s].max()))
+                pos,obs = np.array(top).T
+                err = np.median(abs(obs-np.interp(pos,[0,v1,10.26],[eave,peak,eave])))
+                assert err<.16 and abs(obs.max()-peak)<.03
+                middle = (abs(u)<.27)&(v>2.2)&(v<7.7)
+                ends = (abs(u)<.27)&((v<2)|(v>8))&(v>.2)&(v<10)
+                assert abs(t[middle].max()-6.98)<.4 and abs(t[ends].max()-eave)<.4
+                print(i,'upper edge slices',len(top),'median absolute error',round(float(err),3),'m')
+            rgb = np.median([r[skin],g[skin],b[skin]],axis=1)
+            assert skin.sum()==(7386 if i==3080 else 362)
+            assert record['wall']=='#%02x%02x%02x'%tuple(rgb.astype(int))
+        if i in (5013,5131,4100,3834,4046,4389):
+            corners = np.array(record['p'])
+            a,c = corners[[5,4]] if i==5013 else corners[:2]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            t = y-np.min(dem.height(*corners.T))
+            skin = None
+            if i in (5131,4100):
+                # Estimate each rising plane from the main cluster only.
+                # 4100 has another diagonal row of returns *above* the
+                # industrial roof. The far eaves are less well observed.
+                if i == 5131:
+                    slope = (v>1)&(v<27)&(u>.6)&(u<4.2)&(t>3.9)&(t<5.4)
+                    skin = (u>-.4)&(u<.55)&(v>3)&(v<27)&(t>1.6)&(t<3.96)
+                else:
+                    slope = (v>.5)&(v<9)&(u>1.3)&(u<8.5)&(t>6.75)&(t<8.5)
+                left,peak,right,crest = record['measured']
+                err = np.median(abs(t[slope]-left-(peak-left)*u[slope]/crest))
+                assert slope.sum()==(4276 if i==5131 else 1068) and err<.08
+                print(i,'slope samples',slope.sum(),'median absolute error',round(float(err),3),'m')
+            else:
+                axis = u
+                if i == 5013:
+                    high = (v>-1)&(v<.5)&(u>1)&(u<14)&(t>2)&(t<9.5)
+                    skin = high & (t>5.5)&(t<8.8)
+                    lower = (v>-1)&(v<.5)&(u>1)&(u<14)&(t>1)&(t<5)
+                    rgb = np.median([r[lower],g[lower],b[lower]],axis=1)
+                    assert lower.sum()==3047 and record['lowTint']=='#%02x%02x%02x'%tuple(rgb.astype(int))
+                elif i == 3834:
+                    high = (v>5.5)&(v<6.4)&(u>.4)&(u<14)&(t>2)&(t<7)
+                    skin = high & (t>3)&(t<5.7)
+                elif i == 4046:
+                    axis = v
+                    high = (u>5.5)&(u<6.2)&(v>.5)&(v<9)&(t>1)&(t<5)
+                    skin = high & (t>1.6)&(t<3.9)
+                else:
+                    high = (v>10.9)&(v<11.9)&(u>0)&(u<8)&(t>5)&(t<8)
+                    skin = high & (t>6)&(t<7.6)
+                top = []
+                for j in np.arange(0,20,.6):
+                    section = high & (axis>j)&(axis<j+.6)
+                    if section.sum()>=3:
+                        top.append(t[section].max())
+                assert len(top)=={5013:23,3834:24,4046:14,4389:13}[i]
+                assert abs(np.median(top)-record['scanTop']) < .01
+                print(i,'upper edge slices',len(top),'height',round(float(np.median(top)),3),'m')
+            if skin is not None:
+                rgb = np.median([r[skin],g[skin],b[skin]],axis=1)
+                assert skin.sum()=={5131:2991,5013:2933,3834:1123,4046:188,4389:266}[i]
+                assert record['wall']=='#%02x%02x%02x'%tuple(rgb.astype(int))
         if i in (5459,3888,3252):
             # Retain registry height in BU. Use only one wall trace at a
             # time. Trees over 5459 reach 12 m. Only the vertical plane at

@@ -87,6 +87,18 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(door,null,key);
     Object.assign(b,{c:'house',h:3.8});
   }
+  if(i===5013){
+    // Preserve the scanned jambs and door station on the calibrated
+    // facade. outer_halls_test verifies the new frames and upper bays.
+    const row=audit.get(i);
+    assert.equal(row.category,'industrial');
+    assert.deepEqual(row.buFootprint,b.p);
+    assert.equal(row.top,8.71);
+    assert.equal(edge,4);
+    assert.equal(openings.length,2);
+    assert.equal(door,2.06);
+    Object.assign(b,{c:'house',h:5.41});
+  }
   if(i===3252){
     // Check the archived 3252_6 layout at its original datum. Seven
     // windows are reprojected to BU edge 4 in outer_halls_test.mjs.

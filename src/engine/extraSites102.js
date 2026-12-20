@@ -15,6 +15,10 @@ export const extraSites102={
   2828:{c:'commercial',ring:[[-20.6,608.2],[-7,615.8],[13.2,579.2],[2,573.1],[-12.1,598.5],
     [-30.1,588.5],[-34.6,596.6],[-18.9,605.2]],h:0,render:lot},
   2829:{ring:[[1.7,602.8],[7.9,606.2],[20.7,583.2],[14.5,579.7]],h:1.75,render:lot},
+  3052:{c:'industrial',source:'ortho',h:0,render:cleared,
+    ring:[[493.8,784.7],[486,792.4],[513,819.8],[520.9,812]]},
+  3833:{source:'ortho',h:0,render:cleared,
+    ring:[[528.9,817.1],[521.3,824.5],[527.2,830.6],[534.8,823.3]]},
   3042:{c:'commercial',raw:'industrial',ring:[[-543,655.2],[-540.5,644.3],[-620.7,624.6],[-621,626.2],
     [-624.1,625.4],[-626.6,636.1],[-543.4,656.6]],h:2.08,render:boundary},
   5703:{c:'garage',zbgis:'1C5CAFF1-3164-406D-8FAD-6EFBAA09EE73',
@@ -36,6 +40,36 @@ function strip(f,dem,key,l,r,s,t,tint){
       [a/5,c/5],[a/5,d/5],[b/5,d/5],[b/5,c/5],[0,1,0],tint);
   }
 }
+// GKÚ Bratislava, NLC. Compare Ortofoto_2cyklus (2020–22) with
+// Ortofoto_hres in the same 168 m square centred on game (523,807).
+// The rusted ridge on C 1172/4 and the parapet on C 1172/5, visible
+// with shadows in the older image, are absent in HRES. The slab grid
+// and grass margins continue across the old outlines. Preserve both
+// registry objects. Neither has a scan inside its perimeter. The third
+// roof at 3845 has conflicting wall returns, so leave that one alone.
+function cleared(b,builder,dem){
+  const f=localFacade47(b,0,builder,0);
+  const slab=(l,r,s,t,tint=[1.49,1.48,1.38])=>strip(f,dem,'roadPlain',l,r,-t,-s,tint);
+  if(b.i===3833){
+    slab(0,3.33,0,8.48,[1.34,1.33,1.25]);
+    strip(f,dem,'grass',3.33,3.55,-8.48,0);
+    slab(3.55,f.L,0,8.48);
+    return;
+  }
+  strip(f,dem,'grass',0,1.1,-38.45,0);
+  strip(f,dem,'grass',9.85,f.L,-38.45,0);
+  // Approximate joint spacing from the aerial view. Vehicle and camera
+  // collision remain clear across all exposed paving and narrow seams.
+  for(let i=0;i<14;i++){
+    const s=i*2.15,t=s+2.08;
+    slab(1.1,6.65,s,t);
+    slab(6.65,6.82,s,t,[.75,.78,.62]);
+    slab(6.82,9.85,s,t);
+    slab(1.1,9.85,t,s+2.15,[.83,.87,.7]);
+  }
+  slab(1.1,9.85,30.1,38.45,[1.07,1.05,.97]);
+}
+
 function slab(b,builder,dem){
   // The concrete rectangle itself survives in both the overhead photo
   // and 235 near-grade samples. There is no upright perimeter.

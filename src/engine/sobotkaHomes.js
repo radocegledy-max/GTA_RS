@@ -1,3 +1,6 @@
+import {slabInfo105,slabFittings105} from './sobotkaSlabs105.js';
+import {roofCovers104} from './sobotkaCovers104.js';
+import {sobotkaSolar103} from './sobotkaSolar103.js';
 import earcut from 'earcut';
 import homes from '../data/sobotka-homes.json' with {type:'json'};
 import access from '../data/sobotka-access.json' with {type:'json'};
@@ -79,6 +82,8 @@ export function prepareSobotkaHomes(models) {
     }
     if (plan.flat) b.rf = {m:'flat'};
     else if (plan.faces || plan.gable) b.rf = {m:'hip',e:plan.eaves || b.p};
+    const slab=slabInfo105(b);
+    if(slab)b.orthoRoofRgb=slab.paint;
     // The footprint-based slope can consume most of a low measured
     // building. Retain the BU top and cap the estimated rise so that
     // a ground-level entrance and lintel still fit below the cornice.
@@ -245,11 +250,17 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   const plan=homes[b.i];
   if (!plan || (b.c!=='house' && b.c!=='ancillary') || !b.west) return false;
   const pts=b.p;
-  if (b.rf?.m==='flat' && plan.sections) {
+  if (b.rf?.m==='flat') {
+    sobotkaSolar103(b,yTop,builder);
+    slabFittings105(b,yTop,builder);
+  }
+  const covers=b.rf?.m==='flat' ? roofCovers104(b) : null;
+  if (b.rf?.m==='flat' && (covers || plan.sections)) {
     // All four rows share the measured plan, with each membrane sampled
     // independently. The interior joints reuse the exact same vertices.
-    for(const [part,color] of plan.sections) {
-      const corners=part.map(j=>[pts[j][0],yTop+.08,pts[j][1]]);
+    const regions=covers ?? plan.sections.map(([part,color])=>[part.map(j=>pts[j]),color]);
+    for(const [part,color] of regions) {
+      const corners=part.map(([x,z])=>[x,yTop+.08,z]);
       surface(builder,key,corners,corners.map(([x,,z])=>[x/5,z/5]),color.map(c=>c/1000));
     }
     rim(builder,pts,yTop,yTop+.42,'trimWhite');

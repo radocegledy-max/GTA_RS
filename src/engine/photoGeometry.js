@@ -9,7 +9,7 @@ export function fitFronts(buildings, scans, install) {
   const facades = { ...scans?.facades };
   for (const { building, edge, depths } of fronts) {
     const b = buildings.find(item => item.i === building);
-    if (!b || b.rf?.m !== 'flat' || b.rf.e) continue;
+    if (!b || b.p?.length!==5 || (!b.office2795 && (b.rf?.m !== 'flat' || b.rf.e))) continue;
     const [x, z] = b.p[edge];
     const [endX, endZ] = b.p[edge + 1];
     const length = Math.hypot(endX - x, endZ - z);

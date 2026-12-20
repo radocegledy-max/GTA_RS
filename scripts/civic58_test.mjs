@@ -18,16 +18,23 @@ const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
 },0))*.5;
 const V=THREE.Vector3;
-for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,6.72],[2827,11.63]]){
+for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,6.72],[2827,12.37]]){
   const b=models.find(q=>q.i===id),base=b.yg+.14,before=structuredClone(b);
   prepareCivicRoofs58([b]);
   assert.deepEqual(b,before);
   for(const delta of [0,.5]){
     const model={...b,h:b.h+delta};
-    let coverage=0,highest=-Infinity,antenna=false,mast=-Infinity;
+    let coverage=0,highest=-Infinity,antenna=false,mast=-Infinity,envelope=-Infinity;
     const collect=(...ps)=>{
       assert.ok(ps.flat().every(Number.isFinite));
       const y=Math.max(...ps.map(p=>p[1]-base));
+      if(id===2827){
+        const [x,z]=b.p[23],[u,v]=b.p[24],L=Math.hypot(u-x,v-z);
+        const stack=ps.every(([a,,c])=>
+          Math.abs(((a-x)*(u-x)+(c-z)*(v-z))/L-16.72)<.70&&
+          Math.abs(((c-z)*(u-x)-(a-x)*(v-z))/L+3.43)<.70);
+        if(!stack)envelope=Math.max(y,envelope);
+      }
       if(antenna)mast=Math.max(y,mast);
       else highest=Math.max(y,highest);
     };
@@ -38,7 +45,8 @@ for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,6.
     };
     if(id===2827){
       assert.ok(gymnasiumRoof58(model,f,base+model.h,b.r));
-      near(highest,10.34+delta,id+' envelope');
+      near(envelope,10.34+delta,id+' envelope');
+      near(highest,12.37+delta,id+' stack');
       assert.deepEqual(b.p.map((p,i)=>i).filter(i=>gymnasiumEdge58(b,i)),[25,26,27,28,29,30,31]);
     }else{
       assert.ok(b.civicRoof58,id);
@@ -72,6 +80,11 @@ for(const [id,peak] of [[5,14.64],[1722,9.82],[1724,16.91],[1725,12.62],[3155,6.
       near(sample(i,.52,11.5),11.63,'clerestory '+i);
     }
     near(sample(29,.51,1.08),4.91,'entrance');
+    const station=u=>u/Math.hypot(...b.p[23].map((x,i)=>x-b.p[24][i]));
+    near(sample(23,station(16.72),3.43),12.37,'stack cap');
+    for(const u of [15.86,17.58])near(sample(23,station(u),3.43),10,'clear roof');
+    const coping=ts.filter(t=>t.p.some(v=>Math.abs(v.y-base-10.34)<1e-5));
+    assert.ok(coping.length>=b.p.length,'gymnasium coping');
   }else{
     assert.ok(ts.some(t=>t.key.includes('roofTerra')));
     if(id===1725)assert.ok(ts.some(t=>t.key==='roofFlatWhite'));

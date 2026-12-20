@@ -57,6 +57,11 @@ test('Service windows, stacked ten-storey bays and the two Mlynská wings keep p
   }
   const [main,west]=find(2796).surveyWings;
   assert.equal(paint(main,3,true).length,12);
+  const side=paint(main,5,true);
+  assert.equal(side.length,11);
+  assert.deepEqual([0,1,2,3].map(row=>side.filter(c=>c.row===row).length),[0,3,4,4]);
+  assert.ok(side.every(c=>c.skol60&&c.panes===2&&!c.balcony&&c.kind==='window'));
+  assert.ok(!side.some(c=>c.axis===2&&c.row===1));
   assert.equal(paint(west,2,true).length,7);
 });
 test('Mikszátha 51–55 has 15 axes with three pairs at intermediate levels',()=>{

@@ -12,7 +12,7 @@ const models=get('rs-buildings-3d'),dem=new DemField(get('rimavska-sobota-dem'))
 const atlas=get('rs-scan-facades'),registry=get('rs-city-audit').buildings;
 useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
 const scan=fitFronts(models,atlas,()=>{});
-for(const [id,n] of [[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[5703,0]]){
+for(const [id,n] of [[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[3052,0],[3833,0],[5703,0]]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),row=registry.find(v=>v.id===id);
   const site=openSite102(b);
   assert.ok(site && row.category==='openSite' && row.flags.includes('open_ground'));
@@ -36,6 +36,12 @@ for(const [id,n] of [[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[5703,0]]
   assert.ok(floor>=16);
   assert.equal(rings.length,n);
   assert.ok(!grid.contains(row.x,row.z),id+' centre');
+  if(id===3052||id===3833){
+    assert.equal(row.heightSource,'ortho');
+    assert.equal(row.h,0);
+    assert.equal(row.scanWalls,0);
+    assert.equal(row.photoWalls,0);
+  }
   if(id===3042){
     const L=Math.hypot(83.2,20.5),a=83.2/L,c=20.5/L;
     const hit=(s,t)=>grid.contains(-626.6+a*s-c*t,636.1+c*s+a*t);

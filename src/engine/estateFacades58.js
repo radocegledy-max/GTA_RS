@@ -94,13 +94,6 @@ export function prepareEstateFacades58(models){
       // plus the lower service level. Preserve the existing roof box.
       b.series={...series,floors:10,pitch:2.799,sill:4.05,basement:slate,
         entrances:doors([5,1.55])};
-    }else if(b.i===2800&&n===8&&b.use==='industrial'){
-      // 2043. A red shopfront occupies the lower gable, not three
-      // residential floors. The industrial roof remains the reviewed fit.
-      for(const j of [0,1,3,4,5,7])edges[j]=wall([]);
-      edges[6]=wall([4.75,8.96,11.31],.83);
-      edges[2]=wall([6.12],1.86);
-      b.series={...series,edges,entrances:doors([6,7.14]),floors:1,sill:2.36,raisedPlinth:4.4};
     }
   }
 }
@@ -196,40 +189,12 @@ export function paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle){
     if(i===3)stripe(4.44,8.16,3.09,H,[.256,.234,.207]);
     return {paint:[.718,.699,.701],bays};
   }
-  if(b.i===2800&&b.use==='industrial'&&H>=6.5){
-    if(i===6){
-      // 2800_6. Gable outline measured on the lower red frontage.
-      const red=[.823,.032,.035],gold=[.868,.591,.194];
-      stripe(1.01,L,0,4.34,red);
-      triangle(1.01,L,4.34,6.19,.02,red);
-      stripe(1.01,L,0,.43,slate);
-      bays=[4.75,8.96,11.31].map((x,j)=>light(x,.81,2.36,3.15,j,0));
-      for(const q of bays){
-        for(const x of [q.l-.057,q.r+.057])quad(x-.055,x+.055,2.24,3.26,.025,gold);
-        for(const y of [2.26,3.17])quad(q.l-.11,q.r+.11,y,y+.09,.025,gold);
-      }
-    }else if(i===2){
-      // Frame 1778490765.787268. Offset gate and a single grille.
-      bays=[light(6.12,1.78,2.65,4.13,0,0)];
-      quad(1.48,4.17,.03,2.44,.023,[.206,.013,.018]);
-      for(const x of [1.41,4.24])quad(x-.06,x+.06,0,2.58,.034,grey);
-      quad(1.35,4.3,2.44,2.58,.035,grey);
-      for(let x=5.39;x<7.01;x+=.19)quad(x-.013,x+.013,2.65,4.13,.027,slate);
-    }
-    return {paint:i===2?peach:grey,bays};
-  }
 }
 
 export function renderEstateCanopy58(b,edge,u,ground,builder){
-  if(![2522,2985,931,936,855,944,2800].includes(b.i))return false;
+  if(![2522,2985,931,936,855,944].includes(b.i))return false;
   if(!b.series?.entrances?.some(d=>d.edge===edge&&Math.abs(d.x-u)<.02))return false;
   const f=localFacade47(b,edge,builder,ground);
-  if(b.i===2800){
-    for(const x of [u-.82,u+.82])f.box(x-.056,x+.056,-.12,3.54,.005,.12,cream);
-    f.box(u-.89,u+.89,3.49,3.63,.002,.12,cream);
-    f.face(u-.75,u+.75,2.19,3.48,.02,slate);
-    return true;
-  }
   const tint=b.i===931?ochre:b.i===2985?rose:b.i===2522||b.i===944?grey:garnet;
   const half=Math.min(b.i===2522 ? .82 : 1.48,u-.06,f.L-u-.06);
   const depth=b.i===944?1.24:.86;

@@ -1,3 +1,4 @@
+import {prepareYard104} from './yard104.js';
 import {prepareHatvaniho103} from './hatvaniho103.js';
 import {prepareOkruzna92} from './okruzna92.js';
 import {prepareHouseSurvey91} from './houseSurvey91.js';
@@ -496,6 +497,7 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
   prepareYards68(models);
   prepareWestYard75(models);
   prepareLocalGates70(models);
+  prepareYard104(models);
   prepareJanosikova94(models);
   prepareService64(models);
   prepareNova74(models);

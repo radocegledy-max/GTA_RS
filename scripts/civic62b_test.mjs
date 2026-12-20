@@ -19,6 +19,7 @@ for(const [id,tiles,edges] of [
   [6,['-11_13'],[3,5,15]], [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]],
   [4503,['-8_-5'],[13]],[4504,['-8_-5'],[2]],[4505,['-7_-4'],[3]],
   [4506,['-8_-5','-8_-4','-7_-5','-7_-4'],[1]],
+  [1287,['-11_4','-11_5','-10_4','-10_5'],[0,1,2,3]],
   [2910,['3_1'],[1,3,7,9,13,15,25,27]],
   [4801,['-4_-7','-4_-6','-3_-6'],[86,89,93,96]]
 ]){
@@ -44,7 +45,7 @@ for(const [id,tiles,edges] of [
     });
     for(let k=0;k<size;k++){
       const x=X(k)-bx,z=Z(k)-bz,y=Y(k)-base;
-      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<(id===4801?16:id===4503||id===4504?14:11))cloud.push([x,z,y,data[36+6*size+k]]);
+      if(x>x0&&x<x1&&z>z0&&z<z1&&y>0&&y<(id===4801?16:id===1287?13:id===4503||id===4504?14:11))cloud.push([x,z,y,data[36+6*size+k]]);
     }
   }
   for(const j of edges){
@@ -302,6 +303,56 @@ for(const [id,tiles,edges] of [
       }
       for(const y of [3.95,7.76])check(13.54,y,'winGlassModern',.14);
       check(16.39,1.15,'plasterClean',-.018);
+    }else if(id===1287){
+      assert.equal(b.h,11.74);
+      assert.equal(b.r,'roofFlatWhite');
+      const pl=[-.30,.28,0,-.13][j];
+      const section=wall.filter(([,v])=>Math.abs(v-pl)<.53);
+      const percentile=(list,p)=>list.sort((a,b)=>a-b)[Math.floor(list.length*p)];
+      const cap=section.filter(([,v,y])=>y>11.45&&y<13).map(q=>q[2]);
+      assert.ok(cap.length>=50);
+      if(j===2){
+        // A metre with many hits on the same tree or wall should
+        // not outweigh a row of sparsely sampled pavement cells.
+        const level=(points,pick,minCells)=>{
+          const metres=Map.groupBy(points,([u])=>Math.floor(u));
+          const cells=[...metres.values()].filter(q=>q.length>=3).map(q=>pick(...q.map(p=>p[2])));
+          assert.ok(cells.length>=minCells);
+          return percentile(cells,.5);
+        };
+        const ground=wall.filter(([,v,y])=>v>.83&&v<1.97&&y<1.6);
+        const deck=section.filter(([,v,y])=>y>11.45&&y<13);
+        const offset=level(ground,Math.min,15);
+        assert.ok(Math.abs(level(deck,Math.max,30)-offset-(b.h+.42))<.02);
+        const peak=Math.max(...tris.flatMap(({t})=>t.map(p=>p.y-base)));
+        assert.ok(Math.abs(peak-12.16)<.001);
+      }
+      const u=[.18,.75,.24,.6][j];
+      for(const [y,n,d] of [
+        [6.39,[20,16,20,12][j],[.21,.17,.21,.18][j]],
+        [9.92,[20,16,20,12][j],[.18,.15,.20,.18][j]]
+      ]){
+        for(let a=0;a<n;a++){
+          check(u+1.5*a+.75,y,'winGlassModern',d);
+          if(a)check(u+1.5*a,y,'trimWhite',d-.032);
+        }
+      }
+      const [x0,x1]=[[27.5,30.23],[.75,18.75],[.40,22.69],[.64,18.67]][j];
+      const median=(lo,hi,l=x0,r=x1)=>percentile(section.filter(([x,,y])=>
+        x>=l&&x<=r&&y>lo&&y<hi).map(q=>q[1]),.5);
+      const pier=median(7.92,8.86);
+      assert.ok(pier-median(9.46,10.97)>.10);
+      if(j!==3)assert.ok(pier-median(5.85,7.53)>.15);
+      if(j===1||j===3){
+        assert.ok(pier-median(2.32,4.14)>.16);
+        check(7.46,2.92,'winGlassModern',j===1?.18:.22);
+        check(21.3,2.52,'plasterClean',0);
+        if(j===3)check(21.3,9.43,'plasterClean',0);
+      }else if(j===2){
+        assert.ok(median(7.92,8.86,6.56,9.12)-median(2.32,4.14,6.56,9.12)>.14);
+        for(const x of [6.99,8.49])check(x,2.92,'winGlassModern',.16);
+        for(const x of [3.62,13.18,21.08])check(x,2.92,'plasterClean',0);
+      }
     }else if(id===2910){
       const [xs,lo,hi]={
         1:[[3.78,8.68],.25,.19],3:[[2.34,5.06,7.8],.21,.22],

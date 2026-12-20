@@ -58,18 +58,21 @@ for(const b of models)for(let i=0;i<b.p.length;i++){
     near(outer-masonry-windows,doorWidth*((ribbon?2.52/7.1:2.37/5.1)*h-.025));
     if(delta===0){
       // The general roof builder must not also cap the punched gable.
-      let panes=0,peak=-Infinity,wallTriangles=0;
+      let panes=0,peak=-Infinity,wallTriangles=0,mast=false,tip=-Infinity;
       function collect(key,...positions){
         const ps=positions.map(local);
-        peak=Math.max(peak,...ps.map(p=>p[1]));
+        if(mast)tip=Math.max(tip,...ps.map(p=>p[1]));
+        else peak=Math.max(peak,...ps.map(p=>p[1]));
         if(key==='sashPane')panes++;
         if(key==='plasterClean'&&ps.length===3&&ps.every(p=>Math.abs(p[2])<1e-6))wallTriangles++;
       }
       buildLoD3Buildings([b],dem,mats,{
+        antennaPass:value=>mast=value,
         addQuad:(key,a,b,c,d)=>collect(key,a,b,c,d),
         addTri:(key,a,b,c)=>collect(key,a,b,c),
       },{addPolygon(){}});
       near(peak,h+b.rise);
+      if(gable)near(tip,9.74);
       assert.equal(panes,lights.length);
       assert.equal(wallTriangles,panels.length);
     }

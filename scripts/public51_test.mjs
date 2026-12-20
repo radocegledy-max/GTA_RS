@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync as file} from 'node:fs';
 import * as THREE from 'three';
+import {BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {preparePublicRoofs51,publicRoofIds,renderPublicRoof51} from "../src/engine/publicRoofs51.js";
 import {renderPublicFace51,publicFaceKeys} from "../src/engine/publicFaces51.js";
@@ -24,7 +25,7 @@ const expected={
 assert.deepEqual(publicRoofIds,Object.keys(expected).map(Number));
 for (const key of publicFaceKeys)assert.ok(targets.has(parseInt(key,10)));
 const close=(a,c,id)=>assert.ok(Math.abs(a-c)<.00001,id+' '+a+' vs '+c);
-const layouts={1624:[0,1],2409:[6,0],2472:[11,0],2525:[0,0],5042:[0,0],5043:[16,0],5360:[3,1],5362:[24,0]};
+const layouts={1624:[0,1],2409:[6,0],2472:[11,0],2525:[60,0],5042:[0,0],5043:[16,0],5360:[3,1],5362:[24,0]};
 let openings=0;
 const area=p=>Math.abs(p.reduce((a,[x,z],i)=>{
   const [u,v]=p[(i+1)%p.length];return a+x*v-z*u;
@@ -49,6 +50,50 @@ for(const id of targets){
   if(layouts[id])assert.deepEqual([glass,doors],layouts[id],id);
   const old=glass+doors;
   close(high,expected[id],id);
+  if(id===2525){
+    const bucket=new BucketBuilder();
+    buildLoD3Buildings([b],dem,mats,bucket,new SpatialCollisionGrid(),survey);
+    const V=THREE.Vector3,triangles=[];
+    for(const [key,q] of bucket.buckets){
+      for(let k=0;k<q.idx.length;k+=3)
+        triangles.push([key,...[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]))]);
+    }
+    const base=b.yg+.14;
+    const shoot=(edge,u,d,y,down=false)=>{
+      const [x,z]=b.p[edge],[a,c]=b.p[edge+1],len=Math.hypot(a-x,c-z);
+      const dx=(a-x)/len,dz=(c-z)/len;
+      const ray=new THREE.Ray(new V(x+u*dx-d*dz,base+y,z+u*dz+d*dx),
+        down?new V(0,-1,0):new V(dz,0,-dx));
+      let best=Infinity,key=null;
+      const at=new V();
+      for(const [material,P,Q,R] of triangles){
+        if(!ray.intersectTriangle(P,Q,R,true,at))continue;
+        const t=ray.origin.distanceTo(at);
+        if(t<best){key=material;best=t;}
+      }
+      return [key,(down?y:d)-best];
+    };
+    for(const u of [1.05,2.47,3.87,5.38,6.90,8.34,9.77,11.23,12.71,14.15,
+      15.59,17.08,18.57,20.03,21.47,22.93,24.41,25.88,27.34,28.79]){
+      for(const y of [2.05,3.24,4.37]){
+        const [key,d]=shoot(5,u,1,y);
+        assert.equal(key,'winGlassModern');
+        close(d,-.19,id);
+      }
+      for(const y of [2.75,3.73,5.11])assert.equal(shoot(5,u,1,y)[0],'plasterClean');
+    }
+    // Returns from opposite ends of the same low extension. Ground
+    // offsets differ between passes, so test the relative fall.
+    for(const edge of [0,2]){
+      const high=shoot(edge,edge?7.53:.28,-.45,12,true);
+      const low=shoot(edge,edge?.28:7.53,-.45,12,true);
+      assert.equal(high[0],'rs_roofTerra');
+      assert.equal(low[0],'rs_roofTerra');
+      assert.ok(Math.abs((high[1]-low[1])-1.38)<.018);
+      assert.ok(Math.abs(high[1]-5.78)<.035);
+      assert.equal(shoot(edge,edge?.28:7.53,1,4.2)[0],'plasterClean');
+    }
+  }
   if(id===2425){
     assert.equal(bu[id].h,8);
     close(b.h,7.43,id);
@@ -87,6 +132,6 @@ for(const id of targets){
   }
   openings+=glass+doors-old;
 }
-assert.equal(publicFaceKeys.length,29);
-assert.equal(openings,86);
+assert.equal(publicFaceKeys.length,33);
+assert.equal(openings,146);
 console.log({buildings:targets.size,roofs:publicRoofIds.length,faces:publicFaceKeys.length,openings});
