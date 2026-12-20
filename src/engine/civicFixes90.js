@@ -763,6 +763,88 @@ function renderBulkBunker3071(b, builder, base, dem) {
   return true;
 }
 
+// #2312: Sídlisko Rimava shopping pavilion / COOP Jednota Potraviny (30.5 m x 30.5 m)
+// Verified directly against SRF1 (7,352 pts on e=2, 4,276 pts on e=5):
+// blue-grey cantilevered fascia canopy, full-width recessed dark-glazed shopfront windows,
+// crimson-red supermarket entrance portal & level concrete shopping apron bridging the grade.
+function renderRimavaShop2312(b, builder, base, dem, triangulateEarcut) {
+  const pts = b.p;
+  const h = b.h || 4.95;
+  const yTop = base + h;
+  const FASCIA = col('#627286');
+  const SOFFIT = col('#8994a0');
+  const WALL = col('#d8dbe0');
+  const RED_SHOP = col('#b81d2b');
+  const WHITE = col('#f1f3f5');
+  const FRAME = col('#2b3139');
+  const APRON = col('#a2a5aa');
+  const PLINTH = col('#6e7278');
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.85;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+    const isMainFront = i === 2 || i === 5;
+    const isGlazedSide = isMainFront || len >= 10.0;
+
+    // Ground plinth / retaining skirt + level paved customer apron on street faces
+    f.quad('plasterClean', 0, len, g0, base + 0.22, 0, PLINTH);
+    if (isMainFront) {
+      const aD = 2.6;
+      const gApron = Math.min(dem.heightAt(x0 + f.n[0] * aD, z0 + f.n[2] * aD), dem.heightAt(x1 + f.n[0] * aD, z1 + f.n[2] * aD)) - 0.55;
+      builder.addQuad('sidewalk', f.at(0, base + 0.04, 0), f.at(len, base + 0.04, 0), f.at(len, base + 0.04, aD), f.at(0, base + 0.04, aD), [0, 0], [len / 3, 0], [len / 3, 1], [0, 1], [0, 1, 0], APRON);
+      builder.addQuad('plasterClean', f.at(0, gApron, aD), f.at(len, gApron, aD), f.at(len, base + 0.04, aD), f.at(0, base + 0.04, aD), [0, 0], [len / 3, 0], [len / 3, 0.5], [0, 0.5], f.n, PLINTH);
+    }
+
+    // Cantilevered blue-grey upper fascia band (y = base+3.55..yTop) + roof overhang
+    const ov = isMainFront ? 1.45 : 0.45;
+    f.quad('plasterClean', -0.05, len + 0.05, base + 3.55, yTop, ov, FASCIA);
+    f.quad('plasterClean', -0.05, len + 0.05, yTop - 0.14, yTop, ov + 0.04, FRAME);
+    builder.addQuad('plasterClean', f.at(0, base + 3.55, 0), f.at(len, base + 3.55, 0), f.at(len, base + 3.55, ov), f.at(0, base + 3.55, ov), [0, 0], [len / 3, 0], [len / 3, 0.5], [0, 0.5], [0, -1, 0], SOFFIT);
+    builder.addQuad('roofBitumen', f.at(0, yTop, 0), f.at(len, yTop, 0), f.at(len, yTop, ov), f.at(0, yTop, ov), [0, 0], [len / 3, 0], [len / 3, 0.5], [0, 0.5], [0, 1, 0]);
+
+    if (!isGlazedSide) {
+      f.quad('plasterClean', 0, len, base + 0.22, base + 3.55, 0, WALL);
+      continue;
+    }
+
+    // Full-width recessed supermarket shopfront glazing + dark aluminum mullions
+    const pad = 0.85;
+    f.quad('plasterClean', 0, pad, base + 0.22, base + 3.55, 0, WALL);
+    f.quad('plasterClean', len - pad, len, base + 0.22, base + 3.55, 0, WALL);
+    f.quad('plasterClean', pad, len - pad, base + 0.22, base + 0.52, -0.04, PLINTH);
+    f.quad('shopGlass', pad, len - pad, base + 0.52, base + 3.25, -0.10);
+    f.quad('plasterClean', pad, len - pad, base + 3.25, base + 3.55, 0, WALL);
+
+    const nBays = Math.max(3, Math.round((len - 2 * pad) / 2.2));
+    for (let k = 0; k <= nBays; k++) {
+      const u = pad + ((len - 2 * pad) * k) / nBays;
+      f.quad('plasterClean', u - 0.055, u + 0.055, base + 0.22, base + 3.55, -0.03, FRAME);
+    }
+    f.quad('plasterClean', pad, len - pad, base + 2.55, base + 2.63, -0.02, FRAME);
+
+    // Crimson-red & white supermarket entrance portal & canopy columns on main street face e=2 (SRF1)
+    if (i === 2 && len > 25) {
+      const eL = 17.5, eR = 26.8;
+      f.quad('plasterClean', eL, eR, base + 3.58, yTop - 0.16, ov + 0.06, RED_SHOP);
+      f.quad('plasterClean', eL + 0.8, eR - 0.8, base + 4.02, base + 4.46, ov + 0.085, WHITE);
+      // Wide automatic sliding glass entrance doors centered under the red fascia
+      const dL = 20.6, dR = 23.7;
+      f.quad('plasterClean', dL - 0.12, dR + 0.12, base + 0.06, base + 2.75, 0.02, FRAME);
+      f.quad('shopGlass', dL, dR, base + 0.12, base + 2.62, 0.04);
+      f.quad('plasterClean', (dL + dR) * 0.5 - 0.04, (dL + dR) * 0.5 + 0.04, base + 0.12, base + 2.62, 0.055, FRAME);
+      // Steel columns supporting the 1.45 m front arcade overhang
+      for (const pu of [2.5, 9.5, 16.5, 27.5]) {
+        f.quad('plasterClean', pu - 0.14, pu + 0.14, base + 0.04, base + 3.55, ov - 0.12, FRAME);
+      }
+    }
+  }
+  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
+  return true;
+}
+
 export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulateEarcut) {
   if (!b.civicFix90 || !b.p?.length) return false;
   colliderGrid.addPolygon(b.p);
@@ -770,6 +852,7 @@ export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulat
     case 841:  return renderStadiumGrandstand841(b, builder, base, dem);
     case 846:  return renderStadiumGrandstand846(b, builder, base, dem);
     case 2008: return renderPavilion2008(b, builder, base, dem, triangulateEarcut);
+    case 2312: return renderRimavaShop2312(b, builder, base, dem, triangulateEarcut);
     case 2424: return renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut);
     case 2423: return renderVszp2423(b, builder, base, dem, triangulateEarcut);
     case 2425: return renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut);

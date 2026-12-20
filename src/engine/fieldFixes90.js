@@ -205,7 +205,25 @@ export function prepareFieldFixes90(models) {
       case 3112:
         // Measured ridge at 8.55 m. The replacement hip missed nearly
         // half the airborne cells by more than 50 cm. Keep the tile colour.
+        // Restore corner street entrance verified on SRF1 e=2 (4,832 pts).
         b.r = 'roofTerra';
+        b.houseEntry = 2;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2312:
+        // Sídlisko Rimava supermarket / commercial pavilion (COOP Jednota / Potraviny):
+        // SRF1 (7,352 pts on e=2, 4,276 pts on e=5) proves 1-storey cantilevered blue-grey
+        // canopy, full-width glazed shopfronts, crimson-red entrance fascia & level paved apron.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 4.95;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.95 };
+        delete b.rise;
+        delete b.surveyRidge;
         delete b.orthoRoofRgb;
         break;
 

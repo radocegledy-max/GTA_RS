@@ -61,7 +61,7 @@ const sections={
   3035:[4,0,3.48,white,'d7d4d0',[]],
   // MŠ Sídlisko Rimava and the Dobšinského sports wing. The lower
   // connecting roof is visible between the two tall decks in HRES.
-  3113:[12,1,4.2,white,'efe0c2',[
+  3113:[12,1,4.2,white,'f3e5b8',[
     [[0,0,3.86],[-30,0,1117],[0,30,-648]],
     [[0,0,3.86],[30,0,-1499],[0,30,-648]]
   ]],
@@ -141,7 +141,9 @@ export function renderCivicRoof50(b,builder,yTop,key,color){
 function gardenWindows3113(b,builder,yTop){
   const {outer,wings,eave}=b.civicRoof50;
   const frame=[.95,.95,.94],sill=[.32,.35,.39],trim=[.86,.48,.28];
+  const sage=[.72,.84,.68],sunny=[.95,.84,.48],sky=[.58,.76,.86],canopy=[.82,.36,.24];
   for(const [wing,edges] of [[0,[0,1,2,11]],[1,[4,5,6,7]]]){
+    const accent=wing===0?sage:sunny;
     for(const i of edges){
       const j=(i+1)%outer.length,[x,z]=b.p[i],[a,c]=b.p[j];
       const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
@@ -161,16 +163,38 @@ function gardenWindows3113(b,builder,yTop){
         builder.addQuad('anthraciteMetal',p(l,.04,hl-.22),p(r,.04,hr-.22),
           p(r,.04,hr),p(l,.04,hl),[0,0],[(r-l)/4,0],[(r-l)/4,.1],[0,.1],normal);
       }
-      strip('plasterClean',0,len,.025,.12,.44,trim);
-      const count=Math.max(2,Math.floor((len-1.6)/2.65));
-      const step=(len-1.2)/count,half=Math.min(.92,step*.38);
+      // Colorful kindergarten spandrel & upper cornice band (SRF1 e=7/e=10)
+      strip('plasterClean',0,len,.022,.02,.76,accent);
+      strip('plasterClean',0,len,.028,.66,.84,trim);
+      // Wide modern horizontal classroom window ribbons with crisp dividers
+      const count=Math.max(2,Math.floor((len-1.2)/3.1));
+      const step=(len-1.0)/count,half=Math.min(1.22,step*.42);
       for(let k=0;k<count;k++){
-        const centre=.6+(k+.5)*step,l=centre-half,r=centre+half;
-        if(Math.min(height(l-.08),height(r+.08))<2.88)continue;
-        strip('plasterClean',l-.08,r+.08,.03,.86,2.66,frame);
-        strip('winGlassModern',l,r,.045,.92,2.58);
-        strip('plasterClean',l-.12,r+.12,.06,.82,.9,sill);
+        const centre=.5+(k+.5)*step,l=centre-half,r=centre+half;
+        if(Math.min(height(l-.08),height(r+.08))<2.82)continue;
+        strip('plasterClean',l-.08,r+.08,.032,.88,2.68,frame);
+        strip('winGlassModern',l,r,.048,.94,2.60);
+        strip('plasterClean',centre-.035,centre+.035,.055,.94,2.60,frame);
+        strip('plasterClean',l-.12,r+.12,.065,.82,.90,sill);
       }
     }
+  }
+  // Recessed glazed kindergarten main entrance & colorful canopy on central low link (e=3 and e=9)
+  for(const ei of [3,9]){
+    if(ei>=b.p.length)continue;
+    const [x,z]=b.p[ei],[a,c]=b.p[(ei+1)%b.p.length];
+    const len=Math.hypot(a-x,c-z);
+    if(len<4.0)continue;
+    const dx=(a-x)/len,dz=(c-z)/len,normal=[-dz,0,dx];
+    const p=(s,d,h)=>[x+dx*s-dz*d,yTop-eave+h,z+dz*s+dx*d];
+    const mid=len*.5;
+    // Cheerful sky-blue entrance panel + wide glazed double door + cantilevered terracotta canopy
+    builder.addQuad('plasterClean',p(0,.025,0),p(len,.025,0),p(len,.025,eave-.15),p(0,.025,eave-.15),[0,0],[2,0],[2,1],[0,1],normal,sky);
+    builder.addQuad('plasterClean',p(mid-1.55,.045,.12),p(mid+1.55,.045,.12),p(mid+1.55,.045,2.78),p(mid-1.55,.045,2.78),[0,0],[1,0],[1,1],[0,1],normal,frame);
+    builder.addQuad('shopGlass',p(mid-1.42,.06,.22),p(mid+1.42,.06,.22),p(mid+1.42,.06,2.64),p(mid-1.42,.06,2.64),[0,0],[2,0],[2,1],[0,1],normal);
+    builder.addQuad('plasterClean',p(mid-.04,.075,.22),p(mid+.04,.075,.22),p(mid+.04,.075,2.64),p(mid-.04,.075,2.64),[0,0],[1,0],[1,1],[0,1],normal,frame);
+    // Projecting canopy roof & fascia
+    builder.addQuad('plasterClean',p(mid-2.1,0,2.92),p(mid+2.1,0,2.92),p(mid+2.1,1.65,2.80),p(mid-2.1,1.65,2.80),[0,0],[2,0],[2,1],[0,1],[0,1,0],canopy);
+    builder.addQuad('plasterClean',p(mid-2.1,1.65,2.64),p(mid+2.1,1.65,2.64),p(mid+2.1,1.65,2.82),p(mid-2.1,1.65,2.82),[0,0],[2,0],[2,1],[0,1],normal,canopy);
   }
 }

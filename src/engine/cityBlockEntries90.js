@@ -374,6 +374,100 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
     }
   }
 
+  // 2C. SRF1-verified street-side & courtyard entrances on Sídlisko Západ blocks
+  //     (#930 L. Svobodu 1751, #929 L. Svobodu 1741, #927 T. Vansovej 1750,
+  //     #850 & #935 Dr. V. Clementisa) and Malohontská H-towers (#2317–#2320).
+  if (b.i === 930 && pts.length === 77) {
+    // All 8 south street-side entrances beneath the 8 red loggia stacks (SRF1 88k pts)
+    // plus any missing north courtyard stairwell shafts.
+    for (const ei of [30, 34, 39, 44, 49, 53, 58, 63, 0, 4, 8, 12, 16, 20, 24, 69]) {
+      const e = edges[ei];
+      if (e && !e.party && e.len >= 2.2) tryAdd(ei, e.len * 0.5, 5.2);
+    }
+  }
+  if (b.i === 929 && pts.length === 56) {
+    // All 7 north stair shafts + projected 7 south street-side entrances beneath red loggias.
+    for (const ei of [15, 21, 29, 33, 41, 49, 53]) {
+      const e = edges[ei];
+      if (!e || e.party || e.len < 2.2) continue;
+      tryAdd(ei, e.len * 0.5, 5.2);
+      const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
+      const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
+      if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
+    }
+  }
+  if (b.i === 927 && pts.length === 56) {
+    // All 7 north stair shafts + projected 7 SW yellow-loggia ground-floor entrances (SRF1 83k pts).
+    for (const ei of [1, 5, 13, 17, 29, 35, 39]) {
+      const e = edges[ei];
+      if (!e || e.party || e.len < 2.2) continue;
+      tryAdd(ei, e.len * 0.5, 5.2);
+      const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
+      const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
+      if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
+    }
+  }
+  if (b.i === 850 && pts.length === 54) {
+    // 5 stairwell towers on NE courtyard + Dr. V. Clementisa street-facing bays (SRF1 83k pts).
+    for (const ei of [20, 24, 32, 36, 44, 48, 2, 6, 10, 14]) {
+      const e = edges[ei];
+      if (e && !e.party && e.len >= 2.4) tryAdd(ei, e.len * 0.5, 5.2);
+    }
+  }
+  if (b.i === 935 && pts.length === 36) {
+    // 3 stairwell bays facing Dr. V. Clementisa + opposite courtyard doors (SRF1 31k pts).
+    for (const ei of [10, 14, 18]) {
+      const e = edges[ei];
+      if (!e || e.party || e.len < 2.4) continue;
+      tryAdd(ei, e.len * 0.5, 5.2);
+      const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
+      const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
+      if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
+    }
+  }
+  if ([2317, 2318, 2319, 2320].includes(b.i) && pts.length === 24) {
+    // Malohontská H-towers: ensure recessed NE bay also has a clean architectural entry portal.
+    const neEdge = b.i === 2320 ? 11 : 21;
+    const e = edges[neEdge];
+    if (e && !e.party && e.len >= 2.2) {
+      const [x0, z0] = pts[neEdge];
+      renderPortalAssembly(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len * 0.5);
+    }
+  }
+  if (b.i === 2374 && pts.length >= 2) {
+    // P. Hostinského #2374 (SRF1 49k pts): continuous cantilevered ground-floor entrance canopy,
+    // colonnade piers, and wide recessed glazed main lobby entrance along street edge 1.
+    const e = edges[1];
+    if (e && e.len > 25) {
+      const [x0, z0] = pts[1];
+      const gMid = dem.heightAt(x0 + e.tx * 8, z0 + e.tz * 8);
+      const at = (u, y, d) => [x0 + e.tx * u + (-e.tz) * d, gMid + y, z0 + e.tz * u + e.tx * d];
+      const nx = -e.tz, nz = e.tx;
+      const CANOPY_EDGE = new Color('#364348').toArray();
+      const PIER_COL = new Color('#dcd6c8').toArray();
+      // Full-length projecting canopy fascia & underside along the ground floor (y = 3.25..3.68 m, depth = 1.95 m)
+      addLocalBox(builder, at, e.tx, e.tz, nx, nz, 0.4, e.len - 0.4, 3.25, 3.66, -0.02, 1.95, CANOPY_EDGE);
+      addLocalBox(builder, at, e.tx, e.tz, nx, nz, 0.4, e.len - 0.4, 3.18, 3.26, 0.02, 1.88, CANOPY_UNDERSIDE);
+      // Regular colonnade support pillars supporting the canopy every ~5.4 m
+      const numPiers = Math.max(4, Math.round((e.len - 2.0) / 5.4));
+      for (let k = 0; k <= numPiers; k++) {
+        const pu = 1.0 + ((e.len - 2.0) * k) / numPiers;
+        addLocalBox(builder, at, e.tx, e.tz, nx, nz, pu - 0.16, pu + 0.16, -0.45, 3.25, 1.56, 1.86, PIER_COL);
+      }
+      // Wide recessed glazed entrance vestibule + double doors + concrete steps at main entrance (u = 5.7 m)
+      addLocalBox(builder, at, e.tx, e.tz, nx, nz, 3.1, 8.3, -0.45, 0.32, -0.02, 1.95, STEP_CONCRETE);
+      addLocalBox(builder, at, e.tx, e.tz, nx, nz, 3.1, 8.3, -0.45, 0.16, 1.95, 2.45, STEP_CONCRETE);
+      addLocalBox(builder, at, e.tx, e.tz, nx, nz, 3.4, 8.0, 0.32, 3.18, 0.04, 0.14, DOOR_FRAME);
+      builder.addQuad('shopGlass', at(3.55, 0.40, 0.16), at(7.85, 0.40, 0.16), at(7.85, 3.06, 0.16), at(3.55, 3.06, 0.16), [0, 0], [2, 0], [2, 1.5], [0, 1.5], [nx, 0, nz]);
+      for (const mu of [4.65, 5.70, 6.75]) {
+        addLocalBox(builder, at, e.tx, e.tz, nx, nz, mu - 0.045, mu + 0.045, 0.32, 3.18, 0.14, 0.21, DOOR_FRAME);
+      }
+      for (const hu of [5.48, 5.92]) {
+        addLocalBox(builder, at, e.tx, e.tz, nx, nz, hu - 0.022, hu + 0.022, 1.15, 1.75, 0.18, 0.26, HANDLE_METAL);
+      }
+    }
+  }
+
   // 3. Under-served multi-address apartment blocks: fill missing entrances ONLY
   //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i].
   const targetN = TARGET_SECTIONS[b.i];
