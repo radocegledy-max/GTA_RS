@@ -1,3 +1,4 @@
+import {cooling4502,sides4502,terrace4502} from './terrace4502.js';
 import {prepareJesenskeho63,jesenskehoFront,jesenskehoRoom} from './jesenskeho63.js';
 import {prepareShop630,shop630Front,shop630Roof} from './shop630.js';
 import {mill64Face,mill64Plan} from './mill64.js';
@@ -178,12 +179,28 @@ export function druzstevnaCanopy(f,secondary=false){
 function hatvaniho(f,front,h,base){
   const [l,r,d,s,t]=front?[.29,18.38,-.9,.38,3.96]:[2.96,22.94,-1.95,.49,4.27];
   const col=front?rgb('cc9e83'):rgb('9a847b');
-  f.face(0,l,-3,t,0,col);f.face(r,f.L,-3,t,0,col);
+  if(front){
+    f.face(0,l,-3,t,0,col);f.face(r,f.L,-3,t,0,col);
+  }else{
+    // At each end SRF1 returns to the rear plane above the cabinets.
+    // Carry the opening past the original piers above 2.8 m.
+    for(const [a,b,A,B,y] of [[0,l,.27,2.78,2.87],[r,f.L,r,24.59,2.79]]){
+      f.face(a,b,-3,y,0,col);
+      if(a<A)f.face(a,A,y,t,0,col);
+      if(b>B)f.face(B,b,y,t,0,col);
+      f.face(A,B,y,t,d,reveal);
+      f.slab(A,B,y,d,0,up,steel);
+      f.slab(A,B,t,d,0,down,reveal);
+      if(a<A)f.side(A,y,t,d,0,1,col);
+      if(b>B)f.side(B,y,t,d,0,-1,col);
+    }
+    cooling4502(f);
+  }
   f.face(l,r,-3,s,0,steel);
   f.face(0,f.L,t,h,0,col);
   f.slab(l,r,s,d,0,up,slate);
   f.slab(l,r,t,d,0,down,reveal);
-  f.side(l,s,t,d,0,1,col);f.side(r,s,t,d,0,-1,col);
+  f.side(l,s,t,d,0,1,col);f.side(r,s,front?t:2.79,d,0,-1,col);
   const back=localFacade47({p:[f.at(l,d),f.at(r,d)]},0,f.builder,base);
   if(!front){
     // Blue-grey lower panels. Only the small high lights give
@@ -326,8 +343,10 @@ export function renderCentreFace56(b,i,builder,base,dem,grid){
   }
   if(key==='4502_0'||key==='4502_4'){
     hatvaniho(f,i===4,b.h,base);
+    if(i===4)terrace4502(f,grid);
     return true;
   }
+  if(key==='4502_1'||key==='4502_5')sides4502(f,i,grid);
   let bottom=-3;
   for(const [height,col,openings] of plan[3]){
     const top=height??b.h;

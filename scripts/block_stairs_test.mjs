@@ -55,7 +55,8 @@ test('115 scanned or repeated entrances have aligned landings, rails, doors and 
     },{addPolygon(p){solids.push(p);grid.addPolygon(p)}},atlas);
     const doors=rendered.children.find(o=>o.material?.name==='shopDoorArch');
     assert.equal(doors.count,n+extra,id);
-    assert.equal(solids.length,n+extra+1,id);
+    const rearCheeks=+id===5783?12:0;
+    assert.equal(solids.length,n+extra+1+rearCheeks,id);
     assert.equal(rails.length,n*4,id);
     for(const [j,{edge,x:u}] of entries.slice(0,n).entries()){
       const s=stairs[j];

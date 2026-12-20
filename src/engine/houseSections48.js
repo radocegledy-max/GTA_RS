@@ -48,6 +48,14 @@ const fronts={
     11:[8.29,[],null,'SRF1'],
   },
   2147:{
+    // North recess above the garage. Panoramas 1776946945.596765 and
+    // 1776946947.295707 show the pair on both levels. The neighbouring
+    // walls have no openings in their visible upper halves. No guess at
+    // the concealed strip below the garage roof.
+    0:[8.36,[],null,'pano+SRF1'],
+    2:[8.36,[[.41,3.20,1.00,3.82],[1.53,3.20,2.1,3.82],
+      [.41,6.22,1.00,6.84],[1.53,6.22,2.1,6.84]],null,'pano+SRF1'],
+    4:[8.36,[],null,'pano+SRF1'],
     5:[8.36,[
       [1.01,.44,2.58,.94],[3.57,.44,5.21,.94],[7.02,.44,9.52,.94],
       [1.02,2.40,2.55,3.73],[3.70,2.40,5.15,3.73],[7.02,2.40,9.44,3.73],
@@ -59,6 +67,18 @@ const fronts={
     ],null,'photo+SRF1'],
   },
 };
+
+const outline2147='[[112.1,485.5],[107.2,482.8],[107,483.2],[104.9,482],[105.2,481.6],[100.7,479.2],[95.3,488.9],[101.9,492.1],[101.7,492.5],[106.7,495.2],[109,490.9],[110,491.5],[111.2,489.4],[110.2,488.9]]';
+const profiles2147=Object.fromEntries(Object.entries({...fronts[2147],8:[8.36,[],null,'SRF1',[101.7,492.5,106.7,495.2]]})
+  .map(([i,v])=>[i,JSON.stringify(v)]));
+// Keep the custom reveals off modified geometry and manually edited cells.
+export function mlynskaWall2147(b,i){
+  if(b.i!==2147||b.c!=='house'||b.zbgis||b.west||b.square||b.ho?.length||b.airborneRoof||
+    b.h!==8.36||b.sectionEave!==8.36||b.rf?.m!=='hip'||b.roof46?.crest!==8.46||
+    JSON.stringify(b.p)!==outline2147||(b.f?.[i]&1))return null;
+  const wall=b.sectionWindows?.[i];
+  return wall&&profiles2147[i]===JSON.stringify(wall)?wall[1]:null;
+}
 
 // Recessed loggia on Mlynská. At 4.5–5.4 m, facade returns are at d≈0.
 // At 5.5–7.1 m the same 4.3 m opening reaches a back wall at d≈−0.95 m.

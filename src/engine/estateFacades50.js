@@ -1,3 +1,4 @@
+import {prepareSportova157,sportova157} from './sportova157.js';
 import {prepareRimava96,rimavaWall96} from './estateRimava96.js';
 import {gorkehoWall84} from './estateApproaches84.js';
 import {roznavskaWall83} from './estateApproaches83.js';
@@ -122,6 +123,7 @@ export function prepareEstateFacades50(models){
   prepareBartok78(models);
   prepareApproaches90(models);
   prepareRimava96(models);
+  prepareSportova157(models);
 }
 
 // P. Dobšinského 40/42. Only at these particular windows is there
@@ -195,6 +197,11 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
   if(!bays.length&&rybarskaEnds(b,i,L,H,stripe,builder,base)){
     wallCourses(L,bottom,H,bays,patches,b.series.tint[i],quad);
     return bays;
+  }
+  if(b.series?.sportova157){
+    const wall=sportova157(b,i,bays,L,stripe,tint);
+    wallCourses(L,bottom,H,wall.bays,patches,wall.paint,quad);
+    return wall.bays;
   }
   if(b.series?.sidlisko97){
     const wall=paintSidlisko97(b,i,bays,L,H,stripe,quad);

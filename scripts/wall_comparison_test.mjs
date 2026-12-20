@@ -96,7 +96,7 @@ import {DemField} from '../src/engine/dem.js';
 // objects intersected by one camera ray must land on the same pixel.
 for(const [key,crop] of Object.entries(reviews)){
   if(!crop.eye) continue;
-  const [id,edge]=key.split('_').map(Number),b=originals.get(id);
+  const [id,edge]=key.split('_').map(Number),b=plans.get(id);
   const [x,z]=b.p[edge],[u,v]=b.p[(edge+1)%b.p.length];
   const {camera}=wallCamera(b,edge,crop);
   assert.ok(camera.isPerspectiveCamera,key);
@@ -123,4 +123,15 @@ assert.ok(reviews['2757_0'].eye[0]<0);
     assert.equal(wallCamera(b,7,{...face,extensionBefore:before}),null);
   }
   assert.equal(wallCamera(b,7,{...face,modelPlane:[NaN,0]}),null);
+}
+
+// The Mlynská rear elevation spans two records. The neighbouring door
+// blocks the left part of the gate. Retain the visible right-hand jamb.
+{
+  const face=reviews['2107_2'],b=plans.get(2107);
+  assert.ok(face.left>=.63 && face.right>1 && face.extensionAfter===.66);
+  for(const after of [0,-1,.65,3,Infinity,NaN]) {
+    assert.equal(wallCamera(b,2,{...face,extensionAfter:after}),null);
+  }
+  assert.ok(wallCamera(b,2,face).camera.isPerspectiveCamera);
 }

@@ -62,6 +62,12 @@ export const extraSites102={
     ring:[[-2267.98,-751.92],[-2267.76,-749.5],[-2252.2,-749.56],[-2251.91,-758.16],[-2268.08,-758.4]]},
   3052:{c:'industrial',source:'ortho',h:0,render:cleared,
     ring:[[493.8,784.7],[486,792.4],[513,819.8],[520.9,812]]},
+  3951:{c:'garage',source:'ortho',h:0,render:ground,
+    evidence:'C 2399/20, otvorená plocha popri hranici dvora. V pôdoryse nie sú skenované fasády. Pozdĺžne uložené prvky nemajú v troch cykloch obrys stálej garáže.',
+    ring:[[-1672.1,-402.2],[-1678.7,-407.5],[-1680.6,-405.1],[-1674,-399.8]]},
+  3960:{source:'ortho',h:0,render:ground,
+    evidence:'C 4151/50, spevnený dvor s meniacou sa polohou techniky na troch snímkach. V skene sú oddelené skupiny bodov bez súvislého obvodu domu.',
+    ring:[[-1653.4,-373.4],[-1662.1,-380.6],[-1663.3,-379.9],[-1665.9,-376.9],[-1656.8,-369.4]]},
   3833:{source:'ortho',h:0,render:cleared,
     ring:[[528.9,817.1],[521.3,824.5],[527.2,830.6],[534.8,823.3]]},
   3042:{c:'commercial',raw:'industrial',ring:[[-543,655.2],[-540.5,644.3],[-620.7,624.6],[-621,626.2],
@@ -73,8 +79,8 @@ export const extraSites102={
 
 // Subdivide and drape the two ground triangles of each rectangular strip
 // over the same DEM as the wheels. UVs stay aligned across adjacent strips.
-function strip(f,dem,key,l,r,s,t,tint){
-  const nx=Math.ceil((r-l)/2),nz=Math.ceil((t-s)/2);
+function strip(f,dem,key,l,r,s,t,tint,step=2){
+  const nx=Math.ceil((r-l)/step),nz=Math.ceil((t-s)/step);
   const p=(u,v)=>{
     const [x,z]=f.at(u,v);
     return [x,dem.surfaceAt(x,z),z];
@@ -151,6 +157,15 @@ function ground(b,builder,dem){
       return strip(f,dem,'grass',0,5.86,-11.72,0,[1.09,.86,.61]);
     case 5407:
       return strip(f,dem,'parkLawn',.1,f.L,-7.85,0,[1.02,.92,.79]);
+    // GKÚ/NLC, three ortho cycles. At C 2399/20 there are loose
+    // materials, at C 4151/50 changing groups of parked machinery.
+    // Neither BU nor SRF1 identifies a fixed envelope at either site.
+    // Retain both source plans for review, clear the solid colliders
+    // and avoid baking movable equipment into the ground surface.
+    case 3951:
+      return strip(f,dem,'roadPlain',0,f.L,-3.04,0,[1.34,1.31,1.22],.4);
+    case 3960:
+      return strip(f,dem,'roadPlain',0,f.L,-5.15,0,[1.47,1.43,1.32],.4);
     case 3184:
       strip(f,dem,'roadPlain',0,1.66,-13.12,0,[1.47,1.51,1.42]);
       strip(f,dem,'roadPlain',1.66,2.77,-13.12,0,[1.34,1.39,1.31]);

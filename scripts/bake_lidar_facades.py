@@ -141,6 +141,22 @@ def building_plans():
         else:
             models.append(dict(i=record['i'], **values))
     ids = {b["i"] for b in models}
+    # Use the same winding and starting vertex as the game when it
+    # creates the two garage models. The rear plane in the scan lies
+    # beyond the registration polygon, hence modelPlane in wall-reviews.
+    extra = {2104: ([[175.1,343.1],[177.6,344.7],[179.4,341.4],[176.9,339.8]], [0,1,0,0]),
+             2107: ([[177.6,344.7],[179.9,346],[181.7,342.9],[179.4,341.4]], [0,0,0,1])}
+    with open(os.path.join(ROOT, "src/data/mladeze131.json")) as f:
+        garage, = [b for b in json.load(f) if b['i']==6576]
+    extra[6576] = (garage['p'], [0]*len(garage['p']))
+    for i, (p, flags) in extra.items():
+        row = audit[i]
+        category = 'ancillary' if i==6576 else 'garage'
+        if i in ids or row['category']!=category or sorted(row['p'])!=sorted(
+                [[round(x,4),round(z,4)] for x,z in p]):
+            raise ValueError(f"Check garage plan for {i}")
+        models.append(dict(i=i,p=p,f=flags,c=category,yg=row['baseY']-.14,h=row['h']))
+        ids.add(i)
     for b in west:
         row = audit[b["i"]]
         source = row.get("buFootprint", row["p"])

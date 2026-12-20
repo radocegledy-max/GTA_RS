@@ -188,6 +188,15 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(audit.get(i).top,8.84);
     b.h=height;
   }
+  // Keep the historical four-aperture camera layout and verify
+  // the complete model in tolsteho133_test.mjs.
+  if(i===4977){
+    assert.equal(key,'4977_1');
+    assert.equal(openings.length,4);
+    assert.equal(height,4.05);
+    assert.equal(audit.get(i).h,3.35);
+    b.h=height;
+  }
   if(i===4831)b.h=3.8;
   const raised59={2650:[5.42,6.96],2839:[4.57,6.88],2032:[5.62,6.44]}[i];
   if(raised59){assert.equal(audit.get(i).h,raised59[1],key);b.h=raised59[0];}

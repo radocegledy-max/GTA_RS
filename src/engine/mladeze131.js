@@ -85,9 +85,29 @@ function opening(f,[l,b,r,t,depth,kind]){
   }else if(kind==='section'||kind==='gate'){
     f.face(l,r,b,t,d,kind==='section'?white:oak);
     if(kind==='section'){
-      for(let j=1;j<5;j++){
-        const y=b+(t-b)*j/5;
-        f.face(l,r,y,y+.012,d+.006,grey);
+      // 1776945982.696100. Four pressed fields per course. Keep
+      // the depth of the measured door face between the shallow rims.
+      const rise=(t-b)/5,width=(r-l)/4;
+      for(let row=0;row<5;row++){
+        const y=b+row*rise;
+        if(row)f.face(l,r,y,y+.012,d+.006,grey);
+        for(let col=0;col<4;col++){
+          const a=l+(col+.15)*width,c=a+.70*width;
+          f.face(a,c,y+.11,y+.128,d+.006,grey);
+          f.face(a,c,y+rise-.128,y+rise-.11,d+.006,grey);
+        }
+      }
+      // A circular diffuser centred above each bay. Mounting depth
+      // is estimated, the frame does not establish a lit state.
+      const u=(l+r)/2,y=2.74;
+      f.box(u-.045,u+.045,y-.045,y+.045,0,.089,iron);
+      const center=f.p(u,y,.13),nv=12;
+      const at=(j,z)=>f.p(u+.082*Math.cos(2*Math.PI*j/nv),y+.082*Math.sin(2*Math.PI*j/nv),z);
+      for(let j=0;j<nv;j++){
+        const a=at(j,.13),c=at(j+1,.13),theta=(j+.5)*Math.PI*2/nv;
+        f.builder.addTri('plasterClean',center,a,c,[.5,.5],[1,0],[1,1],f.n,white);
+        f.builder.addQuad('plasterClean',a,at(j,.075),at(j+1,.075),c,[0,0],[1,0],[1,1],[0,1],
+          [f.a*Math.cos(theta),Math.sin(theta),f.c*Math.cos(theta)],grey);
       }
     }else f.box((l+r)/2-.02,(l+r)/2+.02,b,t,d,d+.03,iron);
   }else{
@@ -128,6 +148,10 @@ export function renderMladeze131(b,builder,baseY,key,roofTint){
     if(rec===yard&&e===1){
       f.box(2.64,3.06,3.78,5.11,-4.66,-4.11,rim);
       f.box(2.59,3.11,5.11,5.22,-4.71,-4.06,oak);
+    }
+    if(rec===garage&&e===0){
+      // The darker base runs up to the jambs, without covering a gate.
+      for(const [a,c] of [[0,.26],[2.61,2.95],[5.31,f.L]])f.face(a,c,-2,.74,.01,plinth);
     }
     if(rec===garage&&e===1)satellite(f);
   }

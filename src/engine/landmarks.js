@@ -920,7 +920,6 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       { text: 'AUTOBUSOVÁ STANICA', sub: 'Rimavská Sobota • SAD', x: 480.5, z: -157.7, rot: 0.965, y: 3.5, bg: '#0f172a', fg: '#38bdf8', w: 11.4, h: 1.55 },
       { text: 'OC PRIMUM', sub: 'Obchodná galéria • Rimavská Sobota', x: -1398.3, z: -452.7, rot: -0.625, y: 5.0, bg: '#1e293b', fg: '#f8fafc', w: 10.6, h: 1.65 },
       { text: 'ÚRAD PRÁCE', sub: 'Soc. vecí a rodiny • Rimavská Sobota', x: -450.1, z: -635.6, rot: 2.486, y: 6.7, bg: '#172554', fg: '#ffffff', w: 9.2, h: 1.35 },
-      { text: 'CBA POTRAVINY', sub: 'Supermarket • Sídlisko Západ', x: -629.2, z: -263.4, rot: -0.839, y: 3.5, bg: '#b91c1c', fg: '#ffffff', w: 8.2, h: 1.3 },
       { text: 'VŠEOBECNÁ ZDRAVOTNÁ POISŤOVŇA', sub: 'Pobočka Rimavská Sobota', x: 10.8, z: -38.2, rot: -0.850, y: 13.75, bg: '#0369a1', fg: '#ffffff', w: 10.2, h: 1.35 },
       { text: 'ORBIS', sub: 'Kino & Kultúrne centrum', x: -2.2, z: -36.8, rot: 0.716, y: 7.05, bg: '#18181b', fg: '#facc15', w: 7.2, h: 1.25 },
       { text: 'DOM OSVETY', sub: 'Rimavská Sobota', x: 69.7, z: -369.7, rot: 1.045, y: 6.2, bg: '#3f523a', fg: '#f8fafc', w: 9.0, h: 1.25 },

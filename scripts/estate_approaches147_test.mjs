@@ -601,3 +601,105 @@ test('Družstevná 840, 842, 843, 846 · 2+1 entrances per building across both 
     assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch')?.count,3);
   }
 });
+
+test('Tomášová 833/70 · six rear recesses line up with the red returns in all three BU parts',()=>{
+  const b=find(5783),info=blockInfo(b);
+  const primary=blockEntrance(b,null,terrain(b)).positions;
+  assert.deepEqual(primary.map(d=>d.edge),[1,1,3,3,5,5]);
+  const shapes=[],panels=[];
+  renderCityBlockEntries90(b,info,primary,{addQuad(mat,a,c,d,e){
+    if(Math.abs(Math.hypot(c[0]-a[0],c[2]-a[2])-1.04)<.01&&Math.abs(e[1]-a[1]-2.17)<.01)panels.push([a,c]);
+  }},dem,{addPolygon(p){shapes.push(p);}});
+  assert.equal(panels.length,6);assert.equal(shapes.length,12);
+  for(const [i,plane] of [[7,.03],[9,.42],[11,.48]]){
+    const L=info.edges[i].len,{tx,tz}=info.edges[i],[X,Z]=b.p[i];
+    const u=([x,z])=>(x-X)*tx+(z-Z)*tz,d=([x,z])=>(z-Z)*tx-(x-X)*tz;
+    const points=[];
+    wallPoints(b,i,(x,y,v,r,g,blue)=>{
+      if(y>-.5&&y<3.8&&v>-1.2&&v<3.6)points.push({x,y,v,r,g,blue});
+    },undefined,true);
+    const openings=paint(b,i);
+    assert.equal(openings.filter(c=>c.cellar).length,8);
+    for(const x of [L*.25,L*.75]){
+      const [left,right]=shapes.splice(0,2);
+      const posts=points.filter(t=>Math.abs(t.x-x)<2.06&&Math.abs(t.x-x)>1.47&&
+        t.v>plane+.4&&t.v<plane+1.40&&t.y>1.3&&t.r>t.g+19&&t.r>t.blue+12);
+      const hood=points.filter(t=>Math.abs(t.x-x)<1.50&&t.v>plane+.45&&t.v<plane+1.50&&t.y>3);
+      assert.ok(posts.length>=24&&hood.length>=12,[i,x,posts.length,hood.length]);
+      const centre=(median(posts.filter(t=>t.x<x).map(t=>t.x))+median(posts.filter(t=>t.x>x).map(t=>t.x)))/2;
+      near(centre,(u(left[0])+u(right[3]))/2,.27);
+      near(median(hood.map(t=>t.y)),3.45,.19);
+      near(d(left[1]),1.23);near(d(right[2]),1.23);
+      const [a,c]=panels.shift(),axis=(u([a[0],a[2]])+u([c[0],c[2]]))*.5;
+      near(axis,x-.57);
+      const band=(l,r)=>points.filter(t=>Math.abs(t.v-plane)<.50&&t.y>.8&&t.y<2.8&&
+        t.x>x+l&&t.x<x+r).map(t=>t.r);
+      const panel=band(-.99,-.14),plaster=band(.02,1.38);
+      assert.ok(panel.length>=10&&plaster.length>=19);
+      assert.ok(median(panel)<median(plaster)-15);
+      assert.ok(openings.every(c=>c.b>=3.57||c.r<=x-1.80||c.l>=x+1.80));
+    }
+  }
+});
+
+test('Športová 1539 · four aligned stairs, eight residential levels and no landings on lift projections',()=>{
+  const b=find(602),info=blockInfo(b),before=structuredClone(b);
+  const primary=blockEntrance(b,null,terrain(b));
+  assert.equal(info.floors,8);near(info.pitch,2.85);
+  assert.deepEqual(primary.positions.map(t=>t.edge),[20,20,21,22]);
+  assert.deepEqual(primary.positions.map(t=>t.inferred),[false,true,true,true]);
+  const [X,Z]=b.p[20],{tx,tz}=info.edges[20];
+  const u=([x,z])=>(x-X)*tx+(z-Z)*tz;
+  for(const [j,{edge,x}] of primary.positions.entries()){
+    const [l,r]=[[16,17],[11,13],[7,8],[3,4]][j];
+    near(u(b.p[edge])+x,(u(b.p[l])+u(b.p[r]))/2,.27);
+    for(let i=l-1;i<=r;i++)assert.equal(paint(b,i).length,0);
+    const flight=primary.stairs[j];
+    near(flight.base-flight.ground,1.38);near(flight.foot-flight.lip,1.96);
+  }
+  const openings=[20,21,22,23].flatMap(i=>paint(b,i));
+  assert.equal(openings.filter(c=>c.landing).length,28);
+  assert.equal(openings.filter(c=>c.cellar).length,6);
+  assert.equal(openings.filter(c=>c.row>=0&&!c.landing).length,120);
+  renderCityBlockEntries90(b,info,primary.positions,{addQuad(){assert.fail('duplicate approach');}},dem);
+  const solids=[],geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){solids.push(p);}},atlas);
+  assert.equal(solids.length,5);
+  assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch')?.count,4);
+  assert.deepEqual(b,before);
+});
+
+test('Športová 1539 · registered wall recesses, both stair passes and the rooftop room',()=>{
+  const b=find(602),probe={...b,p:b.p.slice()};
+  // The western half of this street is outside SRF1 coverage.
+  probe.p[21]=b.p[20].map((x,j)=>x+(b.p[0][j]-x)*.25);
+  const points=[];
+  wallPoints(probe,20,(x,y,v)=>points.push({x,y,v}),15,true);
+  // Two axes cover eight storeys above six service lights. Compare
+  // the depth of the reveals with the plaster between rows.
+  for(const c of paint(b,20)){
+    if(!c.cellar&&c.axis>2)continue;
+    if(c.landing&&![1,2,5,7].includes(c.row))continue;
+    const strip=points.filter(t=>t.x>c.l&&t.x<c.r&&t.v>-.80&&t.v<-.568);
+    const reveal=strip.filter(t=>t.y>c.b-.16&&t.y<c.t+.16);
+    assert.ok(reveal.length>=(c.cellar?6:3),[c.l,c.b,reveal.length]);
+    if(!c.cellar){
+      const wall=strip.filter(t=>t.y>c.t+.16&&t.y<c.b+2.85-.16);
+      assert.ok(reveal.length>wall.length*2,[c.l,c.b,reveal.length,wall.length]);
+    }
+  }
+  const band=v=>points.filter(t=>Math.abs(t.x-9.84)<1.03&&Math.abs(t.v-v)<.16&&t.y>-.97&&t.y<1.30).map(t=>t.y);
+  const high=band(.82),low=band(2.82);
+  assert.ok(high.length>=20&&low.length>=12);
+  near(median(high.filter(h=>h<.77))-median(low.filter(h=>h<-.56)),1.38,.13);
+  near(median(high.filter(h=>h>.85))-median(low.filter(h=>h>-.37)),1.38,.13);
+  const rim=points.filter(t=>t.x<11&&Math.abs(t.v+.40)<.25);
+  near(Math.max(...rim.map(t=>t.y)),b.h+.42,.15);
+  const roof=points.filter(t=>t.x<12&&t.y>25.93);
+  assert.ok(roof.length>=160);
+  const {rooms,width,depth,rise}=b.blockRoof;
+  assert.equal(rooms.length,1);
+  const [[u,v]]=rooms;
+  near(median(roof.filter(t=>t.v<-2.83).map(t=>t.x)),u-width/2,.11);
+  near(median(roof.filter(t=>t.x>8.34).map(t=>t.v)),v+depth,.10);
+  near(Math.max(...roof.map(t=>t.y)),b.h+.42+rise,.08);
+});

@@ -34,7 +34,9 @@ def wall_eye(w, spec, pose, datum):
 def rectify(key, w, spec, panorama, pose, datum):
     left, right, base, top = [spec[k] for k in ('left','right','base','top')]
     before = spec.get('extensionBefore', 0)
-    if not (0 <= before <= w['seg'] and -before/w['seg'] <= left < right <= 1 and top > base):
+    after = spec.get('extensionAfter', 0)
+    if not (0 <= before <= w['seg'] and 0 <= after <= w['seg']
+            and -before/w['seg'] <= left < right <= 1 + after/w['seg'] and top > base):
         raise ValueError(f'Invalid geometry for {key}')
     if 'modelPlane' in spec:
         # Locate a street wing outside the rear cadastral footprint.

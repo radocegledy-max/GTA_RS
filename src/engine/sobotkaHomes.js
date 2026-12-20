@@ -40,6 +40,10 @@ import {isSix139,six139,prepareSix139} from './sobotkaSix139.js';
 import {isRing140,ring140,prepareRing140} from './sobotkaRing140.js';
 import {isCourt141,court141,prepareCourt141} from './sobotkaCourt141.js';
 import {isShift142,shift142,prepareShift142} from './sobotkaShift142.js';
+import {isFan143,fan143,prepareFan143} from './sobotkaFan143.js';
+import {isDiagonal144,diagonal144,prepareDiagonal144} from './sobotkaDiagonal144.js';
+import {isElbow145,elbow145,prepareElbow145} from './sobotkaElbow145.js';
+import {isAwnings146,awnings146,prepareAwnings146} from './sobotkaAwnings146.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -132,6 +136,10 @@ export function prepareSobotkaHomes(models,dem) {
     preparePorch117(b);
     const parallel=parallel123(b);
     if(parallel)b.orthoRoofRgb=parallel.paint;
+    prepareAwnings146(b);
+    prepareElbow145(b);
+    prepareDiagonal144(b);
+    prepareFan143(b);
     prepareShift142(b);
     prepareCourt141(b,dem);
     prepareRing140(b);
@@ -372,7 +380,7 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
     }
     return true;
   }
-  const lip=plan.eaves || isPanes136(b) ? .11 : 0;
+  const lip=plan.eaves || isElbow145(b) || isDiagonal144(b) || isPanes136(b) ? .11 : 0;
   if (lip) rim(builder,edge,yTop,yTop+lip,'anthraciteMetal');
   if(isWings112(b)){
     wings112(b,builder,yTop,rise,key,rgb,slope);
@@ -506,6 +514,22 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   if(isShift142(b)&&edge.length===18){
     shift142(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isFan143(b)&&edge.length===21){
+    fan143(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isDiagonal144(b)&&edge.length===26){
+    diagonal144(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isElbow145(b)&&edge.length===17){
+    elbow145(b,builder,vertices,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isAwnings146(b)&&edge.length===20){
+    awnings146(b,builder,vertices,yTop,rise,key,rgb,slope);
     return true;
   }
   pitchedPanels108(b,builder,vertices);

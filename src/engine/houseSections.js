@@ -1,3 +1,4 @@
+import {closeDukel2770} from './dukel2770.js';
 import {houseUpper49} from './houseSections49.js';
 import {houseUpper48} from './houseSections48.js';
 import {Color} from 'three';
@@ -137,7 +138,11 @@ export function renderHouseSection(b,yTop,builder,key,rgb,walls,ironPool) {
   // The raised street end at Jarná 9 has two stucco cheeks.
   const steep=b.i===5036&&b.cloudRoof90===s?'roofFlatWhite':
     (b.i===828||b.i===1155||b.i===1703||b.i===2848?'plasterClean':null);
-  for(const [a,d,c] of s.t)triangle(builder,key,rgb,vertices[a],vertices[d],vertices[c],steep);
+  for(const [a,d,c] of s.t){
+    const deck=b.i===2770&&s.terrace&&[a,d,c].every(i=>s.terrace.includes(i));
+    triangle(builder,deck?'roofBitumen':key,deck?undefined:rgb,vertices[a],vertices[d],vertices[c],steep);
+  }
+  if(b.i===2770&&s.terrace)closeDukel2770(b,builder,vertices);
   if(b.i===2141)bottovaDetails63(b,builder,yTop-b.h,vertices,walls);
   closeGables(b,yTop,builder,vertices,walls,ironPool);
   if(b.i===5473)dormers(b,yTop,builder,key,rgb);

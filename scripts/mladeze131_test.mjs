@@ -98,6 +98,12 @@ for(const rec of records){
     ray(1,3.56,1.64,'plasterClean',-.09);
     ray(1,6.63,1.78,'winGlassModern',-.13);
   }else if(id===6576){
+    for(const u of [1.485,4.13]){
+      ray(0,u,2.74,'plasterClean',.13);
+      ray(0,u+.14,2.74,'plasterClean',0);
+    }
+    ray(0,2.76,.48,'plasterClean',.01);
+    ray(0,1.485,3.52,'plasterClean',.299);
     for(const [u,d] of [[1.82,.21],[4.26,.20]])ray(0,u,1.38,'plasterClean',-d);
     for(const u of [1.72,3.64])ray(1,u,1.93,'winGlassModern',-.12);
     const a=at(1,6.25,5.7,-4.92);

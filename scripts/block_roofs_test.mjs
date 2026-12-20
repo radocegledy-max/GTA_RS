@@ -17,10 +17,10 @@ const selected=models.filter(b=>b.blockRoof);
 
 test('Only reviewed flat blocks are affected and special profiles retain priority',()=>{
   assert.deepEqual(selected.map(b=>b.i).sort((a,b)=>a-b),[
-    850,853,854,855,856,857,927,928,929,930,931,932,933,935,936,945,1276,1277,
+    602,850,853,854,855,856,857,927,928,929,930,931,932,933,935,936,945,1276,1277,
     2358,2361,2374,2376,2380,2794,3330,4045,
   ]);
-  assert.equal(selected.reduce((n,b)=>n+b.blockRoof.rooms.length,0),101);
+  assert.equal(selected.reduce((n,b)=>n+b.blockRoof.rooms.length,0),102);
   const once=structuredClone(selected);
   prepareBlockRoofs(selected);
   assert.deepEqual(selected,once);

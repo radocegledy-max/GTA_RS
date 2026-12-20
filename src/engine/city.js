@@ -520,8 +520,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const step = span / (res - 1);
     const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
     const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
-    const inset=dem.narcisovaGround;
-    const count=cols*rows+(inset?.vertices??0);
+    const insets=[dem.narcisovaGround,dem.westWorksGround].filter(Boolean);
+    const count=cols*rows+insets.reduce((n,q)=>n+q.vertices,0);
     const pos = new Float32Array(count * 3);
     const uv = new Float32Array(count * 2);
     const idx = [];
@@ -541,7 +541,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < cols - 1; c++) {
-        if(inset?.replaces(-half+(c-extra)*step,-half+r*step))continue;
+        if(insets.some(q=>q.replaces(-half+(c-extra)*step,-half+r*step)))continue;
         const i00 = r * cols + c;
         const i10 = i00 + 1;
         const i01 = i00 + cols;
@@ -549,7 +549,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         idx.push(i00, i01, i11, i00, i11, i10);
       }
     }
-    inset?.append(dem,pos,uv,idx,cols,rows,extra);
+    let first=cols*rows;
+    for(const inset of insets){
+      inset.append(dem,pos,uv,idx,cols,rows,extra,first);
+      first+=inset.vertices;
+    }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));

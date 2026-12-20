@@ -14,6 +14,10 @@ import {stairProfile90} from './estateApproaches90.js';
 // rise, width, landing depth, recess under the projecting core, trim
 // thickness. Values in metres. Stair counts and metalwork are estimates.
 const profiles={
+  // Športová 1539. Two registered passes at 602_20 disagree by
+  // ~0.5 m in absolute levels but show the same rise and run.
+  // Repeat the visible flight only on the matching entrance axes.
+  602:[1.38,3.02,1.22,0,.03,.28],
   // Školská 865/3. Two short steps: SRF1 returns at .37, .53, .69 m.
   2985:[.32,2.1,.64,0,.03],
   // I. Hatvaniho 1602. 2201_21: upper step at y≈1.6 m,

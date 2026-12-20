@@ -331,6 +331,8 @@ function applyRoofSections(models) {
 function surveyForPlan(b,survey) {
   const match=survey[b.i];
   if (!b.zbgis && (
+    (b.i===4964 && match?.ref==='7C16499C-B7F1-4012-9258-D274FEEB089B') ||
+    (b.i===4977 && match?.ref==='3CA0D7C1-666C-4CCB-9CFE-BB31AA24858E') ||
     (b.i===1507 && match?.ref==='BCB40812-AAC7-44D4-8F20-7635FA806693') ||
     (b.i===2724 && match?.ref==='FF3E515A-432A-488A-AE9B-D03608B6FF34') ||
     (b.i===4626 && match?.ref==='2D0593E4-DD0E-448F-A861-8A40C9055AA3') ||

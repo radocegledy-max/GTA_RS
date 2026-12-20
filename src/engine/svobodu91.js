@@ -1,3 +1,5 @@
+import {localFacade47} from './retail47.js';
+
 // Two different finishes beside L. Svobodu 1670. Measurements are from
 // registered colour points in SRF1, local h = Y - b.yg - .14. Nominal
 // colours and partly obscured repeats are reconstructions from the scan.
@@ -84,7 +86,11 @@ export function svobodu91(b,i,bays,L,H,stripe){
   if(!b.series?.svobodu91||H<25.5)return;
   const green=b.i===5724;
   const paint=(green?limeBlock:tricolour)(i,L,H,stripe);
-  const cells=bays.map(c=>{
+  // The six red recesses occupy the *whole* service course in
+  // columns 2 and 7. A cellar window must not protrude through a door.
+  const source=!green&&[7,9,11].includes(i)?bays.filter(c=>
+    !c.cellar||![2,7].includes(Math.floor(5*(c.l+c.r)/L))):bays;
+  const cells=source.map(c=>{
     if(!c.balcony)return {...c,skol60:true,panes:c.cellar?2:3};
     const x=(c.l+c.r)/2,deck=Math.min(3.46,2*x-.08,2*(L-x)-.08);
     // SRF1 shows offsets of 1.10 and 1.03 m beyond the plaster line.
@@ -96,4 +102,28 @@ export function svobodu91(b,i,bays,L,H,stripe){
       slabPaint:green?darkLime:silver,panel,hood:c.row===7,transom:true,transomHeight:.80};
   });
   return {paint,bays:cells};
+}
+
+// Registered SRF1 returns in the merged BU ring, *not* atlas edge IDs.
+// High-density returns on the two red cheeks bound a 3.6 m recess.
+// The darker portion is consistently to the left of the centre.
+// There are two overlapping ground returns. Use the local surface for
+// the threshold until photographs resolve individual steps and fittings.
+const rearPanel156=[.267,.118,.123];
+export function rearSvobodu156(b,builder,dem,grid){
+  const base=b.yg+.14;
+  for(const i of [7,9,11]){
+    const f=localFacade47(b,i,builder,base);
+    for(const ratio of [.25,.75]){
+      const x=ratio*f.L,reach=1.23;
+      const ground=dem.surfaceAt(...f.at(x,reach))-base;
+      for(const [l,r] of [[x-1.80,x-1.59],[x+1.59,x+1.80]]){
+        f.box(l,r,ground-.27,3.34,-.03,reach,salmon);
+        grid?.addPolygon([f.at(l,0),f.at(l,reach),f.at(r,reach),f.at(r,0)]);
+      }
+      f.box(x-1.80,x+1.80,3.34,3.57,-.03,reach,salmon);
+      f.face(x-1.59,x+1.59,ground-.27,3.34,.012,salmon);
+      f.face(x-1.09,x-.05,ground,ground+2.17,.029,rearPanel156);
+    }
+  }
 }

@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import {rearSvobodu156} from './svobodu91.js';
 import { BODONA_REAR_ENTRANCES } from './bodonaRearEntries90.js';
 
 // J. Bodona has individual rear entrances. Address-based additions are
@@ -19,14 +20,13 @@ const RAIL_METAL = new Color('#2d333b').toArray();
 // Real address-section counts for multi-entrance apartment blocks where the
 // fallback single-door placement left most sections without entrances.
 const TARGET_SECTIONS = {
-  5783: 2, // L. Svobodu (2 staircores verified in 5783_2 & 5783_5)
   // L. Svobodu 1741 / 1751 have four scanned north canopies each.
   // Interpolation by address covers the cellar and landing glazing
   // (929_19/21/31/49 and 930_2/10, SRF1 on 930_20/26).
   // 931 has two driveway and four court portals in novomeskeho150.
   933: 7,  // L. Novomeského 1752/1–11
   2225: 6, // Nám. Š. M. Daxnera 1252/10–15
-  602: 4,  // Športová 1539/2–8
+  // Športová 1539/2–8 has four explicit axes in sportova157.
   // Škultétyho 350 (#4529) spans a carriageway. Interpolating doors
   // by address count puts a concrete stair and portal across the underpass.
   1707: 4, // Okružná 1486/114–116D
@@ -291,12 +291,12 @@ function distributeAlongSide(runs, side, targetCount) {
 // All other blocks keep entrances ONLY on their real entrance elevation (never
 // inventing doors on balcony/cellar walls such as #929, #930, #5872, #5724).
 const STAIRCORE_THROUGH_BLOCKS = new Set([
-  601, 602, 603, 604, 607,
+  601, 603, 604, 607,
   2201, 2203,
   2381, 2384, 2542,
 ]);
 
-export function renderCityBlockEntries90(b, info, entries, builder, dem) {
+export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   if (!b.p?.length || !info?.edges?.length) return;
   if (b.h < 9.5) return; // only multi-storey apartment blocks
   const pts = b.p;
@@ -358,14 +358,11 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   // Skip Rimava custom flight blocks which already draw custom full-depth access decks
   if (b.rimavaFlights) return;
 
-  // 2. Explicit 2-section L. Svobodu green/ochre block #5783 (verified 2+2 entrances in 5783_2 & 5783_5)
+  // The merged BU plan on Tomášová 833/70 has three 36 m wings.
+  // Never apply the old two-section atlas percentages to the six sides.
   if (b.i === 5783) {
-    for (const e of edges) {
-      if (e.len > 30 && !e.party) {
-        tryAdd(e.i, e.len * 0.285, 6.0);
-        tryAdd(e.i, e.len * 0.715, 6.0);
-      }
-    }
+    if (b.series?.svobodu91) rearSvobodu156(b, builder, dem, grid);
+    return;
   }
 
   // 2B. Explicit 4-section Okružná 1486/114–116D block #1707 (its longest edge e17 is
@@ -414,7 +411,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem) {
   }
 
   // 4. Mirror through-entrances ONLY on photo-verified projecting-staircore blocks
-  //    (Jánošíkova #2203, I. Hatvaniho #2201, Malohontská #601/#603/#604, #602, #607,
+  //    (Jánošíkova #2203, I. Hatvaniho #2201, Malohontská #601/#603/#604, #607,
   //    #2381, #2384, #2542). Never invent doors on unverified balcony/cellar elevations.
   if (STAIRCORE_THROUGH_BLOCKS.has(b.i)) {
     const presentSides = new Set(primarySeeds.map(d => d.side).filter(Boolean));
