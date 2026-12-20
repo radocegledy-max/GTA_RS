@@ -76,7 +76,7 @@ function opening(f,[l,b,r,t,d,k]){
   }
 }
 
-function wall(f,profile,cells,paint){
+function wall(f,profile,cells,paint,draw=opening){
   const xy=[0,-3,f.L,-3,...profile.slice().reverse().flat()],holes=[];
   for(const [l,b,r,t] of cells){
     holes.push(xy.length/2);
@@ -93,7 +93,7 @@ function wall(f,profile,cells,paint){
     const [a,b,c]=tris.slice(j,j+3);
     f.builder.addTri('plasterClean',pos[a],pos[b],pos[c],uv[a],uv[b],uv[c],f.n,paint);
   }
-  cells.forEach(q=>opening(f,q));
+  cells.forEach(q=>draw(f,q));
 }
 function lipova(f){
   // Closed projecting left bay, glass along the recessed right half.

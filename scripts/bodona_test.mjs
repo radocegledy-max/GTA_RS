@@ -6,6 +6,7 @@ import {addOutbuildings} from '../src/engine/outbuildings.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
 import {blockInfo,apartmentLayout,blockEntrance} from '../src/engine/blockLayout.js';
 import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {svoboduShell153} from '../src/engine/svobodu153.js';
 
 const read=name=>JSON.parse(readFileSync(new URL('../public/data/'+name+'.json',import.meta.url)));
 const dem=new DemField(read('rimavska-sobota-dem'));
@@ -82,7 +83,8 @@ test('The reviewed estates have two, three, four, five, six, eight or ten comple
   ]) for(const id of ids)counts.set(id,floors);
   const reviewed=models.filter(b=>['cinziak','tower'].includes(b.c)&&blockInfo(b).basement);
   assert.deepEqual(new Set(reviewed.map(b=>b.i)),new Set(counts.keys()));
-  for(const b of reviewed){
+  for(const model of reviewed){
+    const b=svoboduShell153(model);
     const info=blockInfo(b),n=counts.get(b.i);
     assert.equal(info.floors,n,b.i);
     const terrain=(x,z)=>dem.surfaceAt(x,z)-b.yg-.14;
@@ -102,7 +104,7 @@ test('The reviewed estates have two, three, four, five, six, eight or ten comple
     const d=blockEntrance(b,null,terrain);
     if(b.series.entrances){
       assert.equal(d.positions.length,b.series.entrances.length,b.i);
-      assert.equal(check(b).doors,d.positions.length,b.i);
+      assert.equal(check(model).doors,d.positions.length,b.i);
     }
   }
   assert.equal(get(920).series.rooms.length,3);

@@ -1,4 +1,5 @@
 import { Color } from 'three';
+import {schoolField125} from './schoolFields125.js';
 import {schoolPitch124} from './schoolPitches124.js';
 import {schoolSurface} from './schoolTracks122.js';
 
@@ -344,6 +345,7 @@ export function renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ
   const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length;
   const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length;
 
+  if(schoolField125(cx,cz,pts,roadBuilder,dem,grid,addBox,triangulatePolyXZ))return true;
   if(pts.length===4 && schoolPitch124(cx,cz,roadBuilder,dem,grid,addBox))return true;
   if(pts.length===4 && Math.hypot(cx+846.1,cz-360.4)<2){
     dobsinskeho108(roadBuilder,dem,grid);

@@ -1208,10 +1208,16 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const cardScale = crownR * (layer === 2 ? 1.65 : 1.82) * (0.90 + rand() * 0.20);
 
         dummy.position.set(tx + Math.cos(ang) * rad, crownY + dy, tz + Math.sin(ang) * rad);
+        // At the surveyed garage trees, tilt in the local branch frame.
+        // In XYZ order the tilt disappears for east/west cards seen from
+        // above. Keep the existing random sequence and other stands intact.
+        const measured=i>=firstGarage && i<afterGarages;
+        const tilt=layer===2 ? (measured ? 1.12 : 0.85) : layer===1 ? 0.46 : 0.32;
         dummy.rotation.set(
-          (layer === 2 ? 0.85 : layer === 1 ? 0.46 : 0.32) + (rand() - 0.5) * 0.22,
+          tilt + (rand() - 0.5) * 0.22,
           ang + Math.PI * 0.5 + (rand() - 0.5) * 0.35,
-          (rand() - 0.5) * 0.28
+          (rand() - 0.5) * 0.28,
+          measured ? 'YXZ' : 'XYZ'
         );
         dummy.scale.set(cardScale, cardScale, 1);
         dummy.updateMatrix();
@@ -1222,6 +1228,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         leafInst.setColorAt(cardIdx, leafColor);
         cardIdx++;
       }
+      if(i>=firstGarage && i<afterGarages)dummy.rotation.set(0,0,0,'XYZ');
       if(moved)fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,moved[4]);
       else if(link1282||i>=firstGarage)
         fitCourtCrown67(leafInst,cardIdx-CARDS_PER_TREE,cardIdx,ty,th,

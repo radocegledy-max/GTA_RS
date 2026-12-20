@@ -1,3 +1,4 @@
+import {plot2758,court2758} from './kupelna2758.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {renderHouseSection} from './houseSections.js';
@@ -47,6 +48,17 @@ function profile(b,s){
     case 2758:
       // Truncated street gable. Two arrises are needed for the short hip.
       on(1,.274,7.14);on(1,.723,7.14);
+      if(plot2758(b)){
+        // The two long SRF1 slopes meet 26 cm higher than the older
+        // profile, continuing over the recessed loggia at the back.
+        inwards(5.11,1.91,8.44);inwards(5.13,9.14,8.44);
+        on(7,.394,7.27);
+        v[4][2]=v[5][2]=6.83;
+        v[6][2]=v[7][2]=7.27;
+        fan(10,8,9,2,11,0,1,8);
+        t.push([11,2,3],[11,3,4],[11,4,7],[11,7,12],[11,12,0],[4,5,6],[4,6,7]);
+        break;
+      }
       inwards(5.11,1.91,8.18);inwards(5.13,9.14,8.18);
       fan(10,8,9,2,11,0,1,8);
       t.push([11,2,3],[11,3,4],[11,4,7],[11,7,0],[4,5,6],[4,6,7]);
@@ -190,6 +202,7 @@ function gateway(f,s){
 }
 
 export function renderStreetFace55(b,i,builder,base,walls){
+  if(b.i===2758&&court2758(b,i,builder,base,walls))return true;
   const s=streetSurvey55[b.i];
   if(!b.streetSurvey55||!matches(b,s)||b.h!==s.h||(!s.gate&&i!==s.edge))return false;
   const f=localFacade47(b,i,builder,base),{face,box,L,side,slab}=f;

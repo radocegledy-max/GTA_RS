@@ -108,8 +108,13 @@ let changed=0, finishes=0, meshes=0, gables=0, cells=0, oldLoss=0,newLoss=0;
 for(const current of models) {
   let b=current;
   if(records[current.i])checkAerial(current);
-  if(current.i===2758 && current.streetSurvey55)
+  if(current.i===2758 && current.streetSurvey55){
+    // Retest the original editor mesh at its old height. The measured
+    // rear roof and chimney are exercised separately in kupelna2758.
+    assert.equal(current.surveyRidge,8.44);
+    assert.equal(current.streetSurvey55.previous.surveyRidge,8.18);
     b={...current,...current.streetSurvey55.previous,streetSurvey55:null,sectionEave:null};
+  }
   const section=current.roof46;
   if(section && current.sectionEave && records[current.i]){
     assert.equal(section.crest,current.surveyRidge,current.i);
@@ -155,7 +160,16 @@ for(const current of models) {
         roof46:null,sectionEave:null};
     }
   }
-  const target=b!==current && section ? {h:b.h,top:b.surveyRidge} : audit.get(b.i);
+  let target=b!==current && (section||current.i===2758) ? {h:b.h,top:b.surveyRidge} : audit.get(b.i);
+  if(b.i===1507){
+    // The archived 1507 editor mesh has its own wall and ridge.
+    // putru132_test checks the fitted corner, roof and higher flue.
+    assert.equal(b.h,4.36);
+    assert.equal(b.surveyRidge,7.18);
+    assert.equal(target.h,4.08);
+    assert.equal(roofPeak(target),8.84);
+    target={h:4.36,top:7.18};
+  }
   const ref=records[b.i];
   if(!ref){
     assert.ok(!b.roofMesh44,b.i);

@@ -40,6 +40,10 @@ for(const [id,x,z,height,radius] of rows){
   const box=new THREE.Box3();
   for(let j=8*index;j<8*index+8;j++){
     leaves.getMatrixAt(j,M);
+    // Each unit card needs a finite area in the horizontal projection.
+    // Previously two opposite cards regularly collapsed to narrow lines.
+    const m=M.elements,area=Math.abs(m[0]*m[6]-m[2]*m[4]);
+    assert.ok(area>.35*radius*radius,id+' edge-on canopy card '+j);
     for(let k=0;k<4;k++)box.expandByPoint(new V().fromBufferAttribute(leaves.geometry.attributes.position,k).applyMatrix4(M));
   }
   const ground=dem.heightAt(x,z);

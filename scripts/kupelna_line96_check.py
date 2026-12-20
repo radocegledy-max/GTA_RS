@@ -13,7 +13,7 @@ def main():
     for p in lines:
         heights=roof_height(p,roof)+data['base']
         assert np.all(p[:,1]-heights>.20)
-    poly=sh.box(148,442,172,457)
+    poly=sh.box(148,442,200,473)
     q=sources([dict(p=list(poly.exterior.coords)[:-1])])[0]
     def check(points,label,offset):
         x,y,z=points[:,:3].T
@@ -23,12 +23,21 @@ def main():
         assert min(cover)>=165
         # Both vertical clusters recur in the two passes. The lower part
         # of the west post is hidden by the property's perimeter wall.
+        ext=np.array(data['extension'])
+        cover=[int((cloud.query(p)[0]<.19).sum()) for p in ext]
+        print(label,'extensions / 301',cover)
+        # Original unit extracts lack X 176..184 in this strip. Unit 16 also
+        # does not resolve the lower cable beyond the house or the post foot.
+        if label=='registered':
+            assert min(cover)>=285
+        else:
+            assert min(cover[1:])>=175 and cover[0]>=(40 if label==16 else 175)
         h=y+offset-data['base']
         f=np.clip(h/9.45,0,1)
-        for (u,v),(a,c) in zip(data['posts'],[(149.87,444.68),(169.99,455.58)],strict=True):
+        for (u,v),(a,c) in zip(data['posts'],[(149.87,444.68),(169.99,455.58),(197.45,471.05)],strict=True):
             d=np.hypot(x-u-(a-u)*f,z-v-(c-v)*f)
             bands=np.floor(h[(d<.23)&(h>=1)&(h<10)]).astype(int)
-            assert len(np.unique(bands))>=7
+            assert len(np.unique(bands))>=(5 if u>190 and label==16 else 7)
     check(q,'registered',-.16)
     if len(sys.argv)>1:
         for unit,offset in [(15,-.16),(16,1.0)]:

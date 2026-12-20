@@ -7,6 +7,57 @@ import {equipmentFrame56} from './civicEquipment56.js';
 const grey=new Color('#979a9f').toArray(),red=new Color('#bd3935').toArray();
 const up=[0,1,0],down=[0,-1,0],soffit=[.37,.37,.38],felt=[.24,.27,.29];
 
+// Pass 9, edges 1_7 and 1_8. The first is a plain end wall. On the
+// return the double doors sit 33 cm behind the wall, below two short
+// upper lights. The garage projects further on the upper floor. Join
+// each level to its visible corner without glazing the side of a gate.
+export function renderDepotEnd57(b,i,builder,base,grid){
+  if(b.i!==1||b.c!=='commercial'||b.h<7.8||b.rf?.m!=='flat'||b.p.length!==13||
+    b.p[7][0]!==-880.2||b.p[8][1]!==1108.6||b.p[9][0]!==-890.4)return false;
+  const edge=localFacade47(b,8,builder,base),gate=localFacade47(b,9,builder,base);
+  const A=b.p[7],B=b.p[8],corner=edge.at(-.308,.956);
+  const low=gate.at(.57745,1.38),high=gate.at(.52452,3.10);
+  const frame=(l,r)=>localFacade47({p:[l,r]},0,builder,base);
+  const y=b.h+.42,p=([x,z])=>[x,base+y,z];
+  const cap=(u,v,w)=>builder.addTri('plasterClean',p(u),p(v),p(w),[0,0],[1,0],[0,1],up,felt);
+  const plinth=new Color('#6d6a71').toArray();
+  if(i===7){
+    const f=frame(A,corner);
+    f.face(0,f.L,-3,.72,0,plinth);
+    f.face(0,f.L,.72,b.h,0,grey);
+    f.face(0,f.L,b.h,y,0,undefined,'anthraciteMetal');
+    cap(A,corner,B);
+    grid?.addPolygon?.([A,corner,B]);
+    return true;
+  }
+  const lower=frame(corner,low),upper=frame(corner,high);
+  // U coordinates below are on the original BU edge; the fitted return
+  // is V=.939-.056 U. The leaf split and frame width are estimates.
+  const at=u=>(u+.308)*Math.hypot(1,.056);
+  const doorway={l:at(1.34),r:at(3.12),b:.11,t:2.79,kind:'shop',lights:2,revealDepth:.346};
+  const lights=[[.78,1.56],[2.08,2.60]].map(([l,r])=>({
+    l:at(l),r:at(r),b:6.04,t:7.61,revealDepth:.27
+  }));
+  function wall(f,lo,hi,cuts){
+    perforatedWall(builder,[f.x,f.z],[f.a,f.c],f.n,f.L,base,lo,hi,cuts,grey);
+    for(const cell of cuts)inset(f,cell,b.i);
+  }
+  wall(lower,-3,4.23,[doorway]);
+  wall(upper,4.23,b.h,lights);
+  upper.face(0,upper.L,b.h,y,0,undefined,'anthraciteMetal');
+  const {l,r}=doorway;
+  lower.face(l,r,2.30,2.79,-.32,[.75,.76,.74]);
+  lower.face(l+.063,r-.063,2.39,2.72,-.31,undefined,'winGlassModern');
+  lower.face(0,l,-3,.72,.006,plinth);
+  lower.face(r,lower.L,-3,.72,.006,plinth);
+  // The cantilever already has an underside and a cap. Fill only the
+  // return between its edge and the original eave.
+  const tip=gate.at(0,3.10);
+  cap(B,corner,high);cap(B,high,tip);cap(B,tip,b.p[9]);
+  grid?.addPolygon?.([B,corner,low,gate.at(0,1.38),b.p[9]]);
+  return true;
+}
+
 // Okružná 1884/118. The SRF1 strip outside edge 9 shows three planes,
 // at U=32.5 (red centre), 33.75 (gates) and 35.6 (projecting wings).
 // The six doors and the recessed central pair are from panorama 1_9.

@@ -67,6 +67,29 @@ for(const [id,mast,structure] of [[1,15.46,8.6],[3301,15.8,10.83],[2774,18.64,10
     assert.ok([1.24,1.25].some(d=>Math.abs(gate.t-3.8+d)<.00001),'gate '+i);
     near(grid.ceilingAlong(at(u,1,2.85),at(u,1,2.1)),base+4.23,'roof '+i);
   }
+  const probe=(i,u,h)=>{
+    const [X,Z]=b.p[i],[U,V]=b.p[i+1],len=Math.hypot(U-X,V-Z);
+    const a=(U-X)/len,d=(V-Z)/len;
+    const hit=ray(new THREE.Vector3(X+a*u-2*d,base+h,Z+d*u+2*a),new THREE.Vector3(d,0,-a));
+    return {key:hit.key,offset:2-hit.t};
+  };
+  for(const u of [1.73,3.47,5.3,7.0,9.43])for(const h of [1.35,3.23,6.78]){
+    const q=probe(7,u,h);
+    assert.equal(q.key,'plasterClean');
+    assert.ok(Math.abs(q.offset-.036*u-.02)<.03);
+  }
+  for(const [u,h,key,depth] of [[1.63,1.28,'shopGlass',.33],[2.74,1.28,'shopGlass',.33],
+    [1.87,2.57,'winGlassModern',.31],[1.09,6.73,'winGlassModern',.25],
+    [2.29,6.73,'winGlassModern',.25],[1.83,6.73,'plasterClean',0],[2.18,3.53,'plasterClean',0]]){
+    const q=probe(8,u,h);
+    assert.equal(q.key,key,[u,h,q.key]);
+    assert.ok(Math.abs(q.offset+depth-(.939-.056*u))<.015,[u,h,q.offset]);
+  }
+  for(const [i,u,d] of [[7,6,.22],[8,1.82,.83]]){
+    const [x,z]=b.p[i],[a,c]=b.p[i+1],L=Math.hypot(a-x,c-z);
+    const hit=v=>grid.contains(x+((a-x)*u-(c-z)*v)/L,z+((c-z)*u+(a-x)*v)/L);
+    assert.ok(hit(d-.07)&&!hit(d+.19),'return collision '+i);
+  }
   const f=equipmentFrame56(b,6);
   const fromAbove=(u,v)=>ray(new V(f.x+f.dx*u-f.dz*v,base+12,f.z+f.dz*u+f.dx*v),new V(0,-1,0));
   for(const v of [14.85,34.36]){

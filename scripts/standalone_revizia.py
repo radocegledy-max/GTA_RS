@@ -32,6 +32,7 @@ def build(base):
         'audit': json.loads(read('data/rs-city-audit.json')),
         'profiles': json.loads(read('data/rs-street-profiles.json')),
         'airborne': json.loads(read('data/rs-airborne-audit.json')),
+        'garages': json.loads(read('data/rs-garage-evidence114.json')),
         'evidence': json.loads(read('data/rs-house-evidence72.json')),
         'map': {k: osm[k] for k in ('roads','parks','waterways','waterAreas','railways')},
         'csv': (public / 'data/rs-city-audit.csv').read_bytes().decode('utf-8'),

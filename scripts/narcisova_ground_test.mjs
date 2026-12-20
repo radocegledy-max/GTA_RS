@@ -22,7 +22,22 @@ addOutbuildings(raw,osm.buildings,dem);
 assert.ok(dem.narcisovaGround);
 assert.equal(registration.narcisovaGround,undefined);
 assert.deepEqual(dem.h,registration.h);
-for(const b of other)for(const [x,z] of b.p)assert.equal(dem.heightAt(x,z),registration.heightAt(x,z),b.i);
+for(const b of other){
+  // The DMR control for 5273 follows the four corners that were present
+  // before the annex survey. Keep testing each original corner exactly.
+  const source=b.i===5273 ? b.buFootprint : b.p;
+  for(const [x,z] of source)assert.equal(dem.heightAt(x,z),registration.heightAt(x,z),b.i);
+  if(b.i===5273){
+    assert.equal(source.length,4);
+    assert.equal(b.p.length,8);
+    for(const [x,z] of b.p.slice(3,7)){
+      const delta=dem.heightAt(x,z)-registration.heightAt(x,z);
+      const inTransition=x===506.1935 && z===-999.2149;
+      if(inTransition)assert.ok(Math.abs(delta+.02702)<.0001);
+      else assert.equal(delta,0);
+    }
+  }
+}
 rebaseNarcisova(models,dem);
 assert.equal(models.length,7);
 assert.deepEqual(first,models);

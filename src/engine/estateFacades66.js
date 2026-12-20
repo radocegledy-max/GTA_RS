@@ -82,16 +82,17 @@ function southFront(i,source,L,H,stripe){
   }
   return {paint:cream,bays};
 }
-function northFront(i,source,L,H,stripe){
-  const stair=landing[i];
+function northFront(i,source,L,H,stripe,measured){
+  const stair=measured?.landing??landing[i];
   if(stair){
-    const bays=source.filter(c=>!c.cellar).map(c=>{
+    const bays=source.filter(c=>!c.cellar&&!(i===15&&c.row===0)).map(c=>{
       const y=1.96+2.8*c.row;
       return {...c,b:y,t:y+2.06,skol60:true,panes:1,transom:true,transomHeight:1.03};
     });
     return {paint:rose,bays};
   }
-  const [xs,wide]=north[i];
+  const [xs,wide]=measured?[measured.windows.map(q=>q[0]),
+    measured.windows.flatMap((q,j)=>q[1]>1.8?[j]:[])]:north[i];
   for(const j of wide??[])stripe(xs[j]-1.79,xs[j]+1.79,3.06,H,rose);
   const bays=source.map(c=>{
     if(!c.cellar)return {...c,skol60:true,panes:2};
@@ -103,15 +104,16 @@ function northFront(i,source,L,H,stripe){
 }
 export function svobodu66(b,i,source,L,H,stripe){
   if(b.i!==929||b.c!=='cinziak'||b.p.length!==56||b.series?.floors!==8||!source.length)return;
-  if(!south[i]&&!north[i]&&!landing[i])return;
+  const measured=b.svobodu153&&i>=13?b.series.edges[i]:null;
+  if(!south[i]&&!north[i]&&!landing[i]&&!measured?.landing)return;
   stripe(0,L,0,3.06,rust);
-  return south[i]?southFront(i,source,L,H,stripe):northFront(i,source,L,H,stripe);
+  return south[i]?southFront(i,source,L,H,stripe):northFront(i,source,L,H,stripe,measured);
 }
 
 // The scanner places the front edge 1.5–1.7 m ahead of the plaster
 // above each door. Keep the underlying door in the normal entry pool.
 export function renderSvoboduCanopy66(b,i,x,ground,builder){
-  if(b.i!==929||b.c!=='cinziak'||!porch[i]||Math.abs(x-porch[i])>.01)return false;
+  if(b.i!==929||b.c!=='cinziak'||!porch[i]||(!b.svobodu153&&Math.abs(x-porch[i])>.01))return false;
   const f=localFacade47(b,i,builder,ground),half=i===25?1.77:1.54;
   const trim=[.812,.79,.751],edge=[.432,.395,.388];
   f.box(x-half,x+half,2.50,2.64,.002,1.59,rose);

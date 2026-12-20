@@ -1,3 +1,5 @@
+import {measuredSvobodu154} from './svobodu154.js';
+
 // L. Svobodu 1751. Opening coordinates are measured from p[i].
 // Rectified 930_6, _14, _18, _73 and _75 distinguish the wide
 // centres over the canopies from the narrower flanking windows.
@@ -55,10 +57,14 @@ export function prepareSvobodu72(models){
   }
 }
 
-// Five balcony fronts are split down the middle by redundant survey
-// vertices. Slide only the intermediate point along the short front,
-// preserving the endpoint coordinates, wall indices and cadastral ring.
 export function svoboduShell72(b){
+  if(!isSlab(b)||b.split72)return b;
+  return measuredSvobodu154(b)??svoboduAtlas72(b);
+}
+
+// Source facade IDs in the survey and atlas are in the cadastral frame.
+// Retain it for projecting evidence and for incomplete models.
+export function svoboduAtlas72(b){
   if(!isSlab(b)||b.split72)return b;
   const p=b.p.slice(),edges={...b.series.edges};
   for(const i of split){
@@ -84,7 +90,8 @@ export function svobodu72(b,i,source,L,H,stripe){
   if(!north[i]&&!south[i])return;
   if(split.includes(i)&&!b.split72)return;
   stripe(0,L,0,2.35,base);
-  const [xs,decks]=south[i]??[[],[]];
+  const ref=b.svobodu154&&south[i]?b.series.edges[i]:null;
+  const [xs,decks]=ref?[ref.windows.map(q=>q[0]),ref.balconies]:south[i]??[[],[]];
   for(const j of decks)stripe(xs[j]-1.77,xs[j]+1.77,0,H,red);
   const bays=[];
   for(const c of source){

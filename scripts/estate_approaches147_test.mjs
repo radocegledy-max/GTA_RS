@@ -377,12 +377,14 @@ import {renderCityBlockEntries90} from '../src/engine/cityBlockEntries90.js';
 test('L. Svobodu 1741 / 1751 · no supplemental staircases over cellar or landing windows',()=>{
   for(const [model,faces,old] of [
     [find(929),[25,37,45,55],[[19,1.40,1.15],[21,3.06,.95],[31,3.69,.85],[49,2.98,.55]]],
-    [svoboduShell72(find(930)),[6,14,22,73],[[2,5.37,.25],[10,10.37,-.35],[20,2.08,-.35],[26,1.86,.35]]]
+    [find(930),[6,14,22,73],[[2,5.37,.25],[10,10.37,-.35],[20,2.08,-.35],[26,1.86,.35]]]
   ]){
-    const entries=blockEntrance(model,null,terrain(model)).positions;
+    // Historical positions below are on the *original* cadastral ring.
+    const active=svoboduShell72(model);
+    const entries=blockEntrance(active,null,terrain(active)).positions;
     assert.deepEqual(entries.map(c=>c.edge),faces);
     let quads=0;
-    renderCityBlockEntries90(model,blockInfo(model),entries,{addQuad(){quads++;}},dem);
+    renderCityBlockEntries90(active,blockInfo(active),entries,{addQuad(){quads++;}},dem);
     assert.equal(quads,0);
     for(const [i,u,plane] of old){
       if(model.i===929||i<20)assert.ok(atlas.facades[model.i+'_'+i]);
@@ -397,5 +399,205 @@ test('L. Svobodu 1741 / 1751 · no supplemental staircases over cellar or landin
       },undefined,true);
       assert.ok(wall>=25&&hood===0,[model.i,i,wall,hood]);
     }
+  }
+});
+
+import {svoboduShell153} from '../src/engine/svobodu153.js';
+test('L. Svobodu 1741 · seven stair/lift projections, four hoods that end above the doors',()=>{
+  const b=find(929),before=structuredClone(b),s=svoboduShell153(b);
+  assert.notEqual(s,b);assert.equal(svoboduShell153(s),s);
+  const info=blockInfo(s),[X,Z]=s.p[13],{tx,tz}=info.edges[13];
+  const u=([x,z])=>(x-X)*tx+(z-Z)*tz,d=([x,z])=>(z-Z)*tx-(x-X)*tz;
+  const probe={...b,p:b.p.slice()};probe.p[14]=b.p[0];
+  const q=[];
+  wallPoints(probe,13,(x,y,v,r,g,blue)=>q.push({x,y,v,r,g,blue}),110,true);
+  for(const [j,i] of [15,21,29,33,41,49,53].entries()){
+    const a=[9.4,23.8,38.2,52.6,70.6,85,99.4][j];
+    near(u(s.p[i]),a-2.1);near(d(s.p[i]),1.73);near(d(s.p[i+1]),1.73);
+    const cells=paint(s,i);
+    assert.equal(cells.length,i===15?7:8);
+    assert.ok(cells.every(c=>c.transom&&c.r<2.10&&c.l>.77));
+    const level=q.filter(t=>t.y>5&&t.y<24&&t.v>-.5&&t.v<3);
+    const flank=level.filter(t=>Math.abs(t.x-a)>2.4&&Math.abs(t.x-a)<3.54);
+    const front=level.filter(t=>Math.abs(t.x-a)<1.9&&t.v>1.8);
+    assert.ok(front.length>480&&flank.length>240,[i,front.length,flank.length]);
+    near(median(front.map(t=>t.v))-median(flank.map(t=>t.v)),1.73,.19);
+    const glass=front.filter(t=>t.blue>t.r+15);
+    assert.ok(glass.length>35&&glass.filter(t=>t.x>a+.40).length<glass.length*.08,[i,glass.length]);
+    const xs=glass.map(t=>t.x).sort((a,b)=>a-b);
+    // Sample the centre between both jambs. One vertical edge can
+    // have double returns and bias the median towards that edge.
+    const centre=(xs[Math.floor(xs.length*.05)]+xs[Math.floor(xs.length*.95)])/2;
+    near(centre,a-2.1+(cells[0].l+cells[0].r)/2,.35);
+  }
+  for(const [i,a] of [[25,31],[37,59.8],[45,77.8],[55,106.6]]){
+    near(d(s.p[i]),0);near(d(s.p[(i+1)%56]),0);
+    const strip=q.filter(t=>Math.abs(t.x-a)<1.56&&t.v>-.5&&t.v<3);
+    const above=strip.filter(t=>t.y>5&&t.y<24);
+    const plane=median(above.map(t=>t.v));
+    assert.ok(above.length>=350&&above.filter(t=>t.v>plane+1.20).length===0,i);
+    assert.ok(strip.filter(t=>t.y>2.32&&t.y<3.12&&t.v>plane+.48&&t.v<plane+1.95).length>10,i);
+  }
+  assert.deepEqual(b,before);
+});
+
+test('L. Svobodu 1741 · 929_17 raised door with a low landing and descending flight',()=>{
+  const b=find(929),s=svoboduShell153(b),info=blockInfo(s);
+  assert.ok(atlas.photoKeys.includes('929_17')&&atlas.photoKeys.includes('929_29'));
+  const p={...b,p:b.p.slice()};p.p[14]=b.p[0];
+  const points=[];
+  const probeEdge=info.edges[13];
+  for(const i of [13,14])p.p[i]=[p.p[i][0]-2*probeEdge.tz,p.p[i][1]+2*probeEdge.tx];
+  wallPoints(p,13,(x,y,depth)=>{
+    const d=depth+2;
+    if(x>=7.48&&x<11.15&&y>-.5&&y<24)points.push({x,y,d});
+  },15,true);
+  // The mapped approach is not a full-height extension.
+  assert.ok(points.filter(q=>q.d>3.1&&q.y>6).length<5);
+  assert.ok(points.filter(q=>q.y>4.22&&q.y<4.53&&q.d>2.75&&q.d<4.20).length>10);
+  assert.ok(points.filter(q=>q.y>1.51&&q.y<1.85&&q.d>2.75&&q.d<3.93).length>12);
+  for(const [v,y] of [[4.13,1.10],[4.83,.8],[5.72,.39]]){
+    const support=points.filter(q=>q.x<9.43&&Math.abs(q.d-v)<.25&&Math.abs(q.y-y)<.24);
+    assert.ok(support.length>=3,[v,support.length]);
+  }
+  assert.deepEqual(blockEntrance(s,null,terrain(s)).positions.map(t=>t.edge),[15,25,37,45,55]);
+  const polygons=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polygons.push(p);}},atlas);
+  assert.equal(polygons.length,3);assert.deepEqual(polygons[0],s.p);
+  const {tx,tz}=info.edges[15],[x,z]=s.p[15];
+  const steps=polygons[2].map(([a,b])=>(b-z)*tx-(a-x)*tz);
+  near(Math.min(...steps),1.2);near(Math.max(...steps),3.84);
+  const door=geom.children.find(o=>o.material?.name==='shopDoorArch');
+  assert.equal(door.count,5);
+  const m=door.instanceMatrix.array;
+  near((m[12]-x)*tx+(m[14]-z)*tz,1.42);
+  near(m[13]-1.11-dem.surfaceAt(x+tx*1.11-tz*3.93,z+tz*1.11+tx*3.93),1.69);
+});
+
+test('L. Svobodu 1751 · eight measured cores and rooftop rooms, no shaft above entrance 73',()=>{
+  const b=find(930),saved=structuredClone(b),s=svoboduShell72(b);
+  const info=blockInfo(s),[X,Z]=s.p[67],{tx,tz}=info.edges[67];
+  const u=([x,z])=>(x-X)*tx+(z-Z)*tz,d=([x,z])=>(z-Z)*tx-(x-X)*tz;
+  const probe={...s,p:s.p.slice()};probe.p[68]=s.p[27];
+  const points=[];
+  wallPoints(probe,67,(x,y,v,r,g,blue)=>points.push({x,y,v,r,g,blue}),131,true);
+  const {rooms,frame:[a,c,dx,dz]}=s.blockRoof;
+  assert.equal(rooms.length,8);
+  for(const [j,i] of [69,0,4,8,12,16,20,24].entries()){
+    const peak=[9.52,23.89,42.01,56.39,74.62,88.97,107.19,121.53][j];
+    const start=u(s.p[i]),centre=(start+u(s.p[i+1]))*.5;
+    near(centre,peak,.16);near(d(s.p[i]),1.76);near(d(s.p[i+1]),1.76);
+    const [x,y]=rooms[7-j],corner=[a+dx*x-dz*y,c+dz*x+dx*y];
+    near(u(corner),centre);near(d(corner),1.735);
+    const strip=points.filter(t=>Math.abs(t.x-peak)<2.33&&t.v>.88&&t.v<2.30);
+    const room=strip.filter(t=>t.y>26.9);
+    assert.ok(room.length>=130,[i,room.length]);
+    near(median(room.map(t=>t.v)),d(corner),.16);
+    const front=strip.filter(t=>t.y>5&&t.y<24);
+    assert.ok(front.length>=1000,[i,front.length]);
+    near(median(front.map(t=>t.v)),d(s.p[i]),.15);
+    const cells=paint(s,i);
+    assert.equal(cells.length,8);
+    assert.ok(cells.every(t=>t.r<2.34&&t.transom&&t.panes===1));
+    const glass=front.filter(t=>t.blue>t.r+15);
+    assert.ok(glass.length>55&&glass.filter(t=>t.x>centre+.25).length<glass.length*.08);
+    near(median(glass.map(t=>t.x)),start+(cells[0].l+cells[0].r)/2,.40);
+    for(const k of [(i+76)%77,i+1])assert.equal(paint(s,k).length,0);
+  }
+  const access=blockEntrance(s,null,terrain(s)).positions;
+  assert.deepEqual(access.map(t=>t.edge),[6,14,22,73]);
+  for(const {edge:i,x} of access){
+    const target=u(s.p[i])+x;
+    near(d(s.p[i]),0);near(d(s.p[i+1]),0);
+    const strip=points.filter(t=>Math.abs(t.x-target)<1.86);
+    const hood=strip.filter(t=>t.y>2.20&&t.y<3.20&&t.v>.58&&t.v<1.92);
+    assert.ok(hood.length>=8,[i,hood.length]);
+    const high=strip.filter(t=>t.y>6&&t.y<24&&Math.abs(t.v)<2.0);
+    near(median(high.map(t=>t.v)),0,.18);
+    assert.ok(high.filter(t=>t.v>.65).length<high.length*.01);
+  }
+  assert.deepEqual(b,saved);
+});
+
+test('L. Svobodu 1751 · 8 projecting and 6 inset red stacks on the same grid as the north stairs',()=>{
+  const s=svoboduShell72(find(930)),probe={...s,p:s.p.slice()};probe.p[29]=s.p[66];
+  const [X,Z]=s.p[28],{tx,tz}=blockInfo(probe).edges[28];
+  const u=([x,z])=>(x-X)*tx+(z-Z)*tz,d=([x,z])=>(z-Z)*tx-(x-X)*tz;
+  near(d(s.p[67]),-11.57);near(d(s.p[27]),-11.57);
+  const points=[];
+  wallPoints(probe,28,(x,y,v,r,g,blue)=>{
+    if(y>8&&y<24&&v>-2.45&&v<2.00)points.push({x,v,r,g,blue});
+  },131,true);
+  let columns=0,projected=0,flush=0;
+  for(const i of [28,30,32,34,37,39,42,44,47,49,51,53,56,58,61,63,65]){
+    const cells=paint(s,i);
+    for(const c of cells.filter(t=>t.row===0)){
+      const axis=u(s.p[i])+(c.l+c.r)/2,offset=d(s.p[i]);
+      const group=points.filter(t=>Math.abs(t.x-axis)<1.0);
+      assert.ok(group.length>440,[i,axis,group.length]);
+      const red=group.filter(t=>t.r-t.g>41&&t.g-t.blue<8);
+      const n=red.length/group.length;
+      assert.ok(c.balcony?n>.27:n<.04,[i,n]);
+      assert.equal(cells.filter(t=>Math.abs((t.l+t.r)/2-(c.l+c.r)/2)<.01&&t.row>=0).length,8);
+      if(c.balcony){
+        const front=red.filter(t=>t.v>1.0);
+        if(offset>1){
+          projected++;
+          near(offset,1.42);assert.ok(front.length>145,[i,front.length]);
+          near(median(front.map(t=>t.v)),offset,.30);
+        }else{
+          flush++;
+          near(offset,0);assert.ok(front.length<red.length*.05);
+        }
+      }else{
+        // Gold plaster is in front of the blue/grey glass. Using the
+        // centre of the glazing would bias the measured facade depth.
+        const plaster=group.filter(t=>t.r>t.blue+20);
+        assert.ok(plaster.length>80);
+        near(offset,0);near(median(plaster.map(t=>t.v)),0,.20);
+      }
+      columns++;
+    }
+  }
+  assert.equal(columns,36);assert.equal(projected,8);assert.equal(flush,6);
+});
+
+test('Družstevná 840, 842, 843, 846 · 2+1 entrances per building across both wings',()=>{
+  for(const [id,doors,old] of [
+    [2483,[12,17,2],[[15,-.525,6.43],[5,.61,3.16,15.78]]],
+    [2484,[7,12,16],[[10,-.125,6.44],[0,-.725,3.21,16.07]]],
+    [2486,[2,7,17],[[5,.175,6.44],[14,-1.42,3.17,15.85]]],
+    [2487,[2,19,13],[[0,-.325,6.54],[10,-1.31,3.13,15.67]]]
+  ]){
+    const b=find(id),actual=[];
+    assert.equal(b.surveyWings.length,2);
+    for(const [j,wing] of b.surveyWings.entries()){
+      const primary=blockEntrance(wing,null,terrain(wing));
+      const entries=primary.positions??[primary];
+      actual.push(...entries.map(d=>wing.originalEdges[d.edge]));
+      let quads=0;
+      renderCityBlockEntries90(wing,blockInfo(wing),entries,{addQuad(){quads++;}},dem);
+      assert.equal(quads,0,id+' · no extra portal or footpath');
+      const [edge,plane,...centres]=old[j];
+      if(!j)assert.ok(atlas.facades[id+'_'+edge]);
+      const cells=paint(wing,wing.originalEdges.indexOf(edge));
+      if(!j)assert.equal(cells.filter(c=>c.row===-1).length,4);
+      const points=[];
+      wallPoints(b,edge,(x,y,v)=>{
+        if(y>1.15&&y<3.65)points.push({x,y,v});
+      },undefined,true);
+      // The cadastral ring is not the measured plane. The offsets on
+      // 2486_14 and 2487_10 are more than a metre behind the ring.
+      for(const u of centres){
+        const strip=points.filter(t=>Math.abs(t.x-u)<1.50);
+        const wall=strip.filter(t=>Math.abs(t.v-plane)<.26);
+        assert.ok(wall.length>=70,[id,edge,u,wall.length]);
+        near(median(wall.map(t=>t.v)),plane,.16);
+        assert.ok(!strip.some(t=>t.y>2.20&&t.v>plane+.50&&t.v<plane+2.35));
+      }
+    }
+    assert.deepEqual(actual,doors);
+    const geom=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+    assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch')?.count,3);
   }
 });

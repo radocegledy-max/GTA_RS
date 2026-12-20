@@ -23,6 +23,26 @@ def local(i):
     return ((np.c_[x,z]-p[i])@np.array([[a,-c],[c,a]])/np.hypot(a,c)).T
 
 
+# The blank wall and the independently fitted door return at the other
+# end of the garage. Use the same registered pass as the gate badges.
+u,v=local(7)
+side=(u>1.3)&(u<np.linalg.norm(p[7]-p[8]))&(abs(v)<.53)&(h>.45)&(h<8.6)
+slope,origin=np.polyfit(u[side],v[side],1)
+assert side.sum()>1800 and abs(slope-.036)<.003 and abs(origin-.02)<.018
+assert np.median(abs(v[side]-origin-slope*u[side]))<.08
+u,v=local(8)
+mask=((h>3.1)&(h<4.2)&(u<4.6)|(h>4.8)&(h<8.8)&(u<2.77)&((h<5.85)|(h>7.72)))
+front=mask&(u>0)&(v>.49)&(v<1.17)
+slope,origin=np.polyfit(u[front],v[front],1)
+assert front.sum()>400 and abs(slope+.056)<.004 and abs(origin-.939)<.015
+print('plain and return planes',side.sum(),front.sum())
+for l,r,y,t,depth,n in [(1.48,2.96,.42,2.45,.33,90),(.79,1.36,6.16,7.53,.25,12),(2.21,2.60,6.16,7.53,.25,7)]:
+    hit=(u>=l)&(u<r)&(h>=y)&(h<t)&(v>.12)&(v<1.28)
+    delta=origin+slope*u[hit]-v[hit]
+    assert len(delta)>=n and abs(np.median(delta)-depth)<.045
+    assert (red[hit]<45).sum()>=3
+    print('return',l,len(delta),'median setback',round(np.median(delta),3))
+
 u,v=local(9)
 for axis in [2.46,7.37,12.83,17.7,22.53,27.44]:
     badge=(abs(u-axis)<.15)&(h>.65)&(h<3.15)&(v>.52)&(v<1.6)&(red>green+15)

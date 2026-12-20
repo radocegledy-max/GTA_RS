@@ -82,6 +82,18 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(audit.get(i).h,3.43);
     b.h=height;
   }
+  // 2732_0 projected the two narrow lights onto a former hip.
+  // The actual side wall runs behind both parts, along the long
+  // elevation on 2724. mladeze131_test checks all three openings.
+  if(i===2732){
+    assert.equal(key,'2732_0');
+    assert.equal(height,3.60);
+    assert.equal(openings.length,2);
+    assert.equal(audit.get(i).h,2.37);
+    assert.equal(audit.get(i).category,'ancillary');
+    assert.equal(audit.get(i).top,5.22);
+    Object.assign(b,{c:'house',h:height});
+  }
   if(i===3039)Object.assign(b,{c:'house',h:2.34});
   // The trade pavilion replaced a house whose two solid wall records
   // are still checked below. fresh80_test checks the emitted shop.
@@ -166,6 +178,15 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.equal(audit.get(i).top,8.61,key);
     assert.equal(height,5.09,key);
     b.h=5.09;
+  }
+  // Three windows on the old partial elevations. Both walls and
+  // new survey depths are checked by raycast in putru132_test.mjs.
+  if(i===1507){
+    assert.equal(openings.length,{'1507_4':2,'1507_6':1}[key]);
+    assert.equal(height,4.36);
+    assert.equal(audit.get(i).h,4.08);
+    assert.equal(audit.get(i).top,8.84);
+    b.h=height;
   }
   if(i===4831)b.h=3.8;
   const raised59={2650:[5.42,6.96],2839:[4.57,6.88],2032:[5.62,6.44]}[i];

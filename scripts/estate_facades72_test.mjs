@@ -63,7 +63,7 @@ function wallPoints(b,i,inspect,width){
   }
 }
 
-import {svoboduShell72} from '../src/engine/estateFacades72.js';
+import {svoboduShell72,svoboduAtlas72} from '../src/engine/estateFacades72.js';
 import {schoolBay60} from '../src/engine/estateFacades60.js';
 import {renderWest64} from '../src/engine/estateFacades64.js';
 const b=find(930),before=structuredClone(b.p),shell=svoboduShell72(b),info=blockInfo(shell);
@@ -71,6 +71,9 @@ const mid=c=>(c.l+c.r)/2;
 const landings=[0,4,8,12,16,20,24,69];
 const south=[28,30,32,34,37,39,42,44,47,49,51,53,56,58,61,63,65];
 test('L. Svobodu 1751: 14 stacks of red balustrades in 36 south axes in the original SRF1 returns',()=>{
+  // Original survey rectangles use the cadastral ring. The adjusted
+  // room and facade positions are independently checked in the game frame.
+  const shell=svoboduAtlas72(b),info=blockInfo(shell);
   let total=0,decks=0;
   for(const i of south){
     const cells=paint(shell,i);
@@ -107,6 +110,7 @@ test('L. Svobodu 1751: 14 stacks of red balustrades in 36 south axes in the orig
 });
 
 test('Eight three-light stair strips are individually supported by the scan. Adjacent walls stay opaque',()=>{
+  const shell=svoboduAtlas72(b);
   for(const i of landings){
     const cells=paint(shell,i);
     assert.equal(cells.length,8,i);
@@ -133,7 +137,7 @@ test('Eight three-light stair strips are individually supported by the scan. Adj
 test('Five rectified elevations: four canopies with clear entrances, wide axes and a lowered service band',()=>{
   for(const i of [6,14,18,73,75])assert.ok(atlas.photoKeys.includes('930_'+i));
   const {positions}=blockEntrance(shell,6,terrain(shell));
-  assert.deepEqual(positions.map(q=>[q.edge,q.x]),[[6,5.74],[14,5.43],[22,6.62],[73,2.44]]);
+  assert.deepEqual(positions.map(q=>[q.edge,+q.x.toFixed(3)]),[[6,4.882],[14,4.882],[22,4.882],[73,1.82]]);
   for(const i of [2,6,10,14,18,22,26,67,71,73,75]){
     const cells=paint(shell,i);
     const door=positions.find(q=>q.edge===i);
@@ -160,7 +164,9 @@ test('Five rectified elevations: four canopies with clear entrances, wide axes a
 test('The geometry and collision perimeter both keep all corners. Five split faces get a continuous opening',()=>{
   assert.equal(svoboduShell72(shell),shell);
   assert.deepEqual(b.p,before);
-  assert.deepEqual(shell.p.flatMap((p,i)=>p===b.p[i]?[]:[i]),[35,40,45,54,59]);
+  assert.equal(shell.p.length,b.p.length);assert.equal(shell.svobodu154,true);
+  assert.ok(shell.p.every(([x,z])=>Number.isFinite(x+z)));
+  assert.equal(info.edges.length,77);
   for(const i of [34,39,44,53,58]){
     assert.equal(paint(shell,i).filter(c=>c.balcony).length,8);
     assert.ok(info.edges[i+1].len>.08);

@@ -114,6 +114,14 @@ export function blindEdges(b) {
   }
   let edges = classify(area > 0 ? p.slice().reverse() : p, h, c, b.i);
   if (area > 0) edges = new Set([...edges].map(i => (2*p.length-2-i)%p.length));
+  if(b.svobodu153){
+    // 929_29 and registered traces behind the low flight on 929_17.
+    // Only the left strip is glazed on each of the seven wide cores.
+    edges.delete(15);edges.delete(29);
+    // Opposite projected loggias have glazing in all 8 rows. Their
+    // eligibility must not depend on the old 6 m false tower.
+    edges.delete(4);edges.delete(8);
+  }
   cache.set(p,{height:h,type:c,id:b.i,edges});
   return edges;
 }

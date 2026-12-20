@@ -33,10 +33,9 @@ const TARGET_SECTIONS = {
   4527: 3, // Škultétyho 1985/6–10
   2192: 3, // Nám. Š. M. Daxnera 1253/7–9
   2193: 3, // Nám. Š. M. Daxnera 1254/4–6
-  2483: 3, // Družstevná 842/20–24
-  2486: 3, // Družstevná 843/26–30
-  2484: 3, // Družstevná 846/40–44
-  2487: 3, // Družstevná 840/10–14
+  // Družstevná 840, 842, 843 and 846 each have one 2+1 split across
+  // surveyWings. Applying the whole address count to *both* wings
+  // creates three duplicate staircases per building over scanned walls.
   // 945 has two measured porches below the red bands, see sedliacka151.
   4798: 2, // Gorkého 319/29–31
   4799: 2, // Daxnerova 490/38–40

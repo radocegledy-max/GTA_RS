@@ -1,3 +1,4 @@
+import {prepareNarcisovaSolar} from './narcisovaSolar.js';
 import {prepareNarcisovaWorks} from './narcisovaWorks.js';
 import {prepareNarcisova} from './narcisova.js';
 import {openSite102} from './openSites102.js';
@@ -323,6 +324,10 @@ export function prepareFieldFixes90(models) {
       case 5579:
         // Šibeničný vrch Hotel (scan photo 5579_1): terracotta-orange plaster upper walls.
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cc7e57']));
+        break;
+
+      case 5267:
+        prepareNarcisovaSolar(b);
         break;
 
       case 5260:

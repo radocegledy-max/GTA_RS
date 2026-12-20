@@ -29,7 +29,13 @@ def make(cache, fetch):
     measured = dmr(x.ravel(),z.ravel()).reshape(x.shape)-raw['center_m']
     assert np.isfinite(measured).all()
     points = sh.points(x,z)
-    nearby = {v['id']:sh.Polygon(v['p']) for v in read(DATA/'rs-city-audit.json')['buildings']
+    # The inset predates the higher extension on 5273. Only the
+    # street-registered rectangle anchors the coarse grid there.
+    # Including its newly modelled roof would pull the neighbouring
+    # DMR controls back towards the old elevation error at hall 5260.
+    def anchor(v):
+        return v.get('buFootprint',v['p']) if v['id']==5273 else v['p']
+    nearby = {v['id']:sh.Polygon(anchor(v)) for v in read(DATA/'rs-city-audit.json')['buildings']
               if abs(v['x']-403)<170 and abs(v['z']+957)<165}
     site = sh.union_all([nearby[i]for i in IDS])
     others = sh.union_all([v for i,v in nearby.items() if i not in IDS])

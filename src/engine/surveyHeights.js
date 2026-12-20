@@ -326,11 +326,13 @@ function applyRoofSections(models) {
   }
 }
 
-// Entries matched to the enlarged outlines of the four houses
+// Entries matched to enlarged house outlines
 // cannot calibrate the earlier partial models in a standalone load.
 function surveyForPlan(b,survey) {
   const match=survey[b.i];
   if (!b.zbgis && (
+    (b.i===1507 && match?.ref==='BCB40812-AAC7-44D4-8F20-7635FA806693') ||
+    (b.i===2724 && match?.ref==='FF3E515A-432A-488A-AE9B-D03608B6FF34') ||
     (b.i===4626 && match?.ref==='2D0593E4-DD0E-448F-A861-8A40C9055AA3') ||
     (b.i===1570 && match?.ref==='6F3CF358-F70A-453D-8C3E-BF7C065A2FF2') ||
     (b.i===1476 && match?.ref==='48F432F7-57E0-454F-8B04-301EAA4E84EF') ||

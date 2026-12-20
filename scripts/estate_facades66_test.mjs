@@ -1,3 +1,4 @@
+import {svoboduShell153} from '../src/engine/svobodu153.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -50,8 +51,8 @@ function scan(tile,inspect){
   for(let k=0;k<size;k++)inspect(X(k)-bx,Y(k),Z(k)-bz);
 }
 
-const b=find(929),info=blockInfo(b);
-const south=[1,2,4,6,8,10,11],flights=[21,33,41,49,53],porches=[25,37,45,55];
+const model=find(929),b=svoboduShell153(model),info=blockInfo(b);
+const south=[1,2,4,6,8,10,11],flights=[15,21,29,33,41,49,53],porches=[15,25,37,45,55];
 const north=[13,19,23,27,31,35,37,39,43,45,47,51,55];
 test('L. Svobodu 1741 has 30 axes and 11 loggia stacks over seven southern segments',()=>{
   const counts=[3,3,1,3,1,4,15],decks=[[2],[1],[0],[],[0],[1],[0,2,4,8,10,12]];
@@ -94,14 +95,14 @@ test('L. Svobodu 1741 has 30 axes and 11 loggia stacks over seven southern segme
     }
   }
 });
-test('Narrow stair windows, four entrances and their flat canopies remain distinct from lift cores',()=>{
+test('Narrow stair windows, one high entrance and four low canopies remain distinct from lift cores',()=>{
   const photos=new Set(atlas.photoKeys);
   for(const i of [...north,...flights]){
     const cells=paint(b,i);
-    if(i!==19)assert.ok(photos.has('929_'+i));
-    const first=cells.filter(c=>c.row===0);
+    if(i!==19)assert.ok(photos.has(i===15?'929_17':'929_'+i));
+    const start=i===15?1:0,first=cells.filter(c=>c.row===start);
     assert.ok(first.length>0);
-    for(let j=1;j<8;j++){
+    for(let j=start+1;j<8;j++){
       const stack=cells.filter(v=>v.row===j);
       assert.equal(stack.length,first.length);
       for(const c of stack){
@@ -109,13 +110,13 @@ test('Narrow stair windows, four entrances and their flat canopies remain distin
         assert.equal(c.l,ref.l);
         assert.equal(c.r,ref.r);
         assert.ok(!c.balcony);
-        assert.ok(Math.abs(c.b-ref.b-j*2.8)<1e-5);
+        assert.ok(Math.abs(c.b-ref.b-(j-start)*2.8)<1e-5);
       }
     }
     if(flights.includes(i)){
-      assert.equal(cells.length,8);
+      assert.equal(cells.length,8-start);
       assert.ok(cells.every(c=>c.transom&&c.t-c.b>2&&c.r-c.l<1.12));
-      assert.ok(first[0].b<2&&first[0].t<info.sill);
+      assert.ok(first[0].b-2.8*start<2&&first[0].t-2.8*start<info.sill);
     }
   }
   for(const e of info.edges)if(e.blind){
@@ -123,16 +124,17 @@ test('Narrow stair windows, four entrances and their flat canopies remain distin
   }
   const access=blockEntrance(b,11,terrain(b));
   assert.deepEqual(access.positions.map(d=>d.edge),porches);
-  const group=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+  const group=buildLoD3Buildings([model],dem,mats,builder,grid,atlas);
   const doors=group.children.find(o=>o.material?.name==='shopDoorArch');
-  assert.equal(doors.count,4);
+  assert.equal(doors.count,5);
   for(const obj of group.children)if(obj.instanceMatrix)assert.ok(obj.instanceMatrix.array.every(Number.isFinite));
   for(const {edge:i,x:u} of access.positions){
-    assert.ok(photos.has('929_'+i));
+    assert.ok(photos.has(i===15?'929_17':'929_'+i));
     const {tx,tz}=info.edges[i],[a,d]=b.p[i];
     const x=a+tx*u,z=d+tz*u,t=doors.instanceMatrix.array;
     assert.ok(porches.some((_,k)=>Math.hypot(t[16*k+12]-x+.055*tz,t[16*k+14]-z-.055*tx)<.001));
     assert.ok(paint(b,i).every(c=>c.l>u+.7||c.r<u-.7||c.b>2.66));
+    if(i===15)continue;
     const reaches=[],levels=[];
     const roof={addQuad:(key,...points)=>points.slice(0,4).forEach(([p,y,q])=>{
       reaches.push((q-z)*tx-(p-x)*tz);
@@ -149,7 +151,7 @@ test('SRF1 shows deeper returns only on the proposed recesses of the long wall',
     const columns=paint(b,i).filter(c=>c.row===0).map(c=>({u:(c.l+c.r)/2,deck:c.balcony,d:[]}));
     return {i,x,z,len,tx,tz,columns};
   });
-  const roofs=blockEntrance(b,11,terrain(b)).positions.map(({edge:i,x:u})=>{
+  const roofs=blockEntrance(b,11,terrain(b)).positions.filter(q=>q.edge!==15).map(({edge:i,x:u})=>{
     const {tx,tz}=info.edges[i],[x,z]=b.p[i];
     return {i,x,z,tx,tz,u,near:0,under:0};
   });
@@ -162,7 +164,8 @@ test('SRF1 shows deeper returns only on the proposed recesses of the long wall',
     }
     if(y>.8&&y<3.6)for(const q of roofs){
       const u=(a-q.x)*q.tx+(d-q.z)*q.tz,v=(d-q.z)*q.tx-(a-q.x)*q.tz;
-      const front=q.i===55?2.16:.71;
+      // Registered canopy edge relative to the common p13→p0 line.
+      const front=({25:2.41,37:2.32,45:2.31,55:2.16})[q.i];
       if(Math.abs(u-q.u)>1.46||Math.abs(v-front)>.22)continue;
       if(y>2.68&&y<3.43)q.near++;
       if(y>1.55&&y<2.30)q.under++;

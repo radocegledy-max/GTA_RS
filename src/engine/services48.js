@@ -1,4 +1,4 @@
-import {renderDepotFront57,renderDepotEntry57} from './civicDepot57.js';
+import {renderDepotFront57,renderDepotEntry57,renderDepotEnd57} from './civicDepot57.js';
 import {Color} from 'three';
 import {localFacade47 as local,inset} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
@@ -40,7 +40,7 @@ const wallPlans={
   '4928_9':['676b70',[door(3.13,1.81,2.88)]],
   '5576_4':['c99471',[...row([1.83,6.91],1.14,2.88,3.69)]]
 };
-export const serviceFaces48=Object.keys(wallPlans);
+export const serviceFaces48=[...Object.keys(wallPlans),'1_7','1_8'];
 
 // 3036_2 and 3036_4, matching strips at 35 cm intervals show the
 // underside descending from 4.12 m at the wall to 3.43 m at 6.3 m.
@@ -186,6 +186,7 @@ function plant4014(b,f,base,rows,tint,dem){
 export function renderServices48(b,i,builder,base,dem,grid){
   if(b.f?.[i]&1)return false;
   const key=b.i+'_'+i,plan=wallPlans[key],covered=b.i===3036&&shelters[i];
+  if(key==='1_7'||key==='1_8')return renderDepotEnd57(b,i,builder,base,grid);
   if(!covered&&!plan)return false;
   const f=local(b,i,builder,base),{face,x,z,L,a,c,n}=f;
   if(covered)shelter(f,i,grid,base);
