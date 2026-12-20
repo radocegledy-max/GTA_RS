@@ -15,13 +15,30 @@ export function prepareWest64(models){
       .map((width,j)=>[1.74+3.61*j,width]);
     const edges={...b.series.edges,
       4:{windows,balconies:[1,3,7,9,10],surveyKey:'854_4'},
-      12:{windows:[[1.98,2.08],[5.60,2.08]],balconies:[1],surveyKey:'854_12'}};
+      12:{windows:[[1.98,2.08],[5.60,2.08]],balconies:[1],surveyKey:'854_12'},
+      // Return towards Dr. V. Clementisa. SRF1 -19_1 shows a 3.60 m
+      // rhythm around the corner and no party wall before u=15.28.
+      46:{windows:[[2.42,1.48],[6.02,2.11],[9.62,2.11],[13.22,2.08]],balconies:[1,2]}};
     // Aperture bands on 854_4, _8, _12 and _14 put the first sill
     // near 4.26 m, on _20 through _45 near 4.16 m.
     b.series={...b.series,sill:4.20,edges};
   }
 }
 const glazed={1:[1,4],3:[2,4,5],9:[1,3],10:[2,3]};
+// The last window axis is on a plane 1.18 m behind the left plaster,
+// including its service window. Close the return and reveal below
+// the common roof. Do not cut into the contiguous #850 footprint.
+const inset=1.18,left=11.52,right=14.88;
+function step46(b,i,H,builder,base,bottom,quad){
+  const f=localFacade47(b,i,builder,base),top=H-.39;
+  f.side(left,bottom,top,0,-inset,1,pearl);
+  f.side(right,bottom,top,-inset,0,-1,pearl);
+  f.slab(left,right,bottom,0,-inset,[0,1,0],zinc);
+  f.slab(left,right,top,-inset,0,[0,-1,0],pearl);
+  return (l,r,y,h,d,col)=>quad(l,r,y,h,
+    l>=left&&r<=right&&h<=top?-inset:d,col);
+}
+
 function novomeskeho(i,source,L,H,stripe){
   const bays=[];
   stripe(0,L,0,3.04,[.625,.584,.541]);
@@ -39,8 +56,15 @@ function novomeskeho(i,source,L,H,stripe){
       const y=3.24+c.row*2.8;
       bays.push({...c,l:x-1.598,r:x+1.598,b:y,t:y+2.64,deck:3.33,recess:1.26,
         west64:true,skol60:true,reach:.27,paint:shade,slabPaint:gold,panes:3,
-        hood:c.row===7,panel:gold,closed64:i===4&&!!glazed[c.axis]?.includes(c.row)});
+        hood:c.row===7,panel:gold,closed64:i===4&&!!glazed[c.axis]?.includes(c.row)||i===46&&c.axis===2&&c.row===3});
     }else bays.push({...c,skol60:true,panes:2});
+  }
+  if(i===46){
+    // Split the wall courses at both returns, above and below the ledge.
+    stripe(left,right,0,3.04,[.625,.584,.541]);
+    stripe(left,right,3.04,H-.39,pearl);
+    for(const c of bays)if(c.l>=left&&c.r<=right){c.west64=true;c.step46=true;}
+    return {paint:pearl,bays,step46};
   }
   return {paint:pearl,bays};
 }
@@ -71,11 +95,15 @@ function kirejevska(i,source,L,H,stripe){
 
 export function west64(b,i,source,L,H,stripe){
   if((b.i!==854&&b.i!==856)||b.c!=='cinziak'||b.series?.floors!==8||!source.length)return;
-  if(b.i===854&&[4,8,12,14,20,27,33,39,45].includes(i))return novomeskeho(i,source,L,H,stripe);
+  if(b.i===854&&([4,8,12,14,20,27,33,39,45].includes(i)||i===46&&L>15&&L<15.5))return novomeskeho(i,source,L,H,stripe);
   if(b.i===856&&warmRows[i])return kirejevska(i,source,L,H,stripe);
 }
 
 export function renderWest64(b,i,c,builder,base,box,trim,glass,iron){
+  if(c.step46){
+    const shift=(key,x,y,z,...dims)=>box(key,x,y,z-inset,...dims);
+    return schoolBay60(b,i,c,builder,base,shift,trim,glass,iron);
+  }
   if(!c.west64)return false;
   const {l,r,b:y,t}=c,w=r-l,x=(l+r)/2;
   if(c.niche64){

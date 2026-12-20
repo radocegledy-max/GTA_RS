@@ -51,7 +51,7 @@ export function renderBartok64(b,builder,dem,wall,grid){
   if(!bartok64Plan(b)||b.reviewedEave!==5.82||b.surveyRidge!==9.51)return false;
   const base=b.yg+.14+b.h-5.82;
   const model=b.h===5.82?b:{...b,h:5.82};
-  for(const i of [3,4,6])wall(model,i,builder,base,dem);
+  for(const i of [3,4,6])wall(model,i,builder,base,dem,grid);
   const F=i=>localFacade47(b,i,builder,base),g=F(3),west=F(7),h=5.82;
   for(const i of [5,7]){
     const f=F(i);

@@ -128,6 +128,34 @@ function panelEnd(b,i,builder,base){
   builder.antennaPass?.(false);
 }
 
+// 1281_4, pass 48: an open cage on the narrow pier beside the stairs.
+// Two rails at V=.43, side uprights near V=1 and a spine near V=1.40.
+// Six horizontal clusters at 4.79, 6.31, 7.99, 9.59, 11.1 and 11.99.
+// Subtract .32 for local paving. Interpreted as a roof ladder. Rung
+// pitch, straps and metal sections are estimates below scan resolution.
+function ladder1281(p,builder,base,grid){
+  const [x,z]=p[4],[a,c]=p[5],L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
+  const frame={x,z,dx,dz},steel=paint('979da3');
+  const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+  const box=(u,v,lo,hi,w,d)=>roofBox(builder,frame,u,v,base+lo,base+hi,w,d,'plasterClean',steel);
+  const rail=[[-.28,.43],[-.34,1],[-.20,1.30],[0,1.38],[.20,1.30],[.34,1],[.28,.43]];
+  for(const [u,v] of rail)box(7.5+u,v,3.83,11.69,.035,.035);
+  for(let i=0;i<25;i++){
+    const y=4.01+i*.30;
+    box(7.5,.43,y-.016,y+.016,.56,.035);
+  }
+  for(const y of [4.47,5.99,7.67,9.27,10.78,11.67]){
+    if(y<11)for(const u of [7.22,7.78])box(u,.21,y-.024,y+.024,.045,.45);
+    for(let i=1;i<rail.length;i++){
+      const s=at(7.5+rail[i-1][0],rail[i-1][1]),t=at(7.5+rail[i][0],rail[i][1]);
+      const w=Math.hypot(t[0]-s[0],t[1]-s[1]);
+      roofBox(builder,{x:s[0],z:s[1],dx:(t[0]-s[0])/w,dz:(t[1]-s[1])/w},
+        w/2,0,base+y-.02,base+y+.02,w+.01,.03,'plasterClean',steel);
+    }
+  }
+  grid.addCeiling?.([at(7.14,0),at(7.14,1.4),at(7.86,1.4),at(7.86,0)],base+3.83);
+}
+
 export function renderCampus47(b,builder,dem,grid){
   if(!b.campus47)return false;
   const p=b.p,base=b.yg+.14,h=b.h;
@@ -186,6 +214,7 @@ export function renderCampus47(b,builder,dem,grid){
   if(b.i===1281||b.i===1282){
     if(b.i===1281){
       for(const i of [0,1,2,3,4,8,9])standard(i);
+      ladder1281(p,builder,base,grid);
       if(!renderSchoolFront(b,6,builder,base,dem,grid))solid(p[5],p[8],-3,h,pale);
     }else p.forEach((_,i)=>standard(i));
     deck(body,h+.42,b.i===1282);

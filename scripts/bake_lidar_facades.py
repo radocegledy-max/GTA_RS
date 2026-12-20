@@ -55,8 +55,17 @@ def building_plans():
         audit = {b["id"]: b for b in json.load(f)["buildings"]}
     # Source plans changed after the offline 3D export. Reproject from
     # the survey rather than transferring the legacy 60_0 strip.
+    with open(os.path.join(ROOT, "src/data/hall-revisions.json")) as f:
+        revised = {q['i']: q for q in json.load(f)}
     for model in models:
         i = model['i']
+        if i in revised:
+            row = audit[i]
+            if row.get('buFootprint') != model['p'] or row['p'] != revised[i]['p']:
+                raise ValueError(f"Rebuild city audit for revised hall {i}")
+            model.update(p=row['p'], f=revised[i]['f'], c=row['category'],
+                         yg=row['baseY']-.14, h=row['h'])
+            continue
         if i not in (60, 3849, 4119, 4121, 5798, 5809):
             continue
         row = audit[i]

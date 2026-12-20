@@ -85,9 +85,12 @@ for(const b of revised){
     assert.equal(gates.length,1);
     const i=ends[b.i],[a,c]=b.p[i],[d,e]=b.p[(i+1)%b.p.length];
     assert.ok(!(b.f[i]&1)&&Math.hypot(d-a,e-c)<3.7,b.i+' gate on side wall');
+  } else if(b.i===2205){
+    assert.equal(prev.gates.length,1);
+    assert.equal(gates.length,0,'2205 is between two measured gate centres');
   } else assert.equal(gates.length,prev.gates.length,b.i+' gate count');
   heights.push(...gates);
 }
-assert.equal(heights.length,307);
+assert.equal(heights.length,306);
 assert.ok(Math.min(...heights)>=1.5);
 console.log({garages:revised.length,gates:heights.length,lowestGate:Math.min(...heights)});

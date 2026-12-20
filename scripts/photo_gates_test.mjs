@@ -29,6 +29,12 @@ const garages=models.filter(b=>b.photoGates||survey.entries[b.i]);
 // colours are checked directly by yards68_test.
 const rows=garages.filter(b=>b.yardRow68);
 assert.deepEqual(rows.map(b=>b.i).sort(),[2625,2627,2631,2632,2637]);
+// Jánošíkova: five continuous glazed bays across six source records.
+// Test the actual gates here as well as in janosikova94_test.mjs.
+const chain=[
+  [.55,3.26,[205,199,209]], [3.91,6.27,[145,150,164]], [6.96,9.37,[155,152,164]],
+  null,[10.16,12.61,[145,62,65]],[13.65,15.99,[243,129,104]]
+];
 const expected=[],all=[];
 for(const b of garages) {
   assert.equal(b.c,'garage');
@@ -64,6 +70,18 @@ for(const b of garages) {
         assert.ok(gate.rgb?.length===3&&n===1&&i===b.garageEntry,k);
         continue;
       }
+      if(b.janosikova94){
+        assert.equal(n,1);
+        assert.equal(i,b.garageEntry);
+        const bay=chain[b.janosikova94-1];
+        if(!bay){assert.equal(b.i,2205);continue;}
+        const [l,r,c]=bay,d=(l+r)/2,L=Math.hypot(12.8,-10.8);
+        gate.X=-570.7+(12.8*d+10.8*.06)/L;
+        gate.Z=-8.6+(-10.8*d+12.8*.06)/L;
+        gate.width=r-l;
+        gate.base=dem.surfaceAt(gate.X,gate.Z);
+        gate.rgb=c;
+      }
       all.push(gate);
       if(gate.rgb)expected.push(gate);
     }
@@ -76,7 +94,8 @@ const meshes=g.children.filter(m=>m.isInstancedMesh&&/^gateSteel/.test(m.materia
 assert.equal(meshes.reduce((s,m)=>s+m.count,0),all.length);
 const tint=meshes.find(m=>m.material.name==='gateSteel6');
 assert.equal(tint.count,expected.length);
-assert.equal(tint.count+rows.length,Object.values(survey.colors).flat().filter(Boolean).length);
+assert.equal(garages.filter(b=>b.janosikova94).length,6);
+assert.equal(tint.count+rows.length-4,Object.values(survey.colors).flat().filter(Boolean).length);
 for(const [j,{k,X,Z,base,width,rgb}] of expected.entries()) {
   const color=new THREE.Color(),matrix=new THREE.Matrix4();
   tint.getColorAt(j,color);

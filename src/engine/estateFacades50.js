@@ -14,6 +14,7 @@ import {svobodu91} from './svobodu91.js';
 import {svobodu90} from './svobodu90.js';
 import {prepareSvobodu72,svobodu72} from './estateFacades72.js';
 import {prepareNovomeskeho71,novomeskeho71} from './estateFacades71.js';
+import {prepareGables102,gable102} from './estateGables102.js';
 import {prepareVansovej70,vansovej70} from './estateFacades70.js';
 import {prepareFacades69,paintFacades69} from './estateFacades69.js';
 import {gables67} from './estateFacades67.js';
@@ -60,6 +61,7 @@ export function prepareEstateFacades50(models){
   prepareSvobodu66(models);
   prepareFacades69(models);
   prepareVansovej70(models);
+  prepareGables102(models);
   prepareNovomeskeho71(models);
   prepareSvobodu72(models);
   for(const b of models){
@@ -200,6 +202,13 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
       [0,0],[1,0],[.5,1],n,rgb);
   }
   if(b.i===2377)bays=mountedDecks(i,bays);
+  if(b.i===856||b.i===857||b.i===927){
+    const wall=gable102(b,i,bays,L,H,stripe);
+    if(wall){
+      wallCourses(L,bottom,H,wall.bays,patches,wall.paint,quad);
+      return wall.bays;
+    }
+  }
   if(b.series?.rimava96){
     const wall=rimavaWall96(b,i,bays,L,H,stripe,quad,builder,point,n);
     if(!wall)return normal();
@@ -215,7 +224,7 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
   }
   const update=gorkehoWall84(b,i,bays,L,stripe)??roznavskaWall83(b,i,bays,L,H,stripe)??paintZeleznicna82(b,i,bays,L,stripe)??paintBartok78(b,i,bays,L,H,stripe)??janosikova77(b,i,bays,L,H,stripe,builder,base)??malohontska76(b,i,bays,L,H,stripe)??westLanding75(b,i)??courtyardWall74(b,i,L,stripe)??approachWall73(b,i,L,stripe)??svobodu72(b,i,bays,L,H,stripe)??novomeskeho71(b,i,bays,L,H,stripe)??vansovej70(b,i,bays,L,H,stripe)??paintFacades69(b,i,bays,L,H,stripe,builder,base)??gables67(b,i,bays,L,H,stripe,quad,info)??svobodu66(b,i,bays,L,H,stripe)??malohontska65(b,i,bays,L,H,stripe)??west64(b,i,bays,L,H,stripe)??rear63(b,i,bays,L,stripe)??rybarska62(b,i,bays,L,H,stripe)??druzstevna61(b,i,bays,L,H,stripe)??skolska60(b,i,bays,L,H,stripe)??skolska59(b,i,bays,L,H,stripe)??paintEstateFacades58(b,i,bays,L,H,stripe,quad,triangle)??paintEstateFacades57(b,i,bays,L,H,stripe,quad)??paintEstateFacades56(b,i,bays,L,H,stripe,end)??paintEstateFacades54(b,i,bays,L,H,stripe,end)??paintEstateFacades53(b,i,bays,L,H,stripe,end)??paintEstateFacades52(b,i,bays,L,H,stripe,end,quad,triangle)??paintEstateFacades51(b,i,bays,L,H,stripe,end,quad);
   if(update){
-    const face=update.cladding71 ? (a,c,y,h,d,col)=>
+    const face=update.step46?update.step46(b,i,H,builder,base,bottom,quad):update.cladding71 ? (a,c,y,h,d,col)=>
       quad(a,c,y,h,d,col,col===update.paint?'novomeskehoCladding':'plasterClean') : quad;
     wallCourses(L,bottom,H,update.bays,patches,update.paint,face);
     return update.bays;

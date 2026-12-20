@@ -12,7 +12,7 @@ const wings={
 const pitched={
   2603:[11.46,16.56,4,'roofTerra'],
   2629:[11.69,16.61,4,'roofTerra'],
-  2985:[10.61,14.72,3,'roofTerra'],
+  2985:[10.61,14.38,3,'roofTerra'],
   3341:[7.73,12.03,3,'roofTerra']
 };
 

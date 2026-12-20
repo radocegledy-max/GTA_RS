@@ -17,6 +17,15 @@
     "batch": "1123c46a43d96aaf5d9f8962",
     "correlation": 0.45484
   },
+  "2208_0": {
+    "left": 0,
+    "right": 1,
+    "base": 0,
+    "top": 2.9,
+    "composite": true,
+    "batch": "5302ee014adce8b16002677e",
+    "correlation": 0.47665
+  },
   "5759_2": {
     "left": 0,
     "right": 1,

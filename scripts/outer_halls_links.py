@@ -17,6 +17,7 @@ from west_hall_links import read, compact, DATA
 
 def main(write=False):
     records = read(DATA.parents[1] / 'src/data/outer-halls.json')
+    records += read(DATA.parents[1] / 'src/data/hall-revisions.json')
     ids = {q['i']: q for q in records}
     refs = {q['ref']: q['i'] for q in records}
     assert len(records) == len(ids) == len(refs)
@@ -46,11 +47,35 @@ def main(write=False):
         assert geo[0] == geo[-1]
         p = [[round((x-o['lon'])*scale,4),round((o['lat']-z)*111320,4)] for x,z in geo[:-1]]
         b = scene['buildings'][i]
-        assert b['zbgis'] == ref and b['p'] == r['p'] == [p[0],*p[:0:-1]], i
-        row = dict(ref=ref, use=r['use'], h=prop['heightAboveGround'], iou=1)
-        assert bu.get(str(i), row) == row
+        ordered = [p[0],*p[:0:-1]]
+        iou = 1
+        if i == 6565:
+            # C 3713/5: the second short spur on the southwest edge
+            # is absent in the orthophoto. Do not invent a 22 m² roof.
+            from shapely import Polygon
+            assert r['omitted'] == [6,7]
+            source_plan = Polygon(ordered)
+            ordered = [pt for k,pt in enumerate(ordered) if k not in r['omitted']]
+            plan = Polygon(ordered)
+            iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
+            assert iou == .9789
+        if 'sourceStart' in r:
+            from shapely import Polygon
+            source_plan, plan = Polygon(ordered), Polygon(r['p'])
+            iou = round(plan.intersection(source_plan).area / plan.union(source_plan).area,4)
+            assert iou == r['iou']
+            ordered = r['p']
+        if i == 6560:
+            assert prop['buildingNature'].endswith('/silo')
+        assert b['zbgis'] == ref and b['p'] == r['p'] == ordered, i
+        row = dict(ref=ref, use=r['use'], h=prop['heightAboveGround'], iou=iou)
+        previous = bu.get(str(i), row)
+        if previous != row:
+            assert previous == dict(row, iou=r['previousIoU'])
         bu[str(i)] = row
-        assert links.get(str(i), r['lots']) == r['lots']
+        old = links.get(str(i), r['lots'])
+        if old != r['lots']:
+            assert i == 3862 and old == ['852422_3778/9.C']
         links[str(i)] = r['lots']
         for lot in r['lots']:
             expected[lot].append(i)

@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [2529,['5_2'],[2,5,7,9,12,19]], [2528,['5_1','5_2','6_1'],[2,5,7,9,12,15]],
+  [2526,['6_2'],[2]], [2529,['5_2'],[2,5,7,9,12,19]], [2528,['5_1','5_2','6_1'],[2,5,7,9,12,15]],
   [3666,['6_0'],[2,3]], [1613,['-8_7','-8_6','-9_6'],[3]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
@@ -62,11 +62,41 @@ for(const [id,tiles,edges] of [
     };
     const glass=(u,y,depth=.15)=>check(u,y,'winGlassModern',depth);
     const solid=(u,y)=>check(u,y,'plasterClean');
-    if(edge==='2529_19'){
+    const threeLights=(x,y,w,d)=>{
+      for(const m of [-w/3,0,w/3])glass(x+m,y,d);
+      for(const m of [-w/6,w/6])check(x+m,y,'trimWhite',d-.032);
+    };
+    // Measure against adjacent plaster at the same U to remove the
+    // effect of the small skew between SRF1 and the cadastral ring.
+    const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
+    const depths=(axes,rows)=>{
+      for(const [a,b,y0,y1,target,minimum] of rows){
+        const measured=[];
+        for(const x of axes){
+          const sample=(l,r)=>wall.filter(([u,v,h])=>Math.abs(u-x)<.97&&v>-.89&&v<.71&&h>l&&h<r).map(p=>p[1]);
+          const plaster=sample(y0,y1),pane=sample(a,b);
+          if(pane.length>=7&&plaster.length>=7)measured.push(median(plaster)-median(pane));
+        }
+        assert.ok(measured.length>=minimum&&Math.abs(median(measured)-target)<.036,
+          [edge,a,measured.length,median(measured),target]);
+      }
+    };
+    if(edge==='2526_2'){
+      const axes=[4.87,7.75,10.8,13.91,16.99,19.93,22.94];
+      depths(axes,[[1.12,2.2,2.8,3.8,.26,7],[4.38,5.51,2.8,3.8,.26,7]]);
+      for(const x of axes){
+        for(const y of [1.73,5.08])threeLights(x,y,2.26,.26);
+        for(const y of [.82,4.19])glass(x,y,.26);
+        for(const y of [.61,2.51,4,5.88])solid(x,y);
+      }
+    }else if(edge==='2529_19'){
+      depths(Array.from({length:11},(_,n)=>2.11+2.99*n),
+        [[1.74,2.77,3.58,4.42,.35,6],[5.4,6.53,3.58,4.42,.25,5],[9.05,10.19,7.32,8.3,.27,4]]);
       for(let n=0;n<11;n++){
         const u=2.11+2.99*n;
-        for(const y of [2.67,6.45,10.22]){
-          glass(u+.27,y);
+        for(const [y,d] of [[2.67,.35],[6.45,.25],[10.22,.27]]){
+          glass(u+.27,y,d);
+          threeLights(u,y,2.21,d);
           solid(u-1.33,y);
         }
         // The two bays behind trees have just a few returns. The
@@ -86,10 +116,10 @@ for(const [id,tiles,edges] of [
       assert.ok(wall.filter(([u,v,y])=>u>17.09&&u<21.95&&v< -1.53&&v> -1.86&&y>.78&&y<3).length>=32);
     }else if(id===2529&&(j===7||j===12)){
       const xs=j===7?[2.66,5.66,8.7,11.71,14.69]:[1.62,4.56,7.64],d=(j===7?2.27:2.37)/6;
-      for(const u of xs)for(const y of [2.67,6.45,10.22]){
-        for(const v of [-2*d,0,2*d])glass(u+v,y);
-        for(const v of [-d,d])check(u+v,y,'trimWhite',.118);
-      }
+      const [a,b,c]=j===7?[.33,.33,.30]:[.32,.28,.30];
+      depths(xs,[[1.74,2.77,3.58,4.42,a,xs.length],[5.4,6.53,3.58,4.42,b,xs.length],
+        [9.05,10.19,7.32,8.3,c,xs.length]]);
+      for(const u of xs)for(const [y,v] of [[2.67,a],[6.45,b],[10.22,c]])threeLights(u,y,d*6,v);
     }else if(id===2529){
       const u=j===5?9.17:1.79;
       check(u+.31,1.39,'shopGlass',j===5?.92:.98);

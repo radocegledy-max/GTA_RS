@@ -161,3 +161,42 @@ test('SRF1 distinguishes 854 courtyard recesses from the projecting stack at 856
     }
   }
 });
+
+test('Novomeského return to Clementisa has two deep loggias between end windows on all eight levels',()=>{
+  const b=find(854),cells=paint(b,46),{tx,tz}=blockInfo(b).edges[46],[x,z]=b.p[46];
+  const local=(a,h,d)=>[(a-x)*tx+(d-z)*tz,h-b.yg-.14,(d-z)*tx-(a-x)*tz];
+  const samples=[];
+  scan('-19_1',(a,h,d)=>{
+    const [u,y,v]=local(a,h,d);
+    if(u>1&&u<14.8&&y>1&&y<26&&v>-2.25&&v<.35)samples.push({u,y,v});
+  });
+  assert.equal(cells.filter(c=>c.niche64).length,2);
+  assert.equal(cells.filter(c=>c.step46).length,9);
+  const deep=[0,0];
+  for(let row=0;row<8;row++){
+    const level=cells.filter(c=>c.row===row);
+    assert.deepEqual(level.map(c=>c.balcony),[false,true,true,false]);
+    const returns=level.map(c=>samples.filter(p=>
+      Math.abs(p.u-(c.l+c.r)/2)<1.42&&p.y>4.38+2.8*row&&p.y<5.75+2.8*row));
+    for(const group of returns)assert.ok(group.length>25);
+    for(const axis of [1,2])deep[axis-1]+=returns[axis].filter(p=>p.v< -1).length;
+    const median=points=>points.map(p=>p.v).sort((a,b)=>a-b)[points.length>>1];
+    const setback=median(returns[0])-median(returns[3]);
+    assert.ok(setback>1&&setback<1.46);
+    if(row===3){
+      assert.ok(level[2].closed64);
+      assert.ok(returns[2].every(p=>p.v>-.6));
+    }
+  }
+  assert.ok(deep.every(n=>n>170));
+  const group=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
+  const mesh=group.children.find(c=>c.material?.name==='winGlassModern');
+  const panes=[];
+  for(let k=0;k<mesh.count;k++){
+    const [u,h,v]=local(...mesh.instanceMatrix.array.slice(16*k+12,16*k+15));
+    if(u>1&&u<14.5&&v>-1.65&&v<.35)panes.push({u,h,v});
+  }
+  // 4 x 8 apartments, two service openings and one glazed loggia front.
+  assert.equal(panes.length,35);
+  assert.equal(panes.filter(p=>Math.abs(p.u-13.22)<.01&&p.v< -1.29).length,9);
+});

@@ -103,6 +103,7 @@ import {prepareHouseSections46} from './houseSections46.js';
 import {prepareGarageProfiles46} from './garageProfiles46.js';
 import {prepareSurvey46} from './survey46.js';
 import {prepareTower1874} from './tower1874.js';
+import {prepareJanosikova94} from './janosikova94.js';
 import {prepareLocalGates70} from './garageDetails53.js';
 import {preparePhotoGates} from './photoGates.js';
 import {prepareHouseReview45} from './houseReview45.js';
@@ -490,6 +491,7 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
   prepareYards68(models);
   prepareWestYard75(models);
   prepareLocalGates70(models);
+  prepareJanosikova94(models);
   prepareService64(models);
   prepareNova74(models);
   prepareInstitute71(models);

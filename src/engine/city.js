@@ -1,3 +1,5 @@
+import {kupelnaTrees,isKupelnaCourt} from './kupelnaCourt99.js';
+import {addSkolskaLines99,nearSkolskaLamp99,skolskaLines99} from './skolskaLine99.js';
 import {addKupelnaLine96,nearKupelnaPost96,hasKupelnaLine96} from './kupelnaLine96.js';
 import {courtCrowns67,courtSpires67,fitCourtCrown67,emitSpire67,spireCards67} from './courtTrees67.js';
 import {bartokCourtyardTrees} from './bartok64.js';
@@ -633,6 +635,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // 2. Buildings from OSM and ZBGIS
   // =========================================================================
   const bldBuilder = new BucketBuilder();
+  const skolskaLines=skolskaLines99(buildings3d);
   const kupelnaLine=buildings3d?.some(hasKupelnaLine96);
   const pavilionLine=buildings3d?.some(b=>b.i===3039)&&buildings3d.some(b=>b.i===3032);
   // Only rectified views with fitted openings are used in the city. The full
@@ -652,6 +655,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if(flues)cityRoot.add(flues);
     if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
     if(kupelnaLine)addKupelnaLine96(bldBuilder,colliderGrid,dem);
+    if(skolskaLines)addSkolskaLines99(bldBuilder,colliderGrid,dem,skolskaLines);
   }
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
@@ -1082,8 +1086,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     // Trunk below its estimated centre in the court, based on the
     // orthophoto and the high returns from passes 20 and 30.
     const kuzmanyhoCourt=[[8,-133.19,15.4,.604]];
+    const courtyard=buildings3d?.some(isKupelnaCourt)?kupelnaTrees:[];
     const treePts = plazaTrees.concat(amphitheatreTrees,cityTrees,sobotkaTrees,extraTrees,
-      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,courtSpires67);
+      bartokCourtyardTrees,kuzmanyhoCourt,courtCrowns67,courtSpires67,courtyard);
     const maxTrees = treePts.length;
     const CARDS_PER_TREE = 8;
 
@@ -1094,8 +1099,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     trunkInst.receiveShadow = true;
 
     const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
-    const firstSpire=maxTrees-courtSpires67.length;
-    const cards=firstSpire*CARDS_PER_TREE+courtSpires67.length*spireCards67;
+    const firstSpire=maxTrees-courtSpires67.length-courtyard.length;
+    const cards=firstSpire*CARDS_PER_TREE+(courtSpires67.length+courtyard.length)*spireCards67;
     const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, cards);
     leafInst.castShadow = true;
     leafInst.receiveShadow = true;
@@ -1188,7 +1193,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   {
     lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
     const clear=lampCandidates.filter(([x,z])=>
-      !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z)));
+      !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z))&&
+      !(skolskaLines?.lamps&&nearSkolskaLamp99(x,z)));
     const lamps = uniqueLamps(clear,840,osm.buildings);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);
     poleGeo.translate(0, 3.8, 0);

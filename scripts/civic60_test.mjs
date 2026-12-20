@@ -31,13 +31,13 @@ for(const i of ids){
     for(let k=0;k<q.idx.length;k+=3)
       triangles.push([key,...[0,1,2].map(j=>new V().fromArray(q.pos,3*q.idx[k+j]))]);
   }
-  function wall(edge,end=(edge+1)%p.length){
+  function wall(edge,end=(edge+1)%p.length,cage=false){
     const [x,z]=p[edge],[a,c]=p[end],L=Math.hypot(a-x,c-z);
     const dx=(a-x)/L,dz=(c-z)/L;
     // Inspect the first surface from outside, not merely the existence
     // of a glass quad that an opaque roof skirt could still be hiding.
     const hit=(u,y,material,d)=>{
-      const offset=i===2577?3.8:i===2596?1.26:.6;
+      const offset=cage?1.52:i===2577?3.8:i===2596?1.26:.6;
       const ray=new THREE.Ray(new V(x+u*dx-dz*offset,base+y,z+u*dz+dx*offset),new V(dz,0,-dx));
       let best=Infinity,kind;
       const target=new V();
@@ -52,7 +52,7 @@ for(const i of ids){
     const points=[],tiles=new Set();
     // Športová court wall in pass 8 lies 1.28 m outside the parcel
     // plane. Read that distinct strip for the new six-light check.
-    const outer=i===610&&edge===18?1.77:i===2577?3.1:i===2596?1.25:.78;
+    const outer=cage?1.52:i===610&&edge===18?1.77:i===2577?3.1:i===2596?1.25:.78;
     for(let j=0;j<=L+1;j++)for(const d of [0,-2.1])
       tiles.add(Math.floor((x+j*dx-dz*d+bx)/80)+'_'+Math.floor((z+j*dz+dx*d+bz)/80));
     for(const name of tiles){
@@ -283,6 +283,23 @@ for(const i of ids){
   }
   if(i===1281){
     const stair=wall(4);
+    // Inspect the narrow projection independently of the adjacent
+    // window plane. It stops far above grade and remains open.
+    const cage=wall(4,5,true);
+    const rails=cage.points.filter(([u,v,y])=>u>7.05&&u<7.95&&v>.25&&v<1.52&&y>4&&y<12.6);
+    assert.ok(rails.length>190,rails.length);
+    for(const y of [4.79,6.31,7.99,9.59,11.1,11.99]){
+      const hoop=rails.filter(([,v,h])=>Math.abs(h-y)<.12);
+      assert.ok(hoop.length>=5&&hoop.some(([,v])=>v>1.18),[y,hoop.length]);
+      cage.hit(7.62,y-.32,'plasterClean',-1.348);
+    }
+    for(const y of [4.68,6.76,9.72,11.46]){
+      cage.hit(7.50,y,'plasterClean',-1.3975);
+      cage.hit(7.16,y,'plasterClean',-1.0175);
+    }
+    cage.hit(7.62,3.28,'plasterClean',0);
+    cage.hit(7.62,6.11,'plasterClean',-.4475);
+    cage.hit(7.62,6.23,'plasterClean',0);
     assert.ok(stair.depth(8.1,10.6,1.2,1.64)-stair.depth(8.1,10.6,4.24,4.68)>.09);
     stair.hit(9.73,1.73,'plasterClean',0);
     for(const y of [2.78,4.22,5.61])stair.hit(9.73,y,'winGlassModern',.15);

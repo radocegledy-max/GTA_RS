@@ -29,14 +29,19 @@ const cases=[
   [2396,7.24,[[1,6]]],
   [2397,7.36,[[0,6],[6,2],[7,14]]],
   [2485,8.21,[[2,7]]],
-  [4736,11.75,[[4,0]]],
+  [4736,10.58,[[4,3]]],
   [5069,11.41,[[1,6]]],
   [5361,12.16,[[1,27],[2,3],[4,3]]],
 ];
 const area=(a,b,c)=>new THREE.Triangle(...[a,b,c].map(q=>new THREE.Vector3(...q))).getArea();
 for(const [id,h,walls] of cases){
   const b=models.find(m=>m.i===id),old=raw.find(m=>m.i===id);
-  if(id===2397){
+  if(id===4736){
+    assert.deepEqual(b.source4736,old.p);
+    assert.deepEqual(b.p.slice(0,4),old.p.slice(0,4));
+    const [x,z]=b.p[4],[a,c]=b.p[0];
+    for(const [u,v] of b.p.slice(5))assert.ok(Math.abs((u-x)*(c-z)-(v-z)*(a-x))<.001);
+  }else if(id===2397){
     assert.deepEqual(b.source630,old.p);
     for(const i of [0,1,6,7])assert.deepEqual(b.p[i],old.p[i]);
     const [x,z]=b.p[1],[a,c]=b.p[6];
@@ -78,7 +83,10 @@ for(const [id,h,walls] of cases){
     assert.equal(count,holes);
     const [x,z]=b.p[i],[u,v]=b.p[(i+1)%b.p.length];
     const raised=id===2362&&i===13?1.60*Math.hypot(u-x,v-z):id===2570&&i===3?(7.78-2.45)*(7.62-5.82):0;
-    if(id===2799){
+    if(id===4736){
+      const [a,c]=b.p[0];
+      assert.ok(Math.abs(exterior-Math.hypot(a-x,c-z)*(b.h+3))<1e-5);
+    }else if(id===2799){
       const [a,c]=b.p[i===2?7:(i+1)%b.p.length];
       assert.ok(Math.abs(exterior-Math.hypot(a-x,c-z)*11.02)<1e-5);
     }else assert.ok(Math.abs(exterior-Math.hypot(u-x,v-z)*(b.h+3)-raised)<1e-5);
@@ -95,17 +103,17 @@ for(const [id,h,walls] of cases){
       const {corners,v}=b.roof53;
       assert.deepEqual(outline,[...b.p.slice(0,11),...['P','O','N'].map(k=>v[corners[k]].slice(0,2))]);
     }
-    else if(collision===0 || (id!==2396 && id!==2570))assert.deepEqual(outline,b.p);
+    else if(collision===0 || (id!==2396 && id!==2570 && id!==4736))assert.deepEqual(outline,b.p);
     else assert.equal(outline.length,4);
     collision++;
   }});
   console.log({id,high,panels,glass,expected,pv});
-  assert.equal(collision,id===2396?11:id===2570?2:1);
+  assert.equal(collision,id===2396?11:id===2570?4:id===4736?9:1);
   assert.ok(glass>=expected);
   if(id===2362)assert.ok(Math.abs(high-6.40)<.001);
   if(id===2397)assert.ok(Math.abs(high-11.11)<.001);
   if(id===2485)assert.equal(pv,277);
-  if(id===4736)assert.ok(Math.abs(high-14.70)<.01);
+  if(id===4736)assert.ok(Math.abs(high-14.08)<.01);
   if(id===2382)assert.ok(Math.abs(high-9.68)<.01);
 }
 

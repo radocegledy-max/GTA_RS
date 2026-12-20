@@ -1,3 +1,5 @@
+import {renderKupelnaCourt} from './kupelnaCourt99.js';
+import {skolskaRoof98,skolskaStacks98} from './skolska98.js';
 import {zeleznicnaRoof97} from './zeleznicna97.js';
 import {zeleznicnaStacks93} from './zeleznicna93.js';
 import {porchCollider92,renderOkruzna92} from './okruzna92.js';
@@ -50,6 +52,7 @@ import {renderPlantFace62,renderPlantRoof62} from './plant62.js';
 import {renderPlantFace62b,renderPlantRoof62b} from './plant62b.js';
 import {renderLink62} from './link62.js';
 import {renderHouseFront61} from './houseFronts61.js';
+import {barrel94} from './barrel94.js';
 import {renderHouseAerials61} from './houseAerials61.js';
 import {dukelMast91} from './dukelMast91.js';
 import {renderMeasuredStacks63} from './measuredStacks63.js';
@@ -105,6 +108,7 @@ import {renderHouseDetails54} from './houseFronts54.js';
 import {renderIndustrialFace54,renderIndustrialRoof54} from './industrial54.js';
 import {renderEnclosure54} from './enclosure54.js';
 import {renderCentreFace54,renderSmallRoofs54} from './smallRoofs54.js';
+import {renderJanosikova94} from './janosikova94.js';
 import {garageGate53,garageSide53} from './garageDetails53.js';
 import {renderBlueHalls53} from './blueHalls53.js';
 import {renderHouseDetails53} from './houseFronts53.js';
@@ -502,6 +506,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.yard92&&renderYard92(b,bldBuilder,colliderGrid))continue;
     if((idx===4232||idx===4233)&&renderCukrovarska93(b,bldBuilder,colliderGrid))continue;
     if(renderOpenLot56(b,bldBuilder,dem,colliderGrid))continue;
+    if(renderKupelnaCourt(b,bldBuilder,dem,colliderGrid))continue;
     if(renderEnclosure54(b,bldBuilder,colliderGrid))continue;
     if(renderPlant56b(b,bldBuilder,colliderGrid))continue;
     if(b.westYard75&&renderWestYard75(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
@@ -631,6 +636,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const plinthH = cat === 'garage' ? 0.18 : (cat === 'historic' ? 0.42 : 0.36);
     const yPlinth = yStreet + plinthH;
     const yTop = yStreet + b.h;
+    if(idx===1127&&barrel94(b,bldBuilder,yStreet,roofKey))continue;
     renderHouseAerials61(b,bldBuilder,yTop);
     if(idx===1484||idx===4831)flues87(b,bldBuilder,yTop);
     if(idx===2772)cornerCaps83(b,bldBuilder,yTop,roofKey,roofRgb);
@@ -642,6 +648,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===4332)markusaMast74(b,bldBuilder,yTop);
     if(idx===2912||idx===3922||idx===5098||idx===5589)roofDetails73(b,bldBuilder,yTop);
     renderMeasuredStacks63(b,bldBuilder,yTop);
+    if(idx===2806||idx===2990)skolskaStacks98(b,bldBuilder,yTop,buildings3d);
     if(idx===4929||idx===4936)zeleznicnaRoof97(b,bldBuilder,yTop);
     if(idx===4933)zeleznicnaStacks93(b,bldBuilder,yTop);
     if(idx===1906&&renderOkruzna92(b,bldBuilder,yTop,roofKey,roofRgb))continue;
@@ -908,6 +915,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (cat==='house') renderCentreDetails55(b,i,bldBuilder,yStreet,bays);
       if (cat === 'garage') {
         garageSide53(b,i,bldBuilder,yStreet);
+        if(b.janosikova94&&renderJanosikova94(b,i,bldBuilder,dem,gateVariants[6],gateTints))continue;
         // Only the likely access edge gets a gate. Party walls stay clear.
 
         if ((i===entry || b.garageEntries?.includes(i)) && seg>=2.35 && b.h>=1.8) {
@@ -1182,6 +1190,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.series?.rimava96&&rimavaRoof96(b,bldBuilder,yTop))continue;
     if(b.skultetyho72&&skultetyho72Roof(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(idx===2652&&novaRoof87(b,bldBuilder,yStreet,pitchTriangle))continue;
+    if(idx===2985&&skolskaRoof98(b,bldBuilder,yTop,pitchTriangle))continue;
     if(cat==='house'&&housePitch68(b,bldBuilder,yStreet,pitchTriangle))continue;
     if(idx===1||idx===2774||idx===3301)civicAerials57(b,bldBuilder,yTop);
     if(cat==='house'&&housePitch66(b,bldBuilder,yStreet,pitchTriangle))continue;

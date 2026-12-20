@@ -52,9 +52,20 @@ export function renderPavilion48(b,builder,dem,grid){
   if(!small){
     // 1616. Horizontal cap at 4.47–4.63 in SRF1, no ridge in HRES.
     // No reliable street datum along the field. Keep the 4.73 m BU top.
-    // Three dark bays on the unobscured end at 5.1, 6.6 and 10.1 m.
+    // The three dark bays have distinct widths. Pass 40 has edges
+    // at U=4.8..5.62, 6.1..7.1 and 9.5..10.67 along the short end.
     for(let i=0;i<3;i++)side(i,[]);
-    side(3,[5.12,6.61,10.09].map(x=>win(x,1.08,2.14,3.54)));
+    side(3,[win(5.21,.84,2.14,3.54),win(6.61,1.01,2.14,3.54),win(10.09,1.16,2.14,3.54)]);
+    // The pale corner fixture projects to V=.63 at 3.67–3.83 m.
+    // Two narrow upright traces break the parapet line near its
+    // end and centre. Their cross-sections and finishes are estimates.
+    const end=frame(3);
+    box(end,11.46,.015,3.31,3.67,.43,.06,gray);
+    box(end,11.48,.315,3.67,3.82,.38,.65,trim);
+    builder.antennaPass?.(true);
+    box(end,11.67,-.64,4.69,5.91,.12,.12,gray,'anthraciteMetal');
+    box(end,11.73,-18.85,4.69,5.27,.12,.12,gray,'anthraciteMetal');
+    builder.antennaPass?.(false);
     const f=frame(0);
     box(f,f.len/2,.59,h-.81,h-.62,f.len,1.26,gray);
     grid.addCeiling?.([p[0],pos(f,0,1.22),pos(f,f.len,1.22),p[1]],base+h-.81);

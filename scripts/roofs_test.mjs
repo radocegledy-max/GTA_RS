@@ -34,7 +34,8 @@ for (const model of models) {
   };
   buildLoD3Buildings([{...model,s:null}],dem,mats,builder,grid,null);
   // Ortho and street LiDAR show two barriers and open ground on 1094/312.C.
-  if(model.i===5684){
+  // Kúpeľná 2776 is an open car park with a grass verge.
+  if(model.i===5684||model.i===2776){
     assert.ok(measurements[model.i]);
     assert.equal(seen,false);
   }else if(model.i===4233){
@@ -49,6 +50,6 @@ for (const model of models) {
   }else assert.equal(seen,!!roofSurvey[model.i],model.i);
   if (seen) hits++;
 }
-assert.equal(hits+2,Object.keys(measurements).length);
+assert.equal(hits+3,Object.keys(measurements).length);
 assert.ok(hits>0);
 console.log({models:models.length,surveyedRoofs:hits,surveyedFaces:faces});

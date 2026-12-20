@@ -17,3 +17,11 @@ export const board1949={
   yOff:5.86776,rotY:1.028217,w:4.26,h:1.75,viewX:-397,viewZ:461,bg:'#a3a6bc',fg:'#ffffff',
   builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false
 };
+
+// The dark field with yellow lettering in 2570_3 is separate from the
+// utility cabinet. The wording is too small to transcribe. Leave it empty.
+export const bartokBoard={
+  id:'rs_2570_3',label:'B. Bartóka 1056/40 · štít',x:9.824282,z:198.249982,
+  yOff:3.121439,rotY:1.531601,w:1.44,h:.84,viewX:21.22,viewZ:203.96,bg:'#514135',fg:'#e2cc50',
+  builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false
+};

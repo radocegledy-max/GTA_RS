@@ -226,3 +226,36 @@ test('Rybárska, blank gables keep the scanned frame, colour bands and two low c
     assert.equal((cover.l+cover.r)/2<4,i===5);
   }
 });
+
+test('Západ gables have eight aligned lights on three measured axes away from the lifts',()=>{
+  for(const [id,i,tiles,face] of [
+    [927,44,['-20_2','-20_3'],-.10],
+    [927,54,['-19_3'],-.84],
+    [856,26,['-17_1'],-.82]
+  ]){
+    const b=find(id),cells=paint(b,i),samples=tiles.flatMap(tile=>wallSamples(b,i,tile));
+    assert.equal(cells.length,8);
+    for(const [row,c] of cells.entries()){
+      assert.ok(!c.cellar&&!c.balcony&&c.skol60&&c.row===row);
+      assert.equal(c.l,cells[0].l);
+      assert.ok(Math.abs((c.b-cells[0].b)-row*2.8)<1e-5);
+      const x=(c.l+c.r)/2,depth=p=>p.v<face-.24&&p.v>face-.66;
+      const strip=samples.filter(p=>p.y>c.b&&p.y<c.t&&depth(p));
+      const behind=strip.filter(p=>Math.abs(p.u-x)<.74).length;
+      const beside=strip.filter(p=>Math.abs(p.u-x-1.6)<.58).length;
+      assert.ok(behind>=5&&behind>beside,id+'_'+i+' row '+row+' '+behind+'/'+beside);
+    }
+  }
+});
+
+test('S. Kollára 373 has seven pale paint fields without punched openings',()=>{
+  const b=find(857),panels=endPanels(b,11),samples=wallSamples(b,11,'-18_1');
+  assert.equal(paint(b,11).length,0);
+  for(let j=0;j<7;j++){
+    const y=2.22+2.8*j;
+    assert.notDeepEqual(colorAt(panels,6.3,y),colorAt(panels,9,y));
+    const motif=samples.filter(p=>Math.abs(p.u-6.3)<1.5&&Math.abs(p.y-y)<.52&&p.v>-.59&&p.v<0);
+    assert.ok(motif.filter(p=>p.r-p.blue<21).length>14);
+    assert.ok(!samples.some(p=>Math.abs(p.u-6.3)<1.1&&Math.abs(p.y-y)<.5&&p.v<-.8));
+  }
+});

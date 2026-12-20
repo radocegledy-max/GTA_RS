@@ -7,6 +7,17 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['kupelna-parkovisko','Kúpeľná · parkovisko',2776,[167.34,0.37,457.41],[176.83,-2.75,444.6]],
+  ['novomeskeho-247-stit','L. Novomeského · štít',854,[-1503.28,5.82,159.17],[-1489.8,8.02,142.3]],
+  ['vansovej-1750-stit','T. Vansovej · štít',927,[-1494.23,8.79,330.3],[-1509.65,8.49,317.75]],
+  ['kirejevska-1173-stit','Kirejevská · okná na štíte',856,[-1317.58,8.73,150.99],[-1337.55,8.82,137.15]],
+  ['modra-hala','Západ · oblúkové čelo',1127,[-1272.35,0.03,346.96],[-1265.2,-0.52,357.4]],
+  ['skola-3117','Školská budova č. 3117',1725,[-818.41,10.0,1074.25],[-810.7,9.25,1061.1]],
+  ['janosikova-brany','Jánošíkova · päť brán',2210,[-559.71,-1.21,-9.86],[-564.69,-1.83,-13.66]],
+  ['bartoka-40-schody','B. Bartóka 40 · schody a tabuľa',2570,[2.63,-0.5,184.15],[-0.9,-0.06,196.65]],
+  ['skolska-15-kridlo','Školská 15 · prístavba',2577,[491.33,0.07,434.96],[481.85,-0.58,442.9]],
+  ['jesenskeho-1-chodnik','Jesenského 1 · krytý chodník',4736,[25.49,7.25,-300.65],[12.55,7.4,-306.5]],
+  ['skolska-3-stit','Školská 3 · strecha',2985,[204.59,14.19,298.55],[223.96,7.47,306.94]],
   ['okruzna-1884','Okružná 118 · zapustený vstup',1,[-888.79,9.39,1071.98],[-899.45,9.59,1077.15]],
   ['sportova-1','Športová 1 · triedy',610,[-721.94,4.89,151.02],[-735.9,4.64,136.15]],
   ['rybarska-1634-stit','Rybárska 1634 · štít',916,[-1666.62,3.22,-64.42],[-1678.15,2.56,-72.05]],

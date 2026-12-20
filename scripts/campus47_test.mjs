@@ -54,7 +54,8 @@ for(const [id,peaks] of heights){
   assert.deepEqual([...levels.keys()].sort((a,b)=>a-b),peaks);
   // The three flat decks on Rožňavská still peak at 6.95. A measured
   // rooftop outlet rises another 90 cm above that membrane.
-  assert.ok(Math.abs(peak-(id===2596?7.85:peaks.at(-1)))<.001);
+  // The roof access guard extends 50 cm above the 1281 deck.
+  assert.ok(Math.abs(peak-(id===2596?7.85:id===1281?11.69:peaks.at(-1)))<.001);
   assert.equal(mast,false);
   assert.equal(masts,id===1280?3:id===1282?1:0);
   if(masts)assert.ok(Math.abs(tip-(id===1280?12.80:12.74))<.001);
@@ -72,7 +73,12 @@ for(const [id,peaks] of heights){
     assert.equal(doors,3);
     assert.ok(levels.get(7.72)>442);
   }
-  if(id===1281)assert.ok(recess>25&&recess<27);
+  if(id===1281){
+    assert.ok(recess>25&&recess<27);
+    assert.equal(collisions.length,1);
+    assert.equal(soffits.length,1);
+    assert.ok(Math.abs(soffits[0]-3.83)<.001);
+  }
   if(id===1282||id===1284)assert.equal(recess,0);
   if(id===1283||id===1284){
     assert.equal(b.c,'commercial');

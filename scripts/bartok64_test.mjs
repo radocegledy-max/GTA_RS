@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {bartokBoard} from '../src/engine/premisesBoards67.js';
 import {readFileSync as file} from 'node:fs';
 import * as THREE from 'three';
 import {buildRimavskaSobotaCity,BucketBuilder,SpatialCollisionGrid} from '../src/engine/city.js';
@@ -53,6 +54,25 @@ for(const shift of [0,.5,-.4]){
   check(3.14,.86,'plasterClean',-.26);
   assert.ok(grid.contains(...point(3.2,.73)));
   assert.ok(!grid.contains(...point(3.2,1.13)));
+  const [signX,signZ]=point(8.66,.085);
+  assert.ok(Math.hypot(signX-bartokBoard.x,signZ-bartokBoard.z)<.001);
+  assert.ok(Math.abs(dem.heightAt(signX,signZ)+bartokBoard.yOff-(b.yg+.14)-3.14)<.001);
+  assert.ok(!bartokBoard.title&&!bartokBoard.imageData);
+  const [u,v]=p[6],[r,s]=p[7],length=Math.hypot(r-u,s-v),A=(r-u)/length,C=(s-v)/length;
+  const front=(j,d)=>[u+A*j-C*d,v+C*j+A*d];
+  const opening=(j,y,k,depth)=>{
+    const [x,z]=front(j,1.4);
+    hit(new V(x,base+y,z),new V(C,0,-A),k,1.4+depth);
+  };
+  opening(2.42,2.14,'winGlassModern',.21);
+  opening(7.86,2.14,'winGlassModern',.32);
+  opening(5.18,1.65,'plasterClean',.44);
+  opening(6.49,1.65,'plasterClean',-.21);
+  opening(9.52,1.65,'plasterClean',.43);
+  for(const j of [5.14,9.55]){
+    assert.ok(grid.contains(...front(j,.52)));
+    assert.ok(!grid.contains(...front(j,.91)));
+  }
   const top=(x,z,key,y)=>hit(new V(x,base+18,z),new V(0,-1,0),key,18-y);
   for(const [s,t,hi,lo] of [[206.46,211.57,4.72,3.69],
     [211.34,216.47,4.61,3.08],[215.94,221.25,4.13,2.88]]){

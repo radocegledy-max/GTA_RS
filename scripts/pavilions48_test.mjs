@@ -39,6 +39,9 @@ for(const [id,peak,windows,entries] of [[1616,4.73,3,0],[3039,4.96,5,1]]){
     for(let i=0;i<4;i++)assert.ok(survey.photoKeys.includes('3039_'+i));
   }
   else{
+    assert.equal(tips.length,12);
+    for(const [j,expected] of [[4,5.91],[10,5.27]])
+      for(const q of tips[j])assert.ok(Math.abs(q[1]-b.yg-.14-expected)<.001);
     assert.equal(rings[0].length,4);
     assert.deepEqual(rings[0].slice(2),b.p.slice(2));
     for(const [j,d] of [[0,1.16],[1,1.11]]){

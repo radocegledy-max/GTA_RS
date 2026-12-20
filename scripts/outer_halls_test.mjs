@@ -33,12 +33,19 @@ const area=p=>p.reduce((s,[x,,z],i)=>{
 const flat=p=>-area(p.map(([x,z])=>[x,0,z]));
 
 import records from '../src/data/outer-halls.json' with {type:'json'};
-assert.equal(records.length,17);
-assert.equal(all.filter(q=>q.outerHall).length,records.length);
+import revised from '../src/data/hall-revisions.json' with {type:'json'};
+const reviewed=[...records,...revised];
+assert.equal(records.length,23);
+assert.equal(revised.length,5);
+assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
-for(const {i,height,rise,ref,lots,arch,p} of records){
+for(const {i,height,rise,ref,lots,arch,p,measured} of reviewed){
   const b=all.find(q=>q.i===i);
   assert.deepEqual(b.p,p);
+  for(const [x,z]of p){
+    assert(Math.max(Math.abs(x),Math.abs(z))<dem.half);
+    assert(Number.isFinite(dem.heightAt(x,z)));
+  }
   assert.deepEqual(map.buildings[i].p,p);
   assert.equal(b.c,'industrial');
   assert.equal(bu[i].ref,ref);
@@ -70,8 +77,11 @@ for(const {i,height,rise,ref,lots,arch,p} of records){
     }
   }
   assert(Math.abs(covered-flat(p))<.001);
-  assert.equal(slopes.size,arch?16:rise?2:1);
-  assert(Math.abs(high-.14-b.y0-height)<.001);
+  assert.equal(slopes.size,arch?16:i===6560?3:rise?2:1);
+  if(measured){
+    assert.equal(b.estimate.source,'scan');
+    assert(Math.abs(high-b.y0-measured[1])<.001);
+  }else assert(Math.abs(high-.14-b.y0-height)<.001);
   assert.equal(hit(down(...centre)),i);
   assert(grid.contains(...centre));
   console.log({i,covered,height,slopes:slopes.size});
@@ -80,3 +90,20 @@ for(const {i,height,rise,ref,lots,arch,p} of records){
 for(const {x,z}of roadsideSlots)assert(!grid.contains(x,z));
 for(const [x,z]of [...osm.trees,...cityTrees,...extraTrees])assert(!grid.contains(x,z));
 console.log('Total projected area',total);
+
+// Service roads can pass very close to industrial outbuildings. Sample
+// both asphalt edges with the actual game widths, including necks.
+import {streetProfile,streetWidthAt,applyRoadFits} from '../src/engine/roadFits.js';
+applyRoadFits(osm);
+for(const id of [69,560,598,714,739,970]){
+  const road=osm.roads[id],width=streetProfile(road)[1];
+  assert.deepEqual(road.p,map.roads[id].p);
+  for(let j=1;j<road.p.length;j++){
+    const [x,z]=road.p[j-1],[u,v]=road.p[j],dx=u-x,dz=v-z,L=Math.hypot(dx,dz);
+    const count=Math.ceil(4*L);
+    for(let k=0;k<=count;k++){
+      const a=x+k*dx/count,c=z+k*dz/count,hw=streetWidthAt(road,a,c,width)/2;
+      for(const d of [-hw,0,hw])assert(!grid.contains(a-d*dz/L,c+d*dx/L),id);
+    }
+  }
+}

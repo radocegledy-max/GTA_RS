@@ -214,12 +214,19 @@ for(const [i,xs,u] of [[5,[.92,2.18,3.48,4.83,6.02],9.17],[9,[5.24,6.51,7.82,9.0
 // Pass 47. Three sashes per wide classroom bay on both adjoining
 // elevations. The measured jambs stay in place.
 const triple2529=q=>({...q,mullions:[q.x-q.w/6,q.x+q.w/6]});
-wall('2529_7',pistachio,[bank([2.66,5.66,8.7,11.71,14.69],2.27,stair,middle,upper).map(triple2529)]);
+// The depth steps on each storey are relative to the nearest strip
+// of plaster. Runs 45 and 47 each have a different horizontal drift.
+const classroomRows=(axes,width,...rows)=>rows.flatMap(([level,depth])=>
+  bank(axes,width,level).map(q=>({...triple2529(q),depth})));
+wall('2529_7',pistachio,classroomRows([2.66,5.66,8.7,11.71,14.69],2.27,
+  [stair,.33],[middle,.33],[upper,.30]));
 // The long classroom elevation at 19 has 11 axes. SRF1 returns at
 // all three levels give a 3.00 m pitch. Interpolate through the trees
 // at U=20–24, following the three levels visible on 7 and 12.
-wall('2529_19',lemon,[bank(seq(2.11,2.99,11),2.21,stair,middle,upper)]);
-wall('2529_12',lemon,[bank([1.62,4.56,7.64],2.37,stair,middle,upper).map(triple2529)]);
+wall('2529_19',lemon,classroomRows(seq(2.11,2.99,11),2.21,
+  [stair,.35],[middle,.25],[upper,.27]));
+wall('2529_12',lemon,classroomRows([1.62,4.56,7.64],2.37,
+  [stair,.32],[middle,.28],[upper,.30]));
 for(const i of [6,8,10])wall('2529_'+i,pistachio);
 // The smaller Družstevná wing is two storeys. The 2528_9 atlas ends
 // just above the entrance. The upper openings and bays in the courtyard
@@ -269,7 +276,10 @@ wall('2087_7','e6e3da',[bank(plinth2087,.79,[.38,.88]).map(q=>({...q,depth:.35})
    band('138b55',[0,9.99,10.66,12.31],[19.05,35.12,10.66,12.31],
     [12,16.92,4.26,10.66],[12,12.58,0,4.26],[16.29,16.92,0,4.26])],
   [12.42,16.55,4.24,5.96]);
-wall('2526_2',pistachio,[bank([4.87,7.75,10.8,13.91,16.99,19.93,22.94],2.26,[.88,2.39],[4.22,5.66])]);
+// Pass 46 resolves three leaves. Bright uprights recur about 37 cm
+// either side of the centre. The two sills sit at .7 and 4.1 m.
+wall('2526_2',pistachio,classroomRows([4.87,7.75,10.8,13.91,16.99,19.93,22.94],2.26,
+  [[.73,2.39],.26],[[4.10,5.72],.26]));
 
 // The classroom bands on P. Dobšinského break at the solid gables.
 // The three sister wings share spacing. End offsets follow the observed
@@ -407,6 +417,15 @@ wall('2577_22',chalk2577,[
   {...pane(2.08,3.54,'door',.87,2.98),depth:.49},
   ...ribbon(.38,3.78,[1.08,1.75,2.42,3.09],[[3.41,5.18],[7.17,8.91]])
     .map(q=>({...q,depth:.69,rail:.52}))
+]);
+
+// The far stair tower faces a low lean-to on 28. In pass 45
+// both returns behind its roof are solid, with two broad recessed
+// lights on the outer face. The four divisions are estimated.
+for(const i of [28,29])wall('2577_'+i,chalk2577);
+wall('2577_30',chalk2577,[
+  {...pane(1.58,2.77,'light',.92,2.83),depth:.16,mullions:[.89,1.58,2.27],rail:[]},
+  {...pane(1.58,2.77,'light',5.51,7.53),depth:.20,mullions:[.89,1.58,2.27],rail:[]}
 ]);
 
 // Okružná: solid return with an external flight, red double doors
@@ -792,6 +811,36 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
       bar('plasterClean',u-.057,u+.057,-.22,h,3.54,.114,steel);
       block(u-.065,u+.065,3.475,3.605);
     }
+  }
+  if(key==='2577_28'){
+    // U follows the cadastral edge. The additional low volume ends
+    // at V=3.31 m, not at the drip edge (3.66). The surface is dark
+    // and continuous above the lighter plinth. Its use is unknown.
+    // Fitted tops in pass 45 are 2.36 near the wall and 2.04 at
+    // the outer edge. The fascia thickness and finish are estimates.
+    const d=3.31,e=3.66,r=len-.008,top=v=>2.39-.35*v/e;
+    const dark=tone('474346'),plinth=tone('9b948b'),cap=tone('936a63');
+    const left=[-dx,0,-dz],right=[dx,0,dz],slope=.35/e;
+    const up=[-dz*slope,1,dx*slope].map(a=>a/Math.hypot(1,slope));
+    for(const [lo,hi,tint] of [[-1.6,.96,plinth],[.96,top(d)-.08,dark]]){
+      const rear=lo>0?top(0)-.08:hi;
+      face('plasterClean',0,r,lo,hi,d,tint);
+      quad('plasterClean',point(0,lo,0),point(0,lo,d),point(0,hi,d),point(0,rear,0),left,tint);
+      quad('plasterClean',point(r,lo,d),point(r,lo,0),point(r,rear,0),point(r,hi,d),right,tint);
+    }
+    const l=-.15;
+    for(const h of [0,.08]){
+      const corners=[point(l,top(0)-h,0),point(l,top(e)-h,e),point(r,top(e)-h,e),point(r,top(0)-h,0)];
+      if(h)quad('roofSoffit',...corners.reverse(),up.map(x=>-x));
+      else quad('plasterClean',...corners,up,cap);
+    }
+    face('plasterClean',l,r,top(e)-.08,top(e),e,cap);
+    for(const u of [l,r]){
+      const corners=[point(u,top(0)-.08,0),point(u,top(e)-.08,e),point(u,top(e),e),point(u,top(0),0)];
+      if(u===l)quad('plasterClean',...corners,left,cap);
+      else quad('plasterClean',...corners.reverse(),right,cap);
+    }
+    collision?.addPolygon([[0,0],[0,d],[r,d],[r,0]].map(([u,v])=>[x+dx*u-dz*v,z+dz*u+dx*v]));
   }
   if(key==='2577_22'){
     // U measured along p21->p24. At V 2.85 the pavement gives way

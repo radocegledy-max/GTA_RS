@@ -53,3 +53,45 @@ for run in (16,20,26):
     tip = np.percentile(t[:,2],99)
     assert 13.95<tip<14.59
     print(run,'crown points',len(t),'centre',mid[:2],'P99',tip)
+
+# Three north-facing returns. Check the narrow projections and the recess
+# of the short window in two drives. Registration of drive 24 is excluded.
+def strip(run,edge):
+    rows=[]
+    for tile in ['t_-1_2.npz','t_0_2.npz']:
+        with np.load(source / str(run) / tile,allow_pickle=False) as t:
+            x,y,z=t['p'].T
+            rows.append(np.c_[x,y-model['yg']-.14,z,t['rgb'].mean(axis=1)])
+    x,h,z,value=np.concatenate(rows).T
+    a,c=p[edge+1]-p[edge]
+    u,v=((np.c_[x,z]-p[edge])@np.array([[a,-c],[c,a]])/np.hypot(a,c)).T
+    return u,v,h,value
+
+
+for run,floor in [(20,.29),(26,.62)]:
+    u,v,h,value=strip(run,4)
+    for axis in [1.04,4.48]:
+        sel=(abs(u-axis)<.2)&(v>.12)&(v<.88)&(h>floor+2.9)&(h<floor+4.0)
+        assert sel.sum()>12 and np.percentile(v[sel],90)>.46
+    centre=(u>2.34)&(u<3.54)&(abs(v)<.6)
+    plaster=centre&(h>floor+1.24)&(h<floor+1.53)
+    window=centre&(h>floor+1.91)&(h<floor+2.94)
+    depth=np.median(v[plaster])-np.median(v[window])
+    assert abs(depth-.22)<.035 and window.sum()>60
+    print('2570_4 recess',run,window.sum(),round(depth,3))
+for run in (16,20):
+    u,v,h,value=strip(run,3)
+    sign=(u>7.84)&(u<9.46)&(h>2.66)&(h<3.65)&(abs(v)<.13)
+    surround=(u>7.84)&(u<9.46)&(h>3.76)&(h<4.2)&(abs(v)<.13)
+    assert sign.sum()>110 and np.median(value[sign])<np.median(value[surround])*.65
+    print('2570_3 sign',run,sign.sum())
+u,v,h,value=strip(26,6)
+for a,c,plane,d in [(1.8,2.75,.14,.22),(4.78,5.47,.17,.45),
+                     (5.62,6.21,.16,-.21),(7.28,8.35,.20,.33),(8.86,9.5,.16,.44)]:
+    sel=(u>a)&(u<c)&(abs(v)<.6)&(h>2.18)&(h<2.86)
+    depth=plane-np.median(v[sel])
+    assert sel.sum()>22 and abs(depth-d)<.045
+    print('2570_6 profile',a,c,sel.sum(),round(depth,3))
+for a,c,y in [(.15,.43,.94),(.59,.77,.73),(1.06,1.5,.62)]:
+    sel=(v>a)&(v<c)&(u>4.38)&(u<5.55)&(h<.97)
+    assert sel.sum()>=12 and abs(np.median(h[sel])-y)<.04

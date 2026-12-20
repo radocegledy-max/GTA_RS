@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
-import { premisesBoards67, board1949 } from './premisesBoards67.js';
+import { premisesBoards67, board1949, bartokBoard } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -290,6 +290,12 @@ const DEFAULT_SLOTS = [
     w:1.2,h:3.4,viewX:257.934,viewZ:439.891,
     builtin:true,enabled:true,gable:true,mode:'text',title:'',subtitle:'',
     bg:'#231b32',fg:'#ffffff',imageData:'',url:'',glow:false,...defaultScheduleFields('B')},
+  // 1127_0. The panorama resolves a pale panel, but not its lettering.
+  {id:'rs_1127_0',label:'Oblúková hala · RS 1127',x:-1265.248178,z:357.318892,
+    yOff:2.931993,rotY:-2.3825042,w:6.02,h:1.88,
+    viewX:-1272.75572,viewZ:349.40553,builtin:true,enabled:true,gable:true,
+    mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false,
+    bg:'#918f96',fg:'#222222',...defaultScheduleFields('B')},
   ...novaBoards74.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   // 3159_4 / 3159_7. Transverse roof sign, centre Y=2.565 m.
   // Leave the partially visible wording unfilled. The frame measures
@@ -308,6 +314,7 @@ const DEFAULT_SLOTS = [
     ...defaultScheduleFields('B')},
   {...amfiBoard70, ...defaultScheduleFields('B')},
   {...board1949, ...defaultScheduleFields('B')},
+  {...bartokBoard, ...defaultScheduleFields('B')},
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...estateBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -482,7 +489,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
-    const inset = novaMounted74(slot.id) ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0' ? .015 : .12;
     const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
     housing.position.z = board ? 0 : -0.06;
     housing.castShadow = true;

@@ -49,7 +49,8 @@ for(const [id,tiles,edges] of [
     const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
       .filter(([u,v])=>u>0&&u<len&&v> -2.55&&v<4.2);
     const check=(u,y,material,depth)=>{
-      const ray=new THREE.Ray(new V(x+dx*u-dz*.54,base+y,z+dz*u+dx*.54),new V(dz,0,-dx));
+      const offset=j===3?.85:.54;
+      const ray=new THREE.Ray(new V(x+dx*u-dz*offset,base+y,z+dz*u+dx*offset),new V(dz,0,-dx));
       let distance=Infinity,key=null,color=null;
       for(const {t,key:k,color:hex} of tris){
         const hit=ray.intersectTriangle(...t,true,new V());
@@ -57,7 +58,7 @@ for(const [id,tiles,edges] of [
       }
       const message=[edge,u,y,key,distance].join(' ');
       assert.equal(key,material,message);
-      if(depth!==undefined)assert.ok(Math.abs(distance-.54-depth)<.002,message);
+      if(depth!==undefined)assert.ok(Math.abs(distance-offset-depth)<.002,message);
       return color;
     };
     const pos=(u,d)=>[x+dx*u-dz*d,z+dz*u+dx*d];
@@ -81,6 +82,25 @@ for(const [id,tiles,edges] of [
       assert.ok(R.length>=10,R.length);
       // The window axes use the original start of this return.
       for(const u of [5.12,6.61,10.09])check(u-.23,3.06,'winGlassModern',.15);
+      for(const [mid,w] of [[5.21,.84],[6.61,1.01],[10.09,1.16]]){
+        const dark=wall.filter(([u,v,h,r])=>Math.abs(u-mid)<w/2&&v>-.35&&v<.18&&h>2.27&&h<3.41&&r<180);
+        assert.ok(dark.length>=25,[mid,dark.length]);
+        for(const sign of [-1,1]){
+          check(mid+sign*(w/2-.10),3.12,'winGlassModern',.15);
+          check(mid+sign*(w/2+.06),3.12,'plasterClean',0);
+        }
+      }
+      const fixture=wall.filter(([u,v,h])=>u>11.05&&u<11.84&&v>.05&&v<1&&h>3.54&&h<4);
+      assert.ok(fixture.length>=12&&fixture.some(([,v])=>v>.62));
+      check(11.44,3.73,'plasterClean',-.64);
+      check(11.44,3.46,'plasterClean',-.045);
+      check(11.44,4.01,'plasterClean',0);
+      const points=cloud.map(([u,v,y])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y]);
+      for(const [mid,d,peak,n] of [[11.67,.64,5.91,15],[11.73,18.85,5.27,3]]){
+        const post=points.filter(([u,v,h])=>Math.abs(u-mid)<.21&&Math.abs(v+d)<.21&&h>4.72&&h<6.12);
+        assert.ok(post.length>=n&&Math.abs(Math.max(...post.map(p=>p[2]))-peak)<.17,[mid,post.length]);
+        check(mid+.03,peak-.03,'anthraciteMetal',d-.06);
+      }
     }
     console.log(edge,'survey and canopy clearance OK');
   }

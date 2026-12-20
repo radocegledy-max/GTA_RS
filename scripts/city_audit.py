@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / 'public/data'
 OUTER_HALLS = {q['i'] for q in json.loads((ROOT/'src/data/outer-halls.json').read_bytes())}
 FLAGS = {
+    'open_ground':'Pôvodný obrys domu je podľa merania otvorená plocha',
     'outside':'Pôdorys presahuje terén hry',
     'small':'Drobný objekt bez samostatného modelu',
     'bridge':'Premostenie mimo modelov budov',
@@ -32,6 +33,7 @@ FLAGS = {
     'height':'Výrazný rozdiel oproti výške ZBGIS',
 }
 HEIGHTS = {
+    'fence':'Odhad výšky oplotenia podľa snímok',
     'airborne':'Strecha podľa leteckého LiDARu',
     'wall':'Odkvap odhadnutý zo skenu', 'peak':'Odvodená z výšky ZBGIS',
     'bu_group':'Odhad zo skupiny stavieb ZBGIS', 'bu':'Kalibrácia podľa ZBGIS',
@@ -151,6 +153,8 @@ def report(models):
                    scanWalls=scans[i],photoWalls=photos[i],renderPhotos=b.get("renderPhotos",0),
                    p=ring(shape.exterior),ho=[ring(r) for r in shape.interiors],
                    plan=plan,flags=flags,overlaps=[])
+        if row['category']=='openCourt':
+            flags.append('open_ground')
         if points and 'rawCount' in points:
             row.update(rawCount=points['rawCount'],rawHighCells=points['rawHighCells'])
         if i in edges:

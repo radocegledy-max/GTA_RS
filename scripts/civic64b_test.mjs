@@ -16,6 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
+  [2577,['5_5','6_5'],[28,30]],
   [2827,['-2_6','-2_7','-1_6','-1_7'],[2,11,18,23]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
@@ -49,7 +50,8 @@ for(const [id,tiles,edges] of [
     const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
       .filter(([u,v])=>u>0&&u<len&&v> -2.55&&v<4.2);
     const check=(u,y,material,depth)=>{
-      const ray=new THREE.Ray(new V(x+dx*u-dz*.54,base+y,z+dz*u+dx*.54),new V(dz,0,-dx));
+      const start=j===28?3.94:.54;
+      const ray=new THREE.Ray(new V(x+dx*u-dz*start,base+y,z+dz*u+dx*start),new V(dz,0,-dx));
       let distance=Infinity,key=null,color=null;
       for(const {t,key:k,color:hex} of tris){
         const hit=ray.intersectTriangle(...t,true,new V());
@@ -57,10 +59,48 @@ for(const [id,tiles,edges] of [
       }
       const message=[edge,u,y,key,distance].join(' ');
       assert.equal(key,material,message);
-      if(depth!==undefined)assert.ok(Math.abs(distance-.54-depth)<.002,message);
+      if(depth!==undefined)assert.ok(Math.abs(distance-start-depth)<.002,message);
       return color;
     };
-    if(j===2){
+    const median=(rows,column)=>rows.map(q=>q[column]).sort((a,b)=>a-b)[Math.floor(rows.length/2)];
+    if(j===28){
+      const front=wall.filter(([u,v,h])=>u<6.54&&v>3.02&&v<3.58&&h>.78&&h<1.90);
+      assert.ok(front.length>=50&&Math.abs(median(front,1)-3.31)<.05);
+      const at=(u,v)=>[x+dx*u-dz*v,z+dz*u+dx*v];
+      for(const u of [.31,3.54,6.42]){
+        assert.ok(grid.contains(...at(u,3.24)));
+        assert.ok(!grid.contains(...at(u,3.48)));
+        check(u,.75,'plasterClean',-3.31);
+        check(u,1.73,'plasterClean',-3.31);
+        check(u,1.99,'plasterClean',-3.66);
+        check(u,3.13,'plasterClean',0);
+        check(u,5.51,'plasterClean',0);
+      }
+      for(const [s,t,h] of [[.18,.61,2.36],[3.2,3.7,2.04]]){
+        const roof=wall.filter(([u,v,y])=>u>.16&&u<6.54&&v>s&&v<t&&y>1.91&&y<2.48);
+        assert.ok(roof.length>=12&&Math.abs(median(roof,2)-h)<.01,[s,roof.length]);
+        const v=(s+t)/2,[X,Z]=at(3.21,v);
+        const ray=new THREE.Ray(new V(X,base+20,Z),new V(0,-1,0));
+        let height=-Infinity;
+        for(const {t} of tris){
+          const hit=ray.intersectTriangle(...t,true,new V());
+          if(hit)height=Math.max(height,hit.y-base);
+        }
+        assert.ok(Math.abs(height-h)<.03,[v,height]);
+      }
+    }else if(j===30){
+      const layer=(a,b)=>wall.filter(([u,v,h])=>u>.1&&u<3.1&&v>-.72&&v<.42&&h>a&&h<b);
+      const panel=layer(3.3,4.76);
+      assert.ok(panel.length>60);
+      for(const [a,b,d] of [[1.05,2.52,.16],[5.67,7.12,.20]]){
+        const glass=layer(a,b),y=(a+b)/2;
+        assert.ok(glass.length>60&&Math.abs(median(panel,1)-median(glass,1)-d)<.04);
+        for(const u of [.53,1.25,1.91,2.64])check(u,y,'winGlassModern',d);
+        for(const u of [.89,1.58,2.27])check(u,y,'trimWhite',d-.032);
+      }
+      check(1.2,4.17,'plasterClean',0);
+      check(1.2,8.43,'plasterClean',0);
+    }else if(j===2){
       const posts=[1.74,4.74,7.77,10.72,13.61,16.42];
       // Pass 24. The 25 mm/m skew is against the cadastral edge.
       const upper=wall.filter(([u,v,y])=>y>12.42&&y<13.12&&Math.abs(v+.025*u-.9)<.55);

@@ -252,6 +252,8 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Cukrovarská 38 · pôdorys ZBGIS, tri okná a samostatná brána podľa fotografie a skenu. Porovnanie zachováva pôvodný rozsah záberu.';
     }else if(id===2362&&b.premises1949){
       el('#origin').textContent='P. Dobšinského · súp. č. 1949. Osem otvorov a bočná stena podľa skenu. Fotografia zachytáva iba časť steny 11. Dve úrovne strechy podľa skenu a ortofotomapy. Vstupy a obsah tabule ostávajú neisté.';
+    }else if(id===4736&&b.source4736){
+      el('#origin').textContent='Jesenského 63/1 · rovina čelnej steny, dve okná a prístrešok podľa jázd 20 a 31. Fotografia zachytáva iba dolnú časť steny 4. Zakryté detaily vstupu a zadná hrana strešnej miestnosti ostávajú neisté.';
     }else if(id===2397&&b.source630){
       el('#origin').textContent='Súp. č. 630 · priečelie s ôsmimi hornými oknami podľa jázd 25 a 43. Rebrík a strešné prvky podľa bodov skenu, presné členenie výkladov je odhadnuté.';
     }else if(id===2383&&b.source4620){

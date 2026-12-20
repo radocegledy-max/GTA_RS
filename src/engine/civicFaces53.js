@@ -36,11 +36,17 @@ add(908,[19],'c9cdd0');
 add(3155,[0],'96979b');
 add(3155,[1],'96979b',[],[band(5.34,5.51,'e6ddbf')]);
 
-// The lower bank is inset by ~1.2 m in the point cloud. Its width
-// is independent of the two small service windows at the left end.
-const bays=seq(7.22,5.98,4);
-add(1725,[5],'c6d0b9',[row([.99,2.95],.86,[2.04,3.04],[5.7,6.76]),
-  bays.map(x=>light(x,4.38,0,3.39,'deepRibbon')),row(bays,4.91,[5.01,6.79])]);
+// 1725_5, pass 9. Right ground-floor reveals at U=9.75, 15.67,
+// 21.72 and 27.61. Depth below the spandrel is 1.33-1.35 m,
+// compared with 0.36-0.42 m above. The four upper lights repeat
+// every 1.2 m. The partly hidden lower frames use the same axes.
+const bays=seq(7.39,5.98,4);
+const bars=x=>[x-1.2,x,x+1.2];
+add(1725,[5],'c6d0b9',[
+  row([.99,2.95],.86,[2.04,3.04],[5.7,6.76]).map(q=>({...q,depth:.28})),
+  bays.map(x=>({...light(x,4.64,0,3.27,'deepRibbon'),depth:1.34,mullions:bars(x),rail:[]})),
+  bays.map(x=>({...light(x,5.02,4.90,6.87),depth:.39,mullions:bars(x),rail:.65}))
+]);
 
 // Školská and its neighbour. Each has three tiers of triplets on
 // the long bay; the exposed stair end has only a single vertical run.
@@ -131,6 +137,9 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
     .map(([u,d])=>[x+dx*u-dz*d,z+dz*u+dx*d]));
   const box=(u,d,lo,hi,w,depth,tint)=>roofBox(builder,{x,z,dx,dz},u,d,
     base+lo,base+hi,w,depth,'plasterClean',tint);
+  // Only the first recess has a continuous light apron resolved
+  // 0.34 m in front of the glass. Its hidden base is estimated.
+  if(key==='1725_5')box(8.06,-1.19,-.46,1.79,3.1,.36,color('c1c6b8'));
   if(key==='6_0'){
     const iron=color('843730'),steel=color('878785'),end=7.41;
     const [ex,,ez]=p(end,0,.42),foot=dem.surfaceAt(ex,ez)-base;
