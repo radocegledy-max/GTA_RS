@@ -17,7 +17,7 @@ const mats=new Proxy({},{get:(_,name)=>({name})});
 const counts={2229:2,2230:2,2231:2,2232:3,2233:2,2381:4,2384:4,1276:3};
 const selected=models.filter(b=>b.i in counts);
 
-test('All 22 entries line up with the actual door geometry across sloping terrain',()=>{
+test('All 22 primary entries line up with the actual door geometry across sloping terrain',()=>{
   assert.equal(selected.length,Object.keys(counts).length);
   const old=structuredClone(selected);
   prepareEstateEntrances(selected);
@@ -33,7 +33,10 @@ test('All 22 entries line up with the actual door geometry across sloping terrai
       }
     },{addPolygon(){}},atlas);
     const doors=mesh.children.find(o=>o.material?.name==='shopDoorArch');
-    assert.equal(doors.count,positions.length,b.i);
+    // On Malohontská there is also a secondary entrance per core,
+    // covered separately by malohontska130_test.
+    const extra=b.i===2232?3:[2229,2230,2231,2233].includes(b.i)?2:0;
+    assert.equal(doors.count,positions.length+extra,b.i);
     for(const {edge,x} of positions){
       const {tx,tz,party}=info.edges[edge],[a,c]=b.p[edge];
       assert.ok(!party);

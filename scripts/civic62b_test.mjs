@@ -16,6 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
+  [5,['-10_13'],[0,1]],
   [6,['-11_13'],[3,5,15]], [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]],
   [4503,['-8_-5'],[13]],[4504,['-8_-5'],[2]],[4505,['-7_-4'],[3]],
   [4506,['-8_-5','-8_-4','-7_-5','-7_-4'],[1]],
@@ -64,7 +65,41 @@ for(const [id,tiles,edges] of [
       assert.equal(key,material,message);
       if(depth!==undefined)assert.ok(Math.abs(distance-1.35-depth)<.002,message);
     };
-    if(edge==='6_3'){
+    if(edge==='5_0'){
+      const piers=[19.3,21.8,24.8,27.8,30.77,33.8,36.98,39.86,42.84,45.75,48.36];
+      for(const [k,u] of piers.entries()){
+        for(const y of [1.73,5.25,8.85])check(u,y,'plasterClean',0);
+        const returns=wall.filter(([x,v,h])=>Math.abs(x-u)<.18&&v>-.21&&v<.16&&
+          ((h>4.16&&h<6.08)||(h>7.83&&h<9.70)));
+        assert.ok(returns.length>=5,[edge,u,returns.length]);
+        if(k===0)continue;
+        const l=piers[k-1],m=(u+l)/2;
+        for(const [lo,d] of [[1.01,.31],[4.20,.31],[7.88,.29]]){
+          const glass=wall.filter(([x,v,h])=>x>l+.3&&x<u-.3&&v>-.56&&v<-.22&&h>lo&&h<lo+1.6);
+          assert.ok(glass.length>=4,[edge,m,lo,glass.length]);
+          check(m+.19,lo+1.01,'winGlassModern',d);
+        }
+      }
+    }else if(edge==='5_1'){
+      for(const [y,h] of [[3.24,4.66],[6.83,8.25]]){
+        const guard=wall.filter(([u,v,t])=>u>12.41&&u<13.64&&t>y&&t<y+1.06&&
+          Math.abs(v-.75*(u-12.19))<.2);
+        assert.ok(guard.length>=15,guard.length);
+        check(13.08,y+.61,'plasterClean');
+        check(13.08,h,'shopGlass',.45);
+        check(9.24,h,'winGlassModern',.38);
+      }
+      const inside=(u,d)=>grid.contains(x+u*dx-d*dz,z+u*dz+d*dx);
+      // A vertical ray through the outer radius crosses two treads.
+      const u=15.46,v=1.84;
+      const ray=new THREE.Ray(new V(x+u*dx-v*dz,base+10,z+u*dz+v*dx),new V(0,-1,0));
+      const steps=tris.filter(({key})=>key==='anthraciteMetal').map(({t})=>
+        ray.intersectTriangle(...t,true,new V())?.y).filter(Number.isFinite).map(y=>y-base);
+      assert.equal(steps.length,2);
+      assert.ok(steps.some(y=>y>1.55&&y<2.1)&&steps.some(y=>y>5.02&&y<5.74),steps);
+      assert.ok(inside(15.08,1.2)&&inside(15.08,2.16));
+      assert.ok(!inside(15.08,2.44)&&!inside(12.81,1.34));
+    }else if(edge==='6_3'){
       // In between the uprights, a ray at eye level crosses the
       // gallery and first touches the wall on p2 -> p5.
       const offset=([X,Z])=>[(X-x)*dx+(Z-z)*dz,(Z-z)*dx-(X-x)*dz];

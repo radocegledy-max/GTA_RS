@@ -141,8 +141,12 @@ const cornices={2650:[0,5.42,0],2839:[6,4.57,.34],2032:[10,5.62,.65]};
 function adjustCornice(b){
   const item=cornices[b.i];
   if(!item||!eligible(b)||b.sectionEave||b.roof46||b.airborneRoof||
-      b.ringHeights||b.ho?.length||b.sectionWindows||Math.abs(b.h-item[1])>.001)return;
+      b.ringHeights||b.ho?.length||Math.abs(b.h-item[1])>.001)return;
   const [i,,rise]=item,wall=fronts59[b.i+'_'+i];
+  // On reload the previous fitted eave has already been reset. A survey
+  // on a different face, registered to this same cornice, remains valid.
+  if(b.sectionWindows&&(b.sectionWindows[i]||b.surveyRidge!==wall.h+rise||
+      !Object.values(b.sectionWindows).every(row=>row[0]===wall.h&&row[3]==='SRF1'&&row[4])))return;
   if(!b.p[i]||[...b.p[i],...b.p[(i+1)%b.p.length]].some((x,j)=>Math.abs(x-wall.plan[j])>.002))return;
   b.h=wall.h;
   b.rf=b.i===2032?{...b.rf,e:b.p}:{m:rise?'hip':'flat',e:b.p};

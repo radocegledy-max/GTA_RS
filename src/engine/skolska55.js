@@ -81,10 +81,48 @@ const banks={
 const low={
   10:seq(2.08,2.24,6), // six complete axes in drive 45
   54:seq(2.96,2.99,6),
-  62:seq(1.13,3.01,7)
+  // In passes 26 and 15 the reveals start 38 cm closer to the
+  // portico. The east bays in 1776946579.624542 show paired lights.
+  62:seq(.75,3.01,7)
 };
 const flights=[5.06,8.24,11.42];
 const widths=i=>i===44?2.31:i===68?7.46:4.89;
+
+function portico(builder,frame,box,base){
+  // Pass 26 resolves the steps through four clear lanes, with
+  // median depths .27, .61, .92, 1.25, 1.50, 1.80 at intervals
+  // of .16 in elevation. Match the first nosing to the lower DEM.
+  const tread=(l,r,s)=>box(6.02,-(l+r)/2,-.66,s,11.44,r-l,slab);
+  tread(0,.08,-.12);
+  tread(.08,.15,.08);
+  for(let n=0;n<6;n++)tread(.15+n*.30,.45+n*.30,.24+n*.16);
+  tread(1.95,4.05,1.20);
+  // Cross beam above the top step. The two sides of the dark
+  // entrance remain opaque behind the stepped planted dividers.
+  box(6.02,-1.80,3.57,4.03,11.44,.27,baseTone);
+  for(const u of [.86,11.18])box(u,-3.93,1.20,4.01,1.12,.28,baseTone);
+  // 1776946588.319130 and both SRF1 passes show four shrubs at
+  // the steps. Their exact silhouette and the cap detail are estimates.
+  const {x,z,dx,dz}=frame;
+  for(const [u,h] of [[.73,2.13],[3.24,2.01],[5.91,2.08],[8.48,1.88],[11.3,0]]){
+    box(u,-.91,-.6,1.23,.81,1.72,baseTone);
+    box(u,-.91,1.23,1.31,.89,1.77,slab);
+    if(!h)continue;
+    const px=x+dx*u+dz*.83,pz=z+dz*u-dx*.83;
+    const point=(k,r,y)=>[px+r*Math.cos(k*Math.PI/4),base+y,pz+r*Math.sin(k*Math.PI/4)];
+    const green=[.48,.61,.32];
+    for(let k=0;k<8;k++){
+      const a=(k+.5)*Math.PI/4;
+      for(const [s,t,r,d] of [[1.29,1.59,.23,.49],[1.59,h-.06,.49,.21]]){
+        const m=(r-d)/(t-s),l=Math.hypot(1,m);
+        builder.addQuad('grass',point(k,r,s),point(k+1,r,s),point(k+1,d,t),point(k,d,t),
+          [0,0],[.22,0],[.22,.33],[0,.33],[Math.cos(a)/l,m/l,Math.sin(a)/l],green);
+      }
+      builder.addTri('grass',point(k,.21,h-.06),point(k+1,.21,h-.06),[px,base+h,pz],
+        [0,0],[.17,0],[0,.1],[0,1,0],green);
+    }
+  }
+}
 
 function front(b,i,h,builder,base,dem,link=false){
   const A=b.p[i],B=b.p[link?60:(i+1)%b.p.length],len=Math.hypot(B[0]-A[0],B[1]-A[1]);
@@ -132,7 +170,8 @@ function front(b,i,h,builder,base,dem,link=false){
   }else if(low[i]){
     for(const u of low[i]){
       pane(u,1.29,.29,.76);
-      for(const s of [2.67,5.89,9.12])pane(u,1.32,s,s+1.49);
+      const detail=i===62?{mullions:[u],rail:[],depth:.22}:{};
+      for(const s of [2.67,5.89,9.12])pane(u,1.32,s,s+1.49,'light',detail);
     }
   }else if(i===4){
     // Drive 45 (2527_4). The dark central doors are well behind the
@@ -153,9 +192,11 @@ function front(b,i,h,builder,base,dem,link=false){
     for(const u of seq(1.62,1.79,9))pane(u,1.33,3.99,5.3);
     band(5.62,5.81,shadow);
   }else if(i===58){
-    // Recessed entrance in 58-0. The roof outline includes the
-    // external portal; keep the approach within the measured footprint.
-    pane(5.96,9.53,0,3.98,'deepRibbon');
+    // Rear glazing at -4.05 in pass 26 and -4.08 in pass 15.
+    // The positions of the central bars follow the depth returns.
+    pane(6.02,11.44,0,4.01,'door',{
+      depth:4.05,mullions:[1.42,3.07,5.01,6.83,8.52,10.62],rail:[.79]
+    });
   }
   // Timber-coloured sash surrounds visible in the close registered view.
   const sink={
@@ -166,6 +207,12 @@ function front(b,i,h,builder,base,dem,link=false){
     }
   };
   const plan={cells,bands,color:render,canopy:i===4?[-.46,2.68,4.17,1.32]:null};
+  if(link){
+    // The upper return crosses the final landing in plan. End its
+    // plaster and bands above the glazed entrance.
+    plan.bottom=Math.min(4.09,Math.max(1.6,4.56+b.h-top));
+    plan.bands=bands.filter(q=>q.b>=plan.bottom);
+  }
   // The footprint must remain watertight even on an edited terrain
   // where a nominal window is now below grade.
   if(!schoolFace({...b,h},b.i+'_'+i,sink,base,dem,null,A,B,plan))
@@ -183,9 +230,7 @@ function front(b,i,h,builder,base,dem,link=false){
     // Two rainwater pipes bookend the bank of six double casements.
     for(const u of [.91,14.22])box(u,.081,-.43,h-.18,.095,.173,dark);
   }
-  if(i===58){
-    for(const u of [2.82,4.91,7,9.09])box(u,-.57,.35,3.98,.2,1.2,trim);
-  }
+  if(i===58&&cells.length)portico(builder,frame,box,base);
   if(h>8){
     box(len/2,.085,h-.2,h-.05,len,.19,trim);
     if(len>2.6)box(len/2,.055,4.45,4.53,len,.15,trim);
@@ -215,7 +260,10 @@ export function renderSkolska55(b,builder,dem,collider){
   for(const zone of zones){
     const h=Math.max(1.6,zone.e+b.h-top);
     const roof=section(b,zone,h);
-    const shell={h,squareRoof:roof,square:{color:'#e7d4ca'}};
+    // 60–57 is an internal seam of the porch roof. A closing
+    // wall here would cut through the stairs before the doors.
+    const squareRoof=zone.p[0]===57?{...roof,customWalls:[]}:roof;
+    const shell={h,squareRoof,square:{color:'#e7d4ca'}};
     drawSquareRoof(builder,shell,base+h,zone.planes.length?b.r:'roofBitumen');
     for(const [j,i] of zone.p.entries()){
       const link=j===roof.returnEdge;

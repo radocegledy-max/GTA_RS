@@ -5,14 +5,17 @@ import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
 import {openSite102} from '../src/engine/openSites102.js';
 import {DemField} from '../src/engine/dem.js';
 import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {addSobotka} from '../src/engine/sobotka.js';
 import {fitFronts} from '../src/engine/photoGeometry.js';
 
 const get=n=>JSON.parse(readFileSync(new URL('../public/data/'+n+'.json',import.meta.url)));
 const models=get('rs-buildings-3d'),dem=new DemField(get('rimavska-sobota-dem'));
 const atlas=get('rs-scan-facades'),registry=get('rs-city-audit').buildings;
+addSobotka(models,get('rimavska-sobota-osm').buildings,dem);
 useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
 const scan=fitFronts(models,atlas,()=>{});
-for(const [id,n] of [[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[3052,0],[3833,0],[5703,0]]){
+const ground=[1212,1660,3184,5407,6324,6422];
+for(const [id,n] of [...ground.map(i=>[i,0]),[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[3052,0],[3833,0],[5703,0]]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),row=registry.find(v=>v.id===id);
   const site=openSite102(b);
   assert.ok(site && row.category==='openSite' && row.flags.includes('open_ground'));
@@ -36,7 +39,8 @@ for(const [id,n] of [[54,0],[525,0],[585,1],[2828,0],[2829,1],[3042,2],[3052,0],
   assert.ok(floor>=16);
   assert.equal(rings.length,n);
   assert.ok(!grid.contains(row.x,row.z),id+' centre');
-  if(id===3052||id===3833){
+  if(ground.includes(id))assert.ok(site.evidence.length>32);
+  if(id===3052||id===3833||ground.includes(id)){
     assert.equal(row.heightSource,'ortho');
     assert.equal(row.h,0);
     assert.equal(row.scanWalls,0);

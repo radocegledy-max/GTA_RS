@@ -1,8 +1,11 @@
+import {isZanovska107,zanovska107} from './sobotkaZanovska107.js';
+import {isHip106,hip106} from './sobotkaHips106.js';
 import {slabInfo105,slabFittings105} from './sobotkaSlabs105.js';
 import {roofCovers104} from './sobotkaCovers104.js';
 import {sobotkaSolar103} from './sobotkaSolar103.js';
 import earcut from 'earcut';
 import homes from '../data/sobotka-homes.json' with {type:'json'};
+import {pitchedInfo108,pitchedPanels108} from './sobotkaPitched108.js';
 import access from '../data/sobotka-access.json' with {type:'json'};
 
 // Run before surveyHeights. Keep calibrated elevations, wall footprints and
@@ -24,7 +27,7 @@ const slabAccess = {
 // but never generate a residential entrance just from street proximity.
 const outbuildings = new Set([6087,6160,6196,6236,6252,6327,6408,6409,6422]);
 
-// SRF1 point-cloud measured daylight wall albedos for the 11 scanned Sobôtka houses.
+// SRF1 point-cloud measured daylight wall albedos for the 10 scanned Sobôtka houses.
 const srf1SobotkaPaint = {
   6064: '#c8a8ab', // 6,559 pts (#986269)
   6082: '#c2c7ce', // 12,516 pts (#727983)
@@ -35,7 +38,6 @@ const srf1SobotkaPaint = {
   6209: '#cfc0b8', // 93 pts (#9f8a81)
   6211: '#b2b6c6', // 1,345 pts (#4a4f65)
   6219: '#c4b2ad', // 13,064 pts (#655554)
-  6324: '#c4beb2', // 75 pts (#494539)
   6385: '#d4b5b8', // 2,316 pts (#a3777b)
 };
 
@@ -84,6 +86,8 @@ export function prepareSobotkaHomes(models) {
     else if (plan.faces || plan.gable) b.rf = {m:'hip',e:plan.eaves || b.p};
     const slab=slabInfo105(b);
     if(slab)b.orthoRoofRgb=slab.paint;
+    const pitched=pitchedInfo108(b);
+    if(pitched)b.orthoRoofRgb=pitched.paint;
     // The footprint-based slope can consume most of a low measured
     // building. Retain the BU top and cap the estimated rise so that
     // a ground-level entrance and lintel still fit below the cornice.
@@ -287,8 +291,17 @@ export function renderSobotkaHome(b,yTop,builder,key,rgb) {
   }
   const lip=plan.eaves ? .11 : 0;
   if (lip) rim(builder,edge,yTop,yTop+lip,'anthraciteMetal');
+  if(isZanovska107(b)){
+    zanovska107(b,builder,yTop,rise,key,rgb,slope);
+    return true;
+  }
+  if(isHip106(b)){
+    hip106(b,builder,yTop,rise,key,rgb,slope);
+    return true;
+  }
   const vertices=edge.map(([x,z])=>[x,yTop+lip,z]).reverse();
   for(const [x,z,t] of plan.ridges) vertices.push([x,yTop+lip+t*(rise-lip),z]);
+  pitchedPanels108(b,builder,vertices);
   if(b.i===6064) gables6064(builder,key,vertices,pts,yTop,yTop+rise);
   else for(const face of plan.faces) slope(builder,key,face.map(i=>vertices[i]),rgb);
   return true;

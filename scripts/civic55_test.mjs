@@ -35,6 +35,20 @@ for(const shift of [0,.45]){
   const [x,z]=b.p[4],[X,Z]=b.p[5],L=Math.hypot(X-x,Z-z);
   const local=([a,h,c])=>[((a-x)*(X-x)+(c-z)*(Z-z))/L,h-b.yg-.14,
     ((c-z)*(X-x)-(a-x)*(Z-z))/L];
+  const [px,pz]=b.p[58],[px1,pz1]=b.p[59],len=Math.hypot(px1-px,pz1-pz);
+  const u=(px1-px)/len,v=(pz1-pz)/len,stairs=[],lower=[];
+  const front=([x,h,z])=>[(x-px)*u+(z-pz)*v,h-b.yg-.14,(z-pz)*u-(x-px)*v];
+  const rays=[2,4.25,7.53,9.88].map(t=>({
+    ray:new THREE.Ray(new THREE.Vector3(px+t*u-2*v,b.yg+.14+2.36,pz+t*v+2*u),
+      new THREE.Vector3(v,0,-u)),d:Infinity,k:null
+  }));
+  function hit(k,a,c,d){
+    const tri=[a,c,d].map(p=>new THREE.Vector3(...p));
+    for(const r of rays){
+      const p=r.ray.intersectTriangle(...tri,false,new THREE.Vector3());
+      if(p&&r.ray.origin.distanceTo(p)<r.d){r.d=r.ray.origin.distanceTo(p);r.k=k;}
+    }
+  }
   let glass=0,doors=0,top=-Infinity,covered=0,edge=-1;
   let antenna=false,tip=-Infinity;
   const point=([x,h,z])=>{
@@ -46,11 +60,23 @@ for(const shift of [0,.45]){
     antennaPass(active){assert.notEqual(active,antenna);antenna=active;},
     addTri(k,a,c,d,...uv){
       [a,c,d].forEach(point);
+      hit(k,a,c,d);
       assert.ok(uv.slice(0,3).flat().every(Number.isFinite));
       if(k==='roofTerra'||k==='roofBitumen')covered+=area([a,c,d].map(([x,,z])=>[x,z]));
     },
     addQuad(k,a,c,d,e,l,r,f,g,n){
       [a,c,d,e].forEach(point);
+      hit(k,a,c,d);
+      hit(k,a,d,e);
+      if(edge===58&&k==='plasterClean'&&n[1]>.99){
+        const q=[a,c,d,e].map(front);
+        if(q[0][1]<1.21&&Math.abs(q[1][0]-q[0][0])>11)
+          stairs.push([q[0][1],Math.min(...q.map(t=>t[2]))]);
+      }
+      if(edge===62&&k==='winGlassModern'){
+        const [x0,z0]=b.p[62];
+        lower.push(Math.hypot((a[0]+c[0])/2-x0,(a[2]+c[2])/2-z0)**2);
+      }
       glass+=+(k==='winGlassModern');
       doors+=+(k==='shopGlass');
       if(edge===4){
@@ -67,6 +93,7 @@ for(const shift of [0,.45]){
     },
     addPanel(k,p,uv,index){
       p.forEach(point);
+      for(let j=0;j<index.length;j+=3)hit(k,p[index[j]],p[index[j+1]],p[index[j+2]]);
       edge=row(p[0]);
       if(edge===57&&row(p[1])===60)edge=77;
       assert.ok(edge>=0&&!panels.has(edge),edge);
@@ -104,8 +131,21 @@ for(const shift of [0,.45]){
   assert.deepEqual(treads.map(q=>q.map(v=>+v.toFixed(3))),[
     [.34,.845],[.18,1.145],[.02,1.445],[-.14,1.745]
   ]);
-  assert.equal(doors,1);
-  assert.equal(glass,436); // including two side lights at the stairwell
+  assert.equal(doors,2);
+  assert.equal(glass,435); // portico glazing is a door
+  assert.deepEqual(stairs.filter(([y])=>y>-.13).map(q=>q.map(v=>+v.toFixed(2))),[
+    [-.12,-.08],[.08,-.15],[.24,-.45],[.4,-.75],[.56,-1.05],
+    [.72,-1.35],[.88,-1.65],[1.04,-1.95],[1.20,-4.05]
+  ]);
+  for(const r of rays){
+    assert.equal(r.k,'shopGlass');
+    close(r.d,6.05,'clear approach to the portico doors');
+  }
+  assert.equal(lower.length,28);
+  for(const [j,d2] of lower.entries()){
+    const depth=j%4===0 ? .15 : .22;
+    close(Math.sqrt(d2-depth**2),.75+3.01*Math.floor(j/4),'east window axis');
+  }
 }
 // Confirm that the entry detailing is reached in the production builder.
 for(const [id,index,count,expectedDepth,y] of [

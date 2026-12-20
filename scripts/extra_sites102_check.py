@@ -1,4 +1,4 @@
-"""Interior vs perimeter checks for the seven additional open ground cases.
+"""Interior vs perimeter checks for additional open ground cases.
 
 Run with python3 -B scripts/extra_sites102_check.py. Inputs are unchanged
 registered SRF1 tiles. Use relative elevations against local ground, not
@@ -57,6 +57,32 @@ def check():
             for k in range(0,6,2):
                 m = (u>k)&(u<k+2)&(abs(v+.12+.43*u/6.19)<.5)&(h>1.17)
                 assert m.sum()>=35 and np.percentile(h[m],95)>1.95
+
+
+    # These are controls on conflicting or absent measurements, not
+    # positive evidence of clearance. The ground comes from the aerial
+    # observations listed in extraSites102.js.
+    expected = {1212:(0,1),1660:(2,0),3184:(0,0),5407:(0,0),6324:(0,76),6422:(0,2)}
+    selected = [rows[k] for k in expected]
+    for b,q in zip(selected,sources(selected)):
+        i = b['id']
+        assert b['category']=='openSite' and b['status']=='review'
+        assert b['heightSource']=='ortho' and 'open_ground' in b['flags']
+        p = sh.Polygon(b['p'])
+        x,y,z = q.T[:3]
+        h = y-dem.height(x,z)
+        inside = sh.contains_xy(p.buffer(-.85,join_style='mitre'),x,z)
+        edge = sh.contains_xy(p.buffer(.85),x,z) & ~inside
+        result = int(inside.sum()),int(edge.sum())
+        assert result==expected[i],(i,result)
+        if i in (6324,6422):
+            assert min(h[edge])>7
+        elif i==1212:
+            assert max(h[edge])<.4
+        elif i==1660:
+            assert np.ptp(x[inside])<.02 and np.ptp(z[inside])<.02
+            assert np.all((h[inside]>3.7)&(h[inside]<4.1))
+        print(i, 'inside and edge returns', result)
 
 
 if __name__=='__main__':

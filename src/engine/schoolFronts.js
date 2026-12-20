@@ -1,4 +1,5 @@
-import {daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,ribbons1287,south3111} from './civicSurvey.js';
+import {okruznaStair} from './okruznaStair.js';
+import {okruzna5,okruznaEnd,daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,ribbons1287,south3111} from './civicSurvey.js';
 import {galleries1724,end1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
@@ -469,6 +470,12 @@ wall('2577_30',chalk2577,[
 // Okružná: solid return with an external flight, red double doors
 // flanked by side lights, then a different pair of service gates.
 const mint='bcc8ad';
+wall('5_0',mint,okruzna5.flatMap(([w,xs,levels])=>bank(xs,w,...levels)
+  .map((q,i)=>({...q,depth:[.31,.31,.29][i]}))));
+wall('5_1',mint,[
+  bank([9.78],2.42,...okruznaEnd).map(q=>({...q,depth:.38,mullions:[9.78]})),
+  [3.24,6.83].map(y=>({...pane(13.13,1.05,'door',y,y+2.10),depth:.45,mullions:[]}))
+]);
 // Photo 6_1. Four lights per opening, with no masonry at the
 // centre. U from the frame, Y from SRF1 relative to its pavement.
 const okruzna6=[[.53,5.79],[6.53,11.76],[12.68,17.78]];
@@ -672,6 +679,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
   const quad=(k,P,Q,R,S,N=n,tint)=>builder.addQuad(k,P,Q,R,S,[0,0],[1,0],[1,1],[0,1],N,tint);
   const face=(k,l,r,s,t,d,col)=>quad(k,point(l,s,d),point(r,s,d),point(r,t,d),point(l,t,d),n,col);
   const bar=(k,l,r,s,t,d,depth,col)=>roofBox(builder,frame,(l+r)/2,d,base+s,base+t,r-l,depth,k,col);
+  if(key==='5_1')okruznaStair(builder,base,dem,collision,frame);
   // Photo 4501_4 and run 36: the stone apron ends under the green
   // rectangle and the small white plate is centred at U=12.52.
   if(key==='4501_4'){

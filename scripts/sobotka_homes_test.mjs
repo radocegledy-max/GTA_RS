@@ -54,7 +54,7 @@ function area(p){
 }
 
 let triangles=0, measured=0, doors=0, samples=0, registered=0, gables=0, utility=0, blocked=0;
-const shallow=[];
+const shallow=[],cleared=[];
 for(const b of homes) {
   const plan=plans[b.i];
   if([6164,6287,6344,6415].includes(b.i)){
@@ -108,6 +108,17 @@ for(const b of homes) {
       triangles++;
     }
   },{addPolygon(p){assert.deepEqual(p,b.p);hit++}});
+  if(b.i===6324||b.i===6422){
+    // Retain original BU plans and heights. The more recent ortho
+    // shows open ground in both places, including the former wall lines.
+    assert.equal(hit,0,b.i);
+    assert.equal(covered,0,b.i);
+    group.traverse(m=>assert.ok(m.isGroup && !m.geometry,b.i));
+    assert.equal(survey[b.i].h,5);
+    assert.ok(b.calibrated && b.westRise && !b.homeDoors);
+    cleared.push(b.i);
+    continue;
+  }
   assert.equal(hit,1,b.i);
   if(b.c==='ancillary'){
     assert.ok(site.ancillary && !site.axes,b.i);
@@ -169,7 +180,9 @@ for(const b of homes) {
   }
 }
 assert.equal(doors,115);
-assert.equal(measured,55);
+assert.equal(measured,53);
+assert.deepEqual(cleared,[6324,6422]);
+assert.equal(measured+cleared.length,55);
 assert.equal(registered,79);
 assert.equal(utility,16);
 assert.equal(blocked,24);

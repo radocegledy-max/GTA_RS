@@ -121,9 +121,22 @@ export const ribbons1287=[
   [[.6,12,2.02,3.99,.22],[.6,12,5.26,7.60,.18,'model'],[.6,12,8.85,10.94,.18]]
 ];
 
+// Okružná 5_0. Three distinct window courses in SRF1. Pier centres
+// are resolved for the last ten bays. Continue the pitch at the
+// unobserved far end as model only.
+const piers5=[1.54,4.50,7.46,10.42,13.38,16.34,19.30,21.80,24.80,
+  27.80,30.77,33.80,36.98,39.86,42.84,45.75,48.36];
+export const okruzna5=piers5.slice(1).map((right,j)=>{
+  const left=piers5[j];
+  return [right-left-.34,[(left+right)/2],[[.83,2.71],[4.07,6.23],[7.67,9.86]],
+    j<6?'model':'survey'];
+});
+export const okruznaEnd=[[3.54,6.23],[7.10,9.85]];
+
 const sections={
   ...daxnerovaSides,
-  '5_1': [[2.42,[9.78]]],
+  '5_0': okruzna5,
+  '5_1': [[2.42,[9.78],okruznaEnd]],
   '6_0': [],
   '6_1': [[2.24,split([3.62,9.78,15.78],1.28)]],
   '909_17': [[2.42,sequence(1.63,2.96,10),[[5.87,7.8],[9.1,11]],'model']],

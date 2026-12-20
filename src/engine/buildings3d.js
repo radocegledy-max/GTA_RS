@@ -111,6 +111,7 @@ import {renderWestSections55} from './westSections55.js';
 import {renderStreetFace55,renderStreetRoof55} from './streetSurvey55.js';
 import {renderManor65} from './manor65.js';
 import {renderGarageEnds86} from './garageEnds86.js';
+import {courtShell130,renderCourt130} from './malohontska130.js';
 import {renderMlynska78,renderMillEntry129} from './mlynska78.js';
 import {renderSkolska55} from './skolska55.js';
 import {renderWorkshop55,renderCentreDetails55} from './centreFronts55.js';
@@ -508,7 +509,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
     const slab=svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source)));
     const shell=shell90(dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab))))));
-    const b=hatvanihoShell45(shell);
+    const b=courtShell130(hatvanihoShell45(shell));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -737,11 +738,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
     if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem);
+    if(b.court130)renderCourt130(b,bldBuilder,yStreet,dem,colliderGrid,addDoor,trimPool,glassModPool,ironPool);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
     let uAcc = 0;
     for (let i = 0; i < pts.length; i++) {
       if(b.office4516)break;
+      if(b.court130&&i>=b.court130.first&&i<b.court130.stop)continue;
       if(b.squareRoof?.customWalls?.includes(i))continue;
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[(i + 1) % pts.length];

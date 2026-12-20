@@ -150,7 +150,7 @@ const greenAxes={7:[0,3,5,8,10],9:[0,2,5],11:[0,3,5,8,10,13]};
 // A patch is a measured rectangle of render, not an image pasted across
 // windows. Decompose each horizontal course into the complement of the
 // openings. All colours share one UV origin. No coincident paint planes.
-function wallCourses(width,low,top,cells,patches,base,quad){
+export function wallCourses(width,low,top,cells,patches,base,quad){
   const limit=(v,min,max)=>Math.max(min,Math.min(max,v));
   const cuts=[...new Set([low,top,...cells.flatMap(c=>[c.b,c.t]),...patches.flatMap(r=>[r[2],r[3]])]
     .map(y=>limit(y,low,top)))].sort((a,b)=>a-b);

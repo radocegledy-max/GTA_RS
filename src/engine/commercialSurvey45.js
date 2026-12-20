@@ -1,3 +1,4 @@
+import {annex2792,clerestory2792} from './branch2792.js';
 import earcut from 'earcut';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
@@ -34,7 +35,7 @@ const sections={
   // has a lower continuous fascia and only one row of high windows.
   1736:{angle:34.7809,points:[[0,12.58],[13.59,12.58],[13.59,7.72],[52.33,7.72]]},
   // Service bays on edge 3, low single-storey annex on the same plot.
-  2792:{angle:29.4275,points:[[0,7.75],[13.34,10.04],[20.67,8.44],[20.67,5.23],[26.87,5.23]]},
+  2792:{angle:29.4275,points:[[0,7.75],[13.34,10.04],[21.43,8.54],[21.43,5.94],[26.87,4.68]]},
   // Two intersecting ridges, a shallow panel roof and a low rear wing.
   2802:{points:[[0,eave2802],[1,peak2802]],tile:true},
   // Školská 17. End walls show a shallow cap above the upper window row,
@@ -115,6 +116,7 @@ export function renderCommercialRoof45(b,builder,y,key,rgb){
   if(!b.commercial45)return false;
   if(b.i===1608)return crossed(b,builder,y,key,rgb);
   const s=sections[b.i];
+  if(b.i===2792&&b.p.length===7)builder=clerestory2792(b,builder,y-b.h,s);
   if(b.i===2802)return roof2802(b,builder,y-b.h,key,rgb);
   return drawSection(b,skipMeasuredInfill(b,builder),y,key,rgb,s);
 }
@@ -135,6 +137,7 @@ const windows2774=[
   ...windows([28.29,31.39],2.22,1.66,3.43)
 ].map(q=>({...q,recess:q.b>5?.26:.32,divisions:1}));
 const faces={
+  '2792_1':[],
   '489_12':windows([3.17,8.69,13.68,19.7,25.2,29.88],1.29,6.45,7.13),
   '489_13':[],
   // Camera 1608_4: paired metal leaves and a vent on either side.
@@ -284,6 +287,7 @@ export function renderCommercial45(b,i,builder,base,dem,grid){
   if(b.c!=='commercial'||b.f?.[i]&1)return false;
   const key=b.i+'_'+i,openings=faces[key];
   if(!openings)return false;
+  if(key==='2792_1')return b.commercial45===true&&b.p.length===7&&annex2792(b,builder,base);
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length];
   const L=Math.hypot(a-x,c-z),dx=(a-x)/L,dz=(c-z)/L;
   const h=b.i===2802&&i>=1&&i<=6?low2802:fullWall[key]??b.h;

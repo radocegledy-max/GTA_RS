@@ -1,17 +1,33 @@
 import fronts from '../data/house-openings50.json' with {type:'json'};
+import solid from '../data/house-solid113.json' with {type:'json'};
+import lights from '../data/house-returns114.json' with {type:'json'};
 
 // Local, oriented distances in metres from the first footprint vertex.
 // A fully surveyed face with no openings is kept unperforated.
 // Column four gives the source. When present, column five ties the
 // observation to the oriented pair of endpoints of this particular wall.
-const byHouse=new Map();
-for(const [key,wall] of Object.entries(fronts)){
-  const [id,edge]=key.split('_').map(Number);
-  if(!byHouse.has(id))byHouse.set(id,[]);
-  byHouse.get(id).push([edge,wall]);
+function indexWalls(profiles){
+  const byHouse=new Map();
+  for(const [key,wall] of Object.entries(profiles)){
+    const [id,edge]=key.split('_').map(Number);
+    if(!byHouse.has(id))byHouse.set(id,[]);
+    byHouse.get(id).push([edge,wall]);
+  }
+  return byHouse;
 }
+const surveyed=indexWalls(fronts),returns113=indexWalls(solid);
+export function prepareHouseFronts50(models){applyWalls(models,surveyed);}
 
-export function prepareHouseFronts50(models){
+// Apply only after all eave adjustments. Never supersede a surveyed opening
+// or a hand-edited profile with a solid SRF1 return.
+export function prepareSolidWalls113(models){applyWalls(models,returns113);}
+
+// Small high side lights on Sedliacka, Novosadská and Gorkého.
+// Dimensions follow the registered change in both colour and depth.
+const returns114=indexWalls(lights);
+export function prepareHouseReturns114(models){applyWalls(models,returns114);}
+
+function applyWalls(models,byHouse){
   for(const b of models){
     const walls=byHouse.get(b.i);
     if(!walls || b.c!=='house' || b.square || b.zbgis || b.west)continue;

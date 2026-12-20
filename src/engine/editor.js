@@ -2,6 +2,7 @@ import {wallCamera,renderWall,captureWallPlans} from './wallComparison.js';
 import crops from '../data/wall-reviews.json' with {type:'json'};
 import blends from '../data/wall-blends.json' with {type:'json'};
 const reviews={...crops,...blends};
+import {openSite102} from './openSites102.js';
 import {slabInfo105} from './sobotkaSlabs105.js';
 import {coverSource104} from './sobotkaCovers104.js';
 import {flatDetail103} from './sobotkaSolar103.js';
@@ -279,14 +280,20 @@ export async function openEditor(embedded) {
       el('#origin').textContent='Čerenčianska 221/24 · bočné krídla, stred a uličné otvory podľa skenu. Rámy, farby a zábradlia sú približné.';
     }else if(id===4313 || id===4346){
       el('#origin').textContent='Stavbárov · sedlová strecha s vikiermi podľa skenu. Hrúbky ostení a odtiene sú odhadnuté.';
+    }else if(openSite102(b)?.evidence){
+      el('#origin').textContent=openSite102(b).evidence+' Podkladom sú ortofotomapy GKÚ a NLC. Chýba overenie z úrovne ulice.';
     }else if(b.west){
       const plan=b.west.startsWith('ortho/')?'ortofoto GKÚ/NLC 2024':b.west.startsWith('bu/')?'ZBGIS':'OpenStreetMap';
       const source=b.estimate?.source==='scan'?'Výška odvodená z LiDARu.':b.calibrated?'Výška podľa ZBGIS.':'Odhad výšky.';
       const assessment={
         6139:'Kaštieľ · krídla a nádvoria podľa parcely C 2889/2 a ortofotomapy. Výška po hrebeň 13 m podľa ZBGIS. Okná a sklon strechy sú odhadnuté.',
+        6301:'Žánovská 138/22 · hrebeň a rozloženie jedenástich panelov podľa ortofotomapy GKÚ/NLC. Profil východnej časti, výška a fasády sú odhady.',
+        6136:'Skrátené valby a tri rady panelov podľa ortofotomapy GKÚ/NLC. Výška štítov, sklon strechy a fasády sú odhady.',
         6064:'Štíty a tri úseky strešnej krytiny podľa ortofotomapy GKÚ/NLC. Fasády sú odhadnuté.',
         6082:'Depo DPD · výška a nakladacie brány podľa prvého prejazdu LiDAR a fotografií. Spiatočný prejazd je výškovo posunutý približne o 6 m.',
         6092:'Strecha podľa spodného profilu LiDAR. Po zarovnaní dvoch prejazdov vidno štyri bočné okná, široký otvor s dvoma priečkami a okno v štíte. Spodok otvoru, výplne a zvyšné steny sú odhadnuté.',
+        6176:'Dve tmavé polia na južnom sklone a farba strechy podľa ortofotomapy GKÚ/NLC. Sklon, výška a fasády sú odhady.',
+        6198:'Štyri rady tmavých polí na každej strane hrebeňa a farba krytiny podľa ortofotomapy GKÚ/NLC. Sklon, výška a fasády sú odhady.',
         6219:'ZBGIS uvádza bývanie, OpenStreetMap dvojpodlažnú administratívnu budovu. Dva pásy okien a vstup podľa uličného skenu. Zadná fasáda je odhadnutá.',
         6258:'Čelo podľa projekcie 6258_2 a skenu. Sedem otvorov na západe a výškový zlom hrebeňa z 8,40 na 5,27 m podľa LiDARu. Ortofotomapa GKÚ a NLC potvrdzuje zmenu krytiny. Východná a zadná fasáda, výplne a tvar tyčí sú odhadnuté.',
         6364:'Tri rady po 12 okien a výška štítu podľa uličného skenu. Pozícia rámov a farba sú približné.',
@@ -298,7 +305,7 @@ export async function openEditor(embedded) {
         6481:'Tri nádrže podľa ortofotomapy GKÚ/NLC. Rozmery sú odhadnuté.',
         6511:'Otvorená kruhová konštrukcia podľa ortofotomapy GKÚ/NLC a OpenStreetMap. Výška steny je odhadnutá.'
       };
-      const detail=[6327,6408,6422].includes(id)?'Ortofotomapa nepotvrdzuje strechu. Zobrazený je odhad podľa registra.':
+      const detail=[6327,6408].includes(id)?'Ortofotomapa nepotvrdzuje strechu. Zobrazený je odhad podľa registra.':
         slabInfo105(b)?'Odtieň krytiny a šesť strešných prvkov podľa ortofotomapy GKÚ/NLC. Výška prvkov, steny a schodiská pri vstupoch nie sú overené.':
         coverSource104(b)?'Deliace línie a odtiene krytiny podľa ortofotomapy GKÚ/NLC. Členenie fasád a sklon strechy sú odhadnuté.':
         flatDetail103(b)?'Poloha strešných polí a pásov podľa ortofotomapy GKÚ/NLC. Presné rozmery, uchytenie a fasády sú odhadnuté.':

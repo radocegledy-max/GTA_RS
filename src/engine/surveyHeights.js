@@ -81,7 +81,7 @@ import {preparePublicRoofs51} from './publicRoofs51.js';
 import {prepareYards50} from './yards50.js';
 import {prepareCentreFaces56} from './centreFaces56.js';
 import {prepareSmallRoofs50} from './smallRoofs50.js';
-import {prepareHouseFronts50} from './houseFronts50.js';
+import {prepareHouseFronts50,prepareSolidWalls113,prepareHouseReturns114} from './houseFronts50.js';
 import {prepareHviezda73} from './hviezda73.js';
 import {prepareNorthHalls49} from './northHalls49.js';
 import {prepareCentreRoofs49} from './centreRoofs49.js';
@@ -618,6 +618,8 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.h = Math.round(h * 100) / 100;
     b.calibrated = true;
   }
+  prepareSolidWalls113(models);
+  prepareHouseReturns114(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

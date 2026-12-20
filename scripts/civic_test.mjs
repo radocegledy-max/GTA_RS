@@ -42,6 +42,7 @@ for (const b of models) {
 console.log(totals);
 for (const [key,count] of Object.entries({
   '2525_5':60,'2525_4':0,'2525_6':0,
+  '5_0':48,'5_1':2,
   '1282_3':0,'1223_0':0,'1223_2':0,'1223_1':22,'1795_5':14,'2529_7':15,
   '4801_86':24,'4801_89':24,'4801_93':24,'4801_96':18,
   '4503_13':17,'4504_1':0,'4504_2':20,'4505_3':15,'4506_1':34,'3871_7':0,'4104_3':0,'4104_6':18
@@ -49,6 +50,7 @@ for (const [key,count] of Object.entries({
 const dob1287=[0,1,2,3].map(i=>walls['1287_'+i]);
 assert.deepEqual(dob1287.map(q=>q.length),[2,3,3,3]);
 assert.equal(dob1287.flat().filter(q=>q.source==='model').length,4);
+assert.equal(walls['5_0'].filter(q=>q.source==='survey').length,30);
 assert.equal(walls['3111_31'].filter(q=>q.source==='model').length,8);
 assert.equal(walls['3111_31'].filter(q=>q.source==='survey').length,16);
 assert.equal(walls['4505_3'].filter(q=>q.source==='model').length,2);

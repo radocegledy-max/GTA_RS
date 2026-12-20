@@ -15,6 +15,24 @@ export const extraSites102={
   2828:{c:'commercial',ring:[[-20.6,608.2],[-7,615.8],[13.2,579.2],[2,573.1],[-12.1,598.5],
     [-30.1,588.5],[-34.6,596.6],[-18.9,605.2]],h:0,render:lot},
   2829:{ring:[[1.7,602.8],[7.9,606.2],[20.7,583.2],[14.5,579.7]],h:1.75,render:lot},
+  1212:{c:'commercial',source:'ortho',h:0,render:ground,
+    evidence:'Na C 2416/1 vidno pri kruhovom objazde staré spevnené pásy prerastené trávou.',
+    ring:[[-847.6,-154],[-825.7,-140.5],[-816.4,-134.4],[-813,-139.8],[-822.1,-145.4],[-821.4,-146.4],[-821.1,-147.7],[-833.9,-158.7],[-841.4,-164.1]]},
+  1660:{source:'ortho',h:0,render:ground,
+    evidence:'Na C 2/1 vidno záhradu. Dva body skenu nad trávnikom ležia v tom istom mieste, obvod stavby nezachytili. ZBGIS uvádza výšku 6 m.',
+    ring:[[-1271.4,841],[-1274.1,846.4],[-1263.5,851.5],[-1260.8,846.3]]},
+  3184:{source:'ortho',h:0,render:ground,
+    evidence:'Na C 1157/177 je svetlá betónová plocha napojená na asfaltový dvor.',
+    ring:[[417.2,924.1],[413.6,927.9],[423.2,936.9],[426.8,933.1]]},
+  5407:{source:'ortho',h:0,render:ground,
+    evidence:'Na C 306/2 pokračuje trávnik popri vyjazdených koľajach.',
+    ring:[[-28.3,-326.5],[-23.1,-322.1],[-18,-328.1],[-23.1,-332.5]]},
+  6324:{source:'ortho',h:0,render:ground,
+    evidence:'Sobôtka · na C 2847/14 vidno v staršom cykle strechu, v novšom trávnatú plochu. ZBGIS uvádza 5 m.',
+    ring:[[-2285.24,-765.74],[-2266.78,-766.48],[-2267.23,-777.63],[-2285.69,-776.89]]},
+  6422:{c:'ancillary',source:'ortho',h:0,render:ground,
+    evidence:'Sobôtka · na C 2847/15 vidno v staršom cykle strechu, v novšom otvorený dvor. ZBGIS uvádza 5 m.',
+    ring:[[-2267.98,-751.92],[-2267.76,-749.5],[-2252.2,-749.56],[-2251.91,-758.16],[-2268.08,-758.4]]},
   3052:{c:'industrial',source:'ortho',h:0,render:cleared,
     ring:[[493.8,784.7],[486,792.4],[513,819.8],[520.9,812]]},
   3833:{source:'ortho',h:0,render:cleared,
@@ -68,6 +86,38 @@ function cleared(b,builder,dem){
     slab(1.1,9.85,t,s+2.15,[.83,.87,.7]);
   }
   slab(1.1,9.85,30.1,38.45,[1.07,1.05,.97]);
+}
+
+// GKÚ Bratislava, NLC. Match Ortofoto_hres and Ortofoto_2cyklus on
+// the registered polygons. HRES shows bare ground where the older
+// Sobôtka roofs stood. No nearby SRF1 returns at wall height support
+// the registered 5 m. Keep these records open for a street-level check.
+// Surface transitions are approximate. No guessed curbs or barriers.
+function ground(b,builder,dem){
+  const f=localFacade47(b,b.i===6422?1:0,builder,0);
+  switch(b.i){
+    case 1660:
+      return strip(f,dem,'grass',0,5.86,-11.72,0,[1.09,.86,.61]);
+    case 5407:
+      return strip(f,dem,'parkLawn',.1,f.L,-7.85,0,[1.02,.92,.79]);
+    case 3184:
+      strip(f,dem,'roadPlain',0,1.66,-13.12,0,[1.47,1.51,1.42]);
+      strip(f,dem,'roadPlain',1.66,2.77,-13.12,0,[1.34,1.39,1.31]);
+      return strip(f,dem,'roadPlain',2.77,5.16,-13.12,0,[1.44,1.48,1.4]);
+    case 6324:
+      return strip(f,dem,'grass',0,f.L,-11.15,0,[.96,.89,.73]);
+    case 6422:
+      return strip(f,dem,'grass',0,f.L,-8.55,0,[1.12,.93,.68]);
+    case 1212:
+      // Long strip next to the roundabout tapers from 11.85 to 6.07 m.
+      // Keep the narrower end inside the old ring.
+      for(const [l,r,d,green] of [
+        [0,2.7,11.65,true],[2.7,7.36,11.32],[7.36,9.3,11.15,true],
+        [9.3,14,10.38],[14,18.55,9.69],[18.55,20,9.45,true],
+        [20,22.26,9.08],[22.26,25.72,8.52,true],[25.72,36.8,6],
+      ])strip(f,dem,green?'grass':'roadPlain',l,r,-d,0,
+        green?[1.02,.87,.61]:l>25?[1.01,.98,.79]:[1.32,1.29,1.16]);
+  }
 }
 
 function slab(b,builder,dem){

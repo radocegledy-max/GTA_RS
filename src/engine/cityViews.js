@@ -7,6 +7,21 @@ import './cityViews.css';
 
 // Reproducible viewpoints in the same scene that is used for driving.
 const places=[
+  ['okruzna-podesty','Okružná · vonkajšie schodisko',5,[-794.17,10.86,1112.96],[-783.51,9.52,1102.86]],
+  ['skolska-7-schody','Školská 7 · vstupná podesta',2527,[320.05,-0.3,376.82],[324.7,-0.59,367.3]],
+  ['mlynska-prevadzka','Mlynská · ustúpené krídlo',2792,[266.66,2.08,432.68],[259.3,0.96,414.7]],
+  ['malohontska-11-dvor','Malohontská 11 a 13 · vstupy',2229,[-438.25,0.28,180.21],[-421.34,0.0,168.11]],
+  ['malohontska-29-dvor','Malohontská 29 a 31 · lodžie',2230,[-561.65,5.43,103.54],[-551.55,5.77,73.15]],
+  ['malohontska-15-dvor','Malohontská 15 a 17 · podesta',2231,[-465.97,-1.27,155.99],[-454.88,-1.43,147.31]],
+  ['malohontska-25-dvor','Malohontská 23 až 27 · dvor',2232,[-536.33,7.1,123.99],[-508.6,4.33,105.95]],
+  ['malohontska-19-dvor','Malohontská 19 a 21 · prístrešky',2233,[-483.84,0.06,153.72],[-478.1,1.67,133.75]],
+  ['sobotka-6136','Sobôtka · skrátené valby',6136,[-2439.39,45.87,-551.27],[-2443.99,27.93,-534.96]],
+  ['zanovska-22','Žánovská 22 · hrebeň',6301,[-2381.4,45.73,-465.38],[-2382.39,28.21,-446.84]],
+  ['sobotka-6198','Sobôtka · dve strešné roviny',6198,[-2166.29,35.56,-353.7],[-2163.61,19.38,-341.52]],
+  ['zanovska-1a','Žánovská 1A · dve polia',6176,[-2176.83,27.7,-151.5],[-2161.71,10.91,-144.29]],
+  ['sedliacka-49-okna','Sedliacka 49 · horné okná',1189,[-1406.1,0.18,442.03],[-1410.55,0.12,448.24]],
+  ['novosadska-17','Novosadská 17 · bočné okno',1567,[-986.38,-1.38,765.84],[-994.67,-1.72,764.85]],
+  ['gorkeho-18','Gorkého 18 · tri otvory',4950,[40.89,7.71,-472.9],[38.01,7.38,-467.09]],
   ['sobotka-4450-strecha','Sobôtka 4450 · zlom strechy',6258,[-2396.92,30.13,-1337.13],[-2417.29,9.55,-1305.77]],
   ['sobotka-policka','Sobôtka · strešné polia',6117,[-2480.01,54.59,-478.87],[-2460.28,29.39,-472.74]],
   ['sobotka-51-52','Sobôtka 51 a 52 · krytina',6373,[-2458.99,42.79,-676.56],[-2477.75,27.26,-688.54]],

@@ -85,12 +85,12 @@ test('Malohontská 1532: six rows, lower stair glazing and triplets of cellar li
       }
     }
     const group=buildLoD3Buildings([b],dem,mats,builder,grid,atlas);
-    let primary=0;
+    let allDoors=0;
     for(const obj of group.children){
-      if(obj.material?.name==='shopDoorArch')primary+=obj.count;
+      if(obj.material?.name==='shopDoorArch')allDoors+=obj.count;
       if(obj.instanceMatrix)assert.ok(obj.instanceMatrix.array.every(Number.isFinite));
     }
-    assert.equal(primary,doors.length);
+    assert.equal(allDoors,2*doors.length); // street and court
   }
   assert.deepEqual([dwellings,landings,vents],[264,45,132]);
   for(const i of [17,21])assert.equal(paint(find(2233),i).length,0);
