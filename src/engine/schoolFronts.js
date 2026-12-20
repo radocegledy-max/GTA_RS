@@ -446,9 +446,22 @@ wall('6_1',mint,[
   okruzna6.slice(1).map(pair=>fourLights(pair,true)),
   okruzna6.map(pair=>fourLights(pair,false))
 ]);
-wall('6_3',mint,[gate(3.56,3.16,3.13),gate(9.54,3.33,3.13)],
-  band('7d3131',[.02,12.41,4.27,5.32]));
-wall('6_5',mint,[bank([1.5,4.37],2.49,[.85,3.39],[5.41,7.24])]);
+// The garage doors are .55 m behind the strip separating them.
+wall('6_3',mint,[{...gate(3.51,3.42,3.45),depth:.55},{...gate(9.29,3.48,3.45),depth:.55}]);
+wall('6_4',mint);
+// The four lights to their right form a single opening per level.
+// SRF1 places the middle frame at V=-.61 and -.20, the wall at +.15.
+wall('6_5',mint,ribbon(.39,5.54,[1.68,3.04,4.38],[[.84,3.58],[5.57,7.89]])
+  .map((q,i)=>({...q,depth:i ? .35 : .76,rail:i ? .25:[.18,.79]})));
+// Okružná 1916/61, rear workshops. In SRF1 the middle solid strip
+// has V=-.021, the two frame populations -.787 / -.319. The second
+// and fourth bays resolve the four-light layout also visible in photo
+// 6_1 on the opposite wall. Interpolate the obscured lower transoms.
+wall('6_15',mint,[
+  [.28,5.55,1.54,2.93,4.09], [6.22,11.27,7.33,8.69,10.02],
+  [12.26,17.26,13.27,14.67,16.01], [18.29,23.57,19.26,20.64,22.01]
+].map(([l,r,...bars])=>ribbon(l,r,bars,[[.96,3.57],[5.41,7.73]])
+  .map((q,i)=>({...q,depth:i?.30:.77,rail:i?.25:[.18,.79]}))));
 wall('6_16',mint);
 // Pass 9. On side 2 just four high openings have through returns.
 // The five lower openings reach the ground. Their joinery is estimated.
@@ -602,7 +615,8 @@ export function renderSchoolFront(b,i,builder,base,dem,collision){
   }
   const key=b.i+'_'+i,plan=plans.get(key);
   if(!plan)return false;
-  const wall=b.i===4501&&b.publicRoof45&&courtyard4501.has(i)?{...b,h:b.surveyRidge}:b;
+  const wall=b.i===6&&(i===3||i===4)&&b.civicRoof53?{...b,h:4.31}:
+    b.i===4501&&b.publicRoof45&&courtyard4501.has(i)?{...b,h:b.surveyRidge}:b;
   return schoolFace(wall,key,builder,base,dem,collision,b.p[i],b.p[(i+1)%b.p.length],plan);
 }
 

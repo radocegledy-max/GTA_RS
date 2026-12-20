@@ -55,6 +55,12 @@ for(const b of models) {
       assert.deepEqual(plan.floors[0].openings.filter(o=>o.type==='door').map(o=>o.x),[5.97,14.18]);
     }
     if(k==='2128_4')assert.deepEqual(plan.floors[0].openings.map(o=>o.x),[3.31,7.09,11.51,16.73]);
+    if(k==='4572_3'){
+      assert.equal(b.h,10.40);
+      assert.equal(cells.filter(q=>q.floor).length,4);
+      assert.equal(cells.filter(q=>q.entry).length,2);
+      assert.equal(cells.filter(q=>q.type==='portal').length,1);
+    }
     if(k==='5348_3'){
       assert.equal(cells.filter(q=>q.floor).length,2);
       assert.ok(cells.filter(q=>!q.floor).every(q=>q.t<3.41));
@@ -130,5 +136,5 @@ for(const b of models) {
   bays+=expected; buildings++;
 }
 console.log({walls,bays,photos,atlas,buildings,details});
-assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:266,photos:17,atlas:34,buildings:18});
+assert.deepEqual({walls,bays,photos,atlas,buildings},{walls:36,bays:270,photos:17,atlas:34,buildings:18});
 assert.ok(details>100);

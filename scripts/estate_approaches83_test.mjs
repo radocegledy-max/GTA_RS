@@ -156,3 +156,160 @@ for(const [id,i,shift] of [[3324,13,1.69],[3326,3,1.79],[3330,5,.97]]){
   assert.deepEqual(b,before);
  });
 }
+
+test('Rožňavská 847/1 has ten windows over the door and a low cover on level ground',()=>{
+  const b=find(3818),before=structuredClone(b),s=roznavskaShell83(b),info=blockInfo(s);
+  assert.notEqual(s,b);
+  assert.equal(info.floors,10);
+  assert.equal(info.edges[2].blind,false);
+  const {positions,stairs}=blockEntrance(s,null,terrain(s));
+  assert.equal(positions.length,1);
+  assert.equal(positions[0].edge,2);
+  assert.equal(stairs[0],undefined);
+  const bays=paint(s,2);
+  assert.equal(bays.length,10);
+  assert.deepEqual(paint(s,1),[]);
+  assert.deepEqual(paint(s,3),[]);
+  const recess=bays.map(()=>0),pavement=[],door=[],visor=[];
+  wallPoints(b,2,(u,h,v,r,g,blue)=>{
+    if(Math.abs(u-1.9)<1.17&&h>-.5&&h<.94){
+      if(v>-.63&&v<.19)door.push(h);
+      if(v>.92&&v<2.77)pavement.push(h);
+    }
+    if(h>2.45&&h<3.12&&v>-.75&&v<.35)visor.push(h);
+    if(v< -1.9||v> -1.23||Math.abs(u-1.9)>.86||blue<r*.88)return;
+    for(const c of bays)if(Math.abs(h-(c.b+c.t)/2)<.92)recess[c.row]++;
+  });
+  assert.ok(pavement.length>=24&&door.length>=9&&visor.length>=16);
+  near(median(door),median(pavement),.05);
+  for(const c of bays){
+    near((c.l+c.r)/2,positions[0].x);
+    assert.ok(c.panes===3&&recess[c.row]>=8);
+  }
+  const cover=[];
+  roznavskaCanopy83(s,positions[0].x,median(door),(...q)=>cover.push(q),{},{},{});
+  near(cover[0][2],median(visor),.10);
+  const polygons=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polygons.push(p);}},atlas);
+  assert.deepEqual(polygons,[s.p]);
+  assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch').count,1);
+  assert.deepEqual(b,before);
+});
+
+test('3818_4 and 3818_10 switch the balcony between two measured axes, not the entire grid',()=>{
+  const b=roznavskaShell83(find(3818));
+  for(const [i,xs,vents] of [[0,[6.67],3],[4,[5.55,9.20],3],[10,[5.93,20.36,23.94],4]]){
+    const bays=paint(b,i),counts=Array.from({length:10},()=>xs.map(()=>0));
+    assert.equal(bays.filter(c=>c.cellar).length,vents);
+    wallPoints(b,i,(u,h,v)=>{
+      if(h<2.66||v<.12||v>.87)return;
+      const j=Math.floor((h-2.58)/2.84);
+      if(j>=10||h>4.43+2.84*j)return;
+      xs.forEach((x,k)=>{if(Math.abs(u-x)<1.76)counts[j][k]++;});
+    });
+    for(const [row,hits] of counts.entries()){
+      const cells=bays.filter(c=>c.row===row);
+      const measured=xs.filter((x,k)=>hits[k]>=8);
+      assert.equal(measured.length,i===10?2:1);
+      const decks=cells.filter(c=>c.deck59);
+      assert.equal(decks.length,measured.length);
+      decks.forEach((c,j)=>near((c.l+c.r)/2,measured[j]));
+      for(const x of xs)assert.ok(cells.some(c=>Math.abs((c.l+c.r)/2-x)<.01));
+    }
+  }
+  for(const i of [9,15])assert.equal(paint(b,i).length,20);
+});
+
+test('3818 has two continuous 31.15 m roof edges and a smaller central plant room',()=>{
+  const b=find(3818),[x,z]=b.p[10],{tx,tz}=blockInfo(b).edges[10];
+  const rim=[[],[]],top=[];
+  for(const tile of ['6_4','6_5'])scan(tile,(p,h,q)=>{
+    const u=(p-x)*tx+(q-z)*tz,v=(p-x)*tz-(q-z)*tx,y=h-b.yg-.14;
+    if(u>.6&&u<26.4&&y>30.1&&y<31.6){
+      if(v>-.6&&v<.67)rim[0].push(y);
+      if(v>11.45&&v<12.69)rim[1].push(y);
+    }
+    if(u>10&&u<19.65&&v>1.85&&v<6.75&&y>31.73&&y<34.15)top.push(y);
+  });
+  for(const points of rim){
+    assert.ok(points.length>=290);
+    near(b.h+.42,points.sort((a,c)=>a-c)[Math.floor(points.length*.95)],.04);
+  }
+  assert.equal(b.series.rooms.length,1);
+  const [room]=b.series.rooms;
+  near((room.x-x)*tx+(room.z-z)*tz,14.85);
+  near((room.x-x)*tz-(room.z-z)*tx,4.26);
+  assert.ok(top.length>300);
+  near(b.h+.42+room.rise,Math.max(...top),.18);
+});
+
+test('849/5 has its own measured canopy, ten upper rows and a smaller roof room',()=>{
+  const b=find(2530),before=structuredClone(b),s=roznavskaShell83(b),info=blockInfo(s);
+  assert.equal(info.floors,10);
+  const bays=paint(s,3),recess=bays.map(()=>0),visor=[],door=[],pavement=[];
+  wallPoints(b,3,(u,h,v,r,g)=>{
+    if(h>-.5&&h<.85){
+      if(v> -1.38&&v< -.88)door.push(h);
+      if(v>1.72&&v<3.04)pavement.push(h);
+    }
+    if(v> -1.31&&v<.08&&h>2.22&&h<3.2)visor.push(h);
+    if(Math.abs(u-1.98)>.87||v< -2.13||v> -1.21||g<=r+6)return;
+    for(const c of bays)if(Math.abs(h-(c.b+c.t)/2)<.92)recess[c.row]++;
+  });
+  assert.equal(bays.length,10);
+  assert.deepEqual(bays.filter(c=>c.inferred).map(c=>c.row),[7]);
+  for(const c of bays)if(!c.inferred)assert.ok(recess[c.row]>=9);
+  assert.ok(visor.length>=26&&pavement.length>=30&&door.length>=10);
+  near(median(door),median(pavement),.05);
+  const {positions,stairs}=blockEntrance(s,null,terrain(s));
+  assert.equal(positions.length,1);
+  assert.equal(positions[0].edge,3);
+  assert.equal(stairs[0],undefined);
+  const cover=[];
+  roznavskaCanopy83(s,positions[0].x,median(door),(...q)=>cover.push(q),{},{},{});
+  near(cover[0][2],median(visor),.10);
+  const [x,z]=b.p[11],{tx,tz}=info.edges[11],rim=[[],[]],top=[];
+  scan('6_4',(p,h,q)=>{
+    const u=(p-x)*tx+(q-z)*tz,v=(p-x)*tz-(q-z)*tx,y=h-b.yg-.14;
+    if(u>2&&u<25&&y>29.9&&y<31.96){
+      if(v>-.72&&v<.6)rim[0].push(y);
+      if(v>10.85&&v<11.91)rim[1].push(y);
+    }
+    if(u>8&&u<21&&v>.5&&v<8&&y>32&&y<34)top.push(y);
+  });
+  for(const points of rim){
+    assert.ok(points.length>=180);
+    near(b.h+.42,points.sort((a,c)=>a-c)[Math.floor(points.length*.95)],.04);
+  }
+  assert.equal(b.series.rooms.length,1);
+  assert.ok(top.length>=170);
+  near(b.h+.42+b.series.rooms[0].rise,top.sort((a,c)=>a-c)[Math.floor(top.length*.95)],.04);
+  const polygons=[];
+  const geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){polygons.push(p);}},atlas);
+  assert.deepEqual(polygons,[s.p]);
+  assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch').count,1);
+  assert.deepEqual(b,before);
+});
+
+test('849/5 has four balcony positions per floor and fourteen visible vents',()=>{
+  const b=roznavskaShell83(find(2530));
+  for(const [i,xs,plane,vents] of [[1,[6.46],-.99,4],[5,[6.12,9.76],-1.11,4],[11,[5.70,20.07,23.61],.21,6]]){
+    const bays=paint(b,i),counts=Array.from({length:10},()=>xs.map(()=>0));
+    assert.equal(bays.filter(c=>c.cellar).length,vents);
+    wallPoints(b,i,(u,h,v)=>{
+      if(h<2.42||v<plane+.46||v>plane+1.23)return;
+      const j=Math.floor((h-2.42)/2.81);
+      if(j>=10||h>4.16+2.81*j)return;
+      xs.forEach((x,k)=>{if(Math.abs(u-x)<1.18)counts[j][k]++;});
+    });
+    for(const [row,hits] of counts.entries()){
+      const cells=bays.filter(c=>c.row===row),decks=cells.filter(c=>c.deck59);
+      assert.equal(decks.length,i===11?2:1);
+      const measured=i===1?xs:xs.slice(-2).filter((x,j)=>hits.at(j-2)>hits.at(-1-j));
+      near((decks.at(-1).l+decks.at(-1).r)/2,measured[0]);
+      if(i!==5)assert.ok(hits[0]>=15);
+      for(const x of xs)assert.ok(cells.some(c=>Math.abs((c.l+c.r)/2-x)<.01));
+    }
+  }
+  for(const i of [0,10])assert.equal(paint(b,i).length,20);
+});

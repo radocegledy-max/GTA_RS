@@ -45,6 +45,49 @@ def check():
         above = y-dem.height(x,z)
         near = contains_xy(p.buffer(2),x,z) & (above>.65) & (above<record['height']+1)
         near &= ~((g>1.08*r)&(g>1.1*b))
+        if i == 4164:
+            # One duplicate pass places the same wall at u=5.3 m.
+            # Only the outer pass at u=11.3 m is close to the BU edge.
+            coords = np.array(record['p'])
+            a,c = coords[:2]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            t = y-np.min(dem.height(*coords.T))
+            skin = (u>10.9)&(u<11.95)&(v>1)&(v<11)&(t>3)&(t<9)
+            sample = np.median([r[skin],g[skin],b[skin]],axis=1)
+            assert skin.sum()==1611 and record['wall']=='#%02x%02x%02x' % tuple(sample.astype(int))
+            assert abs(np.median(u[skin])-11.3)<.03
+            eave = record['height']+.14-record['rise']
+            hits = 0
+            for j in range(12):
+                mask = (u>10.9)&(u<11.95)&(v>j)&(v<j+1)
+                assert np.any(mask & (abs(t-9.83)<.02))
+                hits += int(np.any(mask & (abs(t-eave)<.02)))
+            assert hits == 10
+            print('4164_1 SRF1 RGB samples',skin.sum(),'eave return in 10 of 12 cells')
+        if i in (4493,3841):
+            coords = np.array(record['p'])
+            a,c = coords[7:9] if i == 4493 else coords[5:7]
+            dx,dz = (c-a)/np.linalg.norm(c-a)
+            u,v = np.array([[dx,dz],[dz,-dx]]) @ np.array([x-a[0],z-a[1]])
+            if i == 4493:
+                y0 = np.min(dem.height(*coords.T))
+                heights = []
+                for j in np.arange(1.2,13,.4):
+                    mask = (v>=j)&(v<j+.4)&(u>-1)&(u<1)
+                    if mask.sum()>3:
+                        heights.append((np.median(v[mask]),np.max(y[mask])-y0))
+                d,h = np.array(heights).T
+                error = np.median(abs(np.interp(d,*np.array(record['section']).T)-h))
+                assert len(heights)==27 and error < .1
+                lip = (u<-2.25)&(u>-2.6)&(v>6)&(v<9)&(y-y0>7)
+                assert lip.sum()>=3 and abs(np.median(y[lip])-y0-7.83)<.02
+                print('4493 sections',len(h),'median absolute error',round(float(error),3),'m')
+            else:
+                mask = (u>7.5)&(u<9)&(v>3)&(v<9)&(y>-4.4)&(y<-2.5)
+                color = np.median([r[mask],g[mask],b[mask]],axis=1)
+                assert mask.sum()==212 and record['patch']=='#%02x%02x%02x' % tuple(color.astype(int))
+                print('3841_6 SRF1 RGB samples',mask.sum())
         if i == 4163:
             # Outer end of the east wall, excluding the gap at 3977.
             coords = np.array(record['p'])

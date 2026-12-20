@@ -171,6 +171,12 @@ for(const current of models) {
       assert.equal(b.cloudRoof90.crest,7.6085);
       assert.equal(b.r,'roofStanding85');
       assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[3.95317,4.04687,1.80820]});
+    }else if(b.i===4652||b.i===4655){
+      // Two surveyed adjoining roofs have a common slate finish. The
+      // paired_roof99 test also checks their joint and chimney geometry.
+      assert.equal(b.cloudRoof90.crest,b.i===4652?10.4905:10.2998);
+      assert.equal(b.r,'roofSlate');
+      assert.deepEqual(b.roofFinish44,{key:b.r,rgb:[2.3255,1.9625,1.4975]});
     }else assert.ok(!b.roofFinish44,b.i);
     continue;
   }

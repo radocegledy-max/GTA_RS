@@ -133,6 +133,14 @@ for(const [key,[height,openings,door]] of Object.entries(surveyed)){
     assert.ok(Math.abs(audit.get(i).top-sedliacka93.crest)<.01,key);
     b.h=sedliacka93.previous;
   }
+  if(i===4572){
+    // Exercise the archived ground-floor crop here. hatvaniho103_test.mjs
+    // checks both registered levels and the actual roof.
+    assert.equal(audit.get(i).h,10.40,key);
+    assert.equal(audit.get(i).top,13.09,key);
+    assert.equal(height,3.80,key);
+    b.h=3.80;
+  }
   const correction=markusa.find(([id])=>id===i);
   if(correction)b.h=correction[1];
   if(eaves47[i])b.measuredEave47=b.h;

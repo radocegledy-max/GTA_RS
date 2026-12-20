@@ -36,7 +36,7 @@ import records from '../src/data/outer-halls.json' with {type:'json'};
 import revised from '../src/data/hall-revisions.json' with {type:'json'};
 const reviewed=[...records.filter(q=>!q.canopy),...revised];
 assert.equal(records.length,29);
-assert.equal(revised.length,17);
+assert.equal(revised.length,21);
 assert.equal(all.filter(q=>q.outerHall).length,reviewed.length);
 let total=0;
 for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
@@ -47,7 +47,11 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
     assert(Number.isFinite(dem.heightAt(x,z)));
   }
   assert.deepEqual(map.buildings[i].p,p);
-  assert.equal(b.c,'industrial');
+  if(i===4133||i===4164){
+    assert.equal(b.c,'commercial');
+    assert.equal(bu[i].use,'office');
+    assert.equal(raw[i].t,'office');
+  }else assert.equal(b.c,'industrial');
   assert.equal(bu[i].ref,ref);
   assert.equal(bu[i].h,height);
   assert.deepEqual(links[i],lots);
@@ -77,7 +81,9 @@ for(const {i,height,rise,ref,lots,arch,p,measured,scanTop} of reviewed){
     }
   }
   assert(Math.abs(covered-flat(p))<.001);
-  assert.equal(slopes.size,arch?16:[6560,4150,4132,4161].includes(i)?3:rise?2:1);
+  if(i===4493)assert(slopes.size>=7);
+  else if(i===4164)assert.equal(slopes.size,4);
+  else assert.equal(slopes.size,arch?16:[6560,4150,4132,4161].includes(i)?3:rise?2:1);
   if(i===4150){
     // Isolate the highest part at the west end. The storage cells sit
     // under their own lower roof. Confirm all five curved setbacks.
@@ -159,7 +165,7 @@ console.log('Total projected area',total);
 // both asphalt edges with the actual game widths, including necks.
 import {streetProfile,streetWidthAt,applyRoadFits} from '../src/engine/roadFits.js';
 applyRoadFits(osm);
-for(const id of [20,69,560,598,689,714,735,739,970]){
+for(const id of [20,69,560,598,606,689,700,714,735,739,969,970]){
   const road=osm.roads[id],width=streetProfile(road)[1];
   assert.deepEqual(road.p,map.roads[id].p);
   for(let j=1;j<road.p.length;j++){

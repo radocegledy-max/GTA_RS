@@ -5,7 +5,8 @@ import {Matrix4} from 'three';
 // vegetation. No adjustment of building contours, heights or audit flags.
 // Where fences or roofs hide a trunk, set its axis under the visible crown
 // in the free yard. Stem positions and species are estimates, except for
-// the two trees along the front fence at 3079 measured in three passes.
+// the two trees along the front fence at 3079 measured in three passes
+// and the tall tapering tree at 1061 with a visible trunk in pass 10.
 export const courtCrowns67=[
   // 2151 and the return around 2070 / 2095, pass 20
   [-62.8,269.8,20.14,.718],[-65.6,276.8,19.96,.77],[-69.4,282.7,17.73,.715],
@@ -21,18 +22,30 @@ export const courtCrowns67=[
   // Kúpeľná 14. The front photograph shows bare branches over the gate.
   // Two distinct crowns in pass 15 and the orthophoto. The trunks are
   // hidden, so both axes are estimates within the unobstructed garden.
-  [112.75,532.28,10.81,.735],[105.18,538.57,15.09,.75]
+  [112.75,532.28,10.81,.735],[105.18,538.57,15.09,.75],
+  // 4637 Cukrovarská 51A. Two high points on the continuous canopy
+  // behind the lean-to, with the taller eastern crown over the roof.
+  [-584.85,-422.78,14.36,.786],[-579.06,-417.78,15.98,.886],
+  // 1059 and 1061 Sedliacka 10 and 8. Rear gardens, then the street
+  // companion of the tall conifer. Its stem is partly hidden by a fence.
+  [-1170.24,255.60,18.60,.626],[-1164.42,243.15,16.12,.748],
+  [-1158.68,260.15,20.13,.433],
+  // Garage 1828. Two overlapping crowns behind the gates. Preserve
+  // the smaller existing tree further south outside the roof outline.
+  [-1277.22,822.63,20.20,.406],[-1281.01,820.22,17.95,.602]
 ];
 
-// Narrow, tapering crowns at 3174 and 5053. The heights include a
+// Narrow, tapering crowns at 3174, 5053 and 1061. The heights include a
 // correction for the depth of the stem base below the terrain.
 export const courtSpires67=[
-  [146.6,29,18.48,.414],[135.5,-255,21.35,.476]
+  [146.6,29,18.48,.414],[135.5,-255,21.35,.476],
+  // 130 stem samples between 1.3 and 3.2 m above the house datum.
+  [-1154.23,254.17,24.64,.405]
 ];
 export const spireCards67=27;
 
 // Reuse the city's leaf instances, trunk material and contact shadow.
-// Six decreasing tiers follow the cross sections of these two trees.
+// Seven decreasing tiers follow the measured taper.
 // All broadleaf trees keep their original, stable instance numbers.
 export function emitSpire67(mesh,dummy,tint,start,x,y,z,h,w){
   const radius=.38*h*w;

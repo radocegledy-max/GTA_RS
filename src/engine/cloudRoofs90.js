@@ -36,6 +36,11 @@ export function prepareCloudRoofs90(models){
     // colour #778c72 to a linear multiplier for roofStanding85 (#3d4856).
     if(b.i===2729 && b.r==='roofStanding85' && s.crest===7.6085)
       b.roofFinish44={key:b.r,rgb:[3.95317,4.04687,1.80820]};
+    // A continuous slope and raised centre straddle these cadastral
+    // rings. Average the two orthophoto multipliers in linear space
+    // to avoid a visible seam through the crown.
+    if((b.i===4652||b.i===4655)&&b.r==='roofSlate'&&!b.roofFinish44)
+      b.roofFinish44={key:b.r,rgb:[2.3255,1.9625,1.4975]};
     b.cloudRoof90=s;
     if(b.i===1438)tomasovskaFront100(b);
   }

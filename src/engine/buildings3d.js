@@ -1,3 +1,4 @@
+import {hatvanihoLights103} from './hatvaniho103.js';
 import {renderOpenSite102} from './openSites102.js';
 import {centralStacks101} from './centralStacks101.js';
 import {renderKupelnaCourt} from './kupelnaCourt99.js';
@@ -15,6 +16,7 @@ import {renderKupelna84} from './kupelna84.js';
 import {cornerCaps83,cornerWall83} from './cornerHips83.js';
 import {courtFace82,courtRoof82} from './courtyards82.js';
 import {kubanyhoStacks81} from './housePitches81.js';
+import {renderUtility2801} from './utility2801.js';
 import {renderCourt90} from './court90.js';
 import {novaRoof87} from './nova87.js';
 import {freshFace80,freshRoof80} from './fresh80.js';
@@ -686,6 +688,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2105&&renderHurbanova2629(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     if(renderHurbanova60(b,bldBuilder,yStreet,roofKey,roofRgb,dem))continue;
     if(renderNorthCourts62(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
+    if(idx===2801&&renderUtility2801(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
     if(b.court90&&renderCourt90(b,bldBuilder,yStreet,dem,roofKey,roofRgb,colliderGrid))continue;
     if(renderCukrovarska59(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     const sectionWalls=b.sectionEave ? [] : null;
@@ -1248,6 +1251,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2793&&trznaHip85(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if((idx===4595||idx===4596)&&mikszath88(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderCloudRoof90(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(idx===4572)hatvanihoLights103(b,bldBuilder,yTop);
     if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,gablePaint70(b,wallRgb)))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);

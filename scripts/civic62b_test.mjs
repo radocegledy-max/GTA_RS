@@ -16,7 +16,7 @@ const [bx,bz]=read('rs-wall-alignment').registration.bias;
 useMeasuredHeights(models,bu,survey.facades,read('rs-height-estimates'));
 const V=THREE.Vector3;
 for(const [id,tiles,edges] of [
-  [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]]
+  [6,['-11_13'],[3,5,15]], [3301,['8_8'],[0,2,3,4]], [3311,['8_8'],[3,5]], [3668,['6_-1','7_-1'],[0]]
 ]){
   const b=models.find(q=>q.i===id),before=structuredClone(b),base=b.yg+.14;
   const bucket=new BucketBuilder(),grid=new SpatialCollisionGrid(),tris=[],cloud=[];
@@ -47,7 +47,7 @@ for(const [id,tiles,edges] of [
     const [x,z]=b.p[j],[a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
     const dx=(a-x)/len,dz=(c-z)/len,edge=id+'_'+j;
     const wall=cloud.map(([u,v,y,r])=>[(u-x)*dx+(v-z)*dz,(v-z)*dx-(u-x)*dz,y,r])
-      .filter(([u,v])=>u>0&&u<len&&v> -2&&v<3);
+      .filter(([u,v])=>u>0&&u<len&&v>(id===6&&j===3?-4.5:-2)&&v<3);
     const check=(u,y,material,depth)=>{
       const ray=new THREE.Ray(new V(x+dx*u-dz*1.35,base+y,z+dz*u+dx*1.35),new V(dz,0,-dx));
       let distance=Infinity,key=null;
@@ -59,7 +59,65 @@ for(const [id,tiles,edges] of [
       assert.equal(key,material,message);
       if(depth!==undefined)assert.ok(Math.abs(distance-1.35-depth)<.002,message);
     };
-    if(edge==='3301_0'){
+    if(edge==='6_3'){
+      // In between the uprights, a ray at eye level crosses the
+      // gallery and first touches the wall on p2 -> p5.
+      const offset=([X,Z])=>[(X-x)*dx+(Z-z)*dz,(Z-z)*dx-(X-x)*dz];
+      const [u0,d0]=offset(b.p[2]),[u1,d1]=offset(b.p[5]);
+      for(const u of [1.71,4.81,7.97,10.81]){
+        const back=-d0+(d0-d1)*(u-u0)/(u1-u0);
+        check(u,6.42,'plasterClean',back);
+        check(u,5.08,'plasterClean',0);
+        assert.ok(wall.filter(([t,v,h])=>Math.abs(t-u)<.95&&v< -3.64&&h>6&&h<7.2).length>22);
+      }
+      for(const u of [.43,3.34,6.32,9.34,12.27]){
+        check(u,6.11,'anthraciteMetal',.0225);
+        assert.ok(wall.filter(([t,v,h])=>Math.abs(t-u)<.24&&Math.abs(v)<.28&&h>5.5&&h<7.25).length>=6);
+      }
+      for(const u of [3.51,9.29]){
+        check(u,2.52,'garageWall',.55);
+        assert.ok(wall.filter(([t,v,h])=>Math.abs(t-u)<1.43&&v<-.28&&v>-.61&&h>.25&&h<3.27).length>138);
+      }
+      const top=(u,d)=>{
+        const ray=new THREE.Ray(new V(x+dx*u-dz*d,base+13,z+dz*u+dx*d),new V(0,-1,0));
+        let height=-Infinity;
+        for(const {t} of tris){
+          const q=ray.intersectTriangle(...t,true,new V());
+          if(q)height=Math.max(height,q.y-base);
+        }
+        return height;
+      };
+      for(const d of [-.49,-1.34,-2.05]){
+        const h=7.61-.30*d;
+        assert.ok(Math.abs(top(8.86,d)-h)<.002);
+        assert.ok(wall.filter(([,v,y])=>Math.abs(v-d)<.16&&Math.abs(y-h)<.21).length>35);
+      }
+      assert.ok(Math.abs(top(5.43,-2.14)-10.23)<.002);
+      assert.ok(Math.abs(top(5.09,-2.77)-10.89)<.002);
+      assert.ok(wall.filter(([u,v,h])=>u>4.8&&u<6&&v< -1.46&&v> -2.96&&h>9.45).length>=49);
+    }else if(edge==='6_5'){
+      for(const [y,d] of [[2.28,.76],[6.68,.35]]){
+        for(const u of [1.05,2.27,3.71,4.91])check(u,y,'winGlassModern',d);
+        for(const u of [1.68,3.04,4.38])check(u,y,'trimWhite',d-.032);
+      }
+    }else if(edge==='6_15'){
+      // Four-light rear bays. Check all 32 lights, 24 mullions and
+      // four sections of the continuous band between the two floors.
+      for(const [l,...row] of [[.28,1.54,2.93,4.09,5.55],[6.22,7.33,8.69,10.02,11.27],
+        [12.26,13.27,14.67,16.01,17.26],[18.29,19.26,20.64,22.01,23.57]]){
+        const r=row.at(-1),center=(l+r)/2;
+        check(center,4.34,'plasterClean',0);
+        for(const [y,depth] of [[2.3,.77],[6.59,.30]]){
+          const inset=wall.filter(([u,v,h])=>u>l+.51&&u<r-.49&&Math.abs(h-y)<1.1&&Math.abs(v+depth)<.27);
+          assert.ok(inset.length>=12,[l,y,inset.length]);
+          row.forEach((u,k)=>{
+            check(((k?row[k-1]:l)+u)/2,y,'winGlassModern',depth);
+            if(k<3)check(u,y,'trimWhite',depth-.032);
+          });
+        }
+      }
+      for(const u of [5.87,11.72,17.81])check(u,6.12,'plasterClean',0);
+    }else if(edge==='3301_0'){
       for(const y of [5.94,8.86]){
         check(1.37,y,'winGlassModern',.34);
         check(.48,y,'plasterClean',0);

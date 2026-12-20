@@ -1,3 +1,4 @@
+import {shed2798} from './shed2798.js';
 import {treeIsland2797} from './treeIsland2797.js';
 import {roofBox} from './rimava.js';
 import {localFacade47} from './retail47.js';
@@ -7,6 +8,7 @@ import {localFacade47} from './retail47.js';
 // Source polygons remain independently selectable even on continuous ground.
 export const extraSites102={
   2797:treeIsland2797,
+  2798:shed2798,
   54:{ring:[[-1552.2,1071.6],[-1557,1074.1],[-1552.7,1081.1],[-1548,1078.6]],h:0,render:slab},
   525:{ring:[[1043,1083.7],[1039.9,1081.3],[1029.6,1094.1],[1032.7,1096.6]],h:0,render:lawn},
   585:{ring:[[-1391.2,321.9],[-1394.4,318],[-1399.5,321.5],[-1395.8,325.8]],h:0,render:yard},

@@ -1,3 +1,4 @@
+import {prepareHatvaniho103} from './hatvaniho103.js';
 import {prepareOkruzna92} from './okruzna92.js';
 import {prepareHouseSurvey91} from './houseSurvey91.js';
 import {prepareCloudRoofs90} from './cloudRoofs90.js';
@@ -7,6 +8,7 @@ import {prepareKupelna84} from './kupelna84.js';
 import {prepareCornerHip83} from './cornerHips83.js';
 import {prepareCourt82} from './courtyards82.js';
 import {prepareHousePitches81} from './housePitches81.js';
+import {prepareUtility2801} from './utility2801.js';
 import {prepareCourt90} from './court90.js';
 import {prepareNova87} from './nova87.js';
 import {prepareFresh80} from './fresh80.js';
@@ -149,6 +151,9 @@ import {prepareHTowers} from './hTowers.js';
 import {prepareMalo} from './malo.js';
 import {prepareRimava} from './rimava.js';
 import {prepareRoznavska} from './roznavska.js';
+import gablePlans from '../data/house-gables.json' with {type:'json'};
+import surveyOpenings from '../data/house-openings.json' with {type:'json'};
+import surveyFronts57 from '../data/house-openings57.json' with {type:'json'};
 import houseRoofs from '../data/house-roof-review.json' with {type:'json'};
 import {prepareCivic} from './civicSurvey.js';
 import {applyFrontSurvey} from './squareElevations.js';
@@ -559,12 +564,58 @@ export function prepareSurveyBase(models,survey,facades,estimates={}) {
   prepareNova87(models);
 }
 
+// Registered openings are expressed on the eave datum of the capture.
+// Replacing it by a BU peak minus an assumed roof rise crops the upper
+// storey and can cause the measured facade renderer to skip the wall.
+const facadeEaves=new Map([
+  ...Object.entries(surveyOpenings).map(([wall,[h]])=>[Number(wall.split('_')[0]),h]),
+  ...Object.entries(surveyFronts57).map(([wall,{h}])=>[Number(wall.split('_')[0]),h]),
+]);
+
 export function useMeasuredHeights(models,survey,facades,estimates={}) {
   prepareSurveyBase(models,survey,facades,estimates);
   prepareCloudRoofs90(models);
+  prepareHatvaniho103(models);
   preparePlavaren90(models);
   prepareFieldFixes90(models);
   prepareCourt90(models);
+  prepareUtility2801(models);
+  // Post-survey ZBGIS BU pass for remaining uncalibrated OSM fallback models
+  // (e.g. Tulipánová, Narcisová, Pokoradzká, Na Chrenovisku villas and misclassified
+  // industrial/office buildings) that had no SRF1/photo/hand-measured profile.
+  for (const b of models) {
+    // A fitted SRF1 ridge can exist without a BU calibration or an
+    // estimate. A fallback eave based on the generic roof rise would
+    // invalidate this pair and move the roof again on the next load.
+    if (b.c==='house' && facadeEaves.get(b.i)===b.h) continue;
+    if (b.surveyRidge!=null || b.calibrated || b.estimate || b.zbgis || b.sectionEave != null || b.roof46 ||
+        b.cloudRoof90 || b.airborneRoof || b.surveyedComplex || b.roofMesh44 ||
+        b.roofMesh45 || b.series || b.west || b.square || b.ringHeights ||
+        b.c === 'canopy' || !Number.isFinite(b.yg)) continue;
+    const m = survey[b.i];
+    if (!m || m.iou < 0.65 || (m.iou < 0.75 && m.h > 24)) continue;
+    if (b.c === 'cinziak' && m.use === 'industrial' && m.h <= 10) {
+      b.c = 'industrial'; b.w = 'industrialWall'; b.rf = { m: 'flat' };
+    } else if (b.c === 'cinziak' && m.use === 'office' && m.h <= 10) {
+      b.c = 'commercial'; b.rf = { m: 'flat' };
+    } else if (b.c === 'commercial' && m.use === 'individualResidence' && m.h <= 12) {
+      b.c = 'house';
+      if (!b.rf || b.rf.m === 'flat') b.rf = { m: 'hip', e: b.p };
+    } else if (b.c === 'house' && m.use === 'trade' && b.h >= 9 && m.h <= 6) {
+      b.c = 'commercial'; b.rf = { m: 'flat' };
+    }
+    const peak = m.h - Math.max(0, b.yg - b.y0);
+    if (m.iou >= 0.70 && m.h <= 4.5 && peak >= 1.8 && peak - roofRise(b) < 2.1 &&
+        !ridges[b.i] && b.c !== 'garage') {
+      // A low BU height alone is insufficient to erase a surveyed gable.
+      if (gablePlans[b.i] && b.rf?.m==='hip') continue;
+      b.rf = { m: 'flat' };
+    }
+    const h = peak - roofRise(b);
+    if (h < 1.38 || h > 60) continue;
+    b.h = Math.round(h * 100) / 100;
+    b.calibrated = true;
+  }
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

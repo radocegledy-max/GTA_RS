@@ -106,6 +106,37 @@ function tower(b){
     entrances:[core(b,3)],rooms:[{x:x+15.78*dx+3.86*dz,z:z+15.78*dz-3.86*dx,
       dx,dz,w:9.51,d:5.49,rise:2.06}]};
 }
+// Rožňavská 847/1 and 849/5. Ten rows on the registered facades of
+// 847/1 and in both SRF1 profiles. The returns above each parapet
+// belong to a smaller plant room. Preserve the individual wall axes.
+function roznavskaTowers(b){
+  const five=b.i===2530;
+  const [j,h,pitch,sill,u,v,w,d,rise]=five
+    ?[11,30.54,2.80,3.61,15.10,4.14,9.22,5.08,2.56]
+    :[10,30.73,2.81,3.72,14.85,4.26,9.63,5.08,2.72];
+  const [x,z]=b.p[j],dx=(b.p[j+1][0]-x)/len(b,j),dz=(b.p[j+1][1]-z)/len(b,j);
+  const edges=five?{
+    0:grid([1.18,4.04],1.42,[],'2530_0'),
+    1:grid([6.46,10.25],[2.08,1.42],[0],'2530_1'),
+    5:grid([2.37,6.12,9.76],[1.42,2.08,1.42],[1],'2530_5'),
+    8:grid([]),10:grid([2.26,5.31],1.42,[],'2530_10'),
+    11:grid([5.70,9.22,12.62,16.31,20.07,23.61],
+      [2.08,1.42,1.42,1.42,2.08,1.42],[0,4],'2530_11'),
+    14:grid([])
+  }:{
+    0:grid([6.67,10.17],[2.08,1.42],[0],'3818_0'),
+    4:grid([2.04,5.55,9.20],[1.42,2.08,1.42],[1],'3818_4'),
+    7:grid([]),9:grid([1.44,4.87],1.42,[],'3818_9'),
+    10:grid([5.93,9.58,12.25,16.63,20.36,23.94],
+      [2.08,1.42,1.42,1.42,2.08,1.42],[0,4],'3818_10'),
+    13:grid([]),15:grid([1.33,4.67],1.42,[],'3818_15')
+  };
+  b.h=b.blockHeight=h;
+  b.calibrated=false;
+  b.estimate={source:'scan',h};
+  b.series={...b.series,edges,floors:10,pitch,sill,basement:five?[.63,.357,.319]:clay,
+    entrances:[core(b,five?3:2)],rooms:[{x:x+u*dx+v*dz,z:z+u*dz-v*dx,dx,dz,w,d,rise}]};
+}
 function janosikova(b){
   const edges={...b.series.edges};
   // Six raised entrances face away from the plan projections. Door
@@ -141,6 +172,7 @@ export function prepareEstateFacades54(models){
     else if(b.i===2203)janosikova(b);
     else if(longRows[b.i])roznavska(b);
     else if(b.i===3326)tower(b);
+    else if((b.i===3818||b.i===2530)&&b.p.length===16)roznavskaTowers(b);
     else if(b.i===1052){
       // Sedliacka 6. The orthomosaic and both gables show a tiled hip.
       const h=11.14;
@@ -309,7 +341,35 @@ export function paintEstateFacades54(b,i,source,L,H,stripe,end){
       }
     }
   }else if(b.i===3326)return bandedTower(i,bays,L,H,stripe);
-  else if(b.i===1052){
+  else if(b.i===2530){
+    // Full-height colour bands measured on the ends 2530_0 and _10.
+    // The rear middle is light between the first and last red courses.
+    const coral=[.735,.214,.242],slate=[.477,.508,.604];
+    paint=[.778,.744,.712];
+    stripe(0,L,0,2.16,b.series.basement);
+    stripe(0,L,2.16,2.89,slate);
+    if(i===0||i===8)stripe(0,L,2.89,H,coral);
+    if(i===10||i===11){
+      stripe(0,L,2.89,i===10?8.21:5.21,coral);
+      stripe(0,L,27.56,H,coral);
+      stripe(i===10?0:18.28,i===10?3.74:21.92,2.89,H,coral);
+      if(i===11)stripe(0,3.92,5.21,8.21,coral);
+    }
+    if(i===1){
+      stripe(0,4.58,2.89,5.21,coral);
+      stripe(0,4.58,10.69,22.07,coral);
+      stripe(0,4.58,27.56,H,coral);
+      stripe(8.42,L,2.89,H,slate);
+    }
+    if(i===5)stripe(0,4.03,2.89,H,slate);
+  }else if(b.i===3818){
+    const peach=[.78,.451,.375];
+    paint=[.744,.652,.558];
+    stripe(0,L,0,2.25,clay);
+    if(i===0)stripe(8.43,L,2.25,H,peach);
+    if(i===4)stripe(0,3.74,2.25,H,peach);
+    if(i===9||i===15)stripe(0,6.11,5.70,H-2.67,peach);
+  }else if(b.i===1052){
     paint=[.581,.442,.34];
     stripe(0,L,0,1.63,stone);
     for(const q of source.filter(q=>q.row===1&&!q.balcony)){

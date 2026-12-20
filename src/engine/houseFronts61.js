@@ -1,3 +1,4 @@
+import {paired98} from './paired98.js';
 import {bakulinyho67} from './bakulinyho67.js';
 import {CanvasTexture,Color,TextureLoader,MeshStandardMaterial,SRGBColorSpace} from 'three';
 import {localFacade47} from './retail47.js';
@@ -309,6 +310,7 @@ function fanlight(f){
 }
 
 export function renderHouseFront61(b,i,builder,base,walls,mats){
+  if(b.i===4652||b.i===4655)return paired98(b,i,builder,base,walls,mats);
   if(b.i===3023)return bakulinyho67(b,i,builder,base,walls);
   const key=b.i+'_'+i,w=houseFronts61[key];
   if(!same(b,i,w)||Math.abs(b.h-w.h)>.001||

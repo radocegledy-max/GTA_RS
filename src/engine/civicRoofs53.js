@@ -1,3 +1,4 @@
+import {roofBox} from './rimava.js';
 import {squareMesh,drawSquareRoof} from './squareRoofMesh.js';
 
 // U runs along the surveyed edge. Both axes start at the minima
@@ -9,11 +10,10 @@ const felt='roofBitumen';
 const sections={
   // The short end at 2_2 exposes the entire gable, including the ridge.
   2:[4,1,4.76,'roofSlate','cbb59e',[across(5.43,0,10.99,5.51)]],
-  // Okružná: main hip with a shallow cross slope over the gate
-  // projection. Preserve the existing crest behind the visible eaves.
+  // Okružná: the lower lean-to over the gates is separate. Keep the
+  // main hip and crest in their existing full-footprint coordinate frame.
   6:[20,15,8.96,'roofTerra','bcc8ad',[
-    [...across(12.92,3.7,23.14,2.41),[.26,0,-.3],[-.26,0,9.85]],
-    [[0,.22,0],[.92,0,-6.61],[-.92,0,18.1],[0,-.39,3.8]]
+    [...across(12.92,3.7,23.14,2.41),[.26,0,-.3],[-.26,0,9.85]]
   ]],
   // GKÚ ortho: long tiled hip, two perpendicular wings bordering
   // the courtyard. The eave is in SRF1, crest retained from BU.
@@ -46,15 +46,55 @@ export function prepareCivicRoofs53(models){
     b.r=material;
     // The stair landing closes the small protrusion between 17 and
     // 0 separately, 4.65 m below the eaves of the main block.
-    const body=b.i===6?{p:b.p.slice(0,18)}:b;
-    b.civicRoof53=squareMesh(body,{edge,eave,wings});
+    const body=b.i===6?{p:[...b.p.slice(0,3),...b.p.slice(5,18)]}:b;
+    b.civicRoof53=squareMesh(body,{edge:b.i===6?edge-2:edge,eave,wings});
     b.surveyRidge=Number(b.civicRoof53.top.toFixed(2));
     b.rise=Number((b.surveyRidge-eave).toFixed(2));
   }
 }
+// Okružná 1916/61. Photo 6_2 shows the red return. Both sides
+// are open in the registered depth slices, with a second plane at
+// V=-3.9 inside. SRF1 and GKÚ HRES place the vent over the lean-to.
+function gallery6(b,builder,yTop,key,color){
+  const base=yTop-b.h,delta=yTop-8.96;
+  const ring=b.p.slice(2,6),[x,z]=ring[1],[a,c]=ring[2],len=Math.hypot(a-x,c-z);
+  const dx=(a-x)/len,dz=(c-z)/len,frame={x,z,dx,dz},n=[-dz,0,dx];
+  const red=[.235,.041,.039],steel=[.48,.5,.54],shadow=[.22,.25,.19];
+  const cornice=([X,Z])=>delta+7.61-.30*((Z-z)*dx-(X-x)*dz);
+  const at=([u,v],y)=>[u,y,v];
+  const quad=(k,points,N,tint)=>builder.addQuad(k,...points,[0,0],[1,0],[1,1],[0,1],N,tint);
+  const box=(u,d,w,s,t,h,k,tint)=>roofBox(builder,frame,u,d,s,t,w,h,k,tint);
+  const m=Math.hypot(1,.30),normal=[n[0]*.30/m,1/m,n[2]*.30/m];
+  const cap=ring.map(p=>at(p,cornice(p))),uv=ring.map(([X,Z])=>[
+    ((X-x)*dx+(Z-z)*dz)/3.2,((X-x)*dz-(Z-z)*dx)*m/3.2]);
+  for(const [j,l] of [[1,2],[2,3]])
+    builder.addTri(key,cap[0],cap[j],cap[l],uv[0],uv[j],uv[l],normal,color,true);
+  quad('plasterClean',ring.map(p=>at(p,base+4.31)),[0,1,0],shadow);
+  quad('roofSoffit',ring.map(p=>at(p,cornice(p)-.23)).reverse(),normal.map(t=>-t));
+  // Solid rear wall, 3.58–3.76 m back. Finish behind the shade is estimated.
+  quad('plasterClean',[at(ring[0],base+4.31),at(ring[3],base+4.31),
+    at(ring[3],yTop),at(ring[0],yTop)],n,shadow);
+  for(let i=0;i<3;i++){
+    const p=ring[i],q=ring[i+1],u=q[0]-p[0],v=q[1]-p[1],L=Math.hypot(u,v);
+    const room={x:p[0],z:p[1],dx:u/L,dz:v/L};
+    const lip=[-v/L,0,u/L];
+    quad('plasterClean',[at(p,cornice(p)-.23),at(q,cornice(q)-.23),cap[i+1],cap[i]],lip,red);
+    roofBox(builder,room,L/2,-.08,base+4.30,base+5.33,L,.16,'plasterClean',red);
+    roofBox(builder,room,L/2,-.08,base+5.33,base+5.40,L,.18,'anthraciteMetal');
+  }
+  for(const u of [.43,3.34,6.32,9.34,12.27])
+    box(u,-.08,.115,base+5.4,delta+7.44,.115,'anthraciteMetal');
+  // Silver vent and the slim upright next to it. Estimate the hidden
+  // side of the vent and cap thickness from its visible half.
+  box(5.43,-2.14,.72,delta+8.08,delta+9.76,.73,'anthraciteMetal');
+  box(5.43,-2.14,1.02,delta+9.76,delta+10.23,1.04,'plasterClean',steel);
+  box(5.09,-2.77,.066,delta+8.38,delta+10.89,.066,'plasterClean',steel);
+}
+
 export function renderCivicRoof53(b,builder,yTop,key,color){
   const profile=b.civicRoof53,square={color:'#'+sections[b.i][4]};
   if(b.i===6){
+    gallery6(b,builder,yTop,key,color);
     const landing={p:[...b.p.slice(17),b.p[0]]};
     const h=4.31,squareRoof=squareMesh(landing,{edge:0,eave:h,wings:[]});
     drawSquareRoof(builder,{...landing,h,squareRoof,square},yTop-b.h+h,'roofBitumen');

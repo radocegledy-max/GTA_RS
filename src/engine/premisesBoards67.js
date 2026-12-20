@@ -35,3 +35,12 @@ export const millBoards=[
     yOff:1.671609,w:2.43,h:1.45,bg:'#d3d5d9',viewX:114.28,viewZ:347.49}
 ].map(s=>({...s,rotY:2.624898,fg:'#34373c',builtin:true,enabled:true,gable:true,
   mode:'text',title:'',subtitle:'',imageData:'',url:'',glow:false}));
+
+// 1778490768.885340 and 1778490765.787268. Use only the legible
+// fragments. Do not infer the opening words or invent a company name.
+export const utilityBanner={
+  id:'rs_2801_0',label:'Mlynská · súp. č. 2425',x:103.565871,z:423.918805,
+  yOff:2.342216,rotY:2.670952,w:5.86,h:1.47,viewX:100.6,viewZ:414.8,
+  bg:'#e5e4e6',fg:'#403341',builtin:true,enabled:true,gable:true,mode:'text',
+  title:'ELEKTRICKÉ ROZVÁDZAČE',subtitle:'ZA NAJNIŽŠIE CENY',imageData:'',url:'',glow:false
+};

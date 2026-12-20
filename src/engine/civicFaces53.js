@@ -19,9 +19,9 @@ const add=(id,edges,tint,cells=[],bands=[],canopy)=>{
 
 // Okružná: solid return behind the external stair. Photo 6_2 shows
 // the dark red parapet wrapping around onto the narrow return.
-const mint='bcc8ad', red='853b37';
+const mint='bcc8ad';
 add(6,[0],mint,[light(7.68,1.24,1.27,2.77)]);
-add(6,[2],mint,[light(2.28,2.43,5.36,7.63,'recess')],[band(4.27,5.36,red,.92)]);
+add(6,[2],mint); // the open gallery above wraps all three sides in civicRoofs53
 add(6,[17,19],mint);
 add(6,[18],mint,[door(1.31,1.27,2.17),light(1.29,1.72,2.24,4.17)]);
 
@@ -124,7 +124,7 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
   // 908_19 is the sill of a triangular side, closed above it in
   // plavaren90. A rectangular wall to the eave would cover the slope.
   const wall=b.plavaren90?{...b,h:i===19 ? .10:b.surveyRidge}:
-    b.i===6&&i>=17?{...b,h:4.31}:b;
+    b.i===6&&(i===2&&b.civicRoof53||i>=17)?{...b,h:4.31}:b;
   if(!schoolFace(wall,key,sink,base,dem,null,[x,z],[a,c],plan))return false;
   const len=Math.hypot(a-x,c-z),dx=(a-x)/len,dz=(c-z)/len;
   const p=(u,v,d)=>[x+dx*u-dz*d,base+v,z+dz*u+dx*d];

@@ -1,11 +1,13 @@
-// Rožňavská 850/7, 848/3 and 863/36. The mapped front rectangle
+// Rožňavská 850/7, 848/3, 847/1, 849/5 and 863/36. The mapped front rectangle
 // outlines the entrance cover, not a thirty-metre lift shaft. At all
 // ten residential rows its vertical profile is flush with the adjacent
-// panels. Only the canopy projects, at 2.66, 2.51 and 3.20 m in SRF1.
+// panels. Only the canopy projects, at 2.66, 2.51, 2.83, 2.64 and 3.20 m in SRF1.
 // Edge, ring length, width, canopy depth, head above the threshold.
 const towers={
   3324:[13,16,3.8,1.29,2.57],
   3326:[3,18,3.8,1.28,2.52],
+  3818:[2,16,3.54,1.15,2.67],
+  2530:[3,16,3.42,1.32,2.65],
   3330:[5,16,3.65,1.06,2.56]
 };
 
@@ -23,6 +25,7 @@ export function roznavskaShell83(b){
   p[i]=at(.055);p[i+1]=at(.945);
   const x0=len*.445;
   const ref={windows:[[x0,2.08]],cellar:[],balconies:[]};
+  if(b.i===3818||b.i===2530)ref.surveyKey=b.i+'_'+i;
   const edges={...b.series.edges,[i]:ref};
   return {...b,p,roznavska83:i,series:{...b.series,edges,entrances:[{...door,x:x0}]}};
 }
@@ -35,7 +38,7 @@ export function roznavskaWall83(b,i,source,L,H,stripe){
   const bays=middle?source.map(c=>{
     // Two upper rows and the top opening on 850/7 are weak in
     // the colour pass. Carry the established grid across those gaps.
-    const inferred=b.i===3324&&[5,6,9].includes(c.row);
+    const inferred=b.i===3324&&[5,6,9].includes(c.row)||b.i===2530&&c.row===7;
     return {...c,skol60:true,panes:3,inferred,source:inferred?'repeat':'survey'};
   }):[];
   let paint=grey;
@@ -46,6 +49,12 @@ export function roznavskaWall83(b,i,source,L,H,stripe){
       stripe(0,L,11.44,22.64,wine);
       stripe(0,L,28.26,H,wine);
     }
+  }else if(b.i===2530){
+    stripe(0,L,0,2.16,b.series.basement);
+    paint=[.477,.508,.604];
+  }else if(b.i===3818){
+    stripe(0,L,0,2.25,b.series.basement);
+    paint=[.78,.451,.375];
   }else if(b.i===3326){
     stripe(0,L,0,2.36,b.series.basement);
     paint=chalk;

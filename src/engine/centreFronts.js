@@ -9,6 +9,7 @@ import {Color} from 'three';
 // collider, roof and all other faces retain their independent surveys.
 const plans = new Map();
 export function centreElevation(b, edge) {
+  if(b.hatvaniho103&&edge===3)return plans.get('4572_full');
   return plans.get(b.i+'_'+edge);
 }
 
@@ -105,6 +106,14 @@ bartok(4,[3.32,7.12,11.47,15.46],row(.24,1.52,run([3.31,7.09,11.51,16.73],.86)))
 // contrasts with the broad flat-headed gate on 64/12.
 add('4572_3',3.8,'classic','e2bfa5','e2bfa5','e9d8c1',
   row(1.75,3.46,door(1.17,.97,3.46),run([3.12,5.08],1.02),door(8.1,1.94,3.55,'portal')));
+// The original crop is retained for the short, unregistered template.
+// In the actual scene the façade spans two levels. Register the two
+// entries and their arched head against the full-height depth section.
+add('4572_full',10.40,'classic','dec4b0','e2bfa5','e9d8c1',
+  row(1.86,3.74,{...door(1.72,1.08,3.82),recess:.56},run([3.62,5.55],1.06),
+    {...door(8.57,2.22,4.22,'portal'),recess:.36}),
+  row(5.89,8.05,run([1.66,3.60,5.61,8.58],1.10)));
+plans.get('4572_full').casement='#513c35';
 // The camera frame only covers the shop floor. Keep the two high
 // openings recorded by the full-height section above the original crop.
 add('5348_3',10.05,'plain','a5adbf','a5adbf','cdd2db',
@@ -187,6 +196,12 @@ export function renderCentreTrim(b,edge,builder,base) {
     quad(shade,[0,-1,0],A,B,[r,bottom,0],[l,bottom,0]);
     quad(shade,[-tx,0,-tz],A,D,[l,top,0],[l,bottom,0]);
     quad(shade,[tx,0,tz],B,C,[r,top,0],[r,bottom,0]);
+  }
+  if(b.hatvaniho103&&edge===3){
+    const ivory=color('edd7bc'),shade=color('a28775');
+    strip(shade,0,len,8.40,8.47,.045);
+    strip(ivory,0,len,8.47,8.61,.12);
+    strip(ivory,0,len,8.67,8.75,.085);
   }
   if(b.i===2396&&edge===2&&b.h===7.24&&Math.abs(len-5.805)<.02){
     // 2396_2. The dark rectangular frame over the service door has no

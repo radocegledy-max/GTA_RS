@@ -148,17 +148,23 @@ export function mladezeRoof59(b,builder,base,pitch){
   return true;
 }
 
-// Rožňavská 850/7, 848/3 and 863/36. Compare 3324_11/_15, 3326_1/_5/_12
-// and 3330_3/_7 with the full-height SRF1 depth sections. All three share
+// Rožňavská 850/7, 848/3, 847/1, 849/5 and 863/36. Compare 3324_11/_15, 3326_1/_5/_12
+// 3818_0/_4/_10, 2530_1/_5/_11 and 3330_3/_7 with SRF1. They share
 // one grid. The right pair of openings switches balcony access every floor
 // on the short right and long elevations. The left balcony stack is fixed.
 // Keys: fixed short wall, paired short wall, long wall, two end panels.
 const towers={
   3324:[11,15,5,4,10],
   3326:[1,5,12,11,17],
+  3818:[0,4,10,9,15],
+  2530:[1,5,11,10,0],
   3330:[3,7,13,2,12]
 };
 const vents={
+  '2530_1':[3.31,6.97,10.05,11.02], '2530_5':[1.91,2.88,6.03,9.52],
+  '2530_11':[1.85,5.47,9.02,16.38,20.09,23.68],
+  '3818_0':[3.24,6.60,10.70], '3818_4':[1.62,5.63,9.21],
+  '3818_10':[2.43,9.72,16.73,23.85],
   '3326_1':[2.53,6.12,9.23,10.06], '3326_5':[1.62,2.38,5.51,9.19],
   '3330_3':[2.64,6.31,9.46,10.32], '3330_7':[1.76,2.58,5.89,9.68]
 };

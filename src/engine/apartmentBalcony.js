@@ -17,8 +17,8 @@ export function apartmentBalcony(box, u, base, width, seed, floor=0, panel='balc
   const span = 2 * side + post;
   const railBottom = 1.045;
 
-  // Continuous concrete slab, recessed drip channel just below its lip.
-  box('trimWhite', u, base - .085, .58, width, .17, 1.16);
+  // Continuous concrete slab, embedded 2 cm into wall so rear face never Z-fights at z=0.
+  box('trimWhite', u, base - .085, .57, width, .17, 1.18);
   box('balconyIron', u, base - .133, 1.163, width - .022, .014, .01);
 
   // The posts terminate flush against the underside of the handrail.

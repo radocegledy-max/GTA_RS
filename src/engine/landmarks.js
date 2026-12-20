@@ -800,9 +800,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       trunk.castShadow = true;
       spruce.add(trunk);
 
-      // Shaded inner evergreen core so zero sky leaks through deep interior
-      const core = new THREE.Mesh(new THREE.ConeGeometry(1.05 * scale, 8.2 * scale, 8), spruceCoreMat);
-      core.position.y = 5.4 * scale;
+      // Shaded inner evergreen core tucked cleanly inside fronds (openEnded so no flat plastic disc protrudes!)
+      const core = new THREE.Mesh(new THREE.ConeGeometry(0.56 * scale, 7.6 * scale, 8, 1, true), spruceCoreMat);
+      core.position.y = 5.65 * scale;
       core.castShadow = true;
       spruce.add(core);
 
@@ -810,9 +810,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       const nTiers = 8;
       for (let tier = 0; tier < nTiers; tier++) {
         const f = tier / (nTiers - 1);
-        const yT = (1.8 + f * 7.7) * scale;
-        const ringR = (1.65 * (1 - f * 0.80) + 0.14) * scale;
-        const cardS = (2.40 * (1 - f * 0.64) + 0.55) * scale;
+        const yT = (1.55 + f * 7.95) * scale;
+        const ringR = (1.58 * (1 - f * 0.79) + 0.14) * scale;
+        const cardS = (2.45 * (1 - f * 0.64) + 0.55) * scale;
         const nBoughs = tier < 4 ? 6 : tier < 6 ? 5 : 4;
         for (let b = 0; b < nBoughs; b++) {
           const ang = (b / nBoughs) * Math.PI * 2 + tier * 0.61;
@@ -835,11 +835,11 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       colliders.push({ type: 'circle', x: spx, z: spz, r: 0.95 * scale });
     };
     addOrganicSpruce(-327.0, -62.5, 1.0);  // Hlavné námestie central spruce!
-    // Jánošíkova street spruces in front of #2203 (EXACT Photo 4, 5 & 6!)
-    addOrganicSpruce(-444.0, -96.5, 1.15);
-    addOrganicSpruce(-456.0, -86.5, 1.25);
-    addOrganicSpruce(-474.0, -72.0, 1.10);
-    addOrganicSpruce(-492.0, -58.0, 1.20);
+    // Jánošíkova street spruces on the front lawn verge 3.7 m clear of #2203 walls & balconies!
+    addOrganicSpruce(-439.5, -92.5, 1.15);
+    addOrganicSpruce(-451.2, -83.2, 1.25);
+    addOrganicSpruce(-469.2, -70.4, 1.10);
+    addOrganicSpruce(-489.5, -51.8, 1.20);
 
     // 5) Authentic Low White Rounded Granite Dome Bollards (kamenné pologule — exact Photos 1, 2 & 3!)
     const domeBollardGeo = new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
@@ -1139,13 +1139,14 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         grp.add(trk);
         const mat = isSakura ? sakuraMat : (mats.treeLeafCard || shrubMat);
         // 7 crossed angled foliage cards forming a lush, authentic spherical tree crown
+        // (slight ±0.24 rad tilt prevents razor-thin vertical slivers when viewed edge-on)
         const offsets = [
-          [0, 2.95, 0, 1.35, 0.0, 0.0],
-          [0, 2.95, 0, 1.35, 0.0, Math.PI * 0.5],
-          [0, 2.95, 0, 1.30, 0.0, Math.PI * 0.25],
-          [0, 2.95, 0, 1.30, 0.0, -Math.PI * 0.25],
-          [0.42, 2.72, 0.35, 0.95, 0.35, 0.8],
-          [-0.42, 2.75, -0.35, 0.95, -0.35, 2.2],
+          [0, 2.95, 0, 1.35, 0.24, 0.0],
+          [0, 2.95, 0, 1.35, -0.24, Math.PI * 0.5],
+          [0, 2.95, 0, 1.30, 0.22, Math.PI * 0.25],
+          [0, 2.95, 0, 1.30, -0.22, -Math.PI * 0.25],
+          [0.42, 2.72, 0.35, 0.95, 0.38, 0.8],
+          [-0.42, 2.75, -0.35, 0.95, -0.38, 2.2],
           [0, 3.35, 0, 1.15, Math.PI * 0.42, 0.5],
         ];
         for (const [ox, oy, oz, cs, rx, ry] of offsets) {

@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { novaBoards74, novaMounted74 } from './novaBoards74.js';
 import { amfiBoard70 } from './amfiBoard70.js';
-import { premisesBoards67, board1949, bartokBoard, millBoards } from './premisesBoards67.js';
+import { premisesBoards67, board1949, bartokBoard, millBoards, utilityBanner } from './premisesBoards67.js';
 import { hostinskehoBoards65 } from './hostinskehoBoards65.js';
 import { estateBoards67 } from './estateBoards67.js';
 import { roadsideSlots, roadsideGeometry } from './roadsideBoards.js';
@@ -322,6 +322,7 @@ const DEFAULT_SLOTS = [
   {...amfiBoard70, ...defaultScheduleFields('B')},
   {...board1949, ...defaultScheduleFields('B')},
   {...bartokBoard, ...defaultScheduleFields('B')},
+  {...utilityBanner, ...defaultScheduleFields('B')},
   ...millBoards.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...premisesBoards67.map(slot => ({...slot, ...defaultScheduleFields('B')})),
   ...hostinskehoBoards65.map(slot => ({...slot, ...defaultScheduleFields('B')})),
@@ -500,7 +501,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
 
     const board = slot.roadside && roadsideGeometry(slot,w,h,dem);
     // On Nová the two 66 cm banners share a thin horizontal seam.
-    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id==='rs_1038_2' ? .015 : .12;
+    const inset = novaMounted74(slot.id)||slot.id==='rs_1127_0'||slot.id==='rs_2802_3_1'||slot.id==='rs_2801_0'||slot.id==='rs_1038_2' ? .015 : .12;
     const housing = new THREE.Mesh(board?.frame ?? new THREE.BoxGeometry(w + 2*inset, h + 2*inset, 0.16), frameMat);
     housing.position.z = board ? 0 : -0.06;
     housing.castShadow = true;

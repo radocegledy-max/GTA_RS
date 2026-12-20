@@ -42,13 +42,13 @@ export function addOuterHalls(models,raw,dem){
     const scanTop=record.scanTop??record.measured?.[1];
     const top=scanTop!=null ? scanTop-(yg+.14-y0) : height-(yg-y0);
     const patch={i,p,yg,y0,h:top-rise,rise,surveyRidge:top,calibrated:true,
-      zbgis:ref,outerHall:record,c:'industrial',f:record.f.slice(),l:0,
+      zbgis:ref,outerHall:record,c:record.use==='office'?'commercial':'industrial',f:record.f.slice(),l:0,
       rf:rise?{m:'hip',e:p}:{m:'flat'},w:'industrialWall',r:'roofSoffit',x:'#ced1d2'};
     if(scanTop!=null)patch.estimate={source:'scan',h:patch.h};
     if(old)Object.assign(old,patch,{buFootprint:old.p});
     else models.push(patch);
     raw[i]={...raw[i],...(old?{buFootprint:raw[i].p}:{}),
-      p,t:'industrial',n:raw[i]?.n??'',h:height,zbgis:ref};
+      p,t:record.use==='office'?'office':'industrial',n:raw[i]?.n??'',h:height,zbgis:ref};
   }
 }
 
@@ -110,16 +110,78 @@ function grainSilo(b,builder){
     outerHall:{...record,ends:[3,4,0,1]}},builder,base);
 }
 
+// BU 1062105: a white main roof, dark west wing and a lower front
+// projection. The SRF1 cross section describes only the end of the
+// white roof. Its continuation follows the GKÚ/NLC ridge. The western
+// wing has no useful returns, so retain the registered 7 m there.
+function stepped4493(b,builder){
+  const {p,outerHall:record,y0}=b,tones=record.tones.map(paint);
+  const a=p[7],c=p[8],dx=c[0]-a[0],dz=c[1]-a[1],L=Math.hypot(dx,dz);
+  const station=([x,,z])=>((x-a[0])*dz-(z-a[1])*dx)/L;
+  const angle=Math.atan2(-dx,dz)*180/Math.PI;
+  const part=(indices,points,finish,skip=[])=>{
+    const shape={p:indices.map(i=>p[i])};
+    const lower=Math.min(...points.map(q=>q[1]));
+    for(let i=0;i<indices.length;i++){
+      if(skip.includes(i))continue;
+      const f=localFacade47(shape,i,builder,y0);
+      f.face(0,f.L,-.5,lower,0,wall);
+    }
+    const surface={
+      addTri(k,l,r,s,u,v,w,n,_rgb,geometric){
+        const d=(station(l)+station(r)+station(s))/3;
+        const tint=finish??tones[d<6.8?0:d<8.6?1:2];
+        builder.addTri(k,l,r,s,u,v,w,n,n[1]===0?wall:tint,geometric);
+      }
+    };
+    drawSection(shape,surface,y0+lower,b.r,tones[0],{angle,points});
+  };
+  part([1,2,3,6,7,8,9],record.section);
+  part([0,1,9,10],[[0,7],[20,7]],tones[3],[1]);
+  // The exposed edge of the projecting bay reaches 7.83 m. Do not
+  // stretch the taller roof across the full polygon.
+  part([3,4,5,6],[[0,7.83],[20,7.83]],tones[4],[3]);
+}
+
 export function drawOuterHall(b,builder){
+  if(b.i===4493)return stepped4493(b,builder);
   if(b.outerHall.silo)return grainSilo(b,builder);
   const base=b.yg+.14;
   for(let i=0;i<b.p.length;i++){
     const f=localFacade47(b,i,builder,base);
     const sample=(b.i===6564&&i===2)||b.outerHall.face===i?paint(b.outerHall.wall):wall;
-    f.face(0,f.L,b.y0-base-.5,b.h,0,sample);
+    if(b.i===3841&&i===6){
+      // Colour from 212 registered samples on this part of the wall.
+      // Keep neighbouring surfaces unassigned.
+      const bottom=b.y0-base-.5;
+      f.face(0,3,bottom,b.h,0,sample);
+      f.face(3,9,bottom,b.h,0,paint(b.outerHall.patch));
+      f.face(9,f.L,bottom,b.h,0,sample);
+    }else f.face(0,f.L,b.y0-base-.5,b.h,0,sample);
   }
   const {p,outerHall:record}=b;
-  if(b.i===4161){
+  if(b.i===4164){
+    // Four slopes on a nearly square footprint. The 13 m office peak
+    // comes from BU. On the eastern edge, 12 SRF1 bins reach 9.83 m
+    // with an upper return at 10.05 m. Keep the BU outline because
+    // a duplicate pass is displaced inward by about six metres. The
+    // apex location inside the four measured edges is approximate.
+    const tip=[0,1].map(k=>p.reduce((s,v)=>s+v[k],0)/4);
+    const top=[tip[0],base+b.h+b.rise,tip[1]];
+    const at=([x,z])=>[x,base+b.h,z];
+    for(let i=0;i<4;i++){
+      builder.addTri(b.r,at(p[i]),at(p[(i+1)%4]),top,
+        [0,0],[3,0],[1.5,1.5],[0,1,0],paint(record.tones[i]),true);
+    }
+  }else if(b.i===3841){
+    // The light wing abuts 3858. Its visible roof stops at the step
+    // on the southwest edge. Avoid overlap with that measured hall.
+    const a=p[6],c=p[7],dx=c[0]-a[0],dz=c[1]-a[1];
+    const f=((p[4][0]-a[0])*dx+(p[4][1]-a[1])*dz)/(dx*dx+dz*dz);
+    const q=[a[0]+f*dx,a[1]+f*dz];
+    roofPart({...b,p:[p[4],p[5],a,q]},builder,base);
+    roofPart({...b,p:[...p.slice(0,5),q,c],outerHall:{tones:[record.wing]}},builder,base);
+  }else if(b.i===4161){
     // GKÚ/NLC, red shed on C 2830/8. The three light extensions have
     // separate roofs terminating just below the main section. Locate
     // both short returns perpendicular to the long southwest eave.
