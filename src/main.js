@@ -39,6 +39,7 @@ import { createCityAutoDrive90 } from './engine/cityAutoDrive90.js';
 import { buildCityFences90 } from './engine/cityFences90.js';
 import { buildCityGreenery90 } from './engine/greenery90.js';
 import { createCampaignStudio90 } from './engine/campaignStudio90.js';
+import { createCarCatalogModal } from './engine/carCatalog50.js';
 
 const ORIGIN_LAT = 48.3827;
 const ORIGIN_LON = 20.0222;
@@ -868,12 +869,22 @@ async function boot() {
     campaignStudio.close();
     adStudio.setOpen(!adStudio.isOpen());
   });
+  const carCatalogModal = createCarCatalogModal();
   document.getElementById('tb-campaign')?.addEventListener('click', () => {
     picker.close();
     if (mapOpen) setMapOpen(false);
     if (adStudio.isOpen()) adStudio.setOpen(false);
     itinerary?.closeModal();
+    carCatalogModal.close();
     campaignStudio.open();
+  });
+  document.getElementById('tb-cars50')?.addEventListener('click', () => {
+    picker.close();
+    if (mapOpen) setMapOpen(false);
+    if (adStudio.isOpen()) adStudio.setOpen(false);
+    itinerary?.closeModal();
+    campaignStudio.close();
+    carCatalogModal.open();
   });
   document.getElementById('minimap-btn').addEventListener('click', () => setMapOpen(!mapOpen));
   document.getElementById('btn-close-map').addEventListener('click', () => setMapOpen(false));

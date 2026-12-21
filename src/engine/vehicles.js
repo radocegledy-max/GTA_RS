@@ -13,6 +13,7 @@ import {canOccupy,vehicleHull} from './drivingCollision.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { buildCatalogCarMesh, pickWeightedCatalogEntry } from './carCatalog50.js';
 
 // The street meshes already contain every raised curb, road camber and
 // bridge deck. Index their top faces once without duplicating positions.
@@ -243,7 +244,13 @@ export async function loadBayCars(){
 }
 
 export function parkedCar(assets,index){
-  const spec=bayCars[index];
+  // Use our 50-car realistic European GLB catalog whenever full assets are loaded!
+  const entry = pickWeightedCatalogEntry(index);
+  if (assets?.[entry.base]) {
+    const built = buildCatalogCarMesh(assets, entry, { isParked: true });
+    if (built) return built.root;
+  }
+  const spec=bayCars[index % bayCars.length];
   if(!assets?.[spec.id])return null;
   const {root}=createVehicleInstance(spec,assets[spec.id],{isTraffic:true});
   root.scale.setScalar(4.36/spec.targetLen);
@@ -429,13 +436,33 @@ export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets, groun
   const group = new THREE.Group();
   const agents = [];
   const usable = trafficPaths.filter((p) => p.length >= 6);
-  const count = Math.min(4, usable.length);
-  const lightSpecs = [VEHICLE_SPECS[2], VEHICLE_SPECS[0]]; // 44k Mercedes + 75k BMW
+  const count = Math.min(10, usable.length);
+  const specByBase = Object.fromEntries(VEHICLE_SPECS.map((s) => [s.id, s]));
 
   for (let i = 0; i < count; i++) {
-    const path = usable[(i * 6) % usable.length];
-    const spec = lightSpecs[i % lightSpecs.length];
-    const car = createVehicleInstance(spec, gltfAssets[spec.id], { isTraffic: true });
+    const path = usable[(i * 7 + 2) % usable.length];
+    const entry = pickWeightedCatalogEntry(100 + i * 3);
+    const spec = specByBase[entry.base] || VEHICLE_SPECS[2];
+    const built = buildCatalogCarMesh(gltfAssets, entry, { isTraffic: true });
+    let car;
+    if (built) {
+      let wheelSpin = 0;
+      const wheelRadius = 0.34;
+      car = {
+        spec,
+        entry,
+        root: built.root,
+        pos: new THREE.Vector3(),
+        heading: 0,
+        speed: 0,
+        updateWheels(dt) {
+          wheelSpin += (this.speed / wheelRadius) * dt;
+          for (const w of built.wheelNodes) w.rotation.x = wheelSpin;
+        },
+      };
+    } else {
+      car = createVehicleInstance(spec, gltfAssets[spec.id], { isTraffic: true });
+    }
     car.hull=vehicleHull(spec);
     // Offset shared vertices once. A new perpendicular on every segment
     // would move the car laterally at each bend in the mapped centreline.
@@ -450,7 +477,7 @@ export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets, groun
       segIdx: Math.floor((i / Math.max(1, count)) * (path.length - 2)),
       t: 0,
       dir: i % 2 === 0 ? 1 : -1,
-      speed: 8.0 + (i % 3) * 1.8,
+      speed: 7.5 + (i % 4) * 1.5,
     });
   }
   scene.add(group);

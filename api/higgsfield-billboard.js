@@ -1,6 +1,6 @@
-// Vercel Serverless Function: Higgsfield AI Billboard & Megaboard Generator
-// Calls Open Higgsfield API (https://api.higgsfield.ai) using server-side HIGGSFIELD_API_KEY
-// (or optional user-supplied session key) and polls until the artwork is ready.
+// Vercel Serverless Function: Pro Higgsfield AI Billboard & Megaboard Generator
+// Calls Open Higgsfield API (https://api.higgsfield.ai), polls until ready, and proxies
+// a CORS-safe base64 dataUrl so the client <canvas> can composite & export 2400px+ HD PNGs cleanly!
 
 const HF_BASE = 'https://api.higgsfield.ai';
 
@@ -25,6 +25,20 @@ async function hfJson(path, apiKey, body = null) {
   return data;
 }
 
+async function fetchAsDataUrl(url) {
+  try {
+    const r = await fetch(url);
+    if (!r.ok) return '';
+    const ct = r.headers.get('content-type') || 'image/jpeg';
+    const buf = Buffer.from(await r.arrayBuffer());
+    // Keep Vercel response safely under 4.2 MB limit
+    if (buf.length > 3_200_000) return '';
+    return `data:${ct};base64,${buf.toString('base64')}`;
+  } catch {
+    return '';
+  }
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -41,7 +55,13 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { prompt, aspectRatio = '16:9', model = 'higgsfield-ai/soul/standard' } = req.body || {};
+    const {
+      prompt,
+      aspectRatio = '16:9',
+      model = 'higgsfield-ai/soul/standard',
+      inline = true,
+    } = req.body || {};
+
     if (!prompt || typeof prompt !== 'string') {
       return res.status(400).json({ error: 'Chýba prompt pre generovanie billboardu.' });
     }
@@ -53,33 +73,37 @@ export default async function handler(req, res) {
     });
 
     const requestId = submit.request_id || submit.id;
-    if (!requestId) {
-      const directUrl = submit.images?.[0]?.url || submit.output?.url || submit.url;
-      if (directUrl) return res.status(200).json({ imageUrl: directUrl, model });
-      return res.status(502).json({ error: 'Higgsfield nevrátil request_id ani obrázok.', raw: submit });
+    let imageUrl = submit.images?.[0]?.url || submit.output?.url || submit.url || '';
+
+    if (requestId && !imageUrl) {
+      const deadline = Date.now() + 52000;
+      while (Date.now() < deadline) {
+        await new Promise((r) => setTimeout(r, 1800));
+        const st = await hfJson(`/requests/${requestId}/status`, apiKey);
+        const status = (st.status || '').toLowerCase();
+        if (status === 'completed' || status === 'succeeded') {
+          imageUrl =
+            st.images?.[0]?.url ||
+            st.output?.images?.[0]?.url ||
+            st.result?.images?.[0]?.url ||
+            st.output?.url ||
+            st.url ||
+            '';
+          break;
+        }
+        if (status === 'failed' || status === 'canceled' || status === 'nsfw') {
+          return res.status(422).json({ error: `Higgsfield vrátil stav: ${status}`, requestId });
+        }
+      }
     }
 
-    const deadline = Date.now() + 52000;
-    while (Date.now() < deadline) {
-      await new Promise((r) => setTimeout(r, 1800));
-      const st = await hfJson(`/requests/${requestId}/status`, apiKey);
-      const status = (st.status || '').toLowerCase();
-      if (status === 'completed' || status === 'succeeded') {
-        const imageUrl =
-          st.images?.[0]?.url ||
-          st.output?.images?.[0]?.url ||
-          st.result?.images?.[0]?.url ||
-          st.output?.url ||
-          st.url ||
-          '';
-        if (!imageUrl) return res.status(502).json({ error: 'Higgsfield dokončil úlohu bez URL obrázka.' });
-        return res.status(200).json({ imageUrl, requestId, model });
-      }
-      if (status === 'failed' || status === 'canceled' || status === 'nsfw') {
-        return res.status(422).json({ error: `Higgsfield vrátil stav: ${status}`, requestId });
-      }
+    if (!imageUrl) {
+      if (requestId) return res.status(202).json({ pending: true, requestId, statusUrl: `/requests/${requestId}/status` });
+      return res.status(502).json({ error: 'Higgsfield nevrátil obrázok.', raw: submit });
     }
-    return res.status(202).json({ pending: true, requestId, statusUrl: `/requests/${requestId}/status` });
+
+    const imageDataUrl = inline ? await fetchAsDataUrl(imageUrl) : '';
+    return res.status(200).json({ imageUrl, imageDataUrl: imageDataUrl || undefined, requestId, model });
   } catch (err) {
     return res.status(err.status || 500).json({ error: err.message || 'Chyba pri volaní Higgsfield AI.' });
   }

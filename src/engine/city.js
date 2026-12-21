@@ -1514,122 +1514,31 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
     };
-    addParkedRow(-441.5, -39.5, 0.6909, 2, 7, 3.4, 10.5, 1);   // Pošta #2198 parking lot (Photo 7!)
-    addParkedRow(-115.0, -45.0, 0.6900, 2, 10, 3.6, 12.0, 2);  // Kaufland parking lot
-    addParkedRow(-770.0, -250.0, 0.2500, 2, 8, 3.6, 11.5, 3);  // Lidl Sídlisko Západ
-    addParkedRow(55.0, 340.0, 0.4500, 2, 7, 3.6, 11.5, 4);     // Lidl East
-    addParkedRow(115.0, 270.0, 0.4500, 2, 7, 3.6, 11.5, 0);    // Billa
-    addParkedRow(-95.5, 412.5, 0.9630, 1, 5, 3.6, 10.0, 1);    // Teátrium (P. Hostinského 2593) customer lot!
+    addParkedRow(-441.5, -39.5, 0.6909, 2, 6, 3.6, 10.8, 1);   // Pošta #2198 parking lot
+    addParkedRow(-115.0, -45.0, 0.6900, 2, 7, 3.8, 12.2, 2);   // Kaufland parking lot
+    addParkedRow(-770.0, -250.0, 0.2500, 2, 6, 3.8, 11.8, 3);  // Lidl Sídlisko Západ
+    addParkedRow(55.0, 340.0, 0.4500, 2, 5, 3.8, 11.8, 4);     // Lidl East
+    addParkedRow(115.0, 270.0, 0.4500, 2, 5, 3.8, 11.8, 0);    // Billa
+    addParkedRow(-95.5, 412.5, 0.9630, 1, 4, 3.7, 10.0, 1);    // Teátrium (P. Hostinského 2593)
+    addParkedRow(856.0, 940.5, -0.769, 1, 4, 3.9, 10.0, 2);    // STK u Myšiaka (Školská 38/A) forecourt
+    addParkedRow(804.0, 675.0, -2.225, 1, 3, 3.8, 10.0, 3);    // Mimesis Nábytok & Štúdio
 
-    for(const [i,spot] of shopCars.entries()){
-      const model=createParkedCar?.(i);
-      if(!model){parked.push(spot);continue;}
-      const [x,z,rot]=spot;
-      model.rotation.y=rot;
-      model.position.set(x,dem.heightAt(x,z)+.16,z);
-      cityRoot.add(model);
-    }
-    if (parked.length > 0) {
-      // Sculpted aerodynamic European sedan/hatchback side profile (sloped hood, raked windshield, curved roof & trunk!)
-      const carProf = new THREE.Shape();
-      carProf.moveTo(-2.12, 0.28);
-      carProf.lineTo(-2.05, 0.68);
-      carProf.lineTo(-1.35, 0.84);
-      carProf.lineTo(-0.72, 1.38);
-      carProf.lineTo(0.68, 1.40);
-      carProf.lineTo(1.38, 0.92);
-      carProf.lineTo(2.08, 0.82);
-      carProf.lineTo(2.14, 0.30);
-      carProf.closePath();
-      const bodyGeo = new THREE.ExtrudeGeometry(carProf, {
-        depth: 1.72,
-        bevelEnabled: true,
-        bevelThickness: 0.08,
-        bevelSize: 0.06,
-        bevelSegments: 2,
-      });
-      bodyGeo.translate(0, 0, -0.86);
-      bodyGeo.rotateY(Math.PI * 0.5);
-      const bodyMat = new THREE.MeshPhysicalMaterial({
-        roughness: 0.22,
-        metalness: 0.35,
-        clearcoat: 0.85,
-        clearcoatRoughness: 0.14,
-        envMapIntensity: 1.15,
-      });
-      const bodyInst = new THREE.InstancedMesh(bodyGeo, bodyMat, parked.length);
-      bodyInst.castShadow = true;
-      bodyInst.receiveShadow = true;
-
-      // Visible dark tinted cabin glass band (depth 1.88m clears the 1.84m beveled body cleanly!)
-      const glassProf = new THREE.Shape();
-      glassProf.moveTo(-1.28, 0.85);
-      glassProf.lineTo(-0.69, 1.35);
-      glassProf.lineTo(0.65, 1.36);
-      glassProf.lineTo(1.30, 0.92);
-      glassProf.closePath();
-      const cabGeo = new THREE.ExtrudeGeometry(glassProf, { depth: 1.88, bevelEnabled: false });
-      cabGeo.translate(0, 0, -0.94);
-      cabGeo.rotateY(Math.PI * 0.5);
-      const cabMat = new THREE.MeshStandardMaterial({ color: 0x101824, roughness: 0.14, metalness: 0.55 });
-      const cabInst = new THREE.InstancedMesh(cabGeo, cabMat, parked.length);
-
-      // Front headlights + rear red taillights bars (2 tiny InstancedMeshes for instant realism!)
-      const headGeo = new THREE.BoxGeometry(1.52, 0.16, 0.08);
-      headGeo.translate(0, 0.62, 2.13);
-      const headMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, emissive: 0xfff8dc, emissiveIntensity: 0.35, roughness: 0.2 });
-      const headInst = new THREE.InstancedMesh(headGeo, headMat, parked.length);
-
-      const tailGeo = new THREE.BoxGeometry(1.54, 0.15, 0.08);
-      tailGeo.translate(0, 0.64, -2.14);
-      const tailMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, emissive: 0x7f1d1d, emissiveIntensity: 0.3, roughness: 0.25 });
-      const tailInst = new THREE.InstancedMesh(tailGeo, tailMat, parked.length);
-
-      // 4 real rubber tires per parked car (single InstancedMesh!)
-      const wheelGeo = new THREE.CylinderGeometry(0.32, 0.32, 0.24, 12);
-      wheelGeo.rotateZ(Math.PI * 0.5);
-      const wheelMat = new THREE.MeshStandardMaterial({ color: 0x1b1e23, roughness: 0.85, metalness: 0.1 });
-      const wheelInst = new THREE.InstancedMesh(wheelGeo, wheelMat, parked.length * 4);
-      const wheelOffsets = [[-0.86, 0.32, 1.28], [0.86, 0.32, 1.28], [-0.86, 0.32, -1.26], [0.86, 0.32, -1.26]];
-
-      const dummy = new THREE.Object3D();
-      const wDummy = new THREE.Object3D();
-      const carColor = new THREE.Color();
-      const carPalette = [0xdce2e8, 0x262c34, 0x7c8694, 0xb8242c, 0x1e4b82, 0xc9b58c, 0x3b444f, 0xe8eaec, 0x2f5a44];
-      let wIdx = 0;
-      for (let i = 0; i < parked.length; i++) {
-        const [px, pz, rot] = parked[i];
-        const py = dem.heightAt(px, pz) + 0.12;
-        dummy.position.set(px, py, pz);
-        dummy.rotation.set(0, rot, 0);
-        dummy.scale.set(1, 1, 1);
-        dummy.updateMatrix();
-        bodyInst.setMatrixAt(i, dummy.matrix);
-        cabInst.setMatrixAt(i, dummy.matrix);
-        headInst.setMatrixAt(i, dummy.matrix);
-        tailInst.setMatrixAt(i, dummy.matrix);
-        carColor.setHex(carPalette[i % carPalette.length]);
-        bodyInst.setColorAt(i, carColor);
-        const c = Math.cos(rot), s = Math.sin(rot);
-        for (const [wx, wy, wz] of wheelOffsets) {
-          wDummy.position.set(px + wx * c + wz * s, py + wy, pz - wx * s + wz * c);
-          wDummy.rotation.set(0, rot, 0);
-          wDummy.scale.set(1, 1, 1);
-          wDummy.updateMatrix();
-          wheelInst.setMatrixAt(wIdx++, wDummy.matrix);
-        }
+    // Mount 100% REAL high-poly 3D GLB cars from our 50-car European catalog (ZERO extruded soap-bar placeholders!)
+    const allParkedSpots = [...shopCars, ...parked];
+    if (createParkedCar) {
+      const parkedGroup = new THREE.Group();
+      parkedGroup.name = 'ParkedCarsCatalog50';
+      for (let i = 0; i < allParkedSpots.length; i++) {
+        const [x, z, rot] = allParkedSpots[i];
+        const model = createParkedCar(i);
+        if (!model) continue;
+        model.rotation.y = rot;
+        model.position.set(x, dem.heightAt(x, z) + (i < shopCars.length ? 0.16 : 0.10), z);
+        model.updateMatrixWorld(true);
+        model.traverse((o) => { o.matrixAutoUpdate = false; });
+        parkedGroup.add(model);
       }
-      bodyInst.instanceMatrix.needsUpdate = true;
-      cabInst.instanceMatrix.needsUpdate = true;
-      headInst.instanceMatrix.needsUpdate = true;
-      tailInst.instanceMatrix.needsUpdate = true;
-      wheelInst.instanceMatrix.needsUpdate = true;
-      if (bodyInst.instanceColor) bodyInst.instanceColor.needsUpdate = true;
-      cityRoot.add(bodyInst);
-      cityRoot.add(cabInst);
-      cityRoot.add(headInst);
-      cityRoot.add(tailInst);
-      cityRoot.add(wheelInst);
+      cityRoot.add(parkedGroup);
     }
   }
 
