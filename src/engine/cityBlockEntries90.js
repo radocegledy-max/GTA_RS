@@ -434,6 +434,15 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
       renderPortalAssembly(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len * 0.5);
     }
   }
+  if ((b.i === 5724 || b.i === 5872) && pts.length === 4) {
+    // L. Svobodu 8-storey blocks #5724 & #5872: SRF1-verified through-entrances on SW street elevation (e0)
+    // aligned directly opposite the 4 courtyard stairwell axes on e2.
+    const e0 = edges[0];
+    if (e0 && !e0.party && e0.len > 55) {
+      const axes = b.i === 5724 ? [8.4, 22.9, 41.3, 55.8] : [8.1, 22.6, 40.9, 55.4];
+      for (const u of axes) tryAdd(0, u, 5.2);
+    }
+  }
   if (b.i === 2374 && pts.length >= 2) {
     // P. Hostinského #2374 (SRF1 49k pts): continuous cantilevered ground-floor entrance canopy,
     // colonnade piers, and wide recessed glazed main lobby entrance along street edge 1.

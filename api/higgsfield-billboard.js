@@ -41,7 +41,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { prompt, aspectRatio = '16:9', model = 'bytedance/seedream/v4/text-to-image' } = req.body || {};
+    const { prompt, aspectRatio = '16:9', model = 'higgsfield-ai/soul/standard' } = req.body || {};
     if (!prompt || typeof prompt !== 'string') {
       return res.status(400).json({ error: 'Chýba prompt pre generovanie billboardu.' });
     }
@@ -49,7 +49,7 @@ export default async function handler(req, res) {
     const submit = await hfJson(`/${model.replace(/^\/+/, '')}`, apiKey, {
       prompt: prompt.slice(0, 1800),
       aspect_ratio: aspectRatio,
-      resolution: '2K',
+      resolution: '1080p',
     });
 
     const requestId = submit.request_id || submit.id;

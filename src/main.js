@@ -134,7 +134,7 @@ async function boot() {
   // Load real Rimavská Sobota OSM + DEM + LoD3 buildings + 2026 Real LiDAR-Baked Photo Facade Atlases + 5 AAA GLB models in parallel!
   const statusEl = document.getElementById('loading-status');
   statusEl.textContent = 'Načítavam model Rimavskej Soboty…';
-  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, greeneryData, gltfAssets] = await Promise.all([
+  const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, greeneryData, adSurfaces, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
     fetch('/data/rs-buildings-3d.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
@@ -143,7 +143,8 @@ async function boot() {
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
     fetch('/data/rs-fences90.json?v=43', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
-    fetch('/data/rs-greenery90.json?v=43', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/data/rs-greenery90.json?v=44', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/data/rs-ad-surfaces90.json?v=44', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     inspection ? (params.get('pohlad')==='potraviny' ? loadBayCars().catch(()=>null) : null) : loadAllAAAModels((done, total) => {
       statusEl.textContent = `Načítavam reálne 3D modely (${done}/${total}) + 2026 3D sken Rimavskej Soboty...`;
     }),
@@ -852,6 +853,8 @@ async function boot() {
   const campaignStudio = createCampaignStudio90({
     scene,
     dem,
+    adStudio,
+    surfaces: adSurfaces,
     onTeleport: (vx, vz, tx, tz, label) => {
       if (!started) startGame();
       teleportTo(vx, vz, Math.atan2(tx - vx, tz - vz), label);

@@ -1445,6 +1445,8 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     syncFormFromSelected();
   })();
 
+  const campaignBackups = new Map();
+
   return {
     setOpen,
     setPanelMode,
@@ -1456,6 +1458,38 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
     getSlots: () => slots,
     getVisibleBannerCount: () => meshMap.size,
     billing,
+    applyCampaignArt: (id, dataUrl, title = '', subtitle = '') => {
+      const s = slots.find((x) => x.id === id);
+      if (!s) return false;
+      if (!campaignBackups.has(id)) {
+        campaignBackups.set(id, {
+          enabled: s.enabled,
+          mode: s.mode,
+          imageData: s.imageData,
+          title: s.title,
+          subtitle: s.subtitle,
+          glow: s.glow,
+        });
+      }
+      s.enabled = true;
+      s.mode = 'image';
+      s.imageData = dataUrl;
+      if (title) s.title = title;
+      if (subtitle) s.subtitle = subtitle;
+      s.glow = true;
+      rebuildSlotMesh(s);
+      return true;
+    },
+    clearCampaignArt: () => {
+      for (const [id, prev] of campaignBackups.entries()) {
+        const s = slots.find((x) => x.id === id);
+        if (s) {
+          Object.assign(s, prev);
+          rebuildSlotMesh(s);
+        }
+      }
+      campaignBackups.clear();
+    },
     enableSlot: (id, patch = {}) => {
       const s = slots.find((x) => x.id === id);
       if (!s) return;

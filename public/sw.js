@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.86, Real PDF design manual parser via pdfjs-dist + Drag&Drop multi-PDF support + auto color/font/cover extraction in AI Billboard Studio)
-const CACHE_NAME = 'gta-rs-3d-v42.86';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.87, 52 verified real billboard & blind-gable surfaces with surface picker, design visualiser, 10 Higgsfield Soul AI artworks + logos, pruned realistic greenery, L. Svobodu #5724/#5872 street entrances)
+const CACHE_NAME = 'gta-rs-3d-v42.87';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

@@ -74,11 +74,11 @@ function sampleDominantColorsFromCanvas(cv) {
     const max = Math.max(r, g, b), min = Math.min(r, g, b);
     const sat = max > 0 ? (max - min) / max : 0;
     const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-    // Skip white page background and near-white grey borders
-    if (lum > 236 || (lum > 185 && sat < 0.12)) continue;
+    // Skip white/black page backgrounds and dull neutral greys so real corporate brand colors win!
+    if (lum > 234 || lum < 14 || sat < 0.16) continue;
     const qr = (r >> 4) << 4, qg = (g >> 4) << 4, qb = (b >> 4) << 4;
     const key = (qr << 16) | (qg << 8) | qb;
-    const weight = sat > 0.22 ? 3.2 : (lum < 70 ? 1.4 : 0.7);
+    const weight = 1.0 + sat * sat * 8.0;
     const cur = buckets.get(key) || { w: 0, r: 0, g: 0, b: 0 };
     cur.w += weight;
     cur.r += r * weight;
