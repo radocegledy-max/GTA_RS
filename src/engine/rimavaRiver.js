@@ -134,6 +134,120 @@ function terrain(dem,x,z){
     +Math.abs(u-v)*(u>v?dem.heightAt(a+step,b):dem.heightAt(a,b+step));
 }
 
+// Excavated River Rimava channel geometry (verified 1:1 on 2026 SRF1 LiDAR:
+// riverbed sits ~2.55 m below bank top, water surface ~2.15 m below bank top,
+// with smooth ~6.5 m wide grass/shingle embankments sloping up to meadow grade).
+const RIVER_BED_DEPTH = -2.55;
+const RIVER_WATER_DY = -2.15;
+const RIVER_SLOPE_W = 6.5;
+
+function sampleRimavaCrossSections(points) {
+  const distances = [0];
+  for (let i = 1; i < points.length; i++) {
+    const [x, z] = points[i - 1], [a, b] = points[i];
+    distances.push(distances[i - 1] + Math.hypot(x - a, z - b));
+  }
+  const total = distances.at(-1) || 0;
+  function position(s) {
+    const sc = Math.max(0, Math.min(total, s));
+    let i = 1;
+    while (i < points.length - 1 && distances[i] < sc) i++;
+    const [x, z] = points[i - 1], [a, b] = points[i];
+    const den = distances[i] - distances[i - 1] || 1;
+    const t = (sc - distances[i - 1]) / den;
+    return [x + t * (a - x), z + t * (b - z)];
+  }
+  const samples = [];
+  let k = 1;
+  for (let s = 0; s <= total; s += 5.0) {
+    const [x, z] = position(s);
+    if (z < world.north - 48 || z > world.south + 48) continue;
+    const [a, b] = position(s - 10), [c, d] = position(s + 10);
+    const len = Math.hypot(c - a, d - b) || 1;
+    const nx = (b - d) / len, nz = (c - a) / len;
+    while (k < banks.length - 1 && banks[k][0] < s) k++;
+    const [from, l, r] = banks[k - 1], [to, ll, rr] = banks[k];
+    const t = Math.max(0, Math.min(1, (s - from) / ((to - from) || 1)));
+    const lo = l + (ll - l) * t;
+    const hi = r + (rr - r) * t;
+    samples.push({ x, z, nx, nz, lo, hi, s });
+  }
+  return samples;
+}
+
+export function createRimavaChannel(points) {
+  if (!points?.length) {
+    return { nearChannel: () => false, depthAt: () => 0 };
+  }
+  const samples = sampleRimavaCrossSections(points);
+  const segs = [];
+  const CELL = 32;
+  const grid = new Map();
+  for (let i = 0; i < samples.length - 1; i++) {
+    const A = samples[i], B = samples[i + 1];
+    if (Math.hypot(B.x - A.x, B.z - A.z) > 25) continue;
+    const seg = { A, B };
+    segs.push(seg);
+    const pad = 34;
+    const c0 = Math.floor((Math.min(A.x, B.x) - pad) / CELL);
+    const c1 = Math.floor((Math.max(A.x, B.x) + pad) / CELL);
+    const r0 = Math.floor((Math.min(A.z, B.z) - pad) / CELL);
+    const r1 = Math.floor((Math.max(A.z, B.z) + pad) / CELL);
+    for (let cx = c0; cx <= c1; cx++) {
+      for (let cz = r0; cz <= r1; cz++) {
+        const key = `${cx},${cz}`;
+        let arr = grid.get(key);
+        if (!arr) { arr = []; grid.set(key, arr); }
+        arr.push(seg);
+      }
+    }
+  }
+
+  function closest(x, z) {
+    const arr = grid.get(`${Math.floor(x / CELL)},${Math.floor(z / CELL)}`);
+    if (!arr) return null;
+    let bestD2 = Infinity, bestSeg = null, bestT = 0, bestPx = 0, bestPz = 0;
+    for (const seg of arr) {
+      const { A, B } = seg;
+      const dx = B.x - A.x, dz = B.z - A.z;
+      const l2 = dx * dx + dz * dz;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - A.x) * dx + (z - A.z) * dz) / l2)) : 0;
+      const px = A.x + t * dx, pz = A.z + t * dz;
+      const d2 = (x - px) * (x - px) + (z - pz) * (z - pz);
+      if (d2 < bestD2) { bestD2 = d2; bestSeg = seg; bestT = t; bestPx = px; bestPz = pz; }
+    }
+    if (!bestSeg) return null;
+    return { dist: Math.sqrt(bestD2), seg: bestSeg, t: bestT, px: bestPx, pz: bestPz };
+  }
+
+  function nearChannel(x, z, radius = 30) {
+    const c = closest(x, z);
+    return Boolean(c && c.dist <= radius);
+  }
+
+  function depthAt(x, z) {
+    const c = closest(x, z);
+    if (!c || c.dist > 22) return 0;
+    const { A, B } = c.seg;
+    const t = c.t;
+    const nx = A.nx + (B.nx - A.nx) * t;
+    const nz = A.nz + (B.nz - A.nz) * t;
+    const nLen = Math.hypot(nx, nz) || 1;
+    const lo = A.lo + (B.lo - A.lo) * t;
+    const hi = A.hi + (B.hi - A.hi) * t;
+    // Signed transverse offset u across river (negative = left/lo bank, positive = right/hi bank)
+    const u = ((x - c.px) * nx + (z - c.pz) * nz) / nLen;
+    const margin = u < lo ? lo - u : u > hi ? u - hi : 0;
+    if (margin <= 0) return RIVER_BED_DEPTH;
+    if (margin >= RIVER_SLOPE_W) return 0;
+    const f = margin / RIVER_SLOPE_W;
+    const s = f * f * (3 - 2 * f);
+    return RIVER_BED_DEPTH * (1 - s);
+  }
+
+  return { nearChannel, depthAt };
+}
+
 export function buildRimava(points,dem,mats,builder){
   const noise=texture();
   mats.rimavaFlow=water(noise);
@@ -168,25 +282,30 @@ export function buildRimava(points,dem,mats,builder){
       return [px,terrain(dem,px,pz)+dy,pz];
     };
     const row=[];
-    for(let i=0;i<=6;i++)row.push(at(lo+(hi-bar-lo)*i/6,.081));
-    // Distances from the wetted edge and from the upper edge of the
-    // exposed shingle respectively. A bar widens gravel, not the meadow.
+    // Animated flowing Rimava water surface recessed -2.15 m inside the excavated channel
+    for(let i=0;i<=6;i++)row.push(at(lo+(hi-bar-lo)*i/6,RIVER_WATER_DY));
+    // Sloped cobble-to-grass embankment climbing smoothly from sunken water (-2.15 m) to meadow crest (+0.05 m)
     const banksAt=[-1,1].map(sign=>{
       const edge=sign<0?lo:hi,exposed=sign<0?0:bar;
       return [
         [sign<0?row[0]:row[6],[0,-exposed]],
-        [at(edge+sign*.44,.119),[.44+exposed,.44]],
-        [at(edge+sign*2.35,.094),[2.35+exposed,2.35]],
-        [at(edge+sign*5.9,.05),[5.9+exposed,5.9]]
+        [at(edge+sign*.65,RIVER_WATER_DY+.22),[.65+exposed,.65]],
+        [at(edge+sign*2.85,RIVER_WATER_DY+1.08),[2.85+exposed,2.85]],
+        [at(edge+sign*6.35,.06),[6.35+exposed,6.35]]
       ];
     });
     if(previous){
       for(let i=0;i<6;i++)builder.addQuad('rimavaFlow',previous.row[i],previous.row[i+1],row[i+1],row[i],
         [i/6,s-2.5],[(i+1)/6,s-2.5],[(i+1)/6,s],[i/6,s],up);
-      for(const side of [0,1])for(const i of [0,1,2]){
-        const p=previous.banksAt[side],q=banksAt[side];
-        const pts=[p[i],p[i+1],q[i+1],q[i]];
-        builder.addQuad('rimavaBank',...pts.map(p=>p[0]),...pts.map(p=>p[1]),up);
+      for(const side of [0,1]){
+        const sign = side === 0 ? -1 : 1;
+        // Outward embankment normal tilted up & toward river center for natural bank shading
+        const bNorm = [-sign * nx * 0.34, 0.94, -sign * nz * 0.34];
+        for(const i of [0,1,2]){
+          const p=previous.banksAt[side],q=banksAt[side];
+          const pts=[p[i],p[i+1],q[i+1],q[i]];
+          builder.addQuad('rimavaBank',...pts.map(p=>p[0]),...pts.map(p=>p[1]),bNorm);
+        }
       }
     }
     previous={row,banksAt};

@@ -643,14 +643,21 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     } else if (b.c === 'house' && m.use === 'trade' && b.h >= 9 && m.h <= 6) {
       b.c = 'commercial'; b.rf = { m: 'flat' };
     }
-    const peak = m.h - Math.max(0, b.yg - b.y0);
+    const slope = Math.max(0, b.yg - b.y0);
+    const peak = m.h - slope;
+    if (b.c === 'house' && slope >= 0.45 && b.rf?.m === 'mansard' && !ridges[b.i]) {
+      b.rf = { m: 'hip', e: b.p };
+    }
     if (m.iou >= 0.70 && m.h <= 4.5 && peak >= 1.8 && peak - roofRise(b) < 2.1 &&
         !ridges[b.i] && b.c !== 'garage') {
       // A low BU height alone is insufficient to erase a surveyed gable.
       if (gablePlans[b.i] && b.rf?.m==='hip') continue;
       b.rf = { m: 'flat' };
     }
-    const h = peak - roofRise(b);
+    let h = peak - roofRise(b);
+    if (b.c === 'house' && slope >= 0.45 && b.rf?.m === 'hip' && h > 6.15 && peak <= 12.5) {
+      h = Math.min(6.15, Math.max(3.6, peak - 3.6));
+    }
     if (h < 1.38 || h > 60) continue;
     b.h = Math.round(h * 100) / 100;
     b.calibrated = true;

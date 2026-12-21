@@ -69,14 +69,64 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
         const u=positive?last.right:last.left,v=positive?right:left;
         builder.addTri(key,o,u,v,uv(o),uv(u),uv(v),up);
       }
+      const isHeroBridge = bridge && p.length >= 2 && (
+        (Math.hypot(p[0][0] + 1244.7, p[0][1] - 6.1) < 3) || // Hojdací most (bespoke suspension bridge in landmarks.js)
+        (Math.hypot(p[0][0] + 636.7, p[0][1] - 321.3) < 3)    // Sídlisko Západ Warren truss (landmarks.js)
+      );
       for(let j=1;j<=steps;j++){
         const s=x+dx*j/steps,t=z+dz*j/steps;
         const [l,r]=cut(s,t,L*j/steps,j===steps?end:null);
         builder.addQuad(key,left,l,r,right,uv(left),uv(l),uv(r),uv(right),up);
+        if(bridge){
+          const th = 0.34;
+          const lb = [left[0], left[1] - th, left[2]], l1b = [l[0], l[1] - th, l[2]];
+          const rb = [right[0], right[1] - th, right[2]], r1b = [r[0], r[1] - th, r[2]];
+          // Underside soffit + solid side deck beams
+          builder.addQuad('stonePlinth', rb, r1b, l1b, lb, [0,0],[1,0],[1,1],[0,1], [0,-1,0]);
+          builder.addQuad('stonePlinth', lb, l1b, l, left, [0,0],[1,0],[1,0.3],[0,0.3], [nx/(width*.5||1),0,nz/(width*.5||1)]);
+          builder.addQuad('stonePlinth', r1b, rb, right, r, [0,0],[1,0],[1,0.3],[0,0.3], [-nx/(width*.5||1),0,-nz/(width*.5||1)]);
+          if(!isHeroBridge){
+            // Clean 1.05m metallic steel pedestrian bridge railings on both sides
+            const onx = nx / (width * 0.5 || 1), onz = nz / (width * 0.5 || 1);
+            for(const [pA, pB, sgn] of [[left, l, 1], [right, r, -1]]){
+              const nVec = [onx * sgn, 0, onz * sgn];
+              for(const [y0, y1] of [[0.50, 0.57], [0.98, 1.06]]){
+                builder.addQuad('anthraciteMetal',
+                  [pA[0], pA[1]+y0, pA[2]], [pB[0], pB[1]+y0, pB[2]],
+                  [pB[0], pB[1]+y1, pB[2]], [pA[0], pA[1]+y1, pA[2]],
+                  [0,0],[1,0],[1,1],[0,1], nVec
+                );
+                builder.addQuad('anthraciteMetal',
+                  [pB[0], pB[1]+y0, pB[2]], [pA[0], pA[1]+y0, pA[2]],
+                  [pA[0], pA[1]+y1, pA[2]], [pB[0], pB[1]+y1, pB[2]],
+                  [0,0],[1,0],[1,1],[0,1], [-nVec[0],0,-nVec[2]]
+                );
+              }
+              // Vertical steel stanchion post at segment start
+              const pr = 0.04;
+              const px = pA[0], py0 = pA[1], py1 = pA[1] + 1.06, pz = pA[2];
+              builder.addQuad('anthraciteMetal', [px-pr,py0,pz+pr],[px+pr,py0,pz+pr],[px+pr,py1,pz+pr],[px-pr,py1,pz+pr],[0,0],[1,0],[1,1],[0,1],[0,0,1]);
+              builder.addQuad('anthraciteMetal', [px+pr,py0,pz-pr],[px-pr,py0,pz-pr],[px-pr,py1,pz-pr],[px+pr,py1,pz-pr],[0,0],[1,0],[1,1],[0,1],[0,0,-1]);
+            }
+          }
+        }
         left=l;right=r;
       }
       last={left,right,nx,nz};
       travelled+=L;
+    }
+    // Concrete end abutments extending -3.2m down into excavated riverbanks for non-hero footbridges
+    if(bridge && p.length >= 2 && !(
+      (Math.hypot(p[0][0] + 1244.7, p[0][1] - 6.1) < 3) ||
+      (Math.hypot(p[0][0] + 636.7, p[0][1] - 321.3) < 3)
+    )){
+      for(const [ax, az] of [p[0], p.at(-1)]){
+        const yT = grade(ax, az) + 0.16, yB = yT - 3.2, r = Math.max(0.85, width * 0.55);
+        builder.addQuad('stonePlinth', [ax-r,yB,az+r],[ax+r,yB,az+r],[ax+r,yT,az+r],[ax-r,yT,az+r],[0,0],[1,0],[1,2],[0,2],[0,0,1]);
+        builder.addQuad('stonePlinth', [ax+r,yB,az-r],[ax-r,yB,az-r],[ax-r,yT,az-r],[ax+r,yT,az-r],[0,0],[1,0],[1,2],[0,2],[0,0,-1]);
+        builder.addQuad('stonePlinth', [ax+r,yB,az+r],[ax+r,yB,az-r],[ax+r,yT,az-r],[ax+r,yT,az+r],[0,0],[1,0],[1,2],[0,2],[1,0,0]);
+        builder.addQuad('stonePlinth', [ax-r,yB,az-r],[ax-r,yB,az+r],[ax-r,yT,az+r],[ax-r,yT,az-r],[0,0],[1,0],[1,2],[0,2],[-1,0,0]);
+      }
     }
     if(marked){
       const [x,z]=p[0],[a,b]=p.at(-1),dx=a-x,dz=b-z,L=Math.hypot(dx,dz);

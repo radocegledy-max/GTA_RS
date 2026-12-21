@@ -330,6 +330,7 @@ import {addPassage,driveBaySupports} from './passage.js';
 import {renderPlavaren90} from './plavaren90.js';
 import {renderGlassPavilion90} from './glassPavilion90.js';
 import {renderCivicFix90} from './civicFixes90.js';
+import {renderPovstania605,renderMikszatha4573} from './povstania605.js';
 import {renderCityBlockEntries90,renderBlockThreshold90} from './cityBlockEntries90.js';
 import {renderHouseEntryWalkway90} from './houseWalkways90.js';
 import {civicPassage56} from './civicPassage56.js';
@@ -658,6 +659,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.plavaren90 && renderPlavaren90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.glassPavilion90 && renderGlassPavilion90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
+    if(b.povstania605 && renderPovstania605(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
+    if(b.mikszatha4573 && renderMikszatha4573(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
     if(b.pavilion48){renderPavilion48(b,bldBuilder,dem,colliderGrid);continue;}
     if(b.services49&&renderServices49(b,bldBuilder,dem,colliderGrid))continue;
     if(b.campus47&&renderCampus47(b,bldBuilder,dem,colliderGrid))continue;

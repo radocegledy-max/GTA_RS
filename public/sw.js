@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.95, Systemic City-Wide 2026 SRF1 Pass: 1,212 Buildings / 6,354 Facade Wall Colors, 653 Roof Colors + 69 Pitched Materials, 42 Visually-Verified Height/Roof Fixes, 223 Reclassified & 52 Ghost Fences, Grass-Verge Sidewalk Clips, 73 Street-Oriented Doors)
-const CACHE_NAME = 'gta-rs-3d-v42.95';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.96, Secesná budova #4741 Povstania 605/9, Pamätník osloboditeľov + Boxwood Parterres on Nám. M. Tompu, Excavated -2.55m Sunken River Rimava & Sloped Embankments + All Footbridges incl. Hojdací most & Warren Truss, #4470/#4573 Mikszátha 30 Pitched Roof, Full 141-House Na Chrenovisku Hillside Rebuild)
+const CACHE_NAME = 'gta-rs-3d-v42.96';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

@@ -15,7 +15,7 @@ import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
 import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import extraTrees from '../data/rs-extra-trees.json' with {type:'json'};
-import {buildRimava} from './rimavaRiver.js';
+import {buildRimava,createRimavaChannel} from './rimavaRiver.js';
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import sidewalkMask90 from '../data/rs-sidewalk-mask90.json' with {type:'json'};
 import sidewalkGrass90 from '../data/rs-sidewalk-grass90.json' with {type:'json'};
@@ -514,6 +514,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // =========================================================================
   // 1. REAL DEM TERRAIN (129x129 world-tiled lush green meadow grass!)
   // =========================================================================
+  // Excavated River Rimava channel (-2.55 m riverbed + sloped embankments, 2026 SRF1 verified)
+  const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
+  const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
+
   let terGeo = null, terPos = null, terVertCount = 0;
   {
     // Subsample each 31.5 m DEM cell at its midpoint. This reduces the
@@ -525,7 +529,28 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
     const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
     const insets=[dem.narcisovaGround,dem.westWorksGround,dem.kosickaPumpGround].filter(Boolean);
-    const count=cols*rows+insets.reduce((n,q)=>n+q.vertices,0);
+
+    // Identify coarse quads near River Rimava for crack-free 4x4 adaptive channel carving
+    const SUB = 4;
+    const riverQuads = [];
+    const isRiverQuad = new Uint8Array((rows - 1) * (cols - 1));
+    if (rimavaWay?.p?.length) {
+      for (let r = 0; r < rows - 1; r++) {
+        const z0 = -half + r * step;
+        for (let c = 0; c < cols - 1; c++) {
+          const x0 = -half + (c - extra) * step;
+          if (insets.some(q => q.replaces(x0, z0))) continue;
+          if (rimavaChannel.nearChannel(x0 + step * 0.5, z0 + step * 0.5, 32)) {
+            isRiverQuad[r * (cols - 1) + c] = 1;
+            riverQuads.push([r, c]);
+          }
+        }
+      }
+    }
+
+    const baseCount = cols * rows + insets.reduce((n, q) => n + q.vertices, 0);
+    const patchVerts = (SUB + 1) * (SUB + 1);
+    const count = baseCount + riverQuads.length * patchVerts;
     const pos = new Float32Array(count * 3);
     const uv = new Float32Array(count * 2);
     const idx = [];
@@ -534,7 +559,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const z = -half + r * step;
       for (let c = 0; c < cols; c++) {
         const x = -half + (c-extra) * step;
-        const y = dem.heightAt(x,z);
+        const y = dem.heightAt(x,z) + rimavaChannel.depthAt(x, z);
         const k = r * cols + c;
         pos[k * 3] = x;
         pos[k * 3 + 1] = y;
@@ -546,6 +571,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for (let r = 0; r < rows - 1; r++) {
       for (let c = 0; c < cols - 1; c++) {
         if(insets.some(q=>q.replaces(-half+(c-extra)*step,-half+r*step)))continue;
+        if (isRiverQuad[r * (cols - 1) + c]) continue;
         const i00 = r * cols + c;
         const i10 = i00 + 1;
         const i01 = i00 + cols;
@@ -557,6 +583,40 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for(const inset of insets){
       inset.append(dem,pos,uv,idx,cols,rows,extra,first);
       first+=inset.vertices;
+    }
+    // Emit 4x4 (3.94 m spacing) subdivided terrain patches carving the excavated Rimava riverbed.
+    // Because radius 32 m > maxBank(12m) + slope(6.5m) + halfQuadDiag(11.1m), outer boundary
+    // edges touching un-subdivided coarse quads always have depthAt === 0 and lie strictly on
+    // the bilinear coarse edge -> mathematically zero T-junction cracks!
+    for (const [r, c] of riverQuads) {
+      const x0 = -half + (c - extra) * step;
+      const z0 = -half + r * step;
+      const p0 = first;
+      for (let sr = 0; sr <= SUB; sr++) {
+        const fv = sr / SUB;
+        const z = z0 + fv * step;
+        for (let sc = 0; sc <= SUB; sc++) {
+          const fu = sc / SUB;
+          const x = x0 + fu * step;
+          const y = dem.heightAt(x, z) + rimavaChannel.depthAt(x, z);
+          const k = p0 + sr * (SUB + 1) + sc;
+          pos[k * 3] = x;
+          pos[k * 3 + 1] = y;
+          pos[k * 3 + 2] = z;
+          uv[k * 2] = ((c - extra) + fu) / (res - 1);
+          uv[k * 2 + 1] = 1.0 - (r + fv) / (res - 1);
+        }
+      }
+      for (let sr = 0; sr < SUB; sr++) {
+        for (let sc = 0; sc < SUB; sc++) {
+          const a = p0 + sr * (SUB + 1) + sc;
+          const b = a + 1;
+          const d = a + (SUB + 1);
+          const e = d + 1;
+          idx.push(a, d, e, a, e, b);
+        }
+      }
+      first += patchVerts;
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -706,7 +766,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     );
     for (let k = 0; k < terVertCount; k++) {
       const vx = terPos[k * 3], vy = terPos[k * 3 + 1], vz = terPos[k * 3 + 2];
-      if (colliderGrid.contains(vx, vz)) continue;
+      if (colliderGrid.contains(vx, vz) || rimavaChannel.depthAt(vx, vz) < -0.02) continue;
       const canRaise = !nearBuilding(vx, vz);
       const gc = Math.floor(vx / SEG_CELL), gr = Math.floor(vz / SEG_CELL);
       let cap = vy;
@@ -1004,7 +1064,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       roadBuilder.addQuad('anthraciteMetal', [cx + r, y0, cz - r], [cx + r, y0, cz + r], [cx + r, y1, cz + r], [cx + r, y1, cz - r], [0, 0], [1, 0], [1, 1], [0, 1], [1, 0, 0]);
     };
     const addBridgePier = (cx, cz, yTop) => {
-      const yBot = dem.heightAt(cx, cz) - 2.8;
+      const yBot = dem.heightAt(cx, cz) - 3.8;
       const r = 0.42;
       roadBuilder.addQuad('stonePlinth', [cx - r, yBot, cz + r], [cx + r, yBot, cz + r], [cx + r, yTop, cz + r], [cx - r, yTop, cz + r], [0, 0], [1, 0], [1, 2], [0, 2], [0, 0, 1]);
       roadBuilder.addQuad('stonePlinth', [cx + r, yBot, cz - r], [cx - r, yBot, cz - r], [cx - r, yTop, cz - r], [cx + r, yTop, cz - r], [0, 0], [1, 0], [1, 2], [0, 2], [0, 0, -1]);

@@ -5,11 +5,30 @@ import {prepareNarcisova} from './narcisova.js';
 import {openSite102} from './openSites102.js';
 import {prepare1949} from './dobsinskeho1949.js';
 import roofColors90 from '../data/rs-roof-colors90.json' with { type: 'json' };
+import suburbs96 from '../data/rs-suburbs96.json' with { type: 'json' };
 // Field-verified and SRF1-measured corrections for misclassified buildings
-// around Štadión, Mestská záhrada, and Športová.
+// across the entire city (Štadión, Mestská záhrada, Športová, Povstania, Mikszátha,
+// Na Chrenovisku, Tomašová, Včelinec, Dúžavská, Šibeničný vrch, Rožňavská, Sever).
 
 export function prepareFieldFixes90(models) {
   for (const b of models) {
+    const sub = suburbs96[String(b.i)];
+    if (sub && b.c === 'house' && !b.zbgis && !b.roof46 && !b.cloudRoof90 && !b.airborneRoof && !b.west) {
+      const [eave, ridge, rmat, paint] = sub;
+      if (eave != null && ridge != null) {
+        b.h = eave;
+        b.rf = { m: 'hip', e: b.p };
+        if (rmat) b.r = rmat;
+        b.surveyRidge = ridge;
+        b.rise = +(ridge - eave).toFixed(2);
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: eave };
+        delete b.orthoRoofRgb;
+      }
+      if (paint && !b.sectionPaint) {
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, paint]));
+      }
+    }
     const srfRoofCol = roofColors90[String(b.i)];
     if (srfRoofCol && b.rf && b.rf.m !== 'flat') {
       b.r = srfRoofCol;
@@ -825,6 +844,132 @@ export function prepareFieldFixes90(models) {
         b.h = eave;
         b.rf = { m: 'hip', e: b.p };
         b.r = forceMat || (b.r === 'roofBitumen' || !b.r ? 'roofSlate' : b.r);
+        b.surveyRidge = ridge;
+        b.rise = +(ridge - eave).toFixed(2);
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: eave };
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      // v42.96: #4741 Povstania 605/9 — historic Art Nouveau (Secesná) building
+      // Verified 1:1 against 2026 SRF1 front elevation: 2-storey (7.35m eave) warm ivory
+      // facade, iconic undulating curved left gable (13.25m crest) & steep terracotta roof (12.15m).
+      case 4741:
+        b.povstania605 = true;
+        b.c = 'historic';
+        b.h = 7.35;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 12.15;
+        b.rise = 4.80;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.35 };
+        delete b.orthoRoofRgb;
+        break;
+
+      // v42.96: #4470 + #4573 (K. Mikszátha 253/30 — Reštaurácia Európa)
+      // Orthophoto proves continuous pitched reddish-brown tiled roof (NOT flat mustard-yellow box);
+      // ZBGIS peaks 8.45m (#4470) / 9.52m (#4573) -> 2-storey pitched historic commercial wings.
+      case 4470:
+        b.c = 'historic';
+        b.h = 5.40;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofBrownTile';
+        b.surveyRidge = 8.45;
+        b.rise = 3.05;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 5.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e8e0d2']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4573:
+        b.mikszatha4573 = true;
+        b.c = 'historic';
+        b.h = 6.15;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofBrownTile';
+        b.surveyRidge = 9.52;
+        b.rise = 3.37;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 6.15 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e8e0d2']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // v42.96: #5271 (Sociálna poisťovňa, K. Mikszátha 297/6 — arch. Jaroslav Janek)
+      // Clean light-grey/white contemporary office facade + titanium-zinc sheet roof tone.
+      case 5271:
+        b.c = 'modern_office';
+        b.w = 'modernPlaster';
+        b.r = 'roofSlate';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e2e5e8']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // v42.96: 17 confirmed city-wide 2026 SRF1 & orthophoto multi-meter height/roof fixes
+      case 4603: // Mikszátha/Sever residence: was 6.5m flat commercial -> red pitched house (buH=7.0)
+        b.c = 'house';
+        b.h = 3.85;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 6.95;
+        b.rise = 3.10;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 3.85 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#ece6da']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4575: // K. Mikszátha civic/commercial wing: was 7.14m flat yellow -> pitched brown-tile roof (buH=8.0)
+        b.c = 'historic';
+        b.h = 5.20;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofBrownTile';
+        b.surveyRidge = 8.05;
+        b.rise = 2.85;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 5.20 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e9e2d5']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 1491: // house: was 5.9/8.1m -> SRF1 138pts p95=3.88m low house
+      case 3247: // industrial: was 5.6/7.8m -> SRF1 121pts p95=4.01m flat workshop
+      case 3958: // industrial: was 5.6/7.8m mansard -> SRF1 315pts p95=4.60m flat shed
+      case 3671: // industrial: was 5.6/7.8m mansard -> SRF1 751pts p95=4.85m flat workshop
+      case 4911: { // commercial: was 8.79/10.92m -> SRF1 809pts p95=8.02m flat commercial
+        const h96 = { 1491: 3.65, 3247: 3.90, 3958: 4.35, 3671: 4.55, 4911: 7.95 }[b.i];
+        b.h = h96;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: h96 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      case 3171: // house: was 8.66/10.86m -> SRF1 482pts 3.45/5.65m
+      case 5544: // house: was 5.90/8.10m -> SRF1 383pts 3.15/4.45m (buH=4.0)
+      case 2032: // house: was 8.15/10.35m mansard -> SRF1 419pts 4.25/6.75m
+      case 1224: // house: was 5.90/8.10m mansard -> SRF1 239pts 3.30/4.85m
+      case 4336: // house: was 5.80/8.00m -> SRF1 482pts 3.20/4.85m
+      case 4320: // house: was 5.90/8.10m -> SRF1 644pts 3.30/5.05m
+      case 2732: // house: was 7.35/9.55m -> SRF1 406pts 3.50/6.10m
+      case 868:  // house: was 9.82/14.07m -> SRF1 921pts 6.10/10.20m
+      case 2428: // commercial: was 9.29/14.24m -> SRF1 1047pts 7.20/10.75m (buH=10.0)
+      case 2394: { // commercial: was 10.45/14.22m -> SRF1 802pts 7.10/10.80m
+        const [eave, ridge] = {
+          3171: [3.45, 5.65], 5544: [3.15, 4.45], 2032: [4.25, 6.75],
+          1224: [3.30, 4.85], 4336: [3.20, 4.85], 4320: [3.30, 5.05],
+          2732: [3.50, 6.10], 868: [6.10, 10.20], 2428: [7.20, 10.75],
+          2394: [7.10, 10.80],
+        }[b.i];
+        b.h = eave;
+        b.rf = { m: 'hip', e: b.p };
         b.surveyRidge = ridge;
         b.rise = +(ridge - eave).toFixed(2);
         b.calibrated = false;

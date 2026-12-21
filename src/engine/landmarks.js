@@ -1629,6 +1629,243 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       };
       addPoetStatue(-2.5, -227.9, 2.35, true);  // Sándor Petőfi (exact OSM)
       addPoetStatue(22.0, -227.3, -2.35, false); // Mihály Tompa (exact OSM)
+
+      // 2) Pamätník Červenej armády / Pamätník osloboditeľov — exact 2026 SRF1 (-26.27, -182.64)
+      //    Stands dead-center in front of Gemersko-malohontské múzeum on Námestie Mihálya Tompu:
+      //    stepped grey granite platform, tapered travertine plinth + bronze plaque, 9.6m white
+      //    travertine obelisk crowned by gilt 5-pointed star & laurel wreath finial.
+      {
+        const mx = -26.27, mz = -182.64;
+        const my = dem.heightAt(mx, mz) + 0.14;
+        const mRot = 2.277; // +Z faces NE across Nám. M. Tompu away from museum facade
+        const lib = new THREE.Group();
+        lib.position.set(mx, my, mz);
+        lib.rotation.y = mRot;
+
+        const graniteMat = new THREE.MeshStandardMaterial({ color: 0x6f7276, roughness: 0.78, metalness: 0.08 });
+        const travMat = new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.66, metalness: 0.04 });
+        const giltMat = new THREE.MeshStandardMaterial({ color: 0xc9a242, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.4 });
+        const flowerMat = new THREE.MeshStandardMaterial({ color: 0x9e2f2f, roughness: 0.88, metalness: 0.0 });
+        const boxwoodMat = new THREE.MeshStandardMaterial({ color: 0x2f5a28, roughness: 0.90, metalness: 0.0 });
+
+        // Stepped granite ceremonial platform (0.00 -> 0.86m)
+        addBox(lib, graniteMat, 0, 0.14, 0, 4.70, 0.28, 4.70);
+        addBox(lib, graniteMat, 0, 0.42, 0, 3.85, 0.28, 3.85);
+        addBox(lib, graniteMat, 0, 0.71, 0, 3.05, 0.30, 3.05);
+        // Front granite steps facing NE (+Z)
+        addBox(lib, graniteMat, 0, 0.11, 2.55, 2.20, 0.22, 0.42);
+        addBox(lib, graniteMat, 0, 0.31, 2.18, 2.20, 0.20, 0.42);
+        // Ceremonial wreath / red floral border in front of plinth
+        addBox(lib, boxwoodMat, 0, 0.92, 1.32, 2.20, 0.16, 0.46, false);
+        addBox(lib, flowerMat, 0, 1.02, 1.32, 1.75, 0.10, 0.28, false);
+
+        // Sculpted light travertine lower plinth + side shoulder piers (0.86 -> 3.48m)
+        addBox(lib, travMat, 0, 1.56, 0, 2.24, 1.40, 2.24);
+        addBox(lib, travMat, 0, 2.74, 0, 1.66, 1.10, 1.66);
+        addBox(lib, travMat, 0, 3.38, 0, 1.84, 0.20, 1.84);
+        // Twin stepped side shoulder piers
+        addBox(lib, travMat, -1.24, 1.48, 0, 0.46, 1.24, 1.26);
+        addBox(lib, travMat, 1.24, 1.48, 0, 0.46, 1.24, 1.26);
+        // Bronze memorial inscription plaque facing NE (+Z)
+        addBox(lib, bronzeGold, 0, 2.15, 1.13, 1.12, 0.92, 0.06, false);
+        addBox(lib, bronzeMat, 0, 2.15, 1.17, 0.98, 0.78, 0.03, false);
+
+        // Slender tapered white travertine obelisk shaft (3.48 -> 8.38m)
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.70, 4.90, 4), travMat);
+        shaft.position.set(0, 3.48 + 2.45, 0);
+        shaft.rotation.y = Math.PI * 0.25;
+        shaft.castShadow = true;
+        shaft.receiveShadow = true;
+        lib.add(shaft);
+        // Obelisk pyramidal cap + collar (8.38 -> 8.66m)
+        addBox(lib, travMat, 0, 8.44, 0, 0.56, 0.14, 0.56);
+        const capPyr = new THREE.Mesh(new THREE.ConeGeometry(0.38, 0.26, 4), travMat);
+        capPyr.position.set(0, 8.64, 0);
+        capPyr.rotation.y = Math.PI * 0.25;
+        lib.add(capPyr);
+
+        // Sculpted gilt/bronze laurel wreath + 5-pointed star finial (8.66 -> 9.65m, matches SRF1 9.55-9.79m)
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, 0.42, 10), giltMat);
+        stem.position.set(0, 8.92, 0);
+        lib.add(stem);
+        const wreath = new THREE.Mesh(new THREE.TorusGeometry(0.30, 0.055, 8, 18), giltMat);
+        wreath.position.set(0, 9.26, 0);
+        lib.add(wreath);
+        // 5-pointed gilt star inside wreath
+        const starShape = new THREE.Shape();
+        for (let k = 0; k < 10; k++) {
+          const ang = (k * Math.PI) / 5 + Math.PI / 2;
+          const r = k % 2 === 0 ? 0.24 : 0.10;
+          if (k === 0) starShape.moveTo(Math.cos(ang) * r, Math.sin(ang) * r);
+          else starShape.lineTo(Math.cos(ang) * r, Math.sin(ang) * r);
+        }
+        starShape.closePath();
+        const starMesh = new THREE.Mesh(
+          new THREE.ExtrudeGeometry(starShape, { depth: 0.08, bevelEnabled: false }),
+          giltMat
+        );
+        starMesh.position.set(0, 9.26, -0.04);
+        starMesh.castShadow = true;
+        lib.add(starMesh);
+
+        root.add(lib);
+        colliders.push({ type: 'circle', x: mx, z: mz, r: 2.35 });
+
+        // Twin clipped rectangular boxwood hedge parterres framing the museum forecourt
+        // (verified inside walk[243] rectangular paver beds on 2026 SRF1 /tmp/srf_tompu_top.png)
+        const addBoxwoodParterre = (px, pz, lenU, lenV) => {
+          const py = dem.heightAt(px, pz) + 0.14;
+          const g = new THREE.Group();
+          g.position.set(px, py, pz);
+          g.rotation.y = mRot;
+          const hH = 0.56, t = 0.46;
+          addBox(g, boxwoodMat, 0, hH * 0.5, lenV * 0.5 - t * 0.5, lenU, hH, t);
+          addBox(g, boxwoodMat, 0, hH * 0.5, -lenV * 0.5 + t * 0.5, lenU, hH, t);
+          addBox(g, boxwoodMat, -lenU * 0.5 + t * 0.5, hH * 0.5, 0, t, hH, lenV - t * 2);
+          addBox(g, boxwoodMat, lenU * 0.5 - t * 0.5, hH * 0.5, 0, t, hH, lenV - t * 2);
+          // Neat center ornamental rose/flower strip inside parterre
+          addBox(g, flowerMat, 0, 0.14, 0, lenU * 0.46, 0.22, lenV * 0.32, false);
+          root.add(g);
+        };
+        addBoxwoodParterre(-21.05, -177.70, 3.65, 9.20); // NE museum parterre
+        addBoxwoodParterre(-29.25, -187.30, 3.65, 9.20); // SW museum parterre
+      }
+    }
+
+    // 5F. RIVER RIMAVA HERO PEDESTRIAN BRIDGES (verified 1:1 on 2026 SRF1 scans!)
+    //     1) "Hojdací most" suspension footbridge at walk[2] (-1244.7, 6.1) -> (-1262.4, 33.1)
+    //     2) Sídlisko Západ / Rimava steel Warren-truss footbridge at walk[50] (-636.7, 321.3) -> (-627.3, 288.7)
+    {
+      const steelBlueMat = new THREE.MeshStandardMaterial({ color: 0x455869, roughness: 0.44, metalness: 0.76 });
+      const steelDarkMat = new THREE.MeshStandardMaterial({ color: 0x383e45, roughness: 0.48, metalness: 0.72 });
+      const cableMat = new THREE.MeshStandardMaterial({ color: 0x262b30, roughness: 0.36, metalness: 0.86 });
+      const concreteMat = new THREE.MeshStandardMaterial({ color: 0x8f8c84, roughness: 0.88, metalness: 0.04 });
+
+      const addCylinderBetween = (grp, a, b, rad, mat, segs = 8) => {
+        const va = new THREE.Vector3(...a), vb = new THREE.Vector3(...b);
+        const dir = vb.clone().sub(va);
+        const len = dir.length();
+        if (len < 0.01) return;
+        const m = new THREE.Mesh(new THREE.CylinderGeometry(rad, rad, len, segs), mat);
+        m.position.copy(va).add(vb).multiplyScalar(0.5);
+        m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+        m.castShadow = true;
+        grp.add(m);
+      };
+
+      // 1) "Hojdací most" Suspension Footbridge (walk[2]: [-1244.7, 6.1] -> [-1262.4, 33.1], L=32.3m)
+      {
+        const ax = -1244.7, az = 6.1, bx = -1262.4, bz = 33.1;
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const L = Math.hypot(bx - ax, bz - az);
+        const rotY = Math.atan2(bx - ax, bz - az);
+        const yDeck = (dem.heightAt(ax, az) + dem.heightAt(bx, bz)) * 0.5 + 0.36;
+        const grp = new THREE.Group();
+        grp.position.set(mx, yDeck, mz);
+        grp.rotation.y = rotY;
+
+        const hw = 1.05; // deck half-width (2.1m clear)
+        const pyZ = L * 0.41; // twin pylons standing at both riverbanks
+        const pyH = 6.15;
+
+        // Concrete bank abutments extending deep (-3.7m) beneath deck into the excavated Rimava banks
+        for (const sgn of [-1, 1]) {
+          const azLoc = sgn * (L * 0.46);
+          addBox(grp, concreteMat, 0, -2.02, azLoc, hw * 2 + 0.85, 3.55, 2.20);
+          // Twin steel H-pylon towers + horizontal crossbeams + diagonal X-brace
+          const pz = sgn * pyZ;
+          addBox(grp, steelBlueMat, -hw - 0.14, pyH * 0.5, pz, 0.24, pyH, 0.28);
+          addBox(grp, steelBlueMat, hw + 0.14, pyH * 0.5, pz, 0.24, pyH, 0.28);
+          addBox(grp, steelBlueMat, 0, pyH - 0.16, pz, hw * 2 + 0.52, 0.24, 0.26);
+          addBox(grp, steelBlueMat, 0, pyH * 0.62, pz, hw * 2 + 0.36, 0.16, 0.20);
+          addCylinderBetween(grp, [-hw - 0.14, pyH * 0.62, pz], [hw + 0.14, pyH - 0.16, pz], 0.045, steelBlueMat, 6);
+          addCylinderBetween(grp, [hw + 0.14, pyH * 0.62, pz], [-hw - 0.14, pyH - 0.16, pz], 0.045, steelBlueMat, 6);
+        }
+
+        // Main parabolic catenary suspension cables + backstays + vertical suspender rods
+        const segs = 20;
+        const sagMin = 1.45; // mid-span cable height above deck
+        const catY = z => sagMin + (pyH - 0.15 - sagMin) * Math.pow(z / pyZ, 2);
+        for (const side of [-1, 1]) {
+          const cx = side * (hw + 0.14);
+          // Main span catenary
+          for (let i = 0; i < segs; i++) {
+            const z0 = -pyZ + (2 * pyZ * i) / segs;
+            const z1 = -pyZ + (2 * pyZ * (i + 1)) / segs;
+            addCylinderBetween(grp, [cx, catY(z0), z0], [cx, catY(z1), z1], 0.048, cableMat, 6);
+          }
+          // Backstays from pylon tops down to bank anchorages
+          addCylinderBetween(grp, [cx, pyH - 0.15, -pyZ], [cx, 0.0, -L * 0.56], 0.048, cableMat, 6);
+          addCylinderBetween(grp, [cx, pyH - 0.15, pyZ], [cx, 0.0, L * 0.56], 0.048, cableMat, 6);
+          // Vertical steel suspender rods every ~2.2m
+          for (let i = 1; i < segs; i++) {
+            const zr = -pyZ + (2 * pyZ * i) / segs;
+            if (i % 2 !== 0) continue;
+            addCylinderBetween(grp, [cx, catY(zr), zr], [cx, 0.0, zr], 0.022, steelDarkMat, 6);
+          }
+          // Longitudinal steel stringers under deck + handrail chords
+          addBox(grp, steelDarkMat, side * (hw + 0.06), -0.18, 0, 0.14, 0.30, L + 0.6);
+          addBox(grp, steelBlueMat, side * (hw + 0.04), 1.08, 0, 0.07, 0.07, L + 0.4);
+          addBox(grp, steelBlueMat, side * (hw + 0.04), 0.56, 0, 0.05, 0.05, L + 0.4);
+        }
+        // Under-deck transverse steel cross-beams
+        for (let z = -L * 0.44; z <= L * 0.44; z += 2.4) {
+          addBox(grp, steelDarkMat, 0, -0.24, z, hw * 2 + 0.30, 0.14, 0.14, false);
+        }
+        root.add(grp);
+      }
+
+      // 2) Sídlisko Západ / Rimava Steel Warren-Truss Footbridge (walk[50]: [-636.7, 321.3] -> [-627.3, 288.7], L=33.9m)
+      {
+        const ax = -636.7, az = 321.3, bx = -627.3, bz = 288.7;
+        const mx = (ax + bx) * 0.5, mz = (az + bz) * 0.5;
+        const L = Math.hypot(bx - ax, bz - az);
+        const rotY = Math.atan2(bx - ax, bz - az);
+        const yDeck = (dem.heightAt(ax, az) + dem.heightAt(bx, bz)) * 0.5 + 0.36;
+        const grp = new THREE.Group();
+        grp.position.set(mx, yDeck, mz);
+        grp.rotation.y = rotY;
+
+        const hw = 1.02;
+        const trussH = 1.38;
+        const span = L * 0.92;
+        const bays = 14;
+        const bayL = span / bays;
+
+        // Concrete abutments extending -3.7m beneath deck into the excavated green Rimava embankments
+        for (const sgn of [-1, 1]) {
+          addBox(grp, concreteMat, 0, -2.02, sgn * (L * 0.46), hw * 2 + 0.85, 3.55, 2.30);
+        }
+        // Twin Warren-truss steel side girders (lower chord, upper chord, verticals & diagonals)
+        for (const side of [-1, 1]) {
+          const sx = side * (hw + 0.08);
+          addBox(grp, steelDarkMat, sx, -0.18, 0, 0.16, 0.32, span + 0.6);
+          addBox(grp, steelBlueMat, sx, trussH, 0, 0.12, 0.12, span + 0.2);
+          addBox(grp, steelBlueMat, sx, trussH * 0.52, 0, 0.06, 0.06, span + 0.2);
+          for (let i = 0; i <= bays; i++) {
+            const z0 = -span * 0.5 + i * bayL;
+            addBox(grp, steelBlueMat, sx, trussH * 0.5, z0, 0.09, trussH + 0.20, 0.09);
+            if (i < bays) {
+              const z1 = z0 + bayL;
+              const upDiag = i % 2 === 0;
+              addCylinderBetween(
+                grp,
+                [sx, upDiag ? 0.0 : trussH, z0],
+                [sx, upDiag ? trussH : 0.0, z1],
+                0.042,
+                steelBlueMat,
+                6
+              );
+            }
+          }
+        }
+        // Transverse steel deck floor beams
+        for (let i = 0; i <= bays; i++) {
+          const z0 = -span * 0.5 + i * bayL;
+          addBox(grp, steelDarkMat, 0, -0.24, z0, hw * 2 + 0.32, 0.16, 0.14, false);
+        }
+        root.add(grp);
+      }
     }
 
     // Cast-iron benches & historic globe lamps neatly aligned along Hlavné námestie walkways
