@@ -1,4 +1,5 @@
 import {renderRimavaWorks116} from './rimavaWorks116.js';
+import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
 import {renderPumpShop} from './kosickaPump.js';
 import {renderWestWorks} from './westWorks.js';
@@ -793,9 +794,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
-    // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls over longer side alleys!)
+    // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls, then OSM street flags,
+    // and for zero-street-flag houses/blocks prefer the verified nearest-car-road-facing edge from doorEdges90!)
     let primaryStreetEdge = -1;
     let bestStreetScore = -1;
+    const roadDoorEdge = doorEdges90[String(idx)];
     for (let i = 0; i < pts.length; i++) {
       const fl = flags[i] || 0;
       if ((fl & 1) !== 0 || closed(i) || portal?.limits(i)) continue;
@@ -811,7 +814,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const dSq = Math.hypot(toSqX, toSqZ);
       const sqDot = dSq > 1e-4 ? (nxE * toSqX + nzE * toSqZ) / dSq : 0;
       const plazaBonus = (dSq < 118 && sqDot > 0.45) ? (220 + sqDot * 80 - dSq * 0.5) : 0;
-      const score = plazaBonus + (isSt ? 100 : 0) + seg;
+      const roadBonus = (!isSt && roadDoorEdge === i) ? 120 : 0;
+      const score = plazaBonus + (isSt ? 100 : 0) + roadBonus + seg;
       if (score > bestStreetScore) {
         bestStreetScore = score;
         primaryStreetEdge = i;

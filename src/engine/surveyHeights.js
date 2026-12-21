@@ -684,6 +684,32 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     house.rf={...house.rf,hipInset:3.64};
   }
   prepareDobsinskeho119(models);
+  // Wave I (v42.89): 5 visually verified SRF1 cross-section roof fixes on unmodeled procedural buildings
+  // (#2387 B. Bartóka 1046/18 terracotta pitched; #5443 súp.č.4401 slate pitched; #2567/#2846/#1037 flat).
+  const srf1Roof90 = {
+    2387: { h: 5.8, rise: 4.0, ridge: 9.8, m: 'hip', r: 'roofTerra' },
+    5443: { h: 5.6, rise: 2.3, ridge: 7.9, m: 'hip', r: 'roofSlate' },
+    2567: { h: 5.7, m: 'flat', r: 'roofBitumen' },
+    2846: { h: 6.6, m: 'flat', r: 'roofBitumen' },
+    1037: { h: 3.85, m: 'flat', r: 'roofBitumen' },
+  };
+  for (const b of models) {
+    const fix = srf1Roof90[b.i];
+    if (!fix || b.zbgis || b.square || b.roof46 || b.ho?.length) continue;
+    b.h = fix.h;
+    b.calibrated = false;
+    b.estimate = { h: fix.h, source: 'scan' };
+    b.r = fix.r;
+    if (fix.m === 'flat') {
+      b.rf = { m: 'flat' };
+      delete b.rise;
+      delete b.surveyRidge;
+    } else {
+      b.rf = { m: 'hip', e: b.rf?.e || b.p };
+      b.rise = fix.rise;
+      b.surveyRidge = fix.ridge;
+    }
+  }
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

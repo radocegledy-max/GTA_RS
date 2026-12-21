@@ -18,6 +18,7 @@ import extraTrees from '../data/rs-extra-trees.json' with {type:'json'};
 import {buildRimava} from './rimavaRiver.js';
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
 import sidewalkMask90 from '../data/rs-sidewalk-mask90.json' with {type:'json'};
+import sidewalkGrass90 from '../data/rs-sidewalk-grass90.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
@@ -904,17 +905,29 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       vs.push(vHere / uvLen);
     }
     if (withSidewalks) {
-      const blocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z)
+      const baseBlocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z)
         || (shop && road?.n==='Rybárska' && isShopForecourt(x,z));
+      const sideBlocked = (side) => {
+        const gPts = roadIdx >= 0 ? sidewalkGrass90[`${roadIdx}_${side}`] : null;
+        if (!gPts) return baseBlocked;
+        return (x, z, pad = .06) => {
+          if (baseBlocked(x, z, pad)) return true;
+          for (let k = 0; k < gPts.length; k += 2) {
+            const dx = x - gPts[k], dz = z - gPts[k + 1];
+            if (dx * dx + dz * dz < 8.5) return true;
+          }
+          return false;
+        };
+      };
       const swMask = roadIdx >= 0 ? sidewalkMask90[String(roadIdx)] : null;
       const allowL = !swMask || swMask[1];
       const allowR = !swMask || swMask[0];
       if (allowL) {
-        addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,blocked,joins.collect,
+        addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,sideBlocked(1),joins.collect,
           allRoads[roadIdx]?.n?.match(/hlavné námestie/i)?null:lampCandidates,roadW*.5);
       }
       if (allowR) {
-        addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,blocked,joins.collect,null,roadW*.5);
+        addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,sideBlocked(0),joins.collect,null,roadW*.5);
       }
     }
     const add3DStripBox = (matKey, a, b, nA, nB, outSign, offInner, offOuter, yBotOffset, yTopOffset) => {
@@ -1507,7 +1520,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     addParkedRow(55.0, 340.0, 0.4500, 2, 7, 3.6, 11.5, 4);     // Lidl East
     addParkedRow(115.0, 270.0, 0.4500, 2, 7, 3.6, 11.5, 0);    // Billa
     addParkedRow(-95.5, 412.5, 0.9630, 1, 5, 3.6, 10.0, 1);    // Teátrium (P. Hostinského 2593) customer lot!
-    addParkedRow(860.5, 941.5, -0.769, 1, 5, 3.8, 10.0, 2);    // STK u Myšiaka (Školská 38/A) forecourt!
 
     for(const [i,spot] of shopCars.entries()){
       const model=createParkedCar?.(i);
