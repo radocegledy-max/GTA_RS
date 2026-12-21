@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.93, City-Wide SRF1 Audit + 21 Parapet-Clamped Wall Surfaces + Inline Surface Move & Resize Editor)
-const CACHE_NAME = 'gta-rs-3d-v42.93';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.94, Deep 2026 SRF1 Accuracy Pass: 179 Real Facade Wall Colors / 962 Walls, 100 Pitched Roof Colors, 21 More Flat Roofs, 78 Unblocked Doors, 41 Building/River Fences & 19 Ghost Shrubs/Trees Purged)
+const CACHE_NAME = 'gta-rs-3d-v42.94';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

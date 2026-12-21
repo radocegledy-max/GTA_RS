@@ -4,11 +4,17 @@ import {prepareNarcisovaWorks} from './narcisovaWorks.js';
 import {prepareNarcisova} from './narcisova.js';
 import {openSite102} from './openSites102.js';
 import {prepare1949} from './dobsinskeho1949.js';
+import roofColors90 from '../data/rs-roof-colors90.json' with { type: 'json' };
 // Field-verified and SRF1-measured corrections for misclassified buildings
 // around Štadión, Mestská záhrada, and Športová.
 
 export function prepareFieldFixes90(models) {
   for (const b of models) {
+    const srfRoofCol = roofColors90[String(b.i)];
+    if (srfRoofCol && b.rf && b.rf.m !== 'flat') {
+      b.r = srfRoofCol;
+      delete b.orthoRoofRgb;
+    }
     switch (b.i) {
       case 841:
         // Futbalový štadión MŠK Rimavská Sobota — Main South-West Covered Grandstand
@@ -711,12 +717,39 @@ export function prepareFieldFixes90(models) {
       case 3006: // house (240.1,253.7) SRF1 p50=3.25 p95=3.41 span=0.16m
       case 3912: // house súp. č. 5618 SRF1 p50=2.73 p95=3.17 span=0.44m
       case 3309: // house súp. č. 3754 SRF1 p50=3.31 p95=3.75 span=0.66m
-      case 4024: { // house (-1453.9,-231.2) SRF1 p50=3.80 p95=4.24 span=0.66m
+      case 4024: // house (-1453.9,-231.2) SRF1 p50=3.80 p95=4.24 span=0.66m
+      // v42.94 deep pass: 21 more visually-verified 2026 SRF1 flat-roof buildings
+      case 2567: // house súp. č. 2589 SRF1 flat 5.75m
+      case 845:  // stepped row súp. č. 4591 SRF1 flat 2.45m
+      case 4074: // house súp. č. 5309 SRF1 flat 3.20m
+      case 1623: // house súp. č. 4031 SRF1 flat 3.10m
+      case 851:  // cube house SRF1 flat 3.85m
+      case 2089: // house SRF1 flat 3.40m
+      case 1413: // house súp. č. 3440 SRF1 flat 3.35m
+      case 1968: // house súp. č. 5927 SRF1 flat 3.00m
+      case 64:   // house SRF1 flat 3.55m
+      case 3946: // house súp. č. 3580 SRF1 flat 5.80m
+      case 1958: // house SRF1 flat 3.15m
+      case 1679: // house súp. č. 3256 SRF1 flat 3.35m
+      case 5424: // house SRF1 flat 4.00m
+      case 912:  // low flat structure SRF1 flat 2.60m
+      case 579:  // Tomašovská 4784/2A SRF1 flat 4.05m
+      case 3141: // súp. č. 5210 SRF1 flat 3.65m
+      case 4258: // súp. č. 5859 SRF1 flat 4.75m
+      case 4961: // bungalow SRF1 flat 4.10m
+      case 5262: // súp. č. 1938 SRF1 flat 4.50m
+      case 1864: // súp. č. 3489 SRF1 flat 4.05m
+      case 913: { // low flat structure SRF1 flat 2.65m
         const srfFlatH = {
           4805: 5.45, 5409: 4.90, 4625: 3.45, 4205: 3.85, 1622: 4.00,
           4208: 4.05, 1953: 3.10, 4262: 3.70, 4569: 4.45, 2152: 5.95,
           1082: 4.10, 5328: 3.45, 1606: 3.35, 3006: 3.45, 3912: 3.15,
           3309: 3.75, 4024: 4.20,
+          2567: 5.75, 845: 2.45, 4074: 3.20, 1623: 3.10, 851: 3.85,
+          2089: 3.40, 1413: 3.35, 1968: 3.00, 64: 3.55, 3946: 5.80,
+          1958: 3.15, 1679: 3.35, 5424: 4.00, 912: 2.60, 579: 4.05,
+          3141: 3.65, 4258: 4.75, 4961: 4.10, 5262: 4.50, 1864: 4.05,
+          913: 2.65,
         }[b.i];
         b.h = srfFlatH;
         b.rf = { m: 'flat' };
