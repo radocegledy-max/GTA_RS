@@ -739,6 +739,26 @@ export function prepareFieldFixes90(models) {
       case 4961: // bungalow SRF1 flat 4.10m
       case 5262: // súp. č. 1938 SRF1 flat 4.50m
       case 1864: // súp. č. 3489 SRF1 flat 4.05m
+      // v42.95 systemic pass: 19 more visually-verified 2026 SRF1 flat-roof & height fixes
+      case 6566: // canopy SRF1 flat 5.75m (was 8.15m shed)
+      case 4396: // house SRF1 flat 4.55m (was 5.84m hip)
+      case 2057: // garage row SRF1 flat 2.65m (was 3.91m shed)
+      case 1339: // house SRF1 flat 4.60m (was 3.50m)
+      case 6092: // industrial tower SRF1 flat 14.45m (was 6.20m)
+      case 1123: // industrial hall SRF1 flat 7.60m (was 4.08m)
+      case 2798: // 1-storey house SRF1 flat 3.85m (was 7.59m mansard)
+      case 1610: // 2-storey commercial SRF1 flat 7.20m (was 3.74m)
+      case 5872: // hall SRF1 flat 6.25m (was 2.97m)
+      case 1341: // 3-storey cube SRF1 flat 8.60m (was 3.59m hip)
+      case 1360: // 2-storey commercial SRF1 flat 7.70m (was 4.55m)
+      case 4188: // warehouse SRF1 flat 7.00m (was 4.32m)
+      case 1222: // industrial hall SRF1 flat 11.15m (was 8.80m)
+      case 1626: // H-shaped 2-storey commercial SRF1 flat 6.45m (was 3.48m)
+      case 4890: // Gorkého 1676/10 commercial SRF1 flat 4.75m (was 6.90m)
+      case 4932: // Železničná 691/33 SRF1 flat 3.05m (was 4.85m mansard)
+      case 5137: // súp. č. 3914 commercial SRF1 flat 2.65m (was 4.39m)
+      case 5345: // house SRF1 flat 2.55m (was 5.32m hip)
+      case 1713: // house SRF1 flat 3.65m (was 5.25m hip)
       case 913: { // low flat structure SRF1 flat 2.65m
         const srfFlatH = {
           4805: 5.45, 5409: 4.90, 4625: 3.45, 4205: 3.85, 1622: 4.00,
@@ -750,6 +770,10 @@ export function prepareFieldFixes90(models) {
           1958: 3.15, 1679: 3.35, 5424: 4.00, 912: 2.60, 579: 4.05,
           3141: 3.65, 4258: 4.75, 4961: 4.10, 5262: 4.50, 1864: 4.05,
           913: 2.65,
+          6566: 5.75, 4396: 4.55, 2057: 2.65, 1339: 4.60, 6092: 14.45,
+          1123: 7.60, 2798: 3.85, 1610: 7.20, 5872: 6.25, 1341: 8.60,
+          1360: 7.70, 4188: 7.00, 1222: 11.15, 1626: 6.45, 4890: 4.75,
+          4932: 3.05, 5137: 2.65, 5345: 2.55, 1713: 3.65,
         }[b.i];
         b.h = srfFlatH;
         b.rf = { m: 'flat' };
@@ -758,6 +782,53 @@ export function prepareFieldFixes90(models) {
         b.estimate = { source: 'scan', h: srfFlatH };
         delete b.rise;
         delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      // v42.95 systemic pass: 23 visually-verified 2026 SRF1 pitched-roof & height fixes
+      // (restores real pitched roofs on chopped-flat halls/villas/houses & fixes multi-metre height errors).
+      case 2864: // house: was 5.28m flat -> real 2-storey pitched 7.40/11.60m
+      case 2777: // house: was 3.34m flat -> real 2-storey pitched 6.30/8.65m
+      case 2183: // historic: was 5.40/13.47m spike -> real 4.20/7.45m
+      case 2145: // industrial: was 3.28/4.59m -> real red pitched 5.50/9.90m
+      case 2059: // commercial: was 3.56m flat -> real 2-storey hip 5.40/8.80m
+      case 4922: // commercial: was 6.72/18.30m -> real 9.60/14.20m
+      case 4057: // retail hall (795 m²): was 4.83m flat -> real terracotta pitched 6.30/9.30m
+      case 4839: // house: was 3.16/4.96m -> real 2-storey pitched 5.40/9.40m
+      case 1401: // industrial: was 3.80m flat -> real pitched 5.20/7.90m
+      case 1162: // house: was 3.35/6.03m -> real 2-storey pitched 5.40/9.90m
+      case 2413: // house: was 4.46/6.90m -> real 2-storey hip 7.00/10.65m
+      case 4263: // industrial: was 3.82m flat -> real pitched 5.70/7.40m
+      case 1172: // house: was 2.52/4.50m -> real 2-storey pitched 5.40/8.10m
+      case 4053: // commercial: was 6.71m flat -> real pitched 7.10/10.30m
+      case 4346: // industrial hall: was 9.36m flat -> real terracotta pitched 10.70/13.00m
+      case 4313: // industrial hall: was 7.27m flat -> real terracotta pitched 8.30/10.60m
+      case 2754: // house: was 4.38/10.01m spike -> real 4.40/6.75m
+      case 4638: // industrial: was 7.37m flat -> real pitched 7.40/10.75m
+      case 5558: // house: was 4.45/6.25m -> real 2-storey pitched 6.50/9.40m
+      case 4322: // commercial villa: was 4.99m flat -> real steep pitched 5.50/8.70m
+      case 5070: // industrial: was 5.54m flat -> real pitched 6.10/8.40m
+      case 1157: // house: was 3.56/5.36m -> real 2-storey pitched 5.75/8.30m
+      case 1392: { // house: was 1.44/2.89m dwarf -> real 2-storey pitched 5.20/8.50m
+        const spec = {
+          2864: [7.40, 11.60], 2777: [6.30, 8.65], 2183: [4.20, 7.45],
+          2145: [5.50, 9.90, 'roofTerra'], 2059: [5.40, 8.80], 4922: [9.60, 14.20],
+          4057: [6.30, 9.30, 'roofTerra'], 4839: [5.40, 9.40], 1401: [5.20, 7.90],
+          1162: [5.40, 9.90], 2413: [7.00, 10.65], 4263: [5.70, 7.40],
+          1172: [5.40, 8.10], 4053: [7.10, 10.30], 4346: [10.70, 13.00, 'roofTerra'],
+          4313: [8.30, 10.60, 'roofTerra'], 2754: [4.40, 6.75], 4638: [7.40, 10.75],
+          5558: [6.50, 9.40], 4322: [5.50, 8.70], 5070: [6.10, 8.40],
+          1157: [5.75, 8.30], 1392: [5.20, 8.50],
+        }[b.i];
+        const [eave, ridge, forceMat] = spec;
+        b.h = eave;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = forceMat || (b.r === 'roofBitumen' || !b.r ? 'roofSlate' : b.r);
+        b.surveyRidge = ridge;
+        b.rise = +(ridge - eave).toFixed(2);
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: eave };
         delete b.orthoRoofRgb;
         break;
       }
