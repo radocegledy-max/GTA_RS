@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.87, 52 verified real billboard & blind-gable surfaces with surface picker, design visualiser, 10 Higgsfield Soul AI artworks + logos, pruned realistic greenery, L. Svobodu #5724/#5872 street entrances)
-const CACHE_NAME = 'gta-rs-3d-v42.87';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.88, 1:1 STK u Myšiaka from 2026 Drive photos + SRF1, 1,012 false/ghost trees & shrubs purged, 41 grassy sidewalks & grass-covering concrete lots fixed)
+const CACHE_NAME = 'gta-rs-3d-v42.88';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

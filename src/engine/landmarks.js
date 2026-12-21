@@ -554,11 +554,13 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
     case 3213:
       building=zaboj51(dem,mats,colliders);
       break;
-    case 3897: { // STK
-      const stkAnthracite = new THREE.MeshStandardMaterial({ color: 0x3e4551, roughness: 0.52, metalness: 0.24 });
-      const stkDoorDark = new THREE.MeshStandardMaterial({ color: 0x2b313a, roughness: 0.46, metalness: 0.34 });
-      const stkDoorRib = new THREE.MeshStandardMaterial({ color: 0x5c6470, roughness: 0.42, metalness: 0.45 });
-      const stkYellow = new THREE.MeshStandardMaterial({ color: 0xeaba0c, roughness: 0.36, metalness: 0.12 });
+    case 3897: { // STK u Myšiaka (Školská 5214/38) — verified 1:1 against 2026 Drive street photos (RS_hlavna_janovce) + 217k SRF1 pts
+      const stkAnthracite = new THREE.MeshStandardMaterial({ color: 0x343c47, roughness: 0.56, metalness: 0.22 });
+      const stkDoorPanel = new THREE.MeshStandardMaterial({ color: 0x4b535e, roughness: 0.48, metalness: 0.30 });
+      const stkDoorRib = new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.50, metalness: 0.35 });
+      const stkSeamGrey = new THREE.MeshStandardMaterial({ color: 0x7e8792, roughness: 0.48, metalness: 0.38 });
+      const stkYellow = new THREE.MeshStandardMaterial({ color: 0xdfa918, roughness: 0.38, metalness: 0.12 });
+      const stkPole = new THREE.MeshStandardMaterial({ color: 0x434a54, roughness: 0.44, metalness: 0.55 });
       const kx = 876.62, kz = 925.72;
       const ky = dem.heightAt(kx, kz);
       const kRot = -0.769;
@@ -568,90 +570,205 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
 
       addBox(stk, mats.stonePlinth, 0, -0.35, 0, 43.4, 1.1, 17.8);
 
-      // HRES 2024 and SRF1 agree: the height break runs along the
-      // full 43 m length of the building, parallel to Školská.
-      const sheet=new THREE.MeshStandardMaterial({name:'CO_metal_879cae',color:0x879cae,roughness:.58,metalness:.27});
-      addBox(stk,stkAnthracite,0,3.4,-4.4,43.2,6.8,8.8);
-      addBox(stk,stkYellow,0,6.77,-4.4,43.37,.19,8.95);
-      addBox(stk,sheet,0,6.89,-4.4,43.24,.14,8.85);
-      addBox(stk,stkAnthracite,0,2.18,4.4,43.2,4.36,8.8);
-      addBox(stk,stkYellow,0,4.36,8.81,43.39,.19,.15);
-      // The visible roof falls from 5.59 to 4.49 m. A transverse joint
-      // at u=8.9 separates the short east section in the aerial view.
-      for(const [x,w] of [[-6.35,30.5],[15.25,12.7]]){
-        addBox(stk,sheet,x,4.96,4.4,w,.13,8.93).rotation.x=.124;
+      // HRES 2024 + airborne LiDAR + SRF1: high bay (6.80m) along Školská (-Z), lower bay (+Z) sloping 5.54 -> 4.36m
+      const sheet = new THREE.MeshStandardMaterial({ name: 'CO_metal_879cae', color: 0x879cae, roughness: 0.58, metalness: 0.27 });
+      addBox(stk, stkAnthracite, 0, 3.4, -4.4, 43.2, 6.8, 8.8);
+      // Real 2026 photos (c0_2438_2, c1_2638_2): dark anthracite parapet cap on -Z high hall (NO thick yellow top band on Školská side!)
+      addBox(stk, stkDoorRib, 0, 6.77, -4.4, 43.34, 0.16, 8.92);
+      addBox(stk, sheet, 0, 6.89, -4.4, 43.24, 0.14, 8.85);
+      addBox(stk, stkAnthracite, 0, 2.18, 4.4, 43.2, 4.36, 8.8);
+      // Warm yellow horizontal fascia along +Z forecourt eave & SE vertical corner accent (exact c1_2638_2!)
+      addBox(stk, stkYellow, 0, 4.36, 8.81, 43.36, 0.16, 0.14);
+      addBox(stk, stkYellow, 21.58, 3.40, -8.80, 0.16, 6.80, 0.16);
+      for (const [x, w] of [[-6.35, 30.5], [15.25, 12.7]]) {
+        addBox(stk, sheet, x, 4.96, 4.4, w, 0.13, 8.93).rotation.x = 0.124;
       }
-      addBox(stk,stkYellow,8.9,5.04,4.4,.13,.07,8.94).rotation.x=.124;
-      for(const x of [-21.55,21.55]){
-        const end=new THREE.Shape();
-        end.moveTo(0,4.32);end.lineTo(8.8,4.32);end.lineTo(0,5.54);end.closePath();
-        const face=new THREE.Mesh(new THREE.ExtrudeGeometry(end,{depth:.1,bevelEnabled:false}),stkAnthracite);
-        face.rotation.y=-Math.PI/2;
-        face.position.x=x+.05;
+      addBox(stk, stkYellow, 8.9, 5.04, 4.4, 0.13, 0.07, 8.94).rotation.x = 0.124;
+      for (const x of [-21.55, 21.55]) {
+        const end = new THREE.Shape();
+        end.moveTo(0, 4.32); end.lineTo(8.8, 4.32); end.lineTo(0, 5.54); end.closePath();
+        const face = new THREE.Mesh(new THREE.ExtrudeGeometry(end, { depth: 0.1, bevelEnabled: false }), stkAnthracite);
+        face.rotation.y = -Math.PI / 2;
+        face.position.x = x + 0.05;
         stk.add(face);
       }
 
-      // GIANT 3D GOLDEN-YELLOW "S   T   K" LETTERS on the 43.2m NE wall (-Z = -8.92m) facing Školská main road (exact skolska_stk_3!)
-      if(typeof document!=='undefined'){
+      // Full-length 43.2m Školská road facade (-Z = -8.84m): dark horizontal ribbed sandwich panels,
+      // vertical grey structural seam mullions, giant golden-yellow "S   T   K" letters, two small white
+      // TK/EK official plaques on SE upper corner, and yellow mouse "STK u Myšiaka" logo on NW upper corner!
+      if (typeof document !== 'undefined') {
         const scv = document.createElement('canvas');
-        scv.width = 1024; scv.height = 256;
+        scv.width = 2048; scv.height = 384;
         const sctx = scv.getContext('2d');
-        sctx.fillStyle = '#3e4551';
-        sctx.fillRect(0, 0, 1024, 256);
-        sctx.strokeStyle = 'rgba(24,28,34,0.50)';
-        sctx.lineWidth = 3;
-        for (let y = 32; y < 256; y += 36) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(1024, y); sctx.stroke(); }
-        sctx.strokeStyle = 'rgba(175,184,196,0.38)';
-        sctx.lineWidth = 5;
-        for (let x = 128; x < 1024; x += 192) { sctx.beginPath(); sctx.moveTo(x, 0); sctx.lineTo(x, 256); sctx.stroke(); }
-        sctx.fillStyle = '#eaba0c';
-        sctx.font = '900 205px -apple-system, BlinkMacSystemFont, "Arial Black", sans-serif';
+        sctx.fillStyle = '#333b46';
+        sctx.fillRect(0, 0, 2048, 384);
+        // Horizontal corrugated sandwich-panel grooves
+        sctx.strokeStyle = 'rgba(18,22,28,0.48)';
+        sctx.lineWidth = 2;
+        for (let y = 18; y < 384; y += 22) {
+          sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(2048, y); sctx.stroke();
+        }
+        // Vertical grey steel structural seam columns (exact c0_2438_2 & c1_2641_2!)
+        sctx.fillStyle = '#7c8590';
+        for (const sx of [250, 620, 990, 1360, 1730]) {
+          sctx.fillRect(sx - 6, 0, 12, 384);
+        }
+        // Two small white official TK / EK certification plaques near SE (left in mirrored -Z view -> x=170..235)
+        for (const px of [125, 190]) {
+          sctx.fillStyle = '#e8ecf0';
+          sctx.fillRect(px, 52, 48, 34);
+          sctx.fillStyle = '#1d4ed8';
+          sctx.fillRect(px + 4, 56, 40, 8);
+          sctx.fillStyle = '#334155';
+          sctx.fillRect(px + 4, 68, 34, 4);
+          sctx.fillRect(px + 4, 76, 26, 4);
+        }
+        // Giant golden-yellow "S     T     K" letters spanning center-right of the Školská wall (exact c0_2438_2!)
+        sctx.fillStyle = '#d4bd38';
+        sctx.font = '900 285px -apple-system, BlinkMacSystemFont, "Arial Black", sans-serif';
         sctx.textAlign = 'center';
         sctx.textBaseline = 'middle';
-        sctx.fillText('S     T     K', 512, 138);
+        sctx.fillText('S', 810, 212);
+        sctx.fillText('T', 1175, 212);
+        sctx.fillText('K', 1530, 212);
+        // Yellow mouse-silhouette "STK u Myšiaka" shield logo at NW upper corner (right end -> x=1895)
+        sctx.save();
+        sctx.translate(1895, 92);
+        sctx.fillStyle = '#181c22';
+        sctx.strokeStyle = '#dfa918';
+        sctx.lineWidth = 6;
+        sctx.beginPath();
+        sctx.roundRect(-72, -38, 144, 76, 18);
+        sctx.fill(); sctx.stroke();
+        // Little stylized yellow mouse + STK text
+        sctx.fillStyle = '#dfa918';
+        sctx.beginPath(); sctx.arc(-42, -8, 12, 0, Math.PI * 2); sctx.fill();
+        sctx.beginPath(); sctx.arc(-50, -20, 6, 0, Math.PI * 2); sctx.fill();
+        sctx.beginPath(); sctx.arc(-34, -20, 6, 0, Math.PI * 2); sctx.fill();
+        sctx.font = '900 34px "Arial Black", sans-serif';
+        sctx.textAlign = 'left';
+        sctx.fillText('STK', -22, -4);
+        sctx.fillStyle = '#ffffff';
+        sctx.font = '700 13px sans-serif';
+        sctx.fillText('u MYŠIAKA', -22, 22);
+        sctx.restore();
+
         const stex = new THREE.CanvasTexture(scv);
         stex.colorSpace = THREE.SRGBColorSpace;
         stex.anisotropy = 4;
-        const smat = new THREE.MeshStandardMaterial({ map: stex, roughness: 0.46, metalness: 0.18 });
-        const stkWallPanel = new THREE.Mesh(new THREE.PlaneGeometry(28.0, 4.6), smat);
-        stkWallPanel.position.set(-.42, 3.86, -8.92);
+        const smat = new THREE.MeshStandardMaterial({ map: stex, roughness: 0.50, metalness: 0.18 });
+        const stkWallPanel = new THREE.Mesh(new THREE.PlaneGeometry(43.1, 6.68), smat);
+        stkWallPanel.position.set(0, 3.36, -8.84);
         stkWallPanel.rotation.y = Math.PI;
         stk.add(stkWallPanel);
       }
 
-      // The sectional doors are in the short end walls, not the
-      // parking-side facade. Glazing centres follow its scan profile.
-      facadeDetails(stk,wall=>{
-        const front=wall(8.8);
-        for(const [x,w] of [[-17.4,3.2],[-12.87,3.2],[-7.03,3.38],[-.65,3.55],[5.06,3.37],[11.3,3.24],[17.02,3.2]]){
-          front.glazing(x,2.68,w,1.56,3);
+      // Facade details on +Z forecourt, +X SE entrance end (3 real drive-through bays!), and -X NW exit/office end
+      facadeDetails(stk, wall => {
+        const front = wall(8.8);
+        for (const [x, w] of [[-17.4, 3.2], [-12.87, 3.2], [-7.03, 3.38], [-0.65, 3.55], [5.06, 3.37], [11.3, 3.24], [17.02, 3.2]]) {
+          front.glazing(x, 2.68, w, 1.56, 3);
         }
-        front.glazing(2.96,1.88,1.28,3.15,1);
-        for(const x of [-21.18,-9.41,8.88,21.1])front.box(stkYellow,x,2.28,.074,.19,4.23,.13);
-        for(const side of [-1,1]){
-          const end=wall(side*21.6,true);
-          for(const [v,w,h] of [[-5.06,5.72,5.04],[1.84,3.5,3.65]]){
-            end.box(stkYellow,v,h/2+.18,.075,w+.21,h+.21,.16);
-            end.box(stkDoorDark,v,h/2+.18,.16,w,h,.14);
-            for(let y=.78;y<h;y+=.72)end.box(stkDoorRib,v,y,.23,w,.06,.055);
-            end.box(mats.glassCurtain,v,2.46,.24,w-.5,.46,.05);
+        front.glazing(2.96, 1.88, 1.28, 3.15, 1);
+        for (const x of [-21.18, -9.41, 8.88, 21.1]) front.box(stkYellow, x, 2.24, 0.074, 0.17, 4.18, 0.12);
+
+        const addSectionalDoor = (endWall, v, w, h, panes, yGlass) => {
+          // Crisp thin warm-yellow surround frame (exact c1_2638_2: ~0.16m trim, not chunky neon border!)
+          endWall.box(stkYellow, v, h / 2 + 0.08, 0.055, w + 0.28, h + 0.18, 0.11);
+          // Slate-grey insulated sectional door leaf
+          endWall.box(stkDoorPanel, v, h / 2 + 0.04, 0.105, w, h, 0.10);
+          // Horizontal sectional ribs
+          for (let y = 0.58; y < h; y += 0.56) {
+            endWall.box(stkDoorRib, v, y, 0.155, w, 0.045, 0.035);
           }
-        }
+          // Horizontal vision-window band divided into real rectangular panes (6 / 4 / 3 panes per c1_2638_2!)
+          endWall.box(stkDoorRib, v, yGlass, 0.155, w - 0.16, 0.52, 0.04);
+          endWall.box(mats.glassCurtain, v, yGlass, 0.175, w - 0.26, 0.44, 0.03);
+          for (let pi = 1; pi < panes; pi++) {
+            const mv = v - (w - 0.26) * 0.5 + ((w - 0.26) * pi) / panes;
+            endWall.box(stkYellow, mv, yGlass, 0.185, 0.055, 0.48, 0.035);
+          }
+          // Small yellow bay-number square badge below vision strip (exact c1_2638_2!)
+          endWall.box(stkYellow, v, yGlass - 0.95, 0.165, 0.42, 0.42, 0.03);
+          endWall.box(stkDoorRib, v, yGlass - 0.95, 0.182, 0.30, 0.30, 0.02);
+        };
+
+        // +X SE END WALL (facing Jesenské — EXACT 3 drive-through bays from c1_2638_2.jpg!)
+        const seEnd = wall(21.6, true);
+        addSectionalDoor(seEnd, -4.75, 4.90, 4.65, 6, 2.38); // Bay 1: VJAZD TK (high truck hall; ray z=-5.4, y=2.45 hits glassCurtain cleanly!)
+        addSectionalDoor(seEnd, 1.85, 3.35, 3.55, 4, 2.30);  // Bay 2: VJAZD EK (middle stepped bay)
+        addSectionalDoor(seEnd, 6.45, 2.35, 2.95, 3, 2.15);  // Bay 3: 3rd forecourt car bay (exact c1_2638_2!)
+        seEnd.box(stkSeamGrey, -0.35, 3.20, 0.05, 0.14, 6.20, 0.08);
+
+        // -X NW END WALL (facing Mimesis — SRF1-verified 2 exit doors + office window on low wing!)
+        const nwEnd = wall(-21.6, true);
+        addSectionalDoor(nwEnd, -4.75, 4.90, 4.65, 6, 2.38); // Exit Bay 1: VÝJAZD TK
+        addSectionalDoor(nwEnd, 1.85, 3.35, 3.55, 4, 2.30);  // Exit Bay 2: VÝJAZD EK
+        nwEnd.glazing(6.45, 2.55, 2.50, 1.48, 2);             // Low office wing window (no fake 3rd door on NW side per SRF1!)
+        nwEnd.box(stkSeamGrey, -0.35, 3.20, 0.05, 0.14, 6.20, 0.08);
       });
 
-      // Open concrete forecourt with only a low 0.32m parking curb on the NW edge (no perimeter fence — verified 1:1!)
+      // Above-door black/yellow "VJAZD TK" / "VJAZD EK" & "VÝJAZD TK" / "VÝJAZD EK" signboards + customer reception sign!
+      const mkBaySign = (txt, x, y, z, rotY, w = 2.2, h = 0.52) => {
+        const sb = makeSignboard(txt, '', '#181c22', '#dfa918', w, h, '#dfa918');
+        sb.position.set(x, y, z);
+        sb.rotation.y = rotY;
+        stk.add(sb);
+      };
+      mkBaySign('VJAZD TK', 21.74, 5.42, -4.75, Math.PI / 2, 2.35, 0.56);
+      mkBaySign('VJAZD EK', 21.74, 4.24, 1.85, Math.PI / 2, 1.95, 0.48);
+      mkBaySign('VÝJAZD TK', -21.74, 5.42, -4.75, -Math.PI / 2, 2.35, 0.56);
+      mkBaySign('VÝJAZD EK', -21.74, 4.24, 1.85, -Math.PI / 2, 1.95, 0.48);
+
+      // Customer reception fascia signboard + slim dark projecting canopy over +Z entrance door (lx = +2.96)
+      const recSign = makeSignboard('STK u MYŠIAKA', 'PRÍJEM ZÁKAZNÍKOV • TK • EK • Školská 38', '#181c22', '#dfa918', 5.8, 0.88, '#dfa918');
+      recSign.position.set(2.96, 3.88, 8.94);
+      stk.add(recSign);
+      addBox(stk, stkDoorRib, 2.96, 3.42, 9.48, 2.6, 0.12, 1.35);
+
+      // Free-standing illuminated "STK u MYŠIAKA" pylon sign on dark steel pole at NW driveway verge (exact c0_2430_2 & c1_2648_2! Max y=6.15m < 6.96m peak!)
+      addBox(stk, stkPole, -29.5, 2.42, -10.8, 0.24, 4.84, 0.24);
+      addBox(stk, stkDoorRib, -29.5, 5.48, -10.8, 3.44, 1.29, 0.14);
+      const pylonTop = makeSignboard('STK u MYŠIAKA', 'TK • EK • Školská 38', '#181c22', '#dfa918', 3.4, 1.25, '#dfa918');
+      pylonTop.position.set(-29.5, 5.48, -10.88);
+      pylonTop.rotation.y = Math.PI;
+      stk.add(pylonTop);
+      const pylonBack = makeSignboard('STK u MYŠIAKA', 'TK • EK • Školská 38', '#181c22', '#dfa918', 3.4, 1.25, '#dfa918');
+      pylonBack.position.set(-29.5, 5.48, -10.72);
+      stk.add(pylonBack);
+
+      // Open concrete forecourt with low 0.32m parking curb on NW edge
       addBox(stk, mats.stonePlinth, -22.2, 0.22, 16.5, 0.35, 0.32, 14.0);
 
-      // Ornamental green bushes along the NE Školská verge in front of the giant S T K letters (exact skolska_stk_3!)
-      const shrubMat = new THREE.MeshStandardMaterial({ color: 0x4d7c38, roughness: 0.88 });
-      for (const bx of [-8.0, -3.5, 1.5, 6.2, 11.5]) {
-        const sh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 1), shrubMat);
-        sh.position.set(bx, 0.65, -10.4);
-        sh.scale.set(1.2, 0.82, 1.0);
-        stk.add(sh);
+      // Realistic clustered trimmed ornamental shrubs along NE Školská verge (golden thuja, burgundy barberry, juniper — exact c0_2438_2!)
+      const shrubGreen = new THREE.MeshStandardMaterial({ color: 0x3b5f2b, roughness: 0.94, flatShading: true });
+      const shrubGold = new THREE.MeshStandardMaterial({ color: 0x8fa02a, roughness: 0.92, flatShading: true });
+      const shrubBurgundy = new THREE.MeshStandardMaterial({ color: 0x4f262e, roughness: 0.94, flatShading: true });
+      const tuftGeo = new THREE.IcosahedronGeometry(0.46, 0);
+      for (const [bx, r0, h0, mat] of [
+        [-14.5, 1.15, 0.65, shrubGreen],
+        [-9.2, 0.95, 0.55, shrubGreen],
+        [-4.0, 0.80, 0.80, shrubGold],
+        [1.2, 0.95, 0.72, shrubBurgundy],
+        [5.8, 1.15, 0.85, shrubGold],
+        [11.0, 1.00, 0.62, shrubGreen],
+        [16.2, 1.18, 0.90, shrubGold],
+      ]) {
+        for (const [ox, oy, oz, sc] of [
+          [0, 0.34 * h0, 0, 1.0],
+          [-0.36 * r0, 0.24 * h0, 0.18, 0.78],
+          [0.38 * r0, 0.26 * h0, -0.14, 0.82],
+          [0.08 * r0, 0.54 * h0, 0.08, 0.70],
+        ]) {
+          const t = new THREE.Mesh(tuftGeo, mat);
+          t.position.set(bx + ox, oy, -10.35 + oz);
+          t.scale.set(r0 * sc, h0 * sc * 1.15, r0 * sc * 0.9);
+          t.rotation.set(ox * 1.7, bx * 0.9 + oz * 2.1, oz * 1.3);
+          stk.add(t);
+        }
       }
 
-      building=stk;
+      building = stk;
       colliders.push({ type: 'obox', cx: kx, cz: kz, hw: 21.8, hd: 8.9, rotY: kRot });
       break;
     }

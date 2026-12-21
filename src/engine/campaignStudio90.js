@@ -506,6 +506,7 @@ export function createCampaignStudio90({ scene, dem, adStudio, surfaces = [], on
     }
 
     busy = true;
+    renderModal();
     const items = [];
     let liveHfCount = 0;
     let liveDisabled = false;

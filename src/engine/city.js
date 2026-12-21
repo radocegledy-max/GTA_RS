@@ -17,6 +17,7 @@ import cityTrees from '../data/rs-city-trees.json' with {type:'json'};
 import extraTrees from '../data/rs-extra-trees.json' with {type:'json'};
 import {buildRimava} from './rimavaRiver.js';
 import sobotkaTrees from '../data/sobotka-trees.json' with {type:'json'};
+import sidewalkMask90 from '../data/rs-sidewalk-mask90.json' with {type:'json'};
 import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
@@ -905,9 +906,16 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (withSidewalks) {
       const blocked = (x,z,pad = .06) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z)
         || (shop && road?.n==='Rybárska' && isShopForecourt(x,z));
-      addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,blocked,joins.collect,
-        allRoads[roadIdx]?.n?.match(/hlavné námestie/i)?null:lampCandidates,roadW*.5);
-      addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,blocked,joins.collect,null,roadW*.5);
+      const swMask = roadIdx >= 0 ? sidewalkMask90[String(roadIdx)] : null;
+      const allowL = !swMask || swMask[1];
+      const allowR = !swMask || swMask[0];
+      if (allowL) {
+        addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,blocked,joins.collect,
+          allRoads[roadIdx]?.n?.match(/hlavné námestie/i)?null:lampCandidates,roadW*.5);
+      }
+      if (allowR) {
+        addSidewalk(roadBuilder,dem,Rr,Rc,Rs,vs,onBridge,blocked,joins.collect,null,roadW*.5);
+      }
     }
     const add3DStripBox = (matKey, a, b, nA, nB, outSign, offInner, offOuter, yBotOffset, yTopOffset) => {
       const i0 = [a[0] + nA[0] * offInner * outSign, a[1] + yBotOffset, a[2] + nA[1] * offInner * outSign];
@@ -1221,15 +1229,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // [cx, cz, width, depth, rotY, matKey, tileM]
       [-442.0, -39.0, 44.0, 38.0, 0.6909, 'parkingLot', 10.5],     // Pošta Rimavská Sobota 1 & Čierny orol SW (Photo 7!)
       [-115.0, -45.0, 68.0, 40.0, 0.6900, 'parkingLot', 11.0],     // Kaufland parking lot
-      [-770.0, -250.0, 56.0, 38.0, 0.2500, 'parkingLot', 11.0],    // Lidl Sídlisko Západ parking lot
+      [-770.0, -250.0, 46.0, 30.0, 0.2500, 'parkingLot', 11.0],    // Lidl Sídlisko Západ parking lot (trimmed off lawn)
       [55.0, 340.0, 54.0, 34.0, 0.4500, 'parkingLot', 11.0],       // Lidl East parking lot
-      [115.0, 270.0, 52.0, 34.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot
+      [115.0, 270.0, 42.0, 26.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot (trimmed off lawn)
       [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5],         // Dom Kultúry forecourt plaza
       [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5],        // Námestie M. Tompu plaza
-      [-340.0, 340.0, 52.0, 42.0, 0.1500, 'sidewalk', 6.5],        // Sídlisko Rimava courtyard plaza
       [-92.5, 427.5, 16.5, 11.5, 0.9630, 'sidewalk', 5.5],         // Teátrium (P. Hostinského 2593) front paver plaza — leaves green lawn under Správcovia!
       [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5],      // Teátrium NNE customer parking lot!
-      [857.0, 930.0, 62.0, 48.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) poured-concrete forecourt!
+      [849.5, 938.5, 50.0, 26.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) +Z forecourt only — preserves NE Školská green grass bank!
       [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5],        // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
       [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0],      // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
     ];
