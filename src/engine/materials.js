@@ -529,6 +529,7 @@ export function createMaterialLibrary(renderer) {
       polygonOffsetUnits: -1,
     }),
     sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.84, color: 0xcfd0d2, nScale: 0.74, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+    curbConcrete: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.88, color: 0xa4a6a5, nScale: 0.36, mirrored: true }),
     cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.76, color: 0xc0c2c6, nScale: 0.84, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     cycleway: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
     railBallast: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9, mirrored: true }),

@@ -1586,11 +1586,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       colliders.push({ type: 'circle', x: dfx, z: dfz, r: 5.95 });
     }
 
-    // 5E. NÁMESTIE MIHÁLYA TOMPU — Photo- & OSM-verified monuments & fountain
-    //     (Removed wrongly placed Petőfi statue from Hlavné námestie: verified by OSM
-    //      rimavska-sobota-osm.json & Wikimedia photos that BOTH Sándor Petőfi (-2.5, -227.9)
-    //      and Mihály Tompa (22.0, -227.3) stand on Námestie Mihálya Tompu alongside the
-    //      circular cantilevered concrete fountain with central stacked basalt mound.)
+    // 5E. NÁMESTIE MIHÁLYA TOMPU — Photo- & OSM-verified monuments
+    //     (Both Sándor Petőfi (-2.5, -227.9) and Mihály Tompa (22.0, -227.3) stand on
+    //      Námestie Mihálya Tompu; circular concrete fountain removed as it is not present.)
     {
       const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x3b493f, roughness: 0.34, metalness: 0.78, envMapIntensity: 1.3 });
       const bronzeGold = new THREE.MeshStandardMaterial({ color: 0x8b7346, roughness: 0.36, metalness: 0.72, envMapIntensity: 1.2 });
@@ -1631,76 +1629,6 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       };
       addPoetStatue(-2.5, -227.9, 2.35, true);  // Sándor Petőfi (exact OSM)
       addPoetStatue(22.0, -227.3, -2.35, false); // Mihály Tompa (exact OSM)
-
-      // 2) Circular cantilevered concrete fountain with planted marigold flowerbed ring &
-      //    conical wet dark basalt-rock mound (28.5, -234.5) — verified 1:1 against real photo 203.jpg!
-      const tfx = 28.5, tfz = -234.5;
-      const tfy = dem.heightAt(tfx, tfz) + 0.14;
-      const tf = new THREE.Group();
-      tf.position.set(tfx, tfy, tfz);
-      const concMat = new THREE.MeshStandardMaterial({ color: 0x9b9890, roughness: 0.86, metalness: 0.04 });
-      const innerCurbMat = new THREE.MeshStandardMaterial({ color: 0xd8d5cc, roughness: 0.74, metalness: 0.04 });
-      const basaltMat = new THREE.MeshStandardMaterial({ color: 0x26282a, roughness: 0.52, metalness: 0.12 });
-      const bedGreenMat = new THREE.MeshStandardMaterial({ color: 0x386e2c, roughness: 0.88, metalness: 0.02 });
-      const marigoldOrg = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.75 });
-      const marigoldYel = new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.75 });
-      // Support piers under cantilevered circular rim
-      for (let k = 0; k < 10; k++) {
-        const ang = (k / 10) * Math.PI * 2;
-        const pier = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.42, 0.45), concMat);
-        pier.position.set(Math.cos(ang) * 3.15, 0.21, Math.sin(ang) * 3.15);
-        pier.rotation.y = -ang;
-        tf.add(pier);
-      }
-      // Cantilevered circular concrete rim + planted outer soil/greenery ring + white inner basin curb
-      const outerRim = new THREE.Mesh(new THREE.CylinderGeometry(3.80, 3.60, 0.56, 32), concMat);
-      outerRim.position.y = 0.66;
-      outerRim.castShadow = true;
-      outerRim.receiveShadow = true;
-      tf.add(outerRim);
-      const flowerBed = new THREE.Mesh(new THREE.CylinderGeometry(3.62, 3.62, 0.14, 32), bedGreenMat);
-      flowerBed.position.y = 0.96;
-      tf.add(flowerBed);
-      const innerCurb = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.13, 8, 28), innerCurbMat);
-      innerCurb.rotation.x = Math.PI * 0.5;
-      innerCurb.position.y = 1.04;
-      tf.add(innerCurb);
-      const waterPool = new THREE.Mesh(new THREE.CylinderGeometry(1.98, 1.98, 0.10, 28), waterMat);
-      waterPool.position.y = 0.98;
-      tf.add(waterPool);
-      // Lush green shrub clusters + orange/yellow marigold blooms ringing the cantilevered planter (203.jpg)
-      for (let k = 0; k < 28; k++) {
-        const ang = (k / 28) * Math.PI * 2;
-        const rr = 2.86 + (k % 3 - 1) * 0.28;
-        const bush = new THREE.Mesh(new THREE.DodecahedronGeometry(0.36 + (k % 2) * 0.08, 0), bedGreenMat);
-        bush.scale.set(1.15, 0.65, 1.15);
-        bush.position.set(Math.cos(ang) * rr, 1.12, Math.sin(ang) * rr);
-        tf.add(bush);
-        const bloom = new THREE.Mesh(new THREE.DodecahedronGeometry(0.11, 0), k % 2 === 0 ? marigoldOrg : marigoldYel);
-        bloom.position.set(Math.cos(ang + 0.08) * (rr + 0.10), 1.32 + (k % 3) * 0.04, Math.sin(ang + 0.08) * (rr + 0.10));
-        tf.add(bloom);
-      }
-      // Central conical stacked dark wet volcanic-basalt rock mound + craggy boulders + top water plume
-      const moundTiers = [
-        [1.42, 1.18, 0.44, 1.16],
-        [1.16, 0.90, 0.42, 1.54],
-        [0.88, 0.60, 0.40, 1.92],
-        [0.58, 0.34, 0.36, 2.26],
-      ];
-      for (const [rBot, rTop, th, ty] of moundTiers) {
-        const tier = new THREE.Mesh(new THREE.CylinderGeometry(rTop, rBot, th, 9), basaltMat);
-        tier.position.y = ty;
-        tier.rotation.y = ty * 1.3;
-        tier.castShadow = true;
-        tf.add(tier);
-      }
-      const crownJet = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), jetMat);
-      crownJet.scale.set(0.85, 1.45, 0.85);
-      crownJet.position.y = 2.58;
-      tf.add(crownJet);
-      animatedFountainJets.push({ mesh: crownJet, phase: 1.7 });
-      root.add(tf);
-      colliders.push({ type: 'circle', x: tfx, z: tfz, r: 3.90 });
     }
 
     // Cast-iron benches & historic globe lamps neatly aligned along Hlavné námestie walkways

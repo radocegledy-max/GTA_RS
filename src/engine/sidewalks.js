@@ -42,12 +42,18 @@ export function frontageWidths(buildings) {
 // daylight under the pavers, even at driveways and changes of grade.
 export function addSidewalk(builder, dem, road, curb, outer, distances, bridges, blocked, onEnd, lamps, halfWidth = 0) {
   const up = [0,1,0];
-  const base = p => [p[0],dem.heightAt(p[0],p[2])-.24,p[2]];
-  const edge = (a,b,away) => {
+  const base = (p, minDrop = null) => {
+    const g = dem.heightAt(p[0], p[2]) - 0.24;
+    return [p[0], minDrop !== null ? Math.max(g, minDrop) : g, p[2]];
+  };
+  const edge = (a, b, away, minDrop = null) => {
     const dx = a[0]-away[0], dz = a[2]-away[2];
     const length = Math.hypot(dx,dz) || 1;
-    builder.addQuad('sidewalk',a,b,base(b),base(a),
-      [0,0],[1,0],[1,.3],[0,.3],[dx/length,0,dz/length],null,true);
+    const ba = base(a, minDrop), bb = base(b, minDrop);
+    const span = Math.max(0.15, Math.hypot(b[0]-a[0], b[2]-a[2]));
+    const drop = Math.max(0.12, Math.max(a[1]-ba[1], b[1]-bb[1]));
+    builder.addQuad('curbConcrete',a,b,bb,ba,
+      [0,0],[span*0.45,0],[span*0.45,drop*0.45],[0,drop*0.45],[dx/length,0,dz/length],null,true);
   };
   const closed = (r,a,b) => blocked(r[0],r[2],-.001) || blocked(a[0],a[2]) || blocked(b[0],b[2])
     || blocked((a[0]+b[0])*.5,(a[2]+b[2])*.5);
@@ -55,8 +61,11 @@ export function addSidewalk(builder, dem, road, curb, outer, distances, bridges,
   let spacing=0;
   const cap = (a,b,c,other) => {
     onEnd?.(a,b,c,other,halfWidth);
-    edge(a,b,other);
-    edge(b,c,other);
+    // Keep junction/driveway end-caps neatly tied to road kerb height (~18 cm max below top)
+    // so they never drop like a 70 cm retaining wall across joining side streets.
+    const capFloor = Math.min(a[1], b[1], c[1]) - 0.18;
+    edge(a,b,other,capFloor);
+    edge(b,c,other,capFloor);
   };
   let end = null;
   const finish = () => {
@@ -224,7 +233,7 @@ export function pavementJoins(builder,dem,blocked){
     }
     if(p.c!==q.c){
       const base=v=>[v[0],ground(v)-.24,v[2]];
-      builder.addQuad('sidewalk',p.c,q.c,base(q.c),base(p.c),[0,0],[gap,0],[gap,.3],[0,.3],
+      builder.addQuad('curbConcrete',p.c,q.c,base(q.c),base(p.c),[0,0],[gap*0.6,0],[gap*0.6,.3],[0,.3],
         [p.c[0]-p.a[0],0,p.c[2]-p.a[2]],null,true);
     }
   }

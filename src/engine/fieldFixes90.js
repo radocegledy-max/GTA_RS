@@ -663,6 +663,36 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 3473:
+        // Šibeničný vrch neighbor left of 716 (Google Street View 4/2024):
+        // 2-storey flat-roof Slovak cube in warm coral-red plaster.
+        b.c = 'house';
+        b.h = 6.60;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.60 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cf6d68']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 3477:
+        // 716 Šibeničný vrch (Google Street View 4/2024):
+        // 2-storey flat-roof Slovak cube in soft mint-sage green plaster.
+        b.c = 'house';
+        b.h = 6.75;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.75 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#a9c4b0']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
       default:
         break;
     }

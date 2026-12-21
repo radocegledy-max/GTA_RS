@@ -699,11 +699,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // (visual mesh only — never moves buildings or alters DEM heightAt!)
   if (terGeo && terPos && terVertCount > 0) {
     let carved = false;
+    const nearBuilding = (x, z) => (
+      colliderGrid.contains(x, z) ||
+      colliderGrid.contains(x + 2.5, z) || colliderGrid.contains(x - 2.5, z) ||
+      colliderGrid.contains(x, z + 2.5) || colliderGrid.contains(x, z - 2.5)
+    );
     for (let k = 0; k < terVertCount; k++) {
       const vx = terPos[k * 3], vy = terPos[k * 3 + 1], vz = terPos[k * 3 + 2];
       if (colliderGrid.contains(vx, vz)) continue;
+      const canRaise = !nearBuilding(vx, vz);
       const gc = Math.floor(vx / SEG_CELL), gr = Math.floor(vz / SEG_CELL);
       let cap = vy;
+      let lift = vy;
       for (let dc = -1; dc <= 1; dc++) {
         for (let dr = -1; dr <= 1; dr++) {
           const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
@@ -719,17 +726,30 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
             const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
             const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
             const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) + 0.02;
-            if (vy <= ry) continue;
             const dist = Math.sqrt(dSq);
-            const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
-            const smooth = w * w * (3 - 2 * w);
-            const cand = vy * (1 - smooth) + ry * smooth;
-            if (cand < cap) cap = cand;
+            if (vy > ry) {
+              const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
+              const smooth = w * w * (3 - 2 * w);
+              const cand = vy * (1 - smooth) + ry * smooth;
+              if (cand < cap) cap = cand;
+            } else if (canRaise && dist < s.hw + 5.4) {
+              const rIn = s.hw + 1.6, rOut = s.hw + 5.4;
+              const target = Math.min(vy + 0.55, ry - 0.08);
+              if (target > vy + 0.02) {
+                const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
+                const smooth = w * w * (3 - 2 * w);
+                const cand = vy * (1 - smooth) + target * smooth;
+                if (cand > lift) lift = cand;
+              }
+            }
           }
         }
       }
       if (cap < vy - 0.005) {
         terPos[k * 3 + 1] = cap;
+        carved = true;
+      } else if (lift > vy + 0.005) {
+        terPos[k * 3 + 1] = lift;
         carved = true;
       }
     }
@@ -791,10 +811,14 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const kHi = Math.min(pts.length - 2, Math.ceil(pts.length * 0.78));
     const bridgeCrossesRoad = isBridge && pts.some((p, k) => k >= kLo && k <= kHi && pointHitsCarRoad(p[0], p[1], roadIdx, 0.2));
 
-    // Precompute per-vertex geometry, cross-slope datum, and smooth endpoint junction lift so:
+    // Precompute per-vertex geometry, cross-slope datum, and signed multi-class junction ramps so:
     //  1) Every paved road has 0.0° lateral cross-slope (perfectly level left-to-right),
-    //  2) Road centerline matches DEM exactly (0 step at dead-ends & normal junctions),
-    //  3) Side-street endpoints joining a wider leveled hillside primary road ramp smoothly at <= 0.045 m/m.
+    //  2) Road junctions across ALL classes (primary/secondary/tertiary/residential/service) lock flush
+    //     to the authoritative crossing road's horizontal deck across its full carriageway + kerb,
+    //  3) Both uphill (-) and downhill (+) joining approaches ramp smoothly back to DEM at <= 0.052 m/m.
+    const ROAD_RANK = { primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 1, service: 0 };
+    const myRank = ROAD_RANK[road?.t] ?? -1;
+    const isDrivableRoad = myRank >= 0;
     const segStep = new Float32Array(pts.length);
     const vAccArr = new Float32Array(pts.length);
     const cyArr = new Float32Array(pts.length);
@@ -802,7 +826,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const pxArr = new Float32Array(pts.length);
     const pzArr = new Float32Array(pts.length);
     const liftArr = new Float32Array(pts.length);
-    const capYArr = new Float32Array(pts.length).fill(-1e9);
+    const locked = new Uint8Array(pts.length);
     const gradeArr = new Float32Array(pts.length);
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
@@ -812,7 +836,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       else if (i === pts.length - 1) { dx = x - pts[i - 1][0]; dz = z - pts[i - 1][1]; }
       else { dx = pts[i + 1][0] - pts[i - 1][0]; dz = pts[i + 1][1] - pts[i - 1][1]; }
       const ln = Math.max(1e-4, Math.hypot(dx, dz));
-      const px = -dz / ln, pz = dx / ln;
+      const tx = dx / ln, tz = dz / ln;
+      const px = -tz, pz = tx;
       if (i > 0) {
         segStep[i] = Math.hypot(x - pts[i - 1][0], z - pts[i - 1][1]);
         vAcc += segStep[i];
@@ -825,43 +850,66 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       cyArr[i] = cy;
       const dL = dem.heightAt(x + px * hw, z + pz * hw);
       const dR = dem.heightAt(x - px * hw, z - pz * hw);
-      gradeArr[i] = Math.abs(dL - dR) / Math.max(0.1, 2 * hw);
-      let extra = 0;
-      const nearEnd = vAcc < 10.5 || (polyLen - vAcc) < 10.5;
-      const isMinor = road && (road.t === 'residential' || road.t === 'service' || road.t === 'unclassified');
-      if (nearEnd && isMinor && roadIdx >= 0 && !isBridge) {
-        const ck = `${Math.floor(x / SEG_CELL)},${Math.floor(z / SEG_CELL)}`;
-        const arr = carSegGrid.get(ck);
-        if (arr) {
-          for (let m = 0; m < arr.length; m++) {
-            const s = arr[m];
-            if (s.roadIdx === roadIdx || allRoads[s.roadIdx]?.bridge) continue;
-            if (allRoads[s.roadIdx]?.t !== 'primary') continue;
-            const lim = s.hw + 2.4;
-            const dSq = distPtSegSq(x, z, s.ax, s.az, s.bx, s.bz);
-            if (dSq > lim * lim) continue;
-            const sdx = s.bx - s.ax, sdz = s.bz - s.az;
-            const sl = Math.max(1e-4, Math.hypot(sdx, sdz));
-            const tProj = Math.max(0, Math.min(1, ((x - s.ax) * sdx + (z - s.az) * sdz) / (sl * sl)));
-            const cxOther = s.ax + tProj * sdx, czOther = s.az + tProj * sdz;
-            const otherCy = dem.heightAt(cxOther, czOther);
-            if (otherCy > capYArr[i]) capYArr[i] = otherCy;
-            if (otherCy > cy + 0.04) extra = Math.max(extra, Math.min(0.60, otherCy - cy));
+      const myGrade = Math.abs(dL - dR) / Math.max(0.1, 2 * hw);
+      gradeArr[i] = myGrade;
+
+      if (isDrivableRoad && myRank < 5 && roadIdx >= 0 && !isBridge && !(dem.kosickaPumpGround && dem.kosickaPumpGround.delta(x, z) !== 0)) {
+        const gc = Math.floor(x / SEG_CELL), gr = Math.floor(z / SEG_CELL);
+        let bestDist = Infinity;
+        let bestDelta = 0;
+        let capY = -1e9;
+        for (let dc = -1; dc <= 1; dc++) {
+          for (let dr = -1; dr <= 1; dr++) {
+            const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+            if (!arr) continue;
+            for (let m = 0; m < arr.length; m++) {
+              const s = arr[m];
+              if (s.roadIdx === roadIdx) continue;
+              const otherRd = allRoads[s.roadIdx];
+              if (!otherRd || otherRd.bridge) continue;
+              const otherRank = ROAD_RANK[otherRd.t] ?? -1;
+              if (otherRank < 0) continue;
+              const lim = s.hw + 2.2;
+              const dSq = distPtSegSq(x, z, s.ax, s.az, s.bx, s.bz);
+              if (dSq > lim * lim) continue;
+              const dist = Math.sqrt(dSq);
+              const sdx = s.bx - s.ax, sdz = s.bz - s.az;
+              const sl = Math.max(1e-4, Math.hypot(sdx, sdz));
+              const stx = sdx / sl, stz = sdz / sl;
+              const absDot = Math.abs(tx * stx + tz * stz);
+              if (absDot > 0.78) continue;
+              const tProj = Math.max(0, Math.min(1, ((x - s.ax) * sdx + (z - s.az) * sdz) / (sl * sl)));
+              const cxOther = s.ax + tProj * sdx, czOther = s.az + tProj * sdz;
+              const opx = -stz, opz = stx;
+              const odL = dem.heightAt(cxOther + opx * s.hw, czOther + opz * s.hw);
+              const odR = dem.heightAt(cxOther - opx * s.hw, czOther - opz * s.hw);
+              const otherGrade = Math.abs(odL - odR) / Math.max(0.1, 2 * s.hw);
+              if (otherGrade < 0.014) continue;
+              const otherLeads =
+                otherRank > myRank ||
+                (otherRank === myRank && s.hw > hw + 0.25) ||
+                (otherRank === myRank && Math.abs(s.hw - hw) <= 0.25 && otherGrade > myGrade + 0.008);
+              if (!otherLeads) continue;
+              const otherCy = dem.heightAt(cxOther, czOther);
+              if (otherCy > capY) capY = otherCy;
+              if (otherCy > cy + 0.03 && dist < bestDist) {
+                bestDist = dist;
+                bestDelta = Math.min(0.62, otherCy - cy);
+              }
+            }
           }
         }
+        if (capY > -1e8) locked[i] = 1;
+        liftArr[i] = bestDelta;
       }
-      liftArr[i] = extra;
     }
-    if (roadIdx >= 0) {
+    if (roadIdx >= 0 && isDrivableRoad && myRank < 5 && !isBridge) {
       const maxRate = 0.045;
       for (let i = 1; i < pts.length; i++) {
-        liftArr[i] = Math.max(liftArr[i], liftArr[i - 1] - maxRate * segStep[i]);
+        if (!locked[i]) liftArr[i] = Math.max(liftArr[i], liftArr[i - 1] - maxRate * segStep[i]);
       }
       for (let i = pts.length - 2; i >= 0; i--) {
-        liftArr[i] = Math.max(liftArr[i], liftArr[i + 1] - maxRate * segStep[i + 1]);
-      }
-      for (let i = 0; i < pts.length; i++) {
-        if (capYArr[i] > -1e8) liftArr[i] = Math.min(liftArr[i], Math.max(0, capYArr[i] - cyArr[i]));
+        if (!locked[i]) liftArr[i] = Math.max(liftArr[i], liftArr[i + 1] - maxRate * segStep[i + 1]);
       }
     }
 
@@ -883,7 +931,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const bridge = isBridge || (isBridgeCapable && rDist < 15.0);
       const blend = Math.min(1, Math.max(0, (gradeArr[i] - 0.002) / 0.008));
       const roadDatum = cy + liftArr[i];
-      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, liftArr[i] > 0.01 ? 1 : 0, weight, river);
+      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, Math.abs(liftArr[i]) > 0.01 ? 1 : 0, locked[i], weight, river);
       onBridge.push(bridge);
       outNormals.push([px, pz]);
       const at = (offset, raise = 0) => {
@@ -992,22 +1040,23 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }else roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0]);
 
-      // Embankment concrete curb skirt on hillside levelled roads so edges never float above terrain!
-      // Skip junction endpoint ramps (where another road joins) and tuck top 4 cm below asphalt so no fin pokes through junctions.
-      const isJunctionRampEnd = (i === 0 || i === pts.length - 2) && (liftArr[i] > 0.04 || liftArr[i + 1] > 0.04);
-      if (roadKey !== 'waterRimava' && !forecourt && !isJunctionRampEnd && !(onBridge[i] || onBridge[i + 1])) {
-        const Lp0 = withSidewalks ? Ls[i] : Lr[i], Lp1 = withSidewalks ? Ls[i + 1] : Lr[i + 1];
-        const Rp0 = withSidewalks ? Rs[i] : Rr[i], Rp1 = withSidewalks ? Rs[i + 1] : Rr[i + 1];
+      // Embankment concrete curb skirt ONLY on hillside roads WITHOUT sidewalks (sidewalks already close their own curbConcrete lip)
+      // and NEVER where another car road joins, so no dark wall wedge ever pokes across a T-junction!
+      const isJunctionRampEnd = (i === 0 || i === pts.length - 2) && (Math.abs(liftArr[i]) > 0.04 || Math.abs(liftArr[i + 1]) > 0.04);
+      if (roadKey !== 'waterRimava' && !withSidewalks && !forecourt && !isJunctionRampEnd && !(onBridge[i] || onBridge[i + 1])) {
+        const Lp0 = Lr[i], Lp1 = Lr[i + 1];
+        const Rp0 = Rr[i], Rp1 = Rr[i + 1];
         const nA = outNormals[i], nB = outNormals[i + 1];
         for (const [pA, pB, sgn] of [[Lp0, Lp1, 1], [Rp0, Rp1, -1]]) {
+          if (pointHitsCarRoad(pA[0], pA[2], roadIdx, 2.4) || pointHitsCarRoad(pB[0], pB[2], roadIdx, 2.4)) continue;
           const gA = dem.heightAt(pA[0], pA[2]), gB = dem.heightAt(pB[0], pB[2]);
-          if (pA[1] - gA > 0.34 && pB[1] - gB > 0.34) {
+          if (pA[1] - gA > 0.28 && pB[1] - gB > 0.28) {
             const tA = [pA[0], pA[1] - 0.04, pA[2]];
             const tB = [pB[0], pB[1] - 0.04, pB[2]];
             const bA = [pA[0], Math.min(gA - 0.35, tA[1] - 0.25), pA[2]];
             const bB = [pB[0], Math.min(gB - 0.35, tB[1] - 0.25), pB[2]];
             const outN = [(nA[0] + nB[0]) * 0.5 * sgn, 0, (nA[1] + nB[1]) * 0.5 * sgn];
-            roadBuilder.addQuad('stonePlinth', bA, bB, tB, tA, [0, 0], [1, 0], [1, 0.6], [0, 0.6], outN);
+            roadBuilder.addQuad('curbConcrete', bA, bB, tB, tA, [0, 0], [1, 0], [1, 0.5], [0, 0.5], outN);
           }
         }
       }
