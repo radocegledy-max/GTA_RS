@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.91, remove non-existent Tompovo námestie fountain + seamless city-wide hillside road junctions, curbConcrete kerbs, smooth downhill verge grading)
-const CACHE_NAME = 'gta-rs-3d-v42.91';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.92, Rebuilt 100-surface Visual & MP4 Video OOH Studio with real 3D surface photos, strict 1:1 aspect-ratio locking & Admin Driving Surface Marker Mode)
+const CACHE_NAME = 'gta-rs-3d-v42.92';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

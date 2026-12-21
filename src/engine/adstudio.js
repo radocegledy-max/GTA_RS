@@ -1490,6 +1490,10 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
       }
       campaignBackups.clear();
     },
+    setSlotHidden: (id, hide) => {
+      const m = meshMap.get(id);
+      if (m) m.visible = !hide;
+    },
     enableSlot: (id, patch = {}) => {
       const s = slots.find((x) => x.id === id);
       if (!s) return;

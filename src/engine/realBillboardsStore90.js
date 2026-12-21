@@ -1,6 +1,8 @@
 /**
- * Persistent IndexedDB Store for User-Uploaded Real Finished Billboards (JPG, PNG, WebP, SVG, PDF)
- * Keeps full high-res real billboards (up to 2400px+) across page reloads without localStorage 5MB limits!
+ * Persistent IndexedDB Store for User-Uploaded Real Visuals & MP4 Video Ads
+ * Supports: JPG, PNG, WebP, SVG, PDF (2400px rasterized), MP4, WebM, MOV, M4V.
+ * Preserves existing DB_NAME ('gta_rs_real_billboards_v1') & STORE ('billboards')
+ * so all previously uploaded visuals remain intact across upgrades!
  */
 
 const DB_NAME = 'gta_rs_real_billboards_v1';
@@ -23,12 +25,21 @@ function openDb() {
 
 export async function listRealBillboards() {
   try {
-    const db = await openDb();
+    const db = await Promise.race([
+      openDb(),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('IDB timeout')), 3000)),
+    ]);
     return await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly');
       const req = tx.objectStore(STORE).getAll();
       req.onsuccess = () => {
-        const items = (req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+        const items = (req.result || [])
+          .map((it) => ({
+            ...it,
+            kind: it.kind || (it.videoBlob ? 'video' : 'image'),
+            ratio: it.width && it.height ? (it.width / it.height) : (it.ratio || 16 / 9),
+          }))
+          .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
         resolve(items);
       };
       req.onerror = () => reject(req.error);
@@ -58,18 +69,115 @@ export async function deleteRealBillboard(id) {
   });
 }
 
+function classifyFormat(width, height, isVideo) {
+  const ratio = width / Math.max(1, height);
+  const orientation = ratio < 0.90 ? 'tall' : ratio <= 1.15 ? 'square' : 'wide';
+  const ratioTxt = ratio >= 1
+    ? `${(Math.round(ratio * 100) / 100).toFixed(2).replace(/\.00$/, '')}:1`
+    : `1:${(Math.round((1 / ratio) * 100) / 100).toFixed(2).replace(/\.00$/, '')}`;
+  const kindLabel = isVideo
+    ? (orientation === 'tall' ? 'MP4 Vertikál' : orientation === 'square' ? 'MP4 Štvorec' : 'MP4 Video')
+    : (ratio >= 2.25 ? 'Megaboard' : ratio >= 1.30 ? 'Na šírku' : ratio >= 0.90 ? 'Štvorec' : 'Na výšku');
+  return { ratio, orientation, formatLabel: `${kindLabel} · ${ratioTxt}` };
+}
+
 /**
- * Loads a user-uploaded real finished billboard file (JPG / PNG / WebP / SVG / PDF)
- * into a crisp print-ready dataUrl (max 2400px) with auto-detected orientation & aspect ratio.
+ * Extracts exact native dimensions, duration, and a crisp first-frame poster JPEG from an MP4/WebM/MOV File.
+ */
+async function probeVideoFile(file) {
+  const objUrl = URL.createObjectURL(file);
+  try {
+    return await new Promise((resolve, reject) => {
+      const vid = document.createElement('video');
+      vid.muted = true;
+      vid.playsInline = true;
+      vid.preload = 'auto';
+      vid.crossOrigin = 'anonymous';
+      let done = false;
+      const finish = (posterUrl, w, h, dur) => {
+        if (done) return;
+        done = true;
+        resolve({ posterUrl, width: w, height: h, duration: dur });
+      };
+      const timer = setTimeout(() => {
+        if (!done) finish('', vid.videoWidth || 1280, vid.videoHeight || 720, vid.duration || 0);
+      }, 6500);
+
+      vid.onloadedmetadata = () => {
+        const dur = Number.isFinite(vid.duration) ? vid.duration : 0;
+        const seekTo = dur > 0.4 ? Math.min(0.35, dur * 0.15) : 0.01;
+        try { vid.currentTime = seekTo; } catch {}
+      };
+      const captureFrame = () => {
+        clearTimeout(timer);
+        const w = Math.max(1, vid.videoWidth || 1280);
+        const h = Math.max(1, vid.videoHeight || 720);
+        const dur = Number.isFinite(vid.duration) ? Math.round(vid.duration * 10) / 10 : 0;
+        let posterUrl = '';
+        try {
+          const maxDim = 960;
+          const sc = Math.min(1, maxDim / Math.max(w, h));
+          const cv = document.createElement('canvas');
+          cv.width = Math.max(1, Math.round(w * sc));
+          cv.height = Math.max(1, Math.round(h * sc));
+          cv.getContext('2d').drawImage(vid, 0, 0, cv.width, cv.height);
+          posterUrl = cv.toDataURL('image/jpeg', 0.86);
+        } catch {}
+        finish(posterUrl, w, h, dur);
+      };
+      vid.onseeked = captureFrame;
+      vid.onloadeddata = () => {
+        if (vid.readyState >= 2 && vid.currentTime <= 0.02) {
+          setTimeout(() => { if (!done) captureFrame(); }, 250);
+        }
+      };
+      vid.onerror = () => {
+        clearTimeout(timer);
+        reject(new Error('Nepodporovaný alebo poškodený video súbor (použi MP4 H.264 / WebM).'));
+      };
+      vid.src = objUrl;
+      vid.load();
+    });
+  } finally {
+    URL.revokeObjectURL(objUrl);
+  }
+}
+
+/**
+ * Loads a user-uploaded real finished visual (JPG / PNG / WebP / SVG / PDF) OR short film (MP4 / WebM / MOV)
+ * preserving its EXACT native aspect ratio (width / height) without cropping or stretching!
  */
 export async function processRealBillboardFile(file) {
-  const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+  const lower = String(file.name || '').toLowerCase();
+  const isVideo = (file.type && file.type.startsWith('video/')) || /\.(mp4|webm|mov|m4v)$/i.test(lower);
+  const isPdf = file.type === 'application/pdf' || lower.endsWith('.pdf');
+
+  if (isVideo) {
+    const meta = await probeVideoFile(file);
+    const { ratio, orientation, formatLabel } = classifyFormat(meta.width, meta.height, true);
+    return {
+      id: 'vid_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+      kind: 'video',
+      name: file.name.replace(/\.(mp4|webm|mov|m4v)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Video reklama',
+      fileName: file.name,
+      mime: file.type || 'video/mp4',
+      videoBlob: file,
+      dataUrl: meta.posterUrl, // poster preview image for crisp UI cards
+      width: meta.width,
+      height: meta.height,
+      duration: meta.duration,
+      ratio,
+      orientation,
+      formatLabel,
+      createdAt: Date.now(),
+    };
+  }
+
   let dataUrl = '';
   let width = 1920;
   let height = 900;
 
   if (isPdf) {
-    // Render page 1 of finished billboard PDF at high resolution (target ~2400px longest side) via pdfjs-dist
     const pdfjs = await import('pdfjs-dist');
     const workerUrl = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
     if (pdfjs.GlobalWorkerOptions) pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
@@ -103,9 +211,11 @@ export async function processRealBillboardFile(file) {
       el.src = rawUrl;
     });
     const maxDim = 2400;
-    const sc = Math.min(1, maxDim / Math.max(img.naturalWidth || img.width || 1, img.naturalHeight || img.height || 1));
-    width = Math.max(1, Math.round((img.naturalWidth || img.width) * sc));
-    height = Math.max(1, Math.round((img.naturalHeight || img.height) * sc));
+    const natW = img.naturalWidth || img.width || 1;
+    const natH = img.naturalHeight || img.height || 1;
+    const sc = Math.min(1, maxDim / Math.max(natW, natH));
+    width = Math.max(1, Math.round(natW * sc));
+    height = Math.max(1, Math.round(natH * sc));
     const cv = document.createElement('canvas');
     cv.width = width;
     cv.height = height;
@@ -114,28 +224,18 @@ export async function processRealBillboardFile(file) {
     dataUrl = cv.toDataURL('image/jpeg', 0.93);
   }
 
-  const ratio = width / Math.max(1, height);
-  const orientation = ratio < 0.92 ? 'tall' : 'wide';
-  const formatLabel = ratio >= 2.35
-    ? 'Megaboard (širokouhlý)'
-    : ratio >= 1.35
-      ? 'Euroboard 510×240'
-      : ratio >= 0.92
-        ? 'Štvorcový / Bigboard'
-        : 'Štítová stena / Citylight';
-
+  const { ratio, orientation, formatLabel } = classifyFormat(width, height, false);
   return {
     id: 'real_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-    name: file.name.replace(/\.(jpg|jpeg|png|webp|svg|pdf)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Reálny billboard',
+    kind: 'image',
+    name: file.name.replace(/\.(jpg|jpeg|png|webp|svg|pdf)$/i, '').replace(/[_-]+/g, ' ').trim() || 'Vizuál',
     fileName: file.name,
     dataUrl,
     width,
     height,
-    ratio: Math.round(ratio * 100) / 100,
+    ratio,
     orientation,
     formatLabel,
-    fit: 'cover', // 'cover' | 'contain'
-    bgColor: '#0f172a',
     createdAt: Date.now(),
   };
 }
