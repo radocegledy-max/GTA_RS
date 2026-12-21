@@ -21,6 +21,7 @@ import {
 
 const LS_ASSIGNMENTS = 'gta_rs_surface_assignments_v3';
 const LS_CUSTOM_SURFACES = 'gta_rs_custom_surfaces_v1';
+const LS_SURFACE_OVERRIDES = 'gta_rs_surface_overrides_v1';
 
 const ADMIN_PRESETS = [
   { id: 'euro', label: 'Euroboard 5.1×2.4', w: 5.1, h: 2.4 },
@@ -341,6 +342,38 @@ function injectStyles() {
   color: #eef2f8; border-radius: 8px; padding: 6px 8px; font-size: 11.5px; outline: none;
 }
 .rsa-select:focus { border-color: #0a84ff; }
+.rsa-btn-edit-on { background: #0a84ff !important; border-color: #38bdf8 !important; color: #fff !important; }
+.rsa-btn-edited { border-color: rgba(250, 204, 21, 0.55) !important; color: #fde047 !important; }
+.rsa-sedit-panel {
+  margin-top: 4px; padding: 9px 9px 8px;
+  background: #10131c; border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 10px; display: flex; flex-direction: column; gap: 7px;
+}
+.rsa-sedit-row {
+  display: grid; grid-template-columns: 78px 22px 1fr 22px 44px;
+  align-items: center; gap: 5px; font-size: 11px; color: #cbd5e1;
+}
+.rsa-sedit-lbl { font-weight: 600; color: #94a3b8; white-space: nowrap; }
+.rsa-sedit-val { font-variant-numeric: tabular-nums; text-align: right; color: #7dd3fc; font-weight: 700; font-size: 10.5px; }
+.rsa-sedit-range { width: 100%; accent-color: #0a84ff; margin: 0; cursor: pointer; height: 14px; }
+.rsa-sedit-step {
+  width: 22px; height: 22px; border-radius: 6px; padding: 0;
+  border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.06);
+  color: #e2e8f0; font-size: 10px; font-weight: 700; cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.rsa-sedit-step:hover { background: rgba(56, 189, 248, 0.24); border-color: #38bdf8; color: #fff; }
+.rsa-sedit-dims {
+  display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end;
+  padding-top: 3px; border-top: 1px solid rgba(255,255,255,0.07);
+}
+.rsa-sedit-dimf { display: flex; flex-direction: column; gap: 2px; font-size: 10px; color: #94a3b8; font-weight: 600; }
+.rsa-sedit-num {
+  background: #0a0d14; border: 1px solid rgba(255,255,255,0.13); color: #fff;
+  border-radius: 6px; padding: 4px 6px; font-size: 11.5px; width: 100%; box-sizing: border-box;
+  font-variant-numeric: tabular-nums; outline: none;
+}
+.rsa-sedit-num:focus { border-color: #38bdf8; }
 
 /* LIGHTBOX PREVIEW (IMAGES + MP4 VIDEO) */
 #rsa-lightbox {
@@ -423,14 +456,17 @@ export function createCampaignStudio90({
 }) {
   injectStyles();
 
-  // Persistent custom admin-marked surfaces + assignments
+  // Persistent custom admin-marked surfaces + assignments + per-surface move/resize overrides
   let customSurfaces = loadJson(LS_CUSTOM_SURFACES, []);
   if (!Array.isArray(customSurfaces)) customSurfaces = [];
   let assignments = loadJson(LS_ASSIGNMENTS, {});
   if (!assignments || typeof assignments !== 'object') assignments = {};
+  let surfaceOverrides = loadJson(LS_SURFACE_OVERRIDES, {});
+  if (!surfaceOverrides || typeof surfaceOverrides !== 'object') surfaceOverrides = {};
 
   let visuals = []; // user-uploaded images + MP4 videos from IndexedDB
   let selectedVisualId = '';
+  let editingSurfaceId = ''; // currently expanded move/resize drawer on a surface card
   let filterCat = 'all'; // all | wall | roadside | custom | assigned | free
   let filterSearch = '';
   let filterFitOnly = false;
@@ -458,12 +494,64 @@ export function createCampaignStudio90({
   const activeVideos = new Map(); // visualId -> { videoEl, url, tex }
   const hiddenExistingIds = new Set();
 
+  // Immutable base coordinates/dimensions per surface so dx/dy/scale/reset are always exact
+  const baseSurfaceMap = new Map();
+  function ensureBaseSurface(s) {
+    if (!baseSurfaceMap.has(s.id)) {
+      baseSurfaceMap.set(s.id, {
+        x: s.x,
+        z: s.z,
+        yOff: s.yOff || 6.0,
+        w: s.w,
+        h: s.h,
+      });
+    }
+    return baseSurfaceMap.get(s.id);
+  }
+
+  function applySurfaceOverride(s) {
+    const base = ensureBaseSurface(s);
+    const ov = surfaceOverrides[s.id];
+    const rotY = s.rotY || 0;
+    const nx = Math.sin(rotY);
+    const nz = Math.cos(rotY);
+    // Right vector when viewer faces the wall (camera forward = -normal, right = forward x up = (cos, -sin))
+    const rx = Math.cos(rotY);
+    const rz = -Math.sin(rotY);
+    const dx = Number.isFinite(ov?.dx) ? ov.dx : 0;
+    const dy = Number.isFinite(ov?.dy) ? ov.dy : 0;
+    const w = Number.isFinite(ov?.w) ? Math.max(1.2, Math.min(24, ov.w)) : base.w;
+    const h = Number.isFinite(ov?.h) ? Math.max(1.0, Math.min(18, ov.h)) : base.h;
+    const x = Math.round((base.x + rx * dx) * 100) / 100;
+    const z = Math.round((base.z + rz * dx) * 100) / 100;
+    const yOff = Math.round(Math.max(1.2, Math.min(36, base.yOff + dy)) * 100) / 100;
+    s.x = x;
+    s.z = z;
+    s.yOff = yOff;
+    s.w = Math.round(w * 100) / 100;
+    s.h = Math.round(h * 100) / 100;
+    s.viewX = Math.round((x + nx * 22) * 10) / 10;
+    s.viewZ = Math.round((z + nz * 22) * 10) / 10;
+    s._baseX = base.x;
+    s._baseZ = base.z;
+    s._baseYOff = base.yOff;
+    s._baseW = base.w;
+    s._baseH = base.h;
+    s._dx = Math.round(dx * 100) / 100;
+    s._dy = Math.round(dy * 100) / 100;
+    s._edited = !!(ov && (Math.abs(dx) > 0.01 || Math.abs(dy) > 0.01 || Math.abs(w - base.w) > 0.02 || Math.abs(h - base.h) > 0.02));
+    return s;
+  }
+
   function allSurfaces() {
-    return [...customSurfaces, ...surfaces];
+    const list = [...customSurfaces, ...surfaces];
+    for (const s of list) applySurfaceOverride(s);
+    return list;
   }
 
   function surfaceById(id) {
-    return allSurfaces().find((s) => s.id === id) || null;
+    const raw = customSurfaces.find((s) => s.id === id) || surfaces.find((s) => s.id === id) || null;
+    return raw ? applySurfaceOverride(raw) : null;
   }
 
   function visualById(id) {
@@ -502,15 +590,21 @@ export function createCampaignStudio90({
 
     const nx = Math.sin(slot.rotY || 0);
     const nz = Math.cos(slot.rotY || 0);
+    // Anchor photo camera to building wall's base center so when user shifts dx/dy the building stays steady and billboard visibly glides!
+    const anchorX = slot._baseX ?? slot.x;
+    const anchorZ = slot._baseZ ?? slot.z;
+    const anchorGround = dem.heightAt(anchorX, anchorZ);
+    const anchorY = anchorGround + (slot._baseYOff ?? slot.yOff ?? 6.0);
     const baseY = dem.heightAt(slot.x, slot.z);
     const targetY = baseY + (slot.yOff || 6.0);
 
-    // Position photo camera cleanly along outward normal so the whole surface & surrounding building/street fill the 16:9 frame
-    const dist = Math.max(15, Math.min(34, Math.max(slot.w, slot.h) * 2.15 + 6.5));
-    const camX = slot.x + nx * dist;
-    const camZ = slot.z + nz * dist;
+    // Pull camera back slightly if shifted far along wall so whole shifted surface stays cleanly in frame
+    const shiftSpan = Math.max(Math.abs(slot._dx || 0) * 1.4, Math.abs(slot._dy || 0) * 1.2);
+    const dist = Math.max(15, Math.min(40, Math.max(slot.w, slot.h, slot._baseW || slot.w, slot._baseH || slot.h) * 2.15 + 6.5 + shiftSpan));
+    const camX = anchorX + nx * dist;
+    const camZ = anchorZ + nz * dist;
     const camGround = dem.heightAt(camX, camZ);
-    const camY = Math.max(camGround + 2.6, Math.min(targetY - 0.8, camGround + 6.5));
+    const camY = Math.max(camGround + 2.6, Math.min(anchorY - 0.8, camGround + 6.5));
 
     // Show cyan target frame ONLY if unassigned so user sees the exact placement spot on the building!
     const isAssigned = !!assignments[slot.id];
@@ -537,7 +631,7 @@ export function createCampaignStudio90({
       camera.fov = 46;
       camera.updateProjectionMatrix();
       camera.position.set(camX, camY, camZ);
-      camera.lookAt(slot.x, targetY, slot.z);
+      camera.lookAt(anchorX, anchorY, anchorZ);
       renderer.render(scene, camera);
       dataUrl = glCanvas.toDataURL('image/jpeg', 0.80);
     } catch {
@@ -612,7 +706,7 @@ export function createCampaignStudio90({
       mountRoot.remove(ch);
       ch.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
-        if (o.material) {
+        if (o.material && o.material !== sharedFrameMat && o.material !== sharedPoleMat && o.material !== sharedBackMat) {
           if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
           else o.material.dispose();
         }
@@ -675,93 +769,199 @@ export function createCampaignStudio90({
     return p;
   }
 
+  const sharedFrameMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.42, metalness: 0.58 });
+  const sharedPoleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.45, metalness: 0.68 });
+  const sharedBackMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.72, metalness: 0.25 });
+
+  async function mountSingleSlot(slotId, visualId) {
+    const slot = surfaceById(slotId);
+    const item = visualById(visualId);
+    if (!slot || !item) return;
+
+    // Exact native aspect ratio fitted strictly inside wall/frame max box (0% stretching, 0% cropping!)
+    const fit = fitExactAspect(slot.w, slot.h, item.width, item.height);
+    const pw = fit.w;
+    const ph = fit.h;
+
+    let tex = null;
+    let isVideo = false;
+    if (item.kind === 'video' && item.videoBlob) {
+      tex = getOrCreateVideoTexture(item);
+      isVideo = true;
+    } else {
+      const img = await loadVisualImage(item);
+      if (!img) return;
+      tex = new THREE.Texture(img);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = 8;
+      tex.needsUpdate = true;
+      mountedTextures.push(tex);
+    }
+    if (!tex) return;
+
+    // Hide underlying fixed-aspect placeholder slot if this overrides an existing adStudio billboard
+    if (slot.existingSlotId && adStudio?.setSlotHidden) {
+      adStudio.setSlotHidden(slot.existingSlotId, true);
+      hiddenExistingIds.add(slot.existingSlotId);
+    }
+
+    const grp = new THREE.Group();
+    grp.userData.slotId = slotId;
+    const baseY = dem.heightAt(slot.x, slot.z);
+    const cy = baseY + (slot.yOff || 6.0);
+    const nx = Math.sin(slot.rotY || 0);
+    const nz = Math.cos(slot.rotY || 0);
+    grp.position.set(slot.x + nx * 0.06, cy, slot.z + nz * 0.06);
+    grp.rotation.y = slot.rotY || 0;
+
+    // Sleek matte-black architectural / LED cabinet bezel
+    const pad = isVideo ? 0.16 : 0.12;
+    const depth = isVideo ? 0.16 : 0.10;
+    const cabinet = new THREE.Mesh(new THREE.BoxGeometry(pw + pad * 2, ph + pad * 2, depth), sharedFrameMat);
+    cabinet.position.z = -depth * 0.5;
+    cabinet.castShadow = true;
+    grp.add(cabinet);
+
+    // Exact 1:1 unstretched visual/video face
+    const faceMat = new THREE.MeshStandardMaterial({
+      map: tex,
+      roughness: isVideo ? 0.22 : 0.42,
+      metalness: 0.04,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: tex,
+      emissiveIntensity: isVideo ? 0.42 : 0.10,
+    });
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), faceMat);
+    face.position.z = 0.015;
+    grp.add(face);
+
+    // Freestanding roadside billboard steel support poles anchored cleanly into terrain
+    if (isRoadsideSurface(slot)) {
+      const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(pw + pad * 2, ph + pad * 2), sharedBackMat);
+      backPlate.rotation.y = Math.PI;
+      backPlate.position.z = -depth - 0.01;
+      grp.add(backPlate);
+
+      const poleH = Math.max(1.2, (slot.yOff || 4.0) - ph * 0.5 + 0.65);
+      const poleGeo = new THREE.CylinderGeometry(0.11, 0.13, poleH, 10);
+      const legOff = Math.max(0.7, pw * 0.34);
+      for (const sx of [-legOff, legOff]) {
+        const pole = new THREE.Mesh(poleGeo, sharedPoleMat);
+        pole.position.set(sx, -ph * 0.5 - poleH * 0.5 + 0.15, -depth * 0.5);
+        pole.castShadow = true;
+        grp.add(pole);
+      }
+    }
+
+    mountRoot.add(grp);
+  }
+
+  async function remountSingleSlot(slotId) {
+    // Remove ONLY this slot's 3D group (preserving all playing MP4 VideoTextures without restart!)
+    for (let i = mountRoot.children.length - 1; i >= 0; i--) {
+      const ch = mountRoot.children[i];
+      if (ch.userData?.slotId !== slotId) continue;
+      mountRoot.remove(ch);
+      ch.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material && o.material !== sharedFrameMat && o.material !== sharedPoleMat && o.material !== sharedBackMat) {
+          if (Array.isArray(o.material)) o.material.forEach((m) => m.dispose());
+          else o.material.dispose();
+        }
+      });
+    }
+    const visualId = assignments[slotId];
+    if (visualId) await mountSingleSlot(slotId, visualId);
+  }
+
+  let livePhotoTimer = 0;
+  async function updateSurfaceTransformLive(slotId, patch, fullRerender = false) {
+    const slot = surfaceById(slotId);
+    if (!slot) return;
+    const prev = surfaceOverrides[slotId] || {
+      dx: 0,
+      dy: 0,
+      w: slot._baseW,
+      h: slot._baseH,
+    };
+    const next = {
+      dx: Math.max(-14, Math.min(14, Math.round(((patch.dx !== undefined ? patch.dx : prev.dx) || 0) * 100) / 100)),
+      dy: Math.max(-10, Math.min(12, Math.round(((patch.dy !== undefined ? patch.dy : prev.dy) || 0) * 100) / 100)),
+      w: Math.max(1.2, Math.min(24, Math.round((patch.w !== undefined ? patch.w : prev.w) * 100) / 100)),
+      h: Math.max(1.0, Math.min(18, Math.round((patch.h !== undefined ? patch.h : prev.h) * 100) / 100)),
+    };
+    surfaceOverrides[slotId] = next;
+    saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+    const updated = surfaceById(slotId);
+    await remountSingleSlot(slotId);
+
+    // Update card text readouts in place so sliders stay silky smooth without DOM rebuild!
+    const card = modalEl.querySelector(`.rsa-scard[data-sid="${CSS.escape(slotId)}"]`);
+    if (card && updated) {
+      const maxSpan = card.querySelector('[data-smax]');
+      if (maxSpan) maxSpan.textContent = `Max ${updated.w.toFixed(1)} × ${updated.h.toFixed(1)} m`;
+      const dimBadge = card.querySelector('[data-sbadge-dim]');
+      if (dimBadge) dimBadge.textContent = `${updated.w.toFixed(1)}×${updated.h.toFixed(1)} m`;
+      const curVis = visualById(assignments[slotId] || '');
+      const selVis = visualById(selectedVisualId);
+      const fitNote = card.querySelector('[data-sfit]');
+      if (fitNote && curVis) {
+        const fitCur = fitExactAspect(updated.w, updated.h, curVis.width, curVis.height);
+        fitNote.textContent = `1:1 osadené: ${fitCur.w} × ${fitCur.h} m · ${curVis.name}`;
+      } else if (fitNote && selVis) {
+        const fitSel = fitExactAspect(updated.w, updated.h, selVis.width, selVis.height);
+        fitNote.textContent = `Osadí sa presne 1:1 ako ${fitSel.w} × ${fitSel.h} m`;
+      }
+      const dxVal = card.querySelector('[data-edval="dx"]');
+      if (dxVal) dxVal.textContent = `${updated._dx >= 0 ? '+' : ''}${updated._dx.toFixed(1)} m`;
+      const dyVal = card.querySelector('[data-edval="dy"]');
+      if (dyVal) dyVal.textContent = `${updated.yOff.toFixed(1)} m`;
+      const scPct = Math.round(((updated.w / Math.max(0.1, updated._baseW) + updated.h / Math.max(0.1, updated._baseH)) * 50));
+      const scVal = card.querySelector('[data-edval="scale"]');
+      if (scVal) scVal.textContent = `${scPct} %`;
+      const dxInp = card.querySelector('[data-ed="dx"]');
+      if (dxInp && document.activeElement !== dxInp) dxInp.value = String(updated._dx);
+      const dyInp = card.querySelector('[data-ed="dy"]');
+      if (dyInp && document.activeElement !== dyInp) dyInp.value = String(updated._dy);
+      const scInp = card.querySelector('[data-ed="scale"]');
+      if (scInp && document.activeElement !== scInp) scInp.value = String(Math.max(30, Math.min(160, scPct)));
+      const wInp = card.querySelector('[data-ed="w"]');
+      if (wInp && document.activeElement !== wInp) wInp.value = String(updated.w);
+      const hInp = card.querySelector('[data-ed="h"]');
+      if (hInp && document.activeElement !== hInp) hInp.value = String(updated.h);
+    }
+
+    // Re-snap live 3D street photo (throttled ~55ms) so billboard visibly glides & resizes in the card!
+    clearTimeout(livePhotoTimer);
+    livePhotoTimer = setTimeout(() => {
+      photoCache.delete(slotId);
+      const fresh = surfaceById(slotId);
+      if (!fresh) return;
+      const url = captureSurfacePhoto(fresh);
+      if (url) {
+        const img = modalEl.querySelector(`img[data-sphoto="${CSS.escape(slotId)}"]`);
+        if (img) { img.src = url; img.style.display = 'block'; }
+      }
+      if (fullRerender) renderModal();
+    }, 55);
+  }
+
+  async function resetSurfaceTransform(slotId) {
+    delete surfaceOverrides[slotId];
+    saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+    await remountSingleSlot(slotId);
+    photoCache.delete(slotId);
+    const fresh = surfaceById(slotId);
+    if (fresh) captureSurfacePhoto(fresh);
+    renderModal();
+    onToast('Poloha a veľkosť plochy vrátené na pôvodné hodnoty.');
+  }
+
   async function mountAllAssignments() {
     clearMounted3D();
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.42, metalness: 0.58 });
-    const poleMat = new THREE.MeshStandardMaterial({ color: 0x4b5563, roughness: 0.45, metalness: 0.68 });
-    const backMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.72, metalness: 0.25 });
-
     const entries = Object.entries(assignments);
     for (const [slotId, visualId] of entries) {
-      const slot = surfaceById(slotId);
-      const item = visualById(visualId);
-      if (!slot || !item) continue;
-
-      // Exact native aspect ratio fitted strictly inside wall/frame max box (0% stretching, 0% cropping!)
-      const fit = fitExactAspect(slot.w, slot.h, item.width, item.height);
-      const pw = fit.w;
-      const ph = fit.h;
-
-      let tex = null;
-      let isVideo = false;
-      if (item.kind === 'video' && item.videoBlob) {
-        tex = getOrCreateVideoTexture(item);
-        isVideo = true;
-      } else {
-        const img = await loadVisualImage(item);
-        if (!img) continue;
-        tex = new THREE.Texture(img);
-        tex.colorSpace = THREE.SRGBColorSpace;
-        tex.anisotropy = 8;
-        tex.needsUpdate = true;
-        mountedTextures.push(tex);
-      }
-      if (!tex) continue;
-
-      // Hide underlying fixed-aspect placeholder slot if this overrides an existing adStudio billboard
-      if (slot.existingSlotId && adStudio?.setSlotHidden) {
-        adStudio.setSlotHidden(slot.existingSlotId, true);
-        hiddenExistingIds.add(slot.existingSlotId);
-      }
-
-      const grp = new THREE.Group();
-      const baseY = dem.heightAt(slot.x, slot.z);
-      const cy = baseY + (slot.yOff || 6.0);
-      const nx = Math.sin(slot.rotY || 0);
-      const nz = Math.cos(slot.rotY || 0);
-      grp.position.set(slot.x + nx * 0.06, cy, slot.z + nz * 0.06);
-      grp.rotation.y = slot.rotY || 0;
-
-      // Sleek matte-black architectural / LED cabinet bezel
-      const pad = isVideo ? 0.16 : 0.12;
-      const depth = isVideo ? 0.16 : 0.10;
-      const cabinet = new THREE.Mesh(new THREE.BoxGeometry(pw + pad * 2, ph + pad * 2, depth), frameMat);
-      cabinet.position.z = -depth * 0.5;
-      cabinet.castShadow = true;
-      grp.add(cabinet);
-
-      // Exact 1:1 unstretched visual/video face
-      const faceMat = new THREE.MeshStandardMaterial({
-        map: tex,
-        roughness: isVideo ? 0.22 : 0.42,
-        metalness: 0.04,
-        emissive: new THREE.Color(0xffffff),
-        emissiveMap: tex,
-        emissiveIntensity: isVideo ? 0.42 : 0.10,
-      });
-      const face = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), faceMat);
-      face.position.z = 0.015;
-      grp.add(face);
-
-      // Freestanding roadside billboard steel support poles anchored cleanly into terrain
-      if (isRoadsideSurface(slot)) {
-        const backPlate = new THREE.Mesh(new THREE.PlaneGeometry(pw + pad * 2, ph + pad * 2), backMat);
-        backPlate.rotation.y = Math.PI;
-        backPlate.position.z = -depth - 0.01;
-        grp.add(backPlate);
-
-        const poleH = Math.max(1.2, (slot.yOff || 4.0) - ph * 0.5 + 0.65);
-        const poleGeo = new THREE.CylinderGeometry(0.11, 0.13, poleH, 10);
-        const legOff = Math.max(0.7, pw * 0.34);
-        for (const sx of [-legOff, legOff]) {
-          const pole = new THREE.Mesh(poleGeo, poleMat);
-          pole.position.set(sx, -ph * 0.5 - poleH * 0.5 + 0.15, -depth * 0.5);
-          pole.castShadow = true;
-          grp.add(pole);
-        }
-      }
-
-      mountRoot.add(grp);
+      await mountSingleSlot(slotId, visualId);
     }
 
     // Also show subtle permanent markers for custom admin-marked empty surfaces while in Admin Mode
@@ -946,9 +1146,15 @@ export function createCampaignStudio90({
         ${ADMIN_PRESETS.map((p) => `<button class="rsa-preset-chip" data-pw="${p.w}" data-ph="${p.h}">${p.label}</button>`).join('')}
       </div>
       <div class="rsa-pop-row">
-        <label class="rsa-pop-field">Šírka (m)<input class="rsa-pop-input" type="number" step="0.2" min="2" max="20" id="rsa-pop-w" value="${h.w}" /></label>
-        <label class="rsa-pop-field">Výška (m)<input class="rsa-pop-input" type="number" step="0.2" min="1.5" max="16" id="rsa-pop-h" value="${h.h}" /></label>
-        <label class="rsa-pop-field">Výška od zeme<input class="rsa-pop-input" type="number" step="0.3" min="2" max="28" id="rsa-pop-y" value="${h.yOff}" /></label>
+        <label class="rsa-pop-field">Šírka (m)<input class="rsa-pop-input" type="number" step="0.2" min="1.2" max="24" id="rsa-pop-w" value="${h.w}" /></label>
+        <label class="rsa-pop-field">Výška (m)<input class="rsa-pop-input" type="number" step="0.2" min="1.0" max="18" id="rsa-pop-h" value="${h.h}" /></label>
+        <label class="rsa-pop-field">Výška od zeme<input class="rsa-pop-input" type="number" step="0.3" min="1.5" max="34" id="rsa-pop-y" value="${h.yOff}" /></label>
+      </div>
+      <div style="display:flex;gap:5px;">
+        <button class="rsa-btn" data-popnudge="left" style="flex:1;justify-content:center;padding:5px 6px;font-size:11px;">◀ Vľavo</button>
+        <button class="rsa-btn" data-popnudge="right" style="flex:1;justify-content:center;padding:5px 6px;font-size:11px;">Vpravo ▶</button>
+        <button class="rsa-btn" data-popnudge="down" style="flex:1;justify-content:center;padding:5px 6px;font-size:11px;">▼ Dole</button>
+        <button class="rsa-btn" data-popnudge="up" style="flex:1;justify-content:center;padding:5px 6px;font-size:11px;">Hore ▲</button>
       </div>
       <label class="rsa-pop-field">
         Voliteľne hneď nasadiť vizuál / MP4
@@ -962,9 +1168,9 @@ export function createCampaignStudio90({
 
     const syncLive = () => {
       h.label = adminPop.querySelector('#rsa-pop-name').value.trim() || h.label;
-      h.w = Math.max(1.5, Math.min(22, parseFloat(adminPop.querySelector('#rsa-pop-w').value) || h.w));
-      h.h = Math.max(1.2, Math.min(18, parseFloat(adminPop.querySelector('#rsa-pop-h').value) || h.h));
-      h.yOff = Math.max(1.5, Math.min(30, parseFloat(adminPop.querySelector('#rsa-pop-y').value) || h.yOff));
+      h.w = Math.max(1.2, Math.min(24, parseFloat(adminPop.querySelector('#rsa-pop-w').value) || h.w));
+      h.h = Math.max(1.0, Math.min(18, parseFloat(adminPop.querySelector('#rsa-pop-h').value) || h.h));
+      h.yOff = Math.max(1.5, Math.min(34, parseFloat(adminPop.querySelector('#rsa-pop-y').value) || h.yOff));
       updateAdminPreviewMesh(h);
     };
     adminPop.querySelectorAll('input').forEach((inp) => inp.addEventListener('input', syncLive));
@@ -972,6 +1178,17 @@ export function createCampaignStudio90({
       btn.addEventListener('click', () => {
         adminPop.querySelector('#rsa-pop-w').value = btn.dataset.pw;
         adminPop.querySelector('#rsa-pop-h').value = btn.dataset.ph;
+        syncLive();
+      });
+    });
+    adminPop.querySelectorAll('[data-popnudge]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const dir = btn.dataset.popnudge;
+        const rx = Math.cos(h.rotY || 0), rz = -Math.sin(h.rotY || 0);
+        if (dir === 'left') { h.x = Math.round((h.x - rx * 0.5) * 100) / 100; h.z = Math.round((h.z - rz * 0.5) * 100) / 100; }
+        if (dir === 'right') { h.x = Math.round((h.x + rx * 0.5) * 100) / 100; h.z = Math.round((h.z + rz * 0.5) * 100) / 100; }
+        if (dir === 'down') { h.yOff = Math.max(1.5, Math.round((h.yOff - 0.4) * 100) / 100); adminPop.querySelector('#rsa-pop-y').value = h.yOff; }
+        if (dir === 'up') { h.yOff = Math.min(34, Math.round((h.yOff + 0.4) * 100) / 100); adminPop.querySelector('#rsa-pop-y').value = h.yOff; }
         syncLive();
       });
     });
@@ -1359,24 +1576,62 @@ export function createCampaignStudio90({
                         <span class="rsa-sbadge ${s.custom ? 'custom' : ''}">${escHtml(surfaceCategoryLabel(s))}</span>
                         ${curVis
                           ? `<span class="rsa-sbadge ok">${curVis.kind === 'video' ? '▶ MP4 živé' : '✓ Nasadené'}</span>`
-                          : (fitSel && fitSel.fillPct >= 70 ? `<span class="rsa-sbadge fit">✓ Ideálny pomer</span>` : `<span class="rsa-sbadge">${s.w.toFixed(1)}×${s.h.toFixed(1)} m</span>`)}
+                          : (fitSel && fitSel.fillPct >= 70 ? `<span class="rsa-sbadge fit">✓ Ideálny pomer</span>` : `<span class="rsa-sbadge" data-sbadge-dim>${s.w.toFixed(1)}×${s.h.toFixed(1)} m</span>`)}
                       </div>
                     </div>
                     <div class="rsa-scard-body">
                       <div class="rsa-stitle" title="${escHtml(s.label)}">${escHtml(s.label)}</div>
                       <div class="rsa-smeta">
                         <span>${escHtml(s.district || 'Rimavská Sobota')}</span>
-                        <span>Max ${s.w.toFixed(1)} × ${s.h.toFixed(1)} m</span>
+                        <span data-smax>Max ${s.w.toFixed(1)} × ${s.h.toFixed(1)} m</span>
                       </div>
                       ${curVis
-                        ? `<div class="rsa-sfit-note" style="color:#86efac;">1:1 osadené: ${fitCur.w} × ${fitCur.h} m · ${escHtml(curVis.name)}</div>`
-                        : (fitSel ? `<div class="rsa-sfit-note">Osadí sa presne 1:1 ako ${fitSel.w} × ${fitSel.h} m</div>` : '')}
+                        ? `<div class="rsa-sfit-note" data-sfit style="color:#86efac;">1:1 osadené: ${fitCur.w} × ${fitCur.h} m · ${escHtml(curVis.name)}</div>`
+                        : (fitSel ? `<div class="rsa-sfit-note" data-sfit>Osadí sa presne 1:1 ako ${fitSel.w} × ${fitSel.h} m</div>` : '')}
                       <div class="rsa-sactions">
                         ${selVis ? `<button class="rsa-btn ${curVid === selVis.id ? 'rsa-btn-danger' : 'rsa-btn-primary'}" data-sassign="${escHtml(s.id)}" style="padding:6px 9px;font-size:11.5px;">${curVid === selVis.id ? 'Odstrániť' : 'Nasadiť sem'}</button>` : ''}
                         <select class="rsa-select" data-sselect="${escHtml(s.id)}">${opts}</select>
+                        <button class="rsa-btn rsa-btn-icon ${editingSurfaceId === s.id ? 'rsa-btn-edit-on' : (s._edited ? 'rsa-btn-edited' : '')}" data-sedit="${escHtml(s.id)}" title="Premiestniť na stene & zmeniť veľkosť">⤢</button>
                         <button class="rsa-btn rsa-btn-icon" data-steleport="${escHtml(s.id)}" title="Pozrieť v meste">📍</button>
                         ${s.custom ? `<button class="rsa-btn rsa-btn-icon rsa-btn-danger" data-sdelcustom="${escHtml(s.id)}" title="Zmazať vlastnú plochu">🗑</button>` : ''}
                       </div>
+                      ${editingSurfaceId === s.id ? (() => {
+                        const scPct = Math.round(((s.w / Math.max(0.1, s._baseW) + s.h / Math.max(0.1, s._baseH)) * 50));
+                        const scClamped = Math.max(30, Math.min(160, scPct));
+                        return `
+                        <div class="rsa-sedit-panel" data-sedit-panel="${escHtml(s.id)}">
+                          <div class="rsa-sedit-row">
+                            <span class="rsa-sedit-lbl">Vľavo / Vpravo</span>
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="dx" data-delta="-0.25" title="Posunúť vľavo">◀</button>
+                            <input class="rsa-sedit-range" type="range" min="-10" max="10" step="0.1" value="${s._dx}" data-ed="dx" data-sid="${escHtml(s.id)}" />
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="dx" data-delta="0.25" title="Posunúť vpravo">▶</button>
+                            <span class="rsa-sedit-val" data-edval="dx">${s._dx >= 0 ? '+' : ''}${s._dx.toFixed(1)} m</span>
+                          </div>
+                          <div class="rsa-sedit-row">
+                            <span class="rsa-sedit-lbl">Hore / Dole</span>
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="dy" data-delta="-0.25" title="Posunúť nižšie">▼</button>
+                            <input class="rsa-sedit-range" type="range" min="-6" max="8" step="0.1" value="${s._dy}" data-ed="dy" data-sid="${escHtml(s.id)}" />
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="dy" data-delta="0.25" title="Posunúť vyššie">▲</button>
+                            <span class="rsa-sedit-val" data-edval="dy">${s.yOff.toFixed(1)} m</span>
+                          </div>
+                          <div class="rsa-sedit-row">
+                            <span class="rsa-sedit-lbl">Veľkosť</span>
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="scale" data-delta="-5" title="Zmenšiť">−</button>
+                            <input class="rsa-sedit-range" type="range" min="30" max="160" step="2" value="${scClamped}" data-ed="scale" data-sid="${escHtml(s.id)}" />
+                            <button class="rsa-sedit-step" data-edstep="${escHtml(s.id)}" data-field="scale" data-delta="5" title="Zväčšiť">+</button>
+                            <span class="rsa-sedit-val" data-edval="scale">${scPct} %</span>
+                          </div>
+                          <div class="rsa-sedit-dims">
+                            <label class="rsa-sedit-dimf">Šírka (m)
+                              <input class="rsa-sedit-num" type="number" step="0.2" min="1.2" max="24" value="${s.w}" data-ed="w" data-sid="${escHtml(s.id)}" />
+                            </label>
+                            <label class="rsa-sedit-dimf">Výška (m)
+                              <input class="rsa-sedit-num" type="number" step="0.2" min="1.0" max="18" value="${s.h}" data-ed="h" data-sid="${escHtml(s.id)}" />
+                            </label>
+                            <button class="rsa-btn" data-edreset="${escHtml(s.id)}" style="padding:5px 8px;font-size:11px;" title="Vrátiť pôvodnú polohu a veľkosť">↺ Pôvodné</button>
+                          </div>
+                        </div>`;
+                      })() : ''}
                     </div>
                   </div>
                 `;
@@ -1472,6 +1727,50 @@ export function createCampaignStudio90({
     modalEl.querySelectorAll('[data-sselect]').forEach((sel) => {
       sel.addEventListener('change', () => assignVisualToSurface(sel.dataset.sselect, sel.value));
     });
+    modalEl.querySelectorAll('[data-sedit]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.sedit;
+        editingSurfaceId = editingSurfaceId === sid ? '' : sid;
+        renderModal();
+      });
+    });
+    modalEl.querySelectorAll('[data-ed]').forEach((inp) => {
+      inp.addEventListener('input', () => {
+        const sid = inp.dataset.sid;
+        const field = inp.dataset.ed;
+        const s = surfaceById(sid);
+        if (!s) return;
+        const val = parseFloat(inp.value);
+        if (!Number.isFinite(val)) return;
+        if (field === 'dx') updateSurfaceTransformLive(sid, { dx: val });
+        else if (field === 'dy') updateSurfaceTransformLive(sid, { dy: val });
+        else if (field === 'scale') {
+          const f = Math.max(0.3, Math.min(1.8, val / 100));
+          updateSurfaceTransformLive(sid, { w: s._baseW * f, h: s._baseH * f });
+        } else if (field === 'w') updateSurfaceTransformLive(sid, { w: val });
+        else if (field === 'h') updateSurfaceTransformLive(sid, { h: val });
+      });
+    });
+    modalEl.querySelectorAll('[data-edstep]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.dataset.edstep;
+        const field = btn.dataset.field;
+        const delta = parseFloat(btn.dataset.delta);
+        const s = surfaceById(sid);
+        if (!s || !Number.isFinite(delta)) return;
+        if (field === 'dx') updateSurfaceTransformLive(sid, { dx: s._dx + delta });
+        else if (field === 'dy') updateSurfaceTransformLive(sid, { dy: s._dy + delta });
+        else if (field === 'scale') {
+          const curPct = Math.round(((s.w / Math.max(0.1, s._baseW) + s.h / Math.max(0.1, s._baseH)) * 50));
+          const nextPct = Math.max(30, Math.min(160, curPct + delta));
+          const f = nextPct / 100;
+          updateSurfaceTransformLive(sid, { w: s._baseW * f, h: s._baseH * f });
+        }
+      });
+    });
+    modalEl.querySelectorAll('[data-edreset]').forEach((btn) => {
+      btn.addEventListener('click', () => resetSurfaceTransform(btn.dataset.edreset));
+    });
     modalEl.querySelectorAll('[data-steleport]').forEach((el) => {
       el.addEventListener('click', () => {
         const s = surfaceById(el.dataset.steleport);
@@ -1487,6 +1786,9 @@ export function createCampaignStudio90({
         saveJson(LS_CUSTOM_SURFACES, customSurfaces);
         delete assignments[sid];
         saveJson(LS_ASSIGNMENTS, assignments);
+        delete surfaceOverrides[sid];
+        saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+        if (editingSurfaceId === sid) editingSurfaceId = '';
         photoCache.delete(sid);
         await mountAllAssignments();
         renderModal();
@@ -1557,5 +1859,7 @@ export function createCampaignStudio90({
     getVisuals: () => visuals,
     handleFileUploads,
     assignVisualToSurface,
+    updateSurfaceTransformLive,
+    resetSurfaceTransform,
   };
 }

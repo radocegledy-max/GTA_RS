@@ -298,7 +298,7 @@ const STAIRCORE_THROUGH_BLOCKS = new Set([
 
 export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   if (!b.p?.length || !info?.edges?.length) return;
-  if (b.h < 9.5) return; // only multi-storey apartment blocks
+  if (b.h < 8.4) return; // only multi-storey apartment blocks (incl. 3-storey #1707 9.2m & #4863 8.9m)
   const pts = b.p;
   const edges = info.edges;
   const runs = buildMergedRuns(pts, edges);

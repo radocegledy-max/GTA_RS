@@ -693,6 +693,42 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      // 2026 SRF1 LiDAR-verified flat-roof buildings previously given fake hip/mansard roofs
+      // sticking 1.4-4.8 m above the real flat parapet (visually confirmed on 2D cross-sections).
+      case 4805: // historic (-136.5,-237.2) SRF1 p50=5.26 p95=5.47 span=0.30m
+      case 5409: // house (-522.9,-729.9) SRF1 p50=4.75 p95=4.91 span=0.48m
+      case 4625: // house (-524.6,-494.6) SRF1 p50=3.14 p95=3.46 span=0.48m
+      case 4205: // house (-811.0,-666.7) SRF1 p50=3.51 p95=3.83 span=0.48m
+      case 1622: // house súp. č. 4036 SRF1 p50=3.68 p95=4.00 span=0.48m
+      case 4208: // house (-819.1,-650.5) SRF1 p50=3.74 p95=4.06 span=0.48m
+      case 1953: // house súp. č. 5524 SRF1 p50=3.06 p95=3.06 span=0.16m
+      case 4262: // house súp. č. 5797 SRF1 p50=3.48 p95=3.70 span=0.22m
+      case 4569: // house súp. č. 3030 SRF1 p50=4.02 p95=4.47 span=0.55m
+      case 2152: // house (-3.5,537.5) SRF1 p50=5.69 p95=6.01 span=0.32m
+      case 1082: // house (-1176.2,329.9) SRF1 p50=3.86 p95=4.10 span=0.56m
+      case 5328: // house súp. č. 5294 SRF1 p50=3.28 p95=3.44 span=0.32m
+      case 1606: // house súp. č. 4035 SRF1 p50=3.02 p95=3.34 span=0.48m
+      case 3006: // house (240.1,253.7) SRF1 p50=3.25 p95=3.41 span=0.16m
+      case 3912: // house súp. č. 5618 SRF1 p50=2.73 p95=3.17 span=0.44m
+      case 3309: // house súp. č. 3754 SRF1 p50=3.31 p95=3.75 span=0.66m
+      case 4024: { // house (-1453.9,-231.2) SRF1 p50=3.80 p95=4.24 span=0.66m
+        const srfFlatH = {
+          4805: 5.45, 5409: 4.90, 4625: 3.45, 4205: 3.85, 1622: 4.00,
+          4208: 4.05, 1953: 3.10, 4262: 3.70, 4569: 4.45, 2152: 5.95,
+          1082: 4.10, 5328: 3.45, 1606: 3.35, 3006: 3.45, 3912: 3.15,
+          3309: 3.75, 4024: 4.20,
+        }[b.i];
+        b.h = srfFlatH;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: srfFlatH };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      }
+
       default:
         break;
     }
