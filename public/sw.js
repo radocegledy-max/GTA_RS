@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.00, 6-Agent Multi-Source Audit Overhaul: Roads/Walks/Rimava Bridges/Cycleway/Lots, 16 Custom-Roof Regressions & 16 Multi-Meter Facade/Roof Fixes + 155 Roof-Material Hygiene, 580 Non-Res Glazing & Block Attic-Gap Fixes, 594 House Entrances + Bodona/Západ Portals, 3,426 Fence Cages/Guardrails Purged + Sloped Fences & Prefab Concrete Style, Subdivided Park Lawns + 665m Malohontská Hedge + Mestská Záhrada Grove + Alej Dejateľov Fixes)
-const CACHE_NAME = 'gta-rs-3d-v43.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.01, Global Cloud Ads Sync via Vercel Blob fra1: shared billboards, custom surfaces, moves/resizes & MP4 videos live for all visitors across all devices)
+const CACHE_NAME = 'gta-rs-3d-v43.01';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -18,6 +18,9 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
+
+  // Never cache dynamic API responses (global ads state, uploads, AI endpoints).
+  if (url.pathname.startsWith('/api/')) return;
 
   // Keep large compressed point clouds out of PWA CacheStorage on mobile.
   if (url.pathname.startsWith('/airborne/') && url.pathname.endsWith('.bin.gz')) return;

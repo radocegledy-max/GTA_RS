@@ -23,3 +23,5 @@ ue5/StreetView_Cache/*.png
 
 # Local owner signing keys
 RS-superadmin*.json
+.vercel
+.env*

@@ -18,10 +18,18 @@ import {
   deleteRealBillboard,
   processRealBillboardFile,
 } from './realBillboardsStore90.js';
+import {
+  fetchCloudAdsState,
+  saveCloudAdsState,
+  uploadBillboardMediaToCloud,
+  deleteCloudMediaUrls,
+  isCloudSyncedVisual,
+} from './cloudAdsSync90.js';
 
 const LS_ASSIGNMENTS = 'gta_rs_surface_assignments_v3';
 const LS_CUSTOM_SURFACES = 'gta_rs_custom_surfaces_v1';
 const LS_SURFACE_OVERRIDES = 'gta_rs_surface_overrides_v1';
+const LS_CLOUD_MIGRATED = 'gta_rs_cloud_migrated_v1';
 
 const ADMIN_PRESETS = [
   { id: 'euro', label: 'Euroboard 5.1×2.4', w: 5.1, h: 2.4 },
@@ -135,6 +143,36 @@ function injectStyles() {
   border: 1px solid rgba(129, 140, 248, 0.25);
   border-radius: 999px; padding: 4px 10px; white-space: nowrap;
 }
+.rsa-cloud-pill {
+  font-size: 11.5px; font-weight: 600;
+  border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 1px solid rgba(255,255,255,0.14);
+  background: rgba(255,255,255,0.06); color: #cbd5e1;
+}
+.rsa-cloud-pill.live {
+  background: rgba(22, 163, 74, 0.16);
+  border-color: rgba(74, 222, 128, 0.35);
+  color: #86efac;
+}
+.rsa-cloud-pill.saving {
+  background: rgba(10, 132, 255, 0.16);
+  border-color: rgba(56, 189, 248, 0.38);
+  color: #7dd3fc;
+}
+.rsa-cloud-pill.warn {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(251, 191, 36, 0.42);
+  color: #fde68a;
+}
+.rsa-cloud-banner {
+  padding: 9px 16px;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.16), rgba(10, 132, 255, 0.14));
+  border-bottom: 1px solid rgba(251, 191, 36, 0.32);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  font-size: 12.5px; color: #fef3c7;
+}
+.rsa-cloud-banner.hidden { display: none; }
 .rsa-top-actions { display: flex; align-items: center; gap: 8px; }
 .rsa-btn {
   appearance: none; border: 1px solid rgba(255,255,255,0.12);
@@ -491,8 +529,300 @@ export function createCampaignStudio90({
   scene.add(adminHoverGroup);
 
   const mountedTextures = [];
-  const activeVideos = new Map(); // visualId -> { videoEl, url, tex }
+  const activeVideos = new Map(); // visualId -> { videoEl, url, isObjectUrl, tex }
   const hiddenExistingIds = new Set();
+
+  // Global cloud sync state (shared across ALL visitors & devices via /api/ads-state + Vercel Blob CDN)
+  let cloudStatus = 'loading'; // loading | live | saving | uploading | warn | offline
+  let cloudStatusText = '☁️ Načítavam z cloudu…';
+  let cloudConfigured = true;
+  let cloudSnapshot = null; // last known cloud payload
+  let cloudSaveTimer = 0;
+  let cloudSaveChain = Promise.resolve();
+  let cloudSyncInFlight = false;
+  let hasPendingLocalOnly = false;
+  let pendingLocalSummary = '';
+
+  function persistLocalCache() {
+    saveJson(LS_ASSIGNMENTS, assignments);
+    saveJson(LS_CUSTOM_SURFACES, customSurfaces);
+    saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+  }
+
+  function setCloudStatus(status, text) {
+    cloudStatus = status;
+    cloudStatusText = text;
+    const pill = modalEl?.querySelector('#rsa-cloud-pill');
+    if (pill) {
+      pill.className = `rsa-cloud-pill ${status === 'live' ? 'live' : (status === 'saving' || status === 'uploading' || status === 'loading') ? 'saving' : 'warn'}`;
+      pill.textContent = text;
+    }
+    const hudSync = adminHud?.querySelector('#rsa-adm-sync');
+    if (hudSync) hudSync.textContent = text;
+  }
+
+  function recomputePendingLocal() {
+    const unsyncedVisuals = visuals.filter((v) => !isCloudSyncedVisual(v)).length;
+    if (!cloudSnapshot || !cloudSnapshot.updatedAt) {
+      const hasAny =
+        unsyncedVisuals > 0 ||
+        Object.keys(assignments).length > 0 ||
+        customSurfaces.length > 0 ||
+        Object.keys(surfaceOverrides).length > 0;
+      hasPendingLocalOnly = hasAny;
+      pendingLocalSummary = hasAny
+        ? `${visuals.length} vizuálov, ${Object.keys(assignments).length} nasadených, ${customSurfaces.length} vlastných plôch`
+        : '';
+      return;
+    }
+    const cloudMediaIds = new Set((cloudSnapshot.media || []).map((m) => m.id));
+    const localOnlyVis = visuals.filter((v) => !isCloudSyncedVisual(v) && !cloudMediaIds.has(v.id)).length;
+    const cloudCustomIds = new Set((cloudSnapshot.customSurfaces || []).map((c) => c.id));
+    const localOnlyCustom = customSurfaces.filter((c) => !cloudCustomIds.has(c.id)).length;
+    const localOnlyAssign = Object.entries(assignments).filter(
+      ([sid, vid]) => cloudSnapshot.assignments?.[sid] !== vid
+    ).length;
+    hasPendingLocalOnly = localOnlyVis > 0 || localOnlyCustom > 0 || localOnlyAssign > 0;
+    const parts = [];
+    if (localOnlyVis > 0) parts.push(`${localOnlyVis} vizuálov`);
+    if (localOnlyAssign > 0) parts.push(`${localOnlyAssign} nasadení`);
+    if (localOnlyCustom > 0) parts.push(`${localOnlyCustom} vlastných plôch`);
+    pendingLocalSummary = parts.join(', ');
+  }
+
+  function mergeVisualLists(cloudMedia, localVisuals) {
+    const localById = new Map((localVisuals || []).map((v) => [v.id, v]));
+    const seen = new Set();
+    const merged = [];
+
+    for (const cm of (cloudMedia || [])) {
+      if (!cm?.id || seen.has(cm.id)) continue;
+      seen.add(cm.id);
+      const loc = localById.get(cm.id);
+      merged.push({
+        ...(loc || {}),
+        ...cm,
+        // Keep fast local dataUrl/videoBlob if present on this device; otherwise use public HTTPS CDN URLs
+        dataUrl: loc?.dataUrl || cm.posterUrl || (cm.kind === 'image' ? cm.mediaUrl : ''),
+        videoBlob: loc?.videoBlob || null,
+        mediaUrl: cm.mediaUrl,
+        posterUrl: cm.posterUrl || (cm.kind === 'image' ? cm.mediaUrl : ''),
+        cloudSynced: true,
+      });
+    }
+
+    // Keep any local-only visuals that haven't been uploaded to cloud yet so user NEVER loses laptop work!
+    for (const lv of (localVisuals || [])) {
+      if (!lv?.id || seen.has(lv.id)) continue;
+      if (!isCloudSyncedVisual(lv)) {
+        seen.add(lv.id);
+        merged.push(lv);
+      }
+    }
+
+    merged.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    return merged;
+  }
+
+  async function ensureVisualsUploaded(listToUpload = visuals) {
+    const unsynced = listToUpload.filter((v) => !isCloudSyncedVisual(v));
+    if (!unsynced.length) return 0;
+    let uploadedCount = 0;
+    for (let i = 0; i < unsynced.length; i++) {
+      const item = unsynced[i];
+      setCloudStatus('uploading', `☁️ Nahrávam ${i + 1}/${unsynced.length}…`);
+      try {
+        const synced = await uploadBillboardMediaToCloud(item, (pct) => {
+          setCloudStatus('uploading', `☁️ Nahrávam ${i + 1}/${unsynced.length} (${pct} %)…`);
+        });
+        // Update in visuals array & local IndexedDB cache
+        const idx = visuals.findIndex((v) => v.id === item.id);
+        if (idx >= 0) visuals[idx] = synced;
+        try { await saveRealBillboard(synced); } catch {}
+        uploadedCount++;
+      } catch (err) {
+        console.warn('[campaignStudio90] Cloud media upload failed:', item.name, err);
+        throw err;
+      }
+    }
+    return uploadedCount;
+  }
+
+  function scheduleCloudSave(immediate = false) {
+    if (!cloudConfigured) return;
+    clearTimeout(cloudSaveTimer);
+    setCloudStatus('saving', '⏳ Ukladám pre všetkých…');
+    const run = () => {
+      cloudSaveChain = cloudSaveChain.then(async () => {
+        cloudSyncInFlight = true;
+        try {
+          await ensureVisualsUploaded(visuals);
+          const saved = await saveCloudAdsState({
+            assignments,
+            customSurfaces,
+            surfaceOverrides,
+            media: visuals,
+          });
+          cloudSnapshot = saved;
+          try { localStorage.setItem(LS_CLOUD_MIGRATED, '1'); } catch {}
+          recomputePendingLocal();
+          setCloudStatus('live', '☁️ Live pre všetkých');
+          if (modalOpen) {
+            const banner = modalEl.querySelector('#rsa-cloud-banner');
+            if (banner) banner.classList.toggle('hidden', !hasPendingLocalOnly);
+          }
+        } catch (err) {
+          console.warn('[campaignStudio90] Cloud save failed:', err);
+          recomputePendingLocal();
+          setCloudStatus('warn', '⚠️ Neuložené do cloudu');
+        } finally {
+          cloudSyncInFlight = false;
+        }
+      });
+      return cloudSaveChain;
+    };
+    if (immediate) {
+      run();
+    } else {
+      cloudSaveTimer = setTimeout(run, 480);
+    }
+  }
+
+  async function syncAllLocalToCloud({ silent = false } = {}) {
+    if (cloudSyncInFlight) return;
+    cloudSyncInFlight = true;
+    try {
+      setCloudStatus('uploading', '☁️ Publikujem do cloudu…');
+      const uploaded = await ensureVisualsUploaded(visuals);
+      const saved = await saveCloudAdsState({
+        assignments,
+        customSurfaces,
+        surfaceOverrides,
+        media: visuals,
+      });
+      cloudSnapshot = saved;
+      persistLocalCache();
+      try { localStorage.setItem(LS_CLOUD_MIGRATED, '1'); } catch {}
+      recomputePendingLocal();
+      setCloudStatus('live', '☁️ Live pre všetkých');
+      if (!silent) {
+        onToast(
+          `☁️ Publikované pre všetkých (${visuals.length} vizuálov, ${Object.keys(assignments).length} nasadených plôch${uploaded ? `, nahraných ${uploaded} súborov` : ''}).`
+        );
+      }
+      if (modalOpen) renderModal();
+    } catch (err) {
+      setCloudStatus('warn', '⚠️ Chyba nahrávania');
+      if (!silent) onToast(`Chyba pri publikovaní do cloudu: ${err?.message || 'skús znova'}`);
+      if (modalOpen) renderModal();
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }
+
+  async function hydrateFromCloud({ initial = false, silent = true } = {}) {
+    if (cloudSyncInFlight) return;
+    try {
+      setCloudStatus('loading', '☁️ Synchronizujem…');
+      const localVisuals = await listRealBillboards();
+      const cloud = await fetchCloudAdsState();
+      cloudConfigured = cloud.configured !== false;
+      cloudSnapshot = cloud;
+
+      const hasLocalData =
+        localVisuals.length > 0 ||
+        Object.keys(assignments).length > 0 ||
+        customSurfaces.length > 0 ||
+        Object.keys(surfaceOverrides).length > 0;
+
+      if (!cloudConfigured) {
+        visuals = localVisuals;
+        setCloudStatus('warn', '⚠️ Iba lokálne (bez cloudu)');
+        if (Object.keys(assignments).length && visuals.length) await mountAllAssignments();
+        if (modalOpen) renderModal();
+        return;
+      }
+
+      if (cloud.updatedAt === 0 && hasLocalData) {
+        // First-time seamless migration from Ceco's laptop (cloud empty, local browser has saved billboards!)
+        visuals = localVisuals;
+        if (Object.keys(assignments).length && visuals.length) {
+          await mountAllAssignments();
+        }
+        recomputePendingLocal();
+        if (modalOpen) renderModal();
+        onToast('☁️ Zistené tvoje lokálne reklamné plochy — automaticky publikujem do cloudu pre všetkých…');
+        await syncAllLocalToCloud({ silent: false });
+        return;
+      }
+
+      // Cloud has live published state (or both are empty)
+      let alreadyMigrated = false;
+      try { alreadyMigrated = localStorage.getItem(LS_CLOUD_MIGRATED) === '1'; } catch {}
+      const localUnsynced = localVisuals.filter((v) => !isCloudSyncedVisual(v));
+      const cloudMediaIds = new Set((cloud.media || []).map((m) => m.id));
+      const hasLegacyUnsynced =
+        localUnsynced.some((v) => !cloudMediaIds.has(v.id)) ||
+        (!alreadyMigrated && hasLocalData);
+
+      visuals = mergeVisualLists(cloud.media, localVisuals);
+
+      if (hasLegacyUnsynced) {
+        // Keep local-only legacy laptop surfaces/assignments merged alongside cloud so NOTHING is lost;
+        // banner will let user publish them with 1 click!
+        const mergedCustom = [...(cloud.customSurfaces || [])];
+        const seenCid = new Set(mergedCustom.map((c) => c.id));
+        for (const lc of customSurfaces) {
+          if (lc?.id && !seenCid.has(lc.id)) {
+            seenCid.add(lc.id);
+            mergedCustom.push(lc);
+          }
+        }
+        customSurfaces = mergedCustom;
+        assignments = { ...assignments, ...(cloud.assignments || {}) };
+        surfaceOverrides = { ...surfaceOverrides, ...(cloud.surfaceOverrides || {}) };
+      } else {
+        // Clean global adoption — additions, edits, AND deletions from any device sync 1:1!
+        customSurfaces = Array.isArray(cloud.customSurfaces) ? cloud.customSurfaces : [];
+        assignments = cloud.assignments && typeof cloud.assignments === 'object' ? { ...cloud.assignments } : {};
+        surfaceOverrides = cloud.surfaceOverrides && typeof cloud.surfaceOverrides === 'object' ? { ...cloud.surfaceOverrides } : {};
+        persistLocalCache();
+        try { localStorage.setItem(LS_CLOUD_MIGRATED, '1'); } catch {}
+      }
+
+      // Refresh cached base surfaces & invalidate stale card photos
+      baseSurfaceMap.clear();
+      photoCache.clear();
+      await mountAllAssignments();
+
+      recomputePendingLocal();
+      setCloudStatus('live', hasPendingLocalOnly ? '⚠️ Čaká lokálna zmena' : '☁️ Live pre všetkých');
+      if (!selectedVisualId && visuals.length) selectedVisualId = visuals[0].id;
+      if (modalOpen) renderModal();
+      if (!silent && !initial) {
+        onToast(`☁️ Načítané z cloudu (${visuals.length} vizuálov, ${Object.keys(assignments).length} nasadených plôch).`);
+      }
+    } catch (err) {
+      console.warn('[campaignStudio90] Cloud hydrate fallback to local:', err);
+      visuals = await listRealBillboards();
+      if (Object.keys(assignments).length && visuals.length) {
+        await mountAllAssignments();
+      }
+      setCloudStatus('warn', '⚠️ Offline · lokálna pamäť');
+      if (modalOpen) renderModal();
+    }
+  }
+
+  // Unlock muted MP4 billboard autoplay on first user gesture (Safari/Chrome policy safeguard)
+  function unlockAllBillboardVideos() {
+    for (const v of activeVideos.values()) {
+      if (v?.videoEl && v.videoEl.paused) {
+        v.videoEl.play().catch(() => {});
+      }
+    }
+  }
+  window.addEventListener('pointerdown', unlockAllBillboardVideos, { passive: true });
+  window.addEventListener('keydown', unlockAllBillboardVideos, { passive: true });
 
   // Immutable base coordinates/dimensions per surface so dx/dy/scale/reset are always exact
   const baseSurfaceMap = new Map();
@@ -720,7 +1050,9 @@ export function createCampaignStudio90({
     for (const v of activeVideos.values()) {
       try { v.videoEl.pause(); v.videoEl.src = ''; } catch {}
       try { v.tex.dispose(); } catch {}
-      try { URL.revokeObjectURL(v.url); } catch {}
+      if (v.isObjectUrl) {
+        try { URL.revokeObjectURL(v.url); } catch {}
+      }
     }
     activeVideos.clear();
 
@@ -733,39 +1065,50 @@ export function createCampaignStudio90({
 
   function getOrCreateVideoTexture(item) {
     if (activeVideos.has(item.id)) return activeVideos.get(item.id).tex;
-    const blob = item.videoBlob;
-    if (!blob) return null;
-    const url = URL.createObjectURL(blob);
+    const isObjectUrl = !!item.videoBlob;
+    const url = isObjectUrl ? URL.createObjectURL(item.videoBlob) : (item.mediaUrl || '');
+    if (!url) return null;
     const vid = document.createElement('video');
-    vid.src = url;
+    // MUST set crossOrigin BEFORE src so WebGL canvas stays untainted for 3D screenshots!
+    vid.crossOrigin = 'anonymous';
     vid.loop = true;
     vid.muted = true;
     vid.playsInline = true;
     vid.autoplay = true;
-    vid.crossOrigin = 'anonymous';
+    vid.preload = 'auto';
     vid.setAttribute('playsinline', '');
     vid.setAttribute('muted', '');
+    vid.setAttribute('crossorigin', 'anonymous');
+    vid.src = url;
     vid.play().catch(() => {});
     const tex = new THREE.VideoTexture(vid);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.minFilter = THREE.LinearFilter;
     tex.magFilter = THREE.LinearFilter;
     tex.generateMipmaps = false;
-    activeVideos.set(item.id, { videoEl: vid, url, tex });
+    activeVideos.set(item.id, { videoEl: vid, url, isObjectUrl, tex });
     return tex;
   }
 
-  const imageCache = new Map(); // visualId -> Promise<HTMLImageElement>
+  const imageCache = new Map(); // cacheKey -> Promise<HTMLImageElement>
   function loadVisualImage(item) {
-    if (!item?.dataUrl) return Promise.resolve(null);
-    if (imageCache.has(item.id)) return imageCache.get(item.id);
+    const src = item?.dataUrl || item?.mediaUrl || item?.posterUrl || '';
+    if (!src) return Promise.resolve(null);
+    const key = `${item.id}|${src.slice(0, 64)}`;
+    if (imageCache.has(key)) return imageCache.get(key);
     const p = new Promise((resolve) => {
       const img = new Image();
+      if (!src.startsWith('data:')) {
+        img.crossOrigin = 'anonymous';
+      }
       img.onload = () => resolve(img);
-      img.onerror = () => resolve(null);
-      img.src = item.dataUrl;
+      img.onerror = () => {
+        imageCache.delete(key);
+        resolve(null);
+      };
+      img.src = src;
     });
-    imageCache.set(item.id, p);
+    imageCache.set(key, p);
     return p;
   }
 
@@ -785,7 +1128,7 @@ export function createCampaignStudio90({
 
     let tex = null;
     let isVideo = false;
-    if (item.kind === 'video' && item.videoBlob) {
+    if (item.kind === 'video' && (item.videoBlob || item.mediaUrl)) {
       tex = getOrCreateVideoTexture(item);
       isVideo = true;
     } else {
@@ -892,6 +1235,7 @@ export function createCampaignStudio90({
     };
     surfaceOverrides[slotId] = next;
     saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+    scheduleCloudSave(false);
     const updated = surfaceById(slotId);
     await remountSingleSlot(slotId);
 
@@ -949,12 +1293,13 @@ export function createCampaignStudio90({
   async function resetSurfaceTransform(slotId) {
     delete surfaceOverrides[slotId];
     saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
+    scheduleCloudSave(true);
     await remountSingleSlot(slotId);
     photoCache.delete(slotId);
     const fresh = surfaceById(slotId);
     if (fresh) captureSurfacePhoto(fresh);
     renderModal();
-    onToast('Poloha a veľkosť plochy vrátené na pôvodné hodnoty.');
+    onToast('Poloha a veľkosť plochy vrátené na pôvodné hodnoty (uložené pre všetkých).');
   }
 
   async function mountAllAssignments() {
@@ -995,6 +1340,7 @@ export function createCampaignStudio90({
       <span class="rsa-admin-dot"></span>
       <span>Admin plochy · Klikni na stenu alebo krajnicu</span>
       <span style="color:#7dd3fc;">Vlastné: ${customSurfaces.length}</span>
+      <span id="rsa-adm-sync" style="color:#86efac;font-size:11.5px;">${escHtml(cloudStatusText)}</span>
       <button class="rsa-btn rsa-btn-primary" id="rsa-adm-open-studio" style="padding:4px 10px;font-size:11.5px;">Štúdio</button>
       <button class="rsa-btn" id="rsa-adm-export" style="padding:4px 9px;font-size:11.5px;">Export JSON</button>
       <button class="rsa-btn rsa-btn-danger" id="rsa-adm-exit" style="padding:4px 10px;font-size:11.5px;">Ukončiť</button>
@@ -1227,6 +1573,7 @@ export function createCampaignStudio90({
         saveJson(LS_ASSIGNMENTS, assignments);
         await mountAllAssignments();
       }
+      scheduleCloudSave(true);
       // Capture its authentic 3D photo right away!
       captureSurfacePhoto(newSurf);
 
@@ -1234,7 +1581,7 @@ export function createCampaignStudio90({
       adminPop.classList.add('hidden');
       updateAdminPreviewMesh(null);
       updateAdminHud();
-      onToast(`✓ Plocha „${newSurf.label}“ pridaná do marketingu (celkom ${allSurfaces().length} plôch).`);
+      onToast(`✓ Plocha „${newSurf.label}“ pridaná a publikovaná pre všetkých (celkom ${allSurfaces().length} plôch).`);
     });
   }
 
@@ -1307,20 +1654,21 @@ export function createCampaignStudio90({
 
   function openLightbox(item) {
     if (!item) return;
-    const isVid = item.kind === 'video' && item.videoBlob;
+    const isVid = item.kind === 'video' && (item.videoBlob || item.mediaUrl);
     let objUrl = '';
     if (isVid) {
-      objUrl = URL.createObjectURL(item.videoBlob);
+      const src = item.videoBlob ? (objUrl = URL.createObjectURL(item.videoBlob)) : item.mediaUrl;
       lightboxEl.innerHTML = `
-        <video class="rsa-lb-media" src="${objUrl}" controls autoplay loop playsinline></video>
+        <video class="rsa-lb-media" src="${escHtml(src)}" crossorigin="anonymous" controls autoplay loop playsinline></video>
         <div class="rsa-lb-bar">
           <span>▶ ${escHtml(item.name)} · ${item.width}×${item.height} (${escHtml(item.formatLabel)})</span>
           <button class="rsa-btn" id="rsa-lb-close">Zavrieť</button>
         </div>
       `;
     } else {
+      const src = item.mediaUrl || item.dataUrl || '';
       lightboxEl.innerHTML = `
-        <img class="rsa-lb-media" src="${item.dataUrl}" alt="${escHtml(item.name)}" />
+        <img class="rsa-lb-media" src="${escHtml(src)}" crossorigin="anonymous" alt="${escHtml(item.name)}" />
         <div class="rsa-lb-bar">
           <span>🖼 ${escHtml(item.name)} · ${item.width}×${item.height} (${escHtml(item.formatLabel)})</span>
           <button class="rsa-btn" id="rsa-lb-close">Zavrieť</button>
@@ -1365,20 +1713,42 @@ export function createCampaignStudio90({
     if (!files.length) return;
     let added = 0;
     let lastId = '';
-    for (const f of files) {
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
       try {
-        const item = await processRealBillboardFile(f);
+        setCloudStatus('uploading', `☁️ Spracovávam ${i + 1}/${files.length}…`);
+        let item = await processRealBillboardFile(f);
         await saveRealBillboard(item);
         visuals.unshift(item);
+        selectedVisualId = item.id;
         lastId = item.id;
         added++;
+        if (modalOpen) renderModal();
+
+        // Upload straight to Vercel Blob CDN so every visitor sees it immediately!
+        if (cloudConfigured) {
+          setCloudStatus('uploading', `☁️ Nahrávam do cloudu (${i + 1}/${files.length})…`);
+          try {
+            const synced = await uploadBillboardMediaToCloud(item, (pct) => {
+              setCloudStatus('uploading', `☁️ Nahrávam ${f.name.slice(0, 18)} (${pct} %)`);
+            });
+            const idx = visuals.findIndex((v) => v.id === item.id);
+            if (idx >= 0) visuals[idx] = synced;
+            await saveRealBillboard(synced);
+            item = synced;
+          } catch (uploadErr) {
+            onToast(`Vizuál „${f.name}“ uložený lokálne, cloud upload zlyhal: ${uploadErr?.message || 'skús Publikovať'}`);
+          }
+        }
       } catch (err) {
         onToast(`Chyba pri „${f.name}“: ${err?.message || 'neplatný súbor'}`);
       }
     }
     if (added > 0) {
       selectedVisualId = lastId;
-      onToast(`Nahraných ${added} ${added === 1 ? 'vizuál' : added < 5 ? 'vizuály' : 'vizuálov'} (pomer strán 1:1 zachovaný).`);
+      recomputePendingLocal();
+      scheduleCloudSave(true);
+      onToast(`Nahraných ${added} ${added === 1 ? 'vizuál' : added < 5 ? 'vizuály' : 'vizuálov'} do cloudu pre všetkých (pomer 1:1).`);
       renderModal();
     }
   }
@@ -1390,6 +1760,7 @@ export function createCampaignStudio90({
       assignments[slotId] = visualId;
     }
     saveJson(LS_ASSIGNMENTS, assignments);
+    scheduleCloudSave(true);
     await mountAllAssignments();
     // If an MP4 video was just mounted, wait up to 700ms for frame 0 so the refreshed card photo shows live video content!
     const vidEntry = visualId ? activeVideos.get(visualId) : null;
@@ -1433,22 +1804,25 @@ export function createCampaignStudio90({
       }
     }
     saveJson(LS_ASSIGNMENTS, assignments);
+    scheduleCloudSave(true);
     await mountAllAssignments();
-    onToast(`Nasadených ${count} plôch po meste (100% presný pomer strán bez deformácie).`);
+    onToast(`Nasadených ${count} plôch po meste a publikovaných pre všetkých (100 % presný pomer strán).`);
     renderModal();
   }
 
   async function clearAllAssignments() {
     assignments = {};
     saveJson(LS_ASSIGNMENTS, assignments);
+    scheduleCloudSave(true);
     photoCache.clear();
     await mountAllAssignments();
-    onToast('Všetky plochy v meste boli vyčistené (tvoje nahrané vizuály ostali uložené).');
+    onToast('Všetky plochy v meste boli vyčistené pre všetkých (nahrané vizuály ostali v knižnici).');
     renderModal();
   }
 
   function renderModal() {
     if (!modalOpen) return;
+    recomputePendingLocal();
     const all = allSurfaces();
     const assignedCount = Object.keys(assignments).filter((id) => surfaceById(id) && visualById(assignments[id])).length;
     const wallCount = all.filter(isWallSurface).length;
@@ -1464,6 +1838,12 @@ export function createCampaignStudio90({
 
     const scrollTopRail = modalEl.querySelector('.rsa-rail-list')?.scrollTop || 0;
     const scrollTopGrid = modalEl.querySelector('.rsa-grid')?.scrollTop || 0;
+    const cloudPillCls =
+      cloudStatus === 'live'
+        ? 'live'
+        : cloudStatus === 'saving' || cloudStatus === 'uploading' || cloudStatus === 'loading'
+          ? 'saving'
+          : 'warn';
 
     modalEl.innerHTML = `
       <div class="rsa-shell">
@@ -1471,11 +1851,20 @@ export function createCampaignStudio90({
           <div class="rsa-title-wrap">
             <span class="rsa-title">Reklamné plochy Rimavská Sobota</span>
             <span class="rsa-meta-pill">${visuals.length} vizuálov · ${all.length} plôch · ${assignedCount} nasadených</span>
+            <span class="rsa-cloud-pill ${cloudPillCls}" id="rsa-cloud-pill" title="Všetky reklamy sa automaticky zobrazujú všetkým návštevníkom na každom zariadení">${escHtml(cloudStatusText)}</span>
           </div>
           <div class="rsa-top-actions">
+            <button class="rsa-btn" id="rsa-btn-refresh" title="Načítať aktuálny stav z cloudu">↻ Obnoviť</button>
             <button class="rsa-btn rsa-btn-primary" id="rsa-btn-admin-drive">📍 Admin režim: Označiť plochy z auta</button>
             <button class="rsa-btn rsa-btn-icon" id="rsa-btn-close" title="Zavrieť (Esc)">✕</button>
           </div>
+        </div>
+
+        <div class="rsa-cloud-banner ${hasPendingLocalOnly && cloudConfigured ? '' : 'hidden'}" id="rsa-cloud-banner">
+          <span>
+            ☁️ Na tomto zariadení máš lokálne dáta (${escHtml(pendingLocalSummary || 'vizuály / plochy')}), ktoré ešte nie sú publikované pre všetkých používateľov.
+          </span>
+          <button class="rsa-btn rsa-btn-green" id="rsa-btn-publish-local" style="padding:5px 11px;font-size:12px;">☁️ Publikovať do cloudu pre všetkých</button>
         </div>
 
         <div class="rsa-body">
@@ -1502,15 +1891,17 @@ export function createCampaignStudio90({
                 const cnt = usageByVisual.get(v.id) || 0;
                 const isSel = v.id === selectedVisualId;
                 const dur = v.kind === 'video' ? fmtDuration(v.duration) : '';
+                const thumbSrc = v.posterUrl || v.dataUrl || (v.kind === 'image' ? v.mediaUrl : '');
+                const synced = isCloudSyncedVisual(v);
                 return `
                   <div class="rsa-visual-card ${isSel ? 'selected' : ''}" data-vid="${escHtml(v.id)}">
                     <div class="rsa-vthumb-box">
-                      ${v.dataUrl ? `<img src="${v.dataUrl}" alt="${escHtml(v.name)}" />` : `<span style="font-size:20px;">🎬</span>`}
+                      ${thumbSrc ? `<img src="${escHtml(thumbSrc)}" crossorigin="anonymous" alt="${escHtml(v.name)}" />` : `<span style="font-size:20px;">🎬</span>`}
                       ${v.kind === 'video' ? `<span class="rsa-vid-badge">▶ MP4 ${dur}</span>` : ''}
                     </div>
                     <div class="rsa-vinfo">
                       <div class="rsa-vname" title="${escHtml(v.name)}">${escHtml(v.name)}</div>
-                      <div class="rsa-vsub">${v.width}×${v.height} · ${escHtml(v.formatLabel || '')}</div>
+                      <div class="rsa-vsub">${v.width}×${v.height} · ${escHtml(v.formatLabel || '')} · ${synced ? '☁️ Live' : 'lokálne'}</div>
                       <div class="rsa-vfoot">
                         <span class="rsa-vcount ${cnt > 0 ? 'active' : ''}">${cnt > 0 ? `Na ${cnt} plochách` : 'Nenasadený'}</span>
                         <div class="rsa-vmini-btns">
@@ -1651,6 +2042,12 @@ export function createCampaignStudio90({
     // Wire events
     modalEl.querySelector('#rsa-btn-close')?.addEventListener('click', close);
     modalEl.querySelector('#rsa-btn-admin-drive')?.addEventListener('click', () => setAdminMode(true));
+    modalEl.querySelector('#rsa-btn-refresh')?.addEventListener('click', () => {
+      hydrateFromCloud({ initial: false, silent: false });
+    });
+    modalEl.querySelector('#rsa-btn-publish-local')?.addEventListener('click', () => {
+      syncAllLocalToCloud({ silent: false });
+    });
 
     const dropzone = modalEl.querySelector('#rsa-dropzone');
     const fileInput = modalEl.querySelector('#rsa-file-input');
@@ -1682,7 +2079,8 @@ export function createCampaignStudio90({
       btn.addEventListener('click', async (e) => {
         e.stopPropagation();
         const vid = btn.dataset.vdel;
-        await deleteRealBillboard(vid);
+        const victim = visualById(vid);
+        try { await deleteRealBillboard(vid); } catch {}
         visuals = visuals.filter((v) => v.id !== vid);
         if (selectedVisualId === vid) selectedVisualId = '';
         for (const [sid, cur] of Object.entries(assignments)) {
@@ -1692,6 +2090,11 @@ export function createCampaignStudio90({
           }
         }
         saveJson(LS_ASSIGNMENTS, assignments);
+        scheduleCloudSave(true);
+        if (victim) {
+          const urls = [victim.mediaUrl, victim.posterUrl].filter(Boolean);
+          if (urls.length) deleteCloudMediaUrls(urls);
+        }
         await mountAllAssignments();
         renderModal();
       });
@@ -1790,9 +2193,10 @@ export function createCampaignStudio90({
         saveJson(LS_SURFACE_OVERRIDES, surfaceOverrides);
         if (editingSurfaceId === sid) editingSurfaceId = '';
         photoCache.delete(sid);
+        scheduleCloudSave(true);
         await mountAllAssignments();
         renderModal();
-        onToast('Vlastná plocha odstránená.');
+        onToast('Vlastná plocha odstránená pre všetkých.');
       });
     });
 
@@ -1826,7 +2230,9 @@ export function createCampaignStudio90({
     modalOpen = true;
     modalEl.classList.remove('hidden');
     renderModal();
-    visuals = await listRealBillboards();
+    if (!cloudSyncInFlight) {
+      await hydrateFromCloud({ initial: false, silent: true });
+    }
     if (!selectedVisualId && visuals.length) selectedVisualId = visuals[0].id;
     if (modalOpen) renderModal();
   }
@@ -1839,13 +2245,8 @@ export function createCampaignStudio90({
     photoPumpRunning = false;
   }
 
-  // Hydrate previously uploaded visuals & mounted assignments on startup!
-  (async () => {
-    visuals = await listRealBillboards();
-    if (Object.keys(assignments).length && visuals.length) {
-      await mountAllAssignments();
-    }
-  })();
+  // Hydrate global published billboards & videos immediately on startup for EVERY visitor!
+  hydrateFromCloud({ initial: true, silent: true });
 
   return {
     open,
@@ -1861,5 +2262,7 @@ export function createCampaignStudio90({
     assignVisualToSurface,
     updateSurfaceTransformLive,
     resetSurfaceTransform,
+    hydrateFromCloud,
+    syncAllLocalToCloud,
   };
 }
