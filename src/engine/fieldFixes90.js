@@ -759,25 +759,20 @@ export function prepareFieldFixes90(models) {
       case 5262: // súp. č. 1938 SRF1 flat 4.50m
       case 1864: // súp. č. 3489 SRF1 flat 4.05m
       // v42.95 systemic pass: visually-verified 2026 SRF1 flat-roof & height fixes
-      // (excludes hand-surveyed custom models like #6092 sobotkaWork & #6566 zbgis canopy)
+      // (strictly guarded against all hand-surveyed & custom roof modules)
       case 4396: // house SRF1 flat 4.55m (was 5.84m hip)
-      case 2057: // garage row SRF1 flat 2.65m (was 3.91m shed)
       case 1339: // house SRF1 flat 4.60m (was 3.50m)
-      case 1123: // industrial hall SRF1 flat 7.60m (was 4.08m)
       case 2798: // 1-storey house SRF1 flat 3.85m (was 7.59m mansard)
-      case 1610: // 2-storey commercial SRF1 flat 7.20m (was 3.74m)
       case 1341: // 3-storey cube SRF1 flat 8.60m (was 3.59m hip)
-      case 1360: // 2-storey commercial SRF1 flat 7.70m (was 4.55m)
-      case 4188: // warehouse SRF1 flat 7.00m (was 4.32m)
-      case 1222: // industrial hall SRF1 flat 11.15m (was 8.80m)
-      case 1626: // H-shaped 2-storey commercial SRF1 flat 6.45m (was 3.48m)
       case 4890: // Gorkého 1676/10 commercial SRF1 flat 4.75m (was 6.90m)
       case 4932: // Železničná 691/33 SRF1 flat 3.05m (was 4.85m mansard)
       case 5137: // súp. č. 3914 commercial SRF1 flat 2.65m (was 4.39m)
       case 5345: // house SRF1 flat 2.55m (was 5.32m hip)
       case 1713: // house SRF1 flat 3.65m (was 5.25m hip)
       case 913: { // low flat structure SRF1 flat 2.65m
-        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex) break;
+        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
+            b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
+            b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave || b.industrial58) break;
         const srfFlatH = {
           4805: 5.45, 5409: 4.90, 4625: 3.45, 4205: 3.85, 1622: 4.00,
           4208: 4.05, 1953: 3.10, 4262: 3.70, 4569: 4.45, 2152: 5.95,
@@ -788,10 +783,8 @@ export function prepareFieldFixes90(models) {
           1958: 3.15, 1679: 3.35, 5424: 4.00, 912: 2.60, 579: 4.05,
           3141: 3.65, 4258: 4.75, 4961: 4.10, 5262: 4.50, 1864: 4.05,
           913: 2.65,
-          4396: 4.55, 2057: 2.65, 1339: 4.60,
-          1123: 7.60, 2798: 3.85, 1610: 7.20, 1341: 8.60,
-          1360: 7.70, 4188: 7.00, 1222: 11.15, 1626: 6.45, 4890: 4.75,
-          4932: 3.05, 5137: 2.65, 5345: 2.55, 1713: 3.65,
+          4396: 4.55, 1339: 4.60, 2798: 3.85, 1341: 8.60,
+          4890: 4.75, 4932: 3.05, 5137: 2.65, 5345: 2.55, 1713: 3.65,
         }[b.i];
         b.h = srfFlatH;
         b.rf = { m: 'flat' };
@@ -801,39 +794,36 @@ export function prepareFieldFixes90(models) {
         delete b.rise;
         delete b.surveyRidge;
         delete b.orthoRoofRgb;
+        if (b.i === 4205) { b.c = 'industrial'; b.w = 'industrialWall'; }
         break;
       }
 
       // v42.95 systemic pass: visually-verified 2026 SRF1 pitched-roof & height fixes
-      // (excludes hand-surveyed custom models #2059 surveyedComplex & #1162/#1172/#2754 roof46)
+      // (strictly guarded against all hand-surveyed & custom roof modules)
       case 2864: // house: was 5.28m flat -> real 2-storey pitched 7.40/11.60m
       case 2777: // house: was 3.34m flat -> real 2-storey pitched 6.30/8.65m
-      case 2183: // historic: was 5.40/13.47m spike -> real 4.20/7.45m
-      case 2145: // industrial: was 3.28/4.59m -> real red pitched 5.50/9.90m
       case 4922: // commercial: was 6.72/18.30m -> real 9.60/14.20m
       case 4057: // retail hall (795 m²): was 4.83m flat -> real terracotta pitched 6.30/9.30m
       case 4839: // house: was 3.16/4.96m -> real 2-storey pitched 5.40/9.40m
       case 1401: // industrial: was 3.80m flat -> real pitched 5.20/7.90m
       case 2413: // house: was 4.46/6.90m -> real 2-storey hip 7.00/10.65m
-      case 4263: // industrial: was 3.82m flat -> real pitched 5.70/7.40m
       case 4053: // commercial: was 6.71m flat -> real pitched 7.10/10.30m
-      case 4346: // industrial hall: was 9.36m flat -> real terracotta pitched 10.70/13.00m
       case 4313: // industrial hall: was 7.27m flat -> real terracotta pitched 8.30/10.60m
       case 4638: // industrial: was 7.37m flat -> real pitched 7.40/10.75m
       case 5558: // house: was 4.45/6.25m -> real 2-storey pitched 6.50/9.40m
-      case 4322: // commercial villa: was 4.99m flat -> real steep pitched 5.50/8.70m
       case 5070: // industrial: was 5.54m flat -> real pitched 6.10/8.40m
       case 1157: // house: was 3.56/5.36m -> real 2-storey pitched 5.75/8.30m
       case 1392: { // house: was 1.44/2.89m dwarf -> real 2-storey pitched 5.20/8.50m
-        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex) break;
+        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
+            b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
+            b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave || b.industrial58) break;
         const spec = {
-          2864: [7.40, 11.60], 2777: [6.30, 8.65], 2183: [4.20, 7.45],
-          2145: [5.50, 9.90, 'roofTerra'], 4922: [9.60, 14.20],
-          4057: [6.30, 9.30, 'roofTerra'], 4839: [5.40, 9.40], 1401: [5.20, 7.90],
-          2413: [7.00, 10.65], 4263: [5.70, 7.40],
-          4053: [7.10, 10.30], 4346: [10.70, 13.00, 'roofTerra'],
+          2864: [7.40, 11.60], 2777: [6.30, 8.65],
+          4922: [9.60, 14.20], 4057: [6.30, 9.30, 'roofTerra'],
+          4839: [5.40, 9.40], 1401: [5.20, 7.90],
+          2413: [7.00, 10.65], 4053: [7.10, 10.30],
           4313: [8.30, 10.60, 'roofTerra'], 4638: [7.40, 10.75],
-          5558: [6.50, 9.40], 4322: [5.50, 8.70], 5070: [6.10, 8.40],
+          5558: [6.50, 9.40], 5070: [6.10, 8.40],
           1157: [5.75, 8.30], 1392: [5.20, 8.50],
         }[b.i];
         const [eave, ridge, forceMat] = spec;
@@ -904,7 +894,7 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
-      // v42.96: 17 confirmed city-wide 2026 SRF1 & orthophoto multi-meter height/roof fixes
+      // v42.96: confirmed city-wide 2026 SRF1 & orthophoto multi-meter height/roof fixes
       case 4603: // Mikszátha/Sever residence: was 6.5m flat commercial -> red pitched house (buH=7.0)
         b.c = 'house';
         b.h = 3.85;
@@ -933,10 +923,11 @@ export function prepareFieldFixes90(models) {
 
       case 1491: // house: was 5.9/8.1m -> SRF1 138pts p95=3.88m low house
       case 3247: // industrial: was 5.6/7.8m -> SRF1 121pts p95=4.01m flat workshop
-      case 3958: // industrial: was 5.6/7.8m mansard -> SRF1 315pts p95=4.60m flat shed
-      case 3671: // industrial: was 5.6/7.8m mansard -> SRF1 751pts p95=4.85m flat workshop
-      case 4911: { // commercial: was 8.79/10.92m -> SRF1 809pts p95=8.02m flat commercial
-        const h96 = { 1491: 3.65, 3247: 3.90, 3958: 4.35, 3671: 4.55, 4911: 7.95 }[b.i];
+      case 3671: { // industrial: was 5.6/7.8m mansard -> SRF1 751pts p95=4.85m flat workshop
+        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
+            b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
+            b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave || b.industrial58) break;
+        const h96 = { 1491: 3.65, 3247: 3.90, 3671: 4.55 }[b.i];
         b.h = h96;
         b.rf = { m: 'flat' };
         b.r = 'roofBitumen';
@@ -954,15 +945,15 @@ export function prepareFieldFixes90(models) {
       case 1224: // house: was 5.90/8.10m mansard -> SRF1 239pts 3.30/4.85m
       case 4336: // house: was 5.80/8.00m -> SRF1 482pts 3.20/4.85m
       case 4320: // house: was 5.90/8.10m -> SRF1 644pts 3.30/5.05m
-      case 2732: // house: was 7.35/9.55m -> SRF1 406pts 3.50/6.10m
       case 868:  // house: was 9.82/14.07m -> SRF1 921pts 6.10/10.20m
-      case 2428: // commercial: was 9.29/14.24m -> SRF1 1047pts 7.20/10.75m (buH=10.0)
-      case 2394: { // commercial: was 10.45/14.22m -> SRF1 802pts 7.10/10.80m
+      case 2428: { // commercial: was 9.29/14.24m -> SRF1 1047pts 7.20/10.75m (buH=10.0)
+        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
+            b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
+            b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave || b.industrial58) break;
         const [eave, ridge] = {
           3171: [3.45, 5.65], 5544: [3.15, 4.45], 2032: [4.25, 6.75],
           1224: [3.30, 4.85], 4336: [3.20, 4.85], 4320: [3.30, 5.05],
-          2732: [3.50, 6.10], 868: [6.10, 10.20], 2428: [7.20, 10.75],
-          2394: [7.10, 10.80],
+          868: [6.10, 10.20], 2428: [7.20, 10.75],
         }[b.i];
         b.h = eave;
         b.rf = { m: 'hip', e: b.p };
@@ -971,6 +962,107 @@ export function prepareFieldFixes90(models) {
         b.calibrated = false;
         b.estimate = { source: 'scan', h: eave };
         delete b.orthoRoofRgb;
+        break;
+      }
+
+      // v43.00: 6-agent multi-source audit verified downtown & artery height, roof, category & color fixes
+      case 4730: // Jesenského 338/3: SRF1 p95=15.47m + 2024 ortho terracotta pitched + photo 4730_5
+        b.c = 'historic';
+        b.h = 11.60;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 15.50;
+        b.rise = 3.90;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 11.60 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#ebe6dc']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2357: // Dobšinského súp.č. 1943: SRF1 2916pts p95=10.40m pitched
+      case 2576: // B. Bartóka 1051/30: SRF1 3141pts p98=11.24m (was 16.07m!) + photo 2576_1
+      case 4748: // Daxnerova 493/3 Bistro: ZBGIS 14m + SRF1 p98=13.95m (was 6.15m house clamp)
+      case 3310: // East industrial hall: SRF1 p95=12.20m + ortho red pitched (was 3.72m flat)
+      case 4678: // Svätoplukova 423/32: 2024 ortho terracotta pitched (was flat white)
+      case 5046: // Downtown súp.č. 2623: SRF1 p95=11.00m dark slate pitched (was 8.37m flat)
+      case 2355: // P. Dobšinského 1092/30: ZBGIS individualResidence + photo 2355_4 cream villa
+      case 2569: // B. Bartóka 1055/38: SRF1 3122pts p98=9.82m (was 11.84m)
+      case 1863: // Kvetná 1090/7: ZBGIS 7m + SRF1 p98=6.80m (was 4.25m)
+      case 2934: // Fučíkova 797/19: SRF1 2167pts p95=8.48m + photo 2934_0 peach-cream
+      case 2352: // súp.č. 1851: SRF1 2457pts p95=9.00m pitched (was 5.22m flat)
+      case 4508: { // Svätoplukova 5332/4: ZBGIS trade + ortho slate pitched (was flat roofTerra)
+        if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
+            b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
+            b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave) break;
+        const spec43 = {
+          2357: [7.40, 10.40, 'roofSlate', null, null],
+          2576: [7.00, 11.00, 'roofBrownTile', null, '#d8c5a8'],
+          4748: [9.90, 13.70, null, 'commercial', null],
+          3310: [9.60, 12.20, 'roofBrownTile', 'industrial', null],
+          4678: [6.20, 9.20, 'roofTerra', null, null],
+          5046: [8.15, 11.05, 'roofSlate', null, null],
+          2355: [7.40, 11.80, 'roofSlate', 'house', '#dfd8be'],
+          2569: [6.30, 9.60, 'roofBrownTile', null, null],
+          1863: [4.20, 6.80, 'roofSlate', null, null],
+          2934: [5.20, 8.50, null, null, '#f0dfd4'],
+          2352: [5.60, 9.00, 'roofSlate', null, null],
+          4508: [2.80, 4.40, 'roofSlate', 'commercial', null],
+        }[b.i];
+        const [eave, ridge, rMat, newCat, paintHex] = spec43;
+        if (newCat) b.c = newCat;
+        b.h = eave;
+        b.rf = { m: 'hip', e: b.p };
+        if (rMat) b.r = rMat;
+        b.surveyRidge = ridge;
+        b.rise = +(ridge - eave).toFixed(2);
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: eave };
+        if (paintHex) b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, paintHex]));
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      // v43.00: Airborne LiDAR courtyard heights (#3214, #4425, #5694) & technical/category fixes
+      case 3214:
+        b.h = 3.00; b.rf = { m: 'hip', e: b.p }; b.surveyRidge = 3.75; b.rise = 0.75;
+        b.calibrated = false; b.estimate = { source: 'scan', h: 3.00 };
+        break;
+      case 4425:
+        b.h = 3.32; b.calibrated = false; b.estimate = { source: 'scan', h: 3.32 };
+        break;
+      case 5694:
+        b.h = 3.05; b.calibrated = false; b.estimate = { source: 'scan', h: 3.05 };
+        break;
+      case 517:
+        b.c = 'industrial'; b.w = 'industrialWall'; b.h = 5.20; b.rf = { m: 'flat' }; b.r = 'roofBitumen';
+        delete b.rise; delete b.surveyRidge;
+        break;
+      case 522:
+      case 556:
+        b.c = 'industrial'; b.w = 'industrialWall'; b.r = 'roofBitumen';
+        break;
+      case 4085:
+        b.r = 'roofSlate';
+        break;
+      case 2634:
+      case 4657:
+      case 3843:
+      case 5261:
+        b.c = 'commercial';
+        break;
+
+      // v43.00: Photo-verified downtown wall color brightening (cures shadow-baked purple & fence-contaminated samples)
+      case 2943: case 2442: case 2926: case 4732: case 5362: case 5047:
+      case 2080: case 2405: case 4739: case 2557: case 5415: case 4299:
+      case 4301: case 5277: case 4188: case 1610: {
+        const wallFix = {
+          2943: '#f2d67c', 2442: '#eae0d0', 2926: '#dfd8ce', 4732: '#d8ccc4',
+          5362: '#cfc8be', 5047: '#dec2aa', 2080: '#ece0e6', 2405: '#d6d3d8',
+          4739: '#e2dfe6', 2557: '#d2cfc6', 5415: '#d8d4cc', 4299: '#d4d0c8',
+          4301: '#d8d2ca', 5277: '#d4d0d2', 4188: '#d8c5a8', 1610: '#eceae4',
+        }[b.i];
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, wallFix]));
+        if (b.i === 5362 && b.r === 'roofBitumen') b.r = 'roofSlate';
         break;
       }
 

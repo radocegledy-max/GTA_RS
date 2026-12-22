@@ -22,9 +22,10 @@ export function prepareEstateFacades57(models){
     }
     if(b.i===4529&&n===38&&series.edges?.[4]){
       // Škultétyho 350. Four recessed rows above a commercial ground
-      // level. The shop entrance aligns with the rightmost loggia.
+      // level. SRF1 4529_0 ends cleanly at 17.30 m (b.h = 16.88 m).
+      b.h=16.88;b.blockHeight=16.88;b.calibrated=false;b.estimate={source:'scan',h:16.88};
       b.series={...series,floors:5,pitch:3.24,sill:1.83,
-        entrances:doors([4,9.44]),edges:{...series.edges,4:{...series.edges[4],entryAxes:[3]}}};
+        entrances:doors([4,9.44],[0,3.8],[30,5.4],[15,8.8]),edges:{...series.edges,4:{...series.edges[4],entryAxes:[3]}}};
     }
     if(b.i===853&&n===37){
       // Kirejevská 361. Photos 853_28 and _32. A tree masks part of the

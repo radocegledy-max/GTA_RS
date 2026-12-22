@@ -27,6 +27,7 @@ export function preparePair148(b){
     edges[edge]={windows:[[axis,2.15]],entryAxes:[0],balconies:[]};
     return {edge,x:axis+cfg.off,confirmed:true};
   });
+  if(b.i===4798){b.h=14.55;b.blockHeight=14.55;b.calibrated=false;b.estimate={source:'scan',h:14.55};}
   b.series={...b.series,floors:5,sill:cfg.sill,pitch:2.80,family:'Gorkého a Daxnerova',
     approach147:true,paired148:true,entrances,edges};
 }

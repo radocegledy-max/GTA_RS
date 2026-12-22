@@ -62,8 +62,9 @@ export function addSidewalk(builder, dem, road, curb, outer, distances, bridges,
   const cap = (a,b,c,other) => {
     onEnd?.(a,b,c,other,halfWidth);
     // Keep junction/driveway end-caps neatly tied to road kerb height (~18 cm max below top)
-    // so they never drop like a 70 cm retaining wall across joining side streets.
-    const capFloor = Math.min(a[1], b[1], c[1]) - 0.18;
+    // where a car road meets, while sealing free hillside ends down to DEM so zero daylight leaks.
+    const nearRoad = blocked(a[0], a[2], 0.45) || blocked(b[0], b[2], 0.45);
+    const capFloor = nearRoad ? Math.min(a[1], b[1], c[1]) - 0.18 : null;
     edge(a,b,other,capFloor);
     edge(b,c,other,capFloor);
   };

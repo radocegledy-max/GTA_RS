@@ -13,7 +13,7 @@ const cache=new WeakMap();
 const median=a=>a.slice().sort((x,y)=>x-y)[a.length>>1];
 const close=(a,b,tol)=>Math.abs(a-b)<tol;
 const surveyedFloors={
-  602:8,603:6,604:6,607:6,2201:5,2203:5,2381:4,2384:4,2542:6,
+  602:8,603:5,604:5,607:6,2201:5,2203:5,2381:4,2384:4,2542:6,
   3328:5,3331:5,3334:5,
   4529:5
 };
@@ -79,7 +79,7 @@ function model(b) {
     ? module.pitch : Math.min(3.12,(b.h-(typical?Math.max(0,typical-.82):.44))/floors);
   const headroom=Math.min(2.2,Math.max(1.65,pitch*.68));
   const height=Math.min(1.53,pitch*.52);
-  const reserved=module ? height+.18 : headroom;
+  const reserved=module ? height+.34 : headroom;
   const sill=Math.max(.56,Math.min(typical??Infinity,b.h-(floors-1)*pitch-reserved));
   const basement=module?.basement && sill>3.3 ? {cut:sill-1.57,head:sill-2.02,color:module.basement} : null;
   const info={height:b.h,p:b.p,edges,slab,floors,pitch,sill,basement,windowHeight:height,

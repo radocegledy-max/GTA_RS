@@ -49,7 +49,7 @@ function elevations(b,builder,base,f){
   const rows=[
     ...[4.64,...axes].map(x=>[x,1.34,5.55,7.03]),
     ...axes.map(x=>[x,1.34,2.52,4.00]),
-    [10.51,1.28,1.18,2.67],[10.51,1.28,4.19,5.67],[13.43,1.14,-.38,1.37]
+    [10.51,1.28,1.18,2.67],[10.51,1.28,4.19,5.67],[13.43,1.14,.15,1.37]
   ];
   openings(west,base,-2.5,7.63,rows.map(([x,...rest])=>[17.70-x,...rest]),true);
   // There is no opening in either wing facing the garage. All five

@@ -18,11 +18,11 @@ const HANDLE_METAL = new Color('#c9cdd2').toArray();
 // Map of building ID -> list of { edge, u (optional; defaults to edge midpoint) }
 export const BODONA_REAR_ENTRANCES = {
   915: [
-    { edge: 3, u: 1.95 }, // split bay e3 (2.19m) + e4 (1.70m)
-    { edge: 8 },
-    { edge: 14 },
-    { edge: 18 },
-    { edge: 22 },
+    { edge: 4, u: 1.95, span: 3.89 }, // split bay e4 (2.19m) + e5 (1.70m)
+    { edge: 9 },
+    { edge: 15 },
+    { edge: 19 },
+    { edge: 23 },
   ],
   918: [
     { edge: 5 },
@@ -32,26 +32,26 @@ export const BODONA_REAR_ENTRANCES = {
     { edge: 23 },
   ],
   921: [
-    { edge: 3 },
-    { edge: 7 },
-    { edge: 11 },
-    { edge: 17 },
-    { edge: 21 },
-    { edge: 27 },
-    { edge: 31 },
+    { edge: 4 },
+    { edge: 8 },
+    { edge: 12 },
+    { edge: 18 },
+    { edge: 22 },
+    { edge: 28 },
+    { edge: 32 },
   ],
   932: [
-    { edge: 23, u: 10.1 },
-    { edge: 23, u: 24.4 },
-    { edge: 23, u: 38.8 },
+    { edge: 0, u: 11.7 },
+    { edge: 0, u: 26.1 },
+    { edge: 0, u: 40.4 },
   ],
 };
 
 export function isBodonaRearEntranceEdge(id, edge) {
   const list = BODONA_REAR_ENTRANCES[id];
   if (!list) return false;
-  if (id === 915 && (edge === 3 || edge === 4)) return true;
-  if (id === 932) return false; // e23 is the long 50.49 m wall; keep cellar vents elsewhere
+  if (id === 915 && (edge === 4 || edge === 5)) return true;
+  if (id === 932) return false; // e0 is the long 50.49 m wall; keep cellar vents elsewhere
   return list.some(e => e.edge === edge);
 }
 

@@ -46,7 +46,7 @@ export function renderSchool610(b,builder,base,roofKey='roofFlatWhite',roofRgb){
     for(const {l,r,b:s,t,panes,door,gate} of cells){
       const depth=i===27?.35:i===36?.29:i===33?.22:i===18||i===3||i===5?.26:.15;
       const key=door ? iron:trim;
-      panel(gate?iron:'winGlassModern',l,r,s,t,-depth);
+      panel(gate?iron:'shopGlass',l,r,s,t,-depth);
       for(const u of [l,r]){
         const sign=u===l?1:-1;
         quad(plaster,pos(u,s),pos(u,t),pos(u,t,-depth),pos(u,s,-depth),

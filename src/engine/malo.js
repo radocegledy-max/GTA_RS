@@ -151,5 +151,13 @@ export function renderMalo(b,builder,base){
       box(a-1.98,a+1.98,b.h+.03,high-.115,-5.69,-1.92,s.accent);
       box(a-2.055,a+2.055,high-.115,high,-5.765,-1.845);
     }
+    // Real T06B ventilated technical attic louver frieze band (y = b.h - 0.96 .. b.h - 0.22, SRF1 603_21 / 604_24)
+    if((b.i===603||b.i===604)&&L>8){
+      const fy0=b.h-.96,fy1=b.h-.22;
+      face('plasterClean',.1,L-.1,fy0,fy1,.019,b.i===603?wine:olive);
+      for(let u=1.1;u<L-1.1;u+=1.8){
+        face('trimWhite',u-.36,u+.36,fy0+.10,fy1-.10,.028);
+      }
+    }
   }
 }

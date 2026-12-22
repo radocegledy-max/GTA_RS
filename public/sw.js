@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.99, Full 20-Pass City Audit: Eliminated 3.9M-Vert NaN BufferGeometry via #6092 Sobôtka 4846 + 5 Custom-Model Clashes Restored, 36 Industrial/Commercial Fake Mansard Halls Fixed to Flat Bitumen at ZBGIS Heights, Restored Clamped Multi-Storey #1658/#2623/#4732 & #5072/#51/#2593/#1145/#2383/#3716, Steep-Hillside Buried Houses Fixed, 12-District Playwright WebGL QA Verified with 0 Console Errors)
-const CACHE_NAME = 'gta-rs-3d-v42.99';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.00, 6-Agent Multi-Source Audit Overhaul: Roads/Walks/Rimava Bridges/Cycleway/Lots, 16 Custom-Roof Regressions & 16 Multi-Meter Facade/Roof Fixes + 155 Roof-Material Hygiene, 580 Non-Res Glazing & Block Attic-Gap Fixes, 594 House Entrances + Bodona/Západ Portals, 3,426 Fence Cages/Guardrails Purged + Sloped Fences & Prefab Concrete Style, Subdivided Park Lawns + 665m Malohontská Hedge + Mestská Záhrada Grove + Alej Dejateľov Fixes)
+const CACHE_NAME = 'gta-rs-3d-v43.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

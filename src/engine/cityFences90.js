@@ -205,7 +205,7 @@ export function buildCityFences90(fencesData, dem, mats) {
 
   const builder = new BucketBuilder();
 
-  const addBar = (matKey, x0, z0, x1, z1, y0, y1, halfThick, tint = WHITE, uScale = 2.4, vScale = 1.4) => {
+  const addBar = (matKey, x0, z0, x1, z1, y0A, y1A, y0B, y1B, halfThick, tint = WHITE, uScale = 2.4, vScale = 1.4) => {
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     if (len < 0.15) return;
@@ -213,27 +213,27 @@ export function buildCityFences90(fencesData, dem, mats) {
     const nz = (dx / len) * halfThick;
     const nOut = [-dz / len, 0, dx / len];
     const nIn = [dz / len, 0, -dx / len];
-    const a0 = [x0 + nx, y0, z0 + nz], a1 = [x1 + nx, y0, z1 + nz];
-    const a2 = [x1 + nx, y1, z1 + nz], a3 = [x0 + nx, y1, z0 + nz];
-    const b0 = [x0 - nx, y0, z0 - nz], b1 = [x1 - nx, y0, z1 - nz];
-    const b2 = [x1 - nx, y1, z1 - nz], b3 = [x0 - nx, y1, z0 - nz];
-    const u = len / uScale, v = Math.max(0.25, (y1 - y0) / vScale);
+    const a0 = [x0 + nx, y0A, z0 + nz], a1 = [x1 + nx, y0B, z1 + nz];
+    const a2 = [x1 + nx, y1B, z1 + nz], a3 = [x0 + nx, y1A, z0 + nz];
+    const b0 = [x0 - nx, y0A, z0 - nz], b1 = [x1 - nx, y0B, z1 - nz];
+    const b2 = [x1 - nx, y1B, z1 - nz], b3 = [x0 - nx, y1A, z0 - nz];
+    const u = len / uScale, v = Math.max(0.25, ((y1A - y0A) + (y1B - y0B)) * 0.5 / vScale);
     builder.addQuad(matKey, a0, a1, a2, a3, [0, 0], [u, 0], [u, v], [0, v], nOut, tint);
     builder.addQuad(matKey, b1, b0, b3, b2, [0, 0], [u, 0], [u, v], [0, v], nIn, tint);
     builder.addQuad(matKey, a3, a2, b2, b3, [0, 0], [u, 0], [u, Math.max(0.18, halfThick * 2 / uScale)], [0, Math.max(0.18, halfThick * 2 / uScale)], [0, 1, 0], tint);
   };
 
-  // Single double-sided see-through alpha-cutout panel (pletivo / metal bars / spaced wood slats)
-  const addScreen = (matKey, x0, z0, x1, z1, y0, y1, uScale = 1.2, vScale = 1.15) => {
+  // Single double-sided see-through alpha-cutout panel (pletivo / metal bars / spaced wood slats) following ground slope!
+  const addScreen = (matKey, x0, z0, x1, z1, y0A, y1A, y0B, y1B, uScale = 1.2, vScale = 1.15) => {
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     if (len < 0.15) return;
     const nOut = [-dz / len, 0, dx / len];
     const u = len / uScale;
-    const v = Math.max(0.5, (y1 - y0) / vScale);
+    const v = Math.max(0.5, ((y1A - y0A) + (y1B - y0B)) * 0.5 / vScale);
     builder.addQuad(
       matKey,
-      [x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0],
+      [x0, y0A, z0], [x1, y0B, z1], [x1, y1B, z1], [x0, y1A, z0],
       [0, 0], [u, 0], [u, v], [0, v],
       nOut, WHITE
     );
@@ -247,11 +247,14 @@ export function buildCityFences90(fencesData, dem, mats) {
     builder.addQuad(matKey, [px - r, y1, pz + r], [px + r, y1, pz + r], [px + r, y1, pz - r], [px - r, y1, pz - r], [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], tint);
   };
 
+  const concreteMat = mats.concreteFence ? 'concreteFence' : 'plasterClean';
+  const modernSlatMat = mats.houseFence ? 'houseFence' : 'fenceWoodSlat';
+
   for (let idx = 0; idx < fencesData.length; idx++) {
     const [ax, az, bx, bz, style] = fencesData[idx];
     const totalLen = Math.hypot(bx - ax, bz - az);
     if (totalLen < 1.2) continue;
-    const chunkStep = style === 3 ? 4.5 : (style === 1 || style === 4 ? 3.2 : 3.4);
+    const chunkStep = style === 3 ? 4.2 : (style === 1 || style === 4 || style === 7 || style === 8 ? 3.0 : 3.2);
     const chunks = Math.max(1, Math.ceil(totalLen / chunkStep));
 
     for (let c = 0; c < chunks; c++) {
@@ -260,45 +263,54 @@ export function buildCityFences90(fencesData, dem, mats) {
       const x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
       const g0 = dem.heightAt(x0, z0);
       const g1 = dem.heightAt(x1, z1);
-      const gBase = Math.min(g0, g1) - 0.12;
-      const gTop = 0.5 * (g0 + g1) + 0.06;
 
       if (style === 2) {
-        // Steel W-beam road/river guardrail
-        addBar('anthraciteMetal', x0, z0, x1, z1, gTop + 0.44, gTop + 0.74, 0.045, RAIL_STEEL);
-        addPost('anthraciteMetal', x0, z0, gBase, gTop + 0.76, 0.045, POST_DARK);
-        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, gBase, gTop + 0.76, 0.045, POST_DARK);
+        // Steel W-beam road/river guardrail sloped smoothly along road grade
+        addBar('anthraciteMetal', x0, z0, x1, z1, g0 + 0.48, g0 + 0.78, g1 + 0.48, g1 + 0.78, 0.045, RAIL_STEEL);
+        addPost('anthraciteMetal', x0, z0, g0 - 0.15, g0 + 0.80, 0.045, POST_DARK);
+        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.15, g1 + 0.80, 0.045, POST_DARK);
       } else if (style === 3) {
-        // Real SRF1-measured 3D green living hedge (živý plot)
-        addBar('fenceHedge', x0, z0, x1, z1, gBase, gTop + 1.38, 0.30, WHITE, 1.5, 1.3);
+        // Real SRF1-measured 3D green living hedge (živý plot) sloped smoothly with terrain
+        addBar('fenceHedge', x0, z0, x1, z1, g0 - 0.14, g0 + 1.52, g1 - 0.14, g1 + 1.52, 0.30, WHITE, 1.5, 1.3);
       } else if (style === 1) {
-        // Street-facing see-through dark anthracite metal bar / wrought-iron picket on low concrete plinth
-        addBar('plasterClean', x0, z0, x1, z1, gBase, gTop + 0.32, 0.085, PLINTH_COL);
-        addScreen('fenceIronPicket', x0, z0, x1, z1, gTop + 0.32, gTop + 1.34, 1.15, 1.02);
-        addPost('plasterClean', x0, z0, gBase, gTop + 1.40, 0.105, PLINTH_COL);
-        if (c === chunks - 1) addPost('plasterClean', x1, z1, gBase, gTop + 1.40, 0.105, PLINTH_COL);
+        // Street-facing see-through dark anthracite wrought-iron picket on concrete plinth
+        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.30, g1 - 0.18, g1 + 0.30, 0.085, PLINTH_COL);
+        addScreen('fenceIronPicket', x0, z0, x1, z1, g0 + 0.30, g0 + 1.38, g1 + 0.30, g1 + 1.38, 1.15, 1.08);
+        addPost('plasterClean', x0, z0, g0 - 0.18, g0 + 1.44, 0.105, PLINTH_COL);
+        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.18, g1 + 1.44, 0.105, PLINTH_COL);
       } else if (style === 4) {
         // See-through spaced natural wooden slat fence (latkový plot) on low plinth
-        addBar('plasterClean', x0, z0, x1, z1, gBase, gTop + 0.24, 0.075, PLINTH_COL);
-        addScreen('fenceWoodSlat', x0, z0, x1, z1, gTop + 0.24, gTop + 1.28, 1.05, 1.04);
-        addPost('anthraciteMetal', x0, z0, gBase, gTop + 1.30, 0.048, POST_DARK);
-        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, gBase, gTop + 1.30, 0.048, POST_DARK);
+        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.24, g1 - 0.18, g1 + 0.24, 0.075, PLINTH_COL);
+        addScreen('fenceWoodSlat', x0, z0, x1, z1, g0 + 0.24, g0 + 1.32, g1 + 0.24, g1 + 1.32, 1.05, 1.08);
+        addPost('anthraciteMetal', x0, z0, g0 - 0.16, g0 + 1.34, 0.048, POST_DARK);
+        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.34, 0.048, POST_DARK);
+      } else if (style === 7) {
+        // Slovak prefab concrete panel fence (betónový plot, 1.90 m) using mats.concreteFence
+        addBar(concreteMat, x0, z0, x1, z1, g0 - 0.16, g0 + 1.88, g1 - 0.16, g1 + 1.88, 0.075, WHITE, 2.0, 1.9);
+        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + 1.94, 0.095, PLINTH_COL);
+        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + 1.94, 0.095, PLINTH_COL);
+      } else if (style === 8) {
+        // Modern anthracite horizontal metal slat fence on plinth using mats.houseFence
+        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.26, g1 - 0.18, g1 + 0.26, 0.08, PLINTH_COL);
+        addBar(modernSlatMat, x0, z0, x1, z1, g0 + 0.26, g0 + 1.36, g1 + 0.26, g1 + 1.36, 0.04, WHITE, 2.0, 1.1);
+        addPost('anthraciteMetal', x0, z0, g0 - 0.16, g0 + 1.40, 0.06, POST_DARK);
+        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.40, 0.06, POST_DARK);
       } else if (style === 6) {
         // SRF1-measured solid pale plaster/concrete masonry wall
-        addBar('plasterClean', x0, z0, x1, z1, gBase, gTop + 1.42, 0.11, WALL_COL);
-        addBar('plasterClean', x0, z0, x1, z1, gTop + 1.42, gTop + 1.49, 0.14, PLINTH_COL);
-        addPost('plasterClean', x0, z0, gBase, gTop + 1.54, 0.13, PLINTH_COL);
-        if (c === chunks - 1) addPost('plasterClean', x1, z1, gBase, gTop + 1.54, 0.13, PLINTH_COL);
+        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.16, g0 + 1.46, g1 - 0.16, g1 + 1.46, 0.11, WALL_COL);
+        addBar('plasterClean', x0, z0, x1, z1, g0 + 1.46, g0 + 1.53, g1 + 1.46, g1 + 1.53, 0.14, PLINTH_COL);
+        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + 1.58, 0.13, PLINTH_COL);
+        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + 1.58, 0.13, PLINTH_COL);
       } else if (style === 5) {
-        // See-through galvanized silver wire mesh (pozinkované pletivo)
-        addScreen('fenceMeshGalv', x0, z0, x1, z1, gTop + 0.02, gTop + 1.32, 0.95, 0.95);
-        addPost('anthraciteMetal', x0, z0, gBase, gTop + 1.36, 0.036, POST_GALV);
-        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, gBase, gTop + 1.36, 0.036, POST_GALV);
+        // See-through galvanized silver wire mesh (pozinkované pletivo) grounded cleanly to g - 0.04
+        addScreen('fenceMeshGalv', x0, z0, x1, z1, g0 - 0.04, g0 + 1.36, g1 - 0.04, g1 + 1.36, 0.95, 0.95);
+        addPost('anthraciteMetal', x0, z0, g0 - 0.14, g0 + 1.40, 0.036, POST_GALV);
+        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.14, g1 + 1.40, 0.036, POST_GALV);
       } else {
-        // Style 0: See-through green PVC diamond wire mesh (zelené pletivo)
-        addScreen('fenceMeshGreen', x0, z0, x1, z1, gTop + 0.02, gTop + 1.32, 0.95, 0.95);
-        addPost('anthraciteMetal', x0, z0, gBase, gTop + 1.36, 0.036, POST_GREEN);
-        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, gBase, gTop + 1.36, 0.036, POST_GREEN);
+        // Style 0: See-through green PVC diamond wire mesh (zelené pletivo) grounded cleanly to g - 0.04
+        addScreen('fenceMeshGreen', x0, z0, x1, z1, g0 - 0.04, g0 + 1.36, g1 - 0.04, g1 + 1.36, 0.95, 0.95);
+        addPost('anthraciteMetal', x0, z0, g0 - 0.14, g0 + 1.40, 0.036, POST_GREEN);
+        if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.14, g1 + 1.40, 0.036, POST_GREEN);
       }
     }
   }

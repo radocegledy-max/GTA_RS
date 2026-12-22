@@ -854,9 +854,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
                 const smooth = w * w * (3 - 2 * w);
                 const cand = vy * (1 - smooth) + ry * smooth;
                 if (cand < cap) cap = cand;
-              } else if (canRaise && rd.t !== 'service' && dist < s.hw + 4.8) {
-                const rIn = s.hw + 1.4, rOut = s.hw + 4.8;
-                const target = Math.min(vy + 0.45, ry - 0.06);
+              } else if (canRaise && rd.t !== 'service' && dist < s.hw + 5.2) {
+                const rIn = s.hw + 1.4, rOut = s.hw + 5.2;
+                const target = Math.min(vy + 0.90, ry - 0.06);
                 if (target > vy + 0.02) {
                   const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
                   const smooth = w * w * (3 - 2 * w);
@@ -951,7 +951,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     //  2) Road junctions across ALL classes (primary/secondary/tertiary/residential/service) lock flush
     //     to the authoritative crossing road's horizontal deck across its full carriageway + kerb,
     //  3) Both uphill (-) and downhill (+) joining approaches ramp smoothly back to DEM at <= 0.052 m/m.
-    const ROAD_RANK = { primary: 5, secondary: 4, tertiary: 3, unclassified: 2, residential: 1, service: 0 };
+    const ROAD_RANK = { trunk: 6, primary: 5, primary_link: 5, secondary: 4, secondary_link: 4, tertiary: 3, tertiary_link: 3, unclassified: 2, residential: 1, living_street: 1, service: 0 };
     const myRank = ROAD_RANK[road?.t] ?? -1;
     const isDrivableRoad = myRank >= 0;
     const segStep = new Float32Array(pts.length);
@@ -1059,9 +1059,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const run = Math.min(16, bridgeLength * 0.48);
       const ramp = run > 0 ? Math.max(0, Math.min(1, vHere / run, (bridgeLength - vHere) / run)) : 0;
       const weight = ramp * ramp * (3 - 2 * ramp);
-      // Real spanning bridge clearance (+1.12 m smooth arch over River Rimava & railway viaduct; underpass-safe where a road passes beneath)
-      const riverH = bridgeCrossesRoad ? 0.30 : 1.10;
-      const deckH = bridgeCrossesRoad ? 0.30 : 1.15;
+      // SRF1-calibrated Rimava bridge deck (+0.28/+0.34 m above bank DEM -> +2.5 m headroom over excavated river)
+      // and underpass-safe road-crossing viaduct deck (+0.30 m with shallow 0.08 m soffit so nothing cuts below #638).
+      const riverH = bridgeCrossesRoad ? 0.30 : 0.28;
+      const deckH = bridgeCrossesRoad ? 0.30 : 0.34;
       const bridgeLift = riverH * river * (1 - weight) + deckH * Math.min(1, run / 10) * weight;
       const bridge = isBridge || (isBridgeCapable && rDist < 15.0);
       const blend = Math.min(1, Math.max(0, (gradeArr[i] - 0.002) / 0.008));
@@ -1203,25 +1204,28 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const Rp0 = withSidewalks ? Rs[i] : Rr[i];
         const Rp1 = withSidewalks ? Rs[i + 1] : Rr[i + 1];
         const nA = outNormals[i], nB = outNormals[i + 1];
-        // Concrete deck fascia & structural side girders (-0.88 m deep below deck) + twin steel railings
+        const girderD = bridgeCrossesRoad ? 0.08 : 0.88;
+        const soffitD = bridgeCrossesRoad ? 0.08 : 0.86;
+        const prevOn = i > 0 && onBridge[i - 1];
+        const nextOn = i + 2 < pts.length && onBridge[i + 2];
+        // Concrete deck fascia & structural side girders + twin steel railings
         for (const [pA, pB, sgn] of [[Lp0, Lp1, 1], [Rp0, Rp1, -1]]) {
-          add3DStripBox('stonePlinth', pA, pB, nA, nB, sgn, -0.35, 0.28, -0.88, 0.38);
+          add3DStripBox('stonePlinth', pA, pB, nA, nB, sgn, -0.35, 0.28, -girderD, 0.38);
           add3DStripBox('anthraciteMetal', pA, pB, nA, nB, sgn, 0.10, 0.18, 0.58, 0.64);
           add3DStripBox('anthraciteMetal', pA, pB, nA, nB, sgn, 0.09, 0.19, 0.92, 1.00);
           addStanchion(pA, nA, sgn);
+          if (!nextOn) addStanchion(pB, nB, sgn);
         }
-        // Solid underside soffit slab closing the bridge deck cleanly over the river
-        const uL0 = [Lp0[0], Lp0[1] - 0.86, Lp0[2]], uL1 = [Lp1[0], Lp1[1] - 0.86, Lp1[2]];
-        const uR0 = [Rp0[0], Rp0[1] - 0.86, Rp0[2]], uR1 = [Rp1[0], Rp1[1] - 0.86, Rp1[2]];
+        // Solid underside soffit slab closing the bridge deck cleanly
+        const uL0 = [Lp0[0], Lp0[1] - soffitD, Lp0[2]], uL1 = [Lp1[0], Lp1[1] - soffitD, Lp1[2]];
+        const uR0 = [Rp0[0], Rp0[1] - soffitD, Rp0[2]], uR1 = [Rp1[0], Rp1[1] - soffitD, Rp1[2]];
         roadBuilder.addQuad('stonePlinth', uR0, uR1, uL1, uL0, [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0]);
-        // Concrete bridge piers standing in the river channel every ~10 m + end abutments
+        // Concrete bridge piers standing in the river channel every ~10 m + end abutments (skip piers inside underpass road!)
         const segL = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
-        const prevOn = i > 0 && onBridge[i - 1];
-        const nextOn = i + 2 < pts.length && onBridge[i + 2];
         pierAcc += segL;
-        if (!prevOn || !nextOn || pierAcc >= 10.5) {
+        if ((!prevOn || !nextOn || pierAcc >= 10.5) && (!bridgeCrossesRoad || !prevOn || !nextOn)) {
           pierAcc = 0;
-          const pY = Math.min(Lp0[1], Rp0[1]) - 0.84;
+          const pY = Math.min(Lp0[1], Rp0[1]) - (soffitD - 0.02);
           addBridgePier(Lr[i][0] * 0.72 + Rr[i][0] * 0.28, Lr[i][2] * 0.72 + Rr[i][2] * 0.28, pY);
           addBridgePier(Lr[i][0] * 0.28 + Rr[i][0] * 0.72, Lr[i][2] * 0.28 + Rr[i][2] * 0.72, pY);
         }
@@ -1233,7 +1237,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const rd = allRoads[rIdx];
     const rt = rd.t || '';
     const pts = rd.p || [];
-    const [baseKey, w, sw, yOff, isCarRoad] = streetProfile(rd);
+    const [baseKey, w, rawSw, yOff, isCarRoad] = streetProfile(rd);
+    // Avoid duplicate colliding bridge sidewalks on Jánošíkova #110, P. Hostinského #192 (parallel OSM footbridges) & highway bridge #1046
+    const sw = (rIdx === 110 || rIdx === 192 || rIdx === 1046) ? false : rawSw;
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
     const daxnera = rt === 'pedestrian' && rd.n === 'Námestie Š. M. Daxnera';
     const key = isHlavneStreet ? 'hlavneRoadGranite' : daxnera ? 'sidewalk' : rd.plain ? 'roadPlain' : baseKey;
@@ -1283,13 +1289,52 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     };
     // Iconic Teátrium pedestrian crossing on P. Hostinského (exact hostinskeho_teatrium_2!)
     addZebraCrosswalk(-85.8, 415.2, -0.56, 0.83, 8.0, dem.heightAt(-85.8, 415.2) + 0.192);
-    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk);
+    const carRoadHeightAt = (px, pz) => {
+      const gc = Math.floor(px / SEG_CELL), gr = Math.floor(pz / SEG_CELL);
+      let bestY = null;
+      for (let dc = -1; dc <= 1; dc++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const s = arr[i];
+            const rd = allRoads[s.roadIdx];
+            if (!rd || rd.bridge) continue;
+            const lim = streetWidthAt(rd, px, pz, s.hw * 2) * 0.5 + 0.30;
+            if (distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz) >= lim * lim) continue;
+            const sdx = s.bx - s.ax, sdz = s.bz - s.az;
+            const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
+            const tP = Math.max(0, Math.min(1, ((px - s.ax) * sdx + (pz - s.az) * sdz) / slSq));
+            const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) + streetProfile(rd)[3];
+            if (bestY === null || ry < bestY) bestY = ry;
+          }
+        }
+      }
+      return bestY;
+    };
+    const nearCarBridge = (px, pz) => {
+      const gc = Math.floor(px / SEG_CELL), gr = Math.floor(pz / SEG_CELL);
+      for (let dc = -1; dc <= 1; dc++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+          if (!arr) continue;
+          for (let i = 0; i < arr.length; i++) {
+            const s = arr[i];
+            const rd = allRoads[s.roadIdx];
+            if (!rd || !rd.bridge) continue;
+            if (distPtSegSq(px, pz, s.ax, s.az, s.bx, s.bz) < 81.0) return true;
+          }
+        }
+      }
+      return false;
+    };
+    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk,carRoadHeightAt,nearCarBridge);
 
     for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
       const rd = allRoads[rIdx];
       const rt = rd.t || '';
       const cfg = streetProfile(rd);
-      if (!cfg[4]) continue;
+      if (!cfg[4] || rd.bridge) continue;
       const pts = rd.p || [];
       if (pts.length < 2) continue;
       // Round the exposed road ends without extending the junction over the kerbs.
@@ -1300,7 +1345,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       for (const [ep, adj] of ends) {
         const [ex, ez] = ep;
         const rad=streetWidthAt(rd,ex,ez,cfg[1])*.5;
-        if (!inWorld(ex,ez,66) || isInsideHlavnePlaza(ex, ez)) continue;
+        if (!inWorld(ex,ez,66) || isInsideHlavnePlaza(ex, ez) || distToRiver(ex, ez) < 22) continue;
         const jk = `${Math.round(ex / 3)},${Math.round(ez / 3)}`;
         if (!seenJunc.has(jk) && pointHitsCarRoad(ex, ez, rIdx, 1.0)) {
           seenJunc.add(jk);
@@ -1357,7 +1402,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   }
 
-  // Render ALL 177 REAL OSM park lawn polygons (including all 15 iconic diagonal Hlavné námestie park lawns!)
+  // Render REAL OSM park lawn polygons (subdivided on hills and seated below cycleways/sidewalks!)
   for (const pk of (osm.parks || [])) {
     let pts = pk.p || [];
     if (pts.length < 3) continue;
@@ -1368,21 +1413,29 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (!inWorld(cx,cz)) continue;
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
     if (renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ, colliderGrid)) continue;
-    // Alej dejateľov includes the paths on Daxnera. Its original 100 m
-    // triangles crossed the paths up to 55 cm above the pavers. Subdivide
-    // along the longest edge to keep the lawn on grade between the walks.
+    // Skip huge outer rural meadow polygons (orthophoto terrain already paints them green; avoids 5 m floating hillside sheets)
+    if (pk.t === 'meadow') {
+      let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+      for (const p of pts) {
+        if (p[0] < minX) minX = p[0]; if (p[0] > maxX) maxX = p[0];
+        if (p[1] < minZ) minZ = p[1]; if (p[1] > maxZ) maxZ = p[1];
+      }
+      if ((maxX - minX) * (maxZ - minZ) > 35000) continue;
+    }
     const alley = pk.n === 'Alej dejateľov';
-    const level = alley ? .055 : .155;
-    function lawn(a,b,c) {
-      if (alley) {
-        const dist = (p,q) => (p[0]-q[0])**2 + (p[1]-q[1])**2;
-        const ab=dist(a,b),bc=dist(b,c),ca=dist(c,a);
-        if (Math.max(ab,bc,ca)>16) {
-          if (bc>=ab && bc>=ca) [a,b,c]=[b,c,a];
-          else if (ca>=ab) [a,b,c]=[c,a,b];
-          const m=[(a[0]+b[0])*.5,(a[1]+b[1])*.5];
-          lawn(a,m,c);
-          lawn(m,b,c);
+    const isCemOrPlay = pk.t === 'cemetery' || pk.n === 'Detské dopravné ihrisko';
+    const level = isCemOrPlay ? 0.045 : 0.055;
+    const maxEdgeSq = alley ? 16 : 64;
+    function lawn(a, b, c, depth = 0) {
+      if (depth < 7) {
+        const dist = (p, q) => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2;
+        const ab = dist(a, b), bc = dist(b, c), ca = dist(c, a);
+        if (Math.max(ab, bc, ca) > maxEdgeSq) {
+          if (bc >= ab && bc >= ca) [a, b, c] = [b, c, a];
+          else if (ca >= ab) [a, b, c] = [c, a, b];
+          const m = [(a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5];
+          lawn(a, m, c, depth + 1);
+          lawn(m, b, c, depth + 1);
           return;
         }
       }
@@ -1395,10 +1448,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         [0, 1, 0]
       );
     }
-    for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c]);
+    for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c],0);
   }
 
-  for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true);
+  for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, true, false);
   for (const rl of (osm.railways || [])) addStreet(rl.p || [], 4.4, 'railBallast', false, 5.0, 0.13);
   for (const ww of (osm.waterways || [])) {
     const isRiver = ww.t === 'river';
@@ -1420,24 +1473,23 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       roadBuilder.addTri('waterRimava', [a[0], wy, a[1]], [b[0], wy, b[1]], [c[0], wy, c[1]], [a[0] / 12, a[1] / 12], [b[0] / 12, b[1] / 12], [c[0] / 12, c[1] / 12], [0, 1, 0]);
     }
   }
-  // Paved municipal parking lots & plazas (Pošta #2198 / Čierny orol SW Photo 7, Kaufland, Lidl, Billa, Dom Kultúry, Nám. M. Tompu!)
+  // Paved municipal parking lots & plazas (SRF1 & May 2026 panorama calibrated — zero paving over lawns/buildings!)
   {
     const lots = [
-      // [cx, cz, width, depth, rotY, matKey, tileM]
-      [-442.0, -39.0, 44.0, 38.0, 0.6909, 'parkingLot', 10.5],     // Pošta Rimavská Sobota 1 & Čierny orol SW (Photo 7!)
-      [-115.0, -45.0, 68.0, 40.0, 0.6900, 'parkingLot', 11.0],     // Kaufland parking lot
-      [-770.0, -250.0, 46.0, 30.0, 0.2500, 'parkingLot', 11.0],    // Lidl Sídlisko Západ parking lot (trimmed off lawn)
-      [55.0, 340.0, 54.0, 34.0, 0.4500, 'parkingLot', 11.0],       // Lidl East parking lot
-      [115.0, 270.0, 42.0, 26.0, 0.4500, 'parkingLot', 11.0],      // Billa parking lot (trimmed off lawn)
-      [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5],         // Dom Kultúry forecourt plaza
-      [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5],        // Námestie M. Tompu plaza
-      [-92.5, 427.5, 16.5, 11.5, 0.9630, 'sidewalk', 5.5],         // Teátrium (P. Hostinského 2593) front paver plaza — leaves green lawn under Správcovia!
-      [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5],      // Teátrium NNE customer parking lot!
-      [849.5, 938.5, 50.0, 26.0, -0.7690, 'sidewalk', 6.5],        // STK u Myšiaka (Školská 38/A) +Z forecourt only — preserves NE Školská green grass bank!
-      [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5],        // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
-      [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0],      // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
+      // [cx, cz, width, depth, rotY, matKey, tileM, allowUnderCanopy]
+      [-446.5, -43.0, 34.0, 28.0, 0.6909, 'parkingLot', 10.5, false], // Pošta Rimavská Sobota 1 & Čierny orol SW (trimmed off lawn)
+      [-115.0, -45.0, 68.0, 40.0, 0.6900, 'parkingLot', 11.0, false], // Kaufland parking lot (building-clipped)
+      [-765.0, -248.0, 34.0, 22.0, 0.2500, 'parkingLot', 11.0, false],// Lidl Sídlisko Západ parking lot (trimmed off lawn & buildings)
+      [104.0, 246.0, 38.0, 19.0, 0.4500, 'parkingLot', 11.0, false],  // Billa parking lot (SRF1 NW paved area; preserves lush front lawn!)
+      [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5, false],     // Dom Kultúry forecourt plaza
+      [-62.0, -142.0, 56.0, 30.0, 0.6900, 'sidewalk', 6.5, false],    // Námestie M. Tompu plaza
+      [-92.5, 427.5, 16.5, 11.5, 0.9630, 'sidewalk', 5.5, false],     // Teátrium (P. Hostinského 2593) front paver plaza
+      [-94.2, 413.0, 17.0, 22.0, 0.9630, 'parkingLot', 10.5, false],  // Teátrium NNE customer parking lot!
+      [854.0, 933.8, 50.0, 12.5, -0.7690, 'sidewalk', 6.5, false],    // STK u Myšiaka (Školská 38/A) paved apron only — preserves grass bank!
+      [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5, false],    // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
+      [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0, true], // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
     ];
-    for (const [lcx, lcz, lw, ld, rot, matKey, tileM] of lots) {
+    for (const [lcx, lcz, lw, ld, rot, matKey, tileM, allowUnderCanopy] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
       const segU = 16, segV = 16;
       const toW = (fu, fv) => {
@@ -1454,8 +1506,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           const q00 = toW(u0, v0), q01 = toW(u0, v1), q11 = toW(u1, v1), q10 = toW(u1, v0);
           const mx = 0.25 * (q00[0] + q01[0] + q11[0] + q10[0]);
           const mz = 0.25 * (q00[2] + q01[2] + q11[2] + q10[2]);
-          // Never let a flat lot quad poke through any leveled paved car road!
+          // Never let a flat lot quad poke through any leveled paved car road or sit inside a solid building footprint!
           if (
+            (!allowUnderCanopy && colliderGrid.contains(mx, mz)) ||
             pointHitsCarRoad(mx, mz, -1, 0.55) ||
             pointHitsCarRoad(q00[0], q00[2], -1, 0.35) ||
             pointHitsCarRoad(q01[0], q01[2], -1, 0.35) ||
@@ -1495,16 +1548,16 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     garageTreeCollisions(colliderGrid);
 
     const plazaTrees = [
-      // NW side lawns (lush round green clusters framing the corner!)
+      // NW side lawns (lush round green clusters framing the corner + 2 SRF1-verified dominant NW trees!)
       [-378, -104, 5.6], [-372, -109, 5.4], [-366, -114, 5.8], [-359, -119, 5.5], [-352, -125, 5.8],
-      [-344, -131, 5.6], [-335, -138, 6.0], [-324, -138, 5.6], [-363, -108, 5.2],
-      // SW side lawns (compact globular clusters along the striped granite street, keeping spawn camera 100% clear!)
-      [-377, -92, 5.4], [-370, -85, 5.2], [-354, -67, 5.6], [-348, -60, 5.4],
+      [-344, -131, 5.6], [-335, -138, 6.0], [-324, -138, 5.6], [-339, -111, 14.5],
+      // SW side lawns (compact globular clusters + SRF1 tree at -349,-115 replacing ghost at -370,-85)
+      [-377, -92, 5.4], [-349, -115, 12.8], [-354, -67, 5.6], [-348, -60, 5.4],
       [-342, -54, 5.6], [-345, -67, 5.2], [-352, -74, 5.2],
       // SE side lawns
       [-302, -46, 5.8], [-294, -54, 5.5], [-286, -62, 5.6], [-276, -70, 5.8], [-276, -83, 5.8],
-      // NE side behind church
-      [-289, -98, 6.0], [-292, -112, 5.8],
+      // NE side behind church (moved off sidewalk onto church lawn)
+      [-289, -98, 6.0], [-295.5, -109.5, 5.8],
     ];
     // Kuzmányho 627/9. The crown overlaps the low roof at its back.
     // Trunk below its estimated centre in the court, based on the
@@ -1554,6 +1607,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const shInst = new THREE.InstancedMesh(shGeo, treeShadowMat, maxTrees);
 
     const dummy = new THREE.Object3D();
+    const shUpVec = new THREE.Vector3(0, 1, 0);
+    const shNormVec = new THREE.Vector3();
     const leafColor = new THREE.Color();
     const leafPalette = [0xe7eece, 0xd4e1ce, 0xf8f2cd, 0xd4d8c0, 0xd4e2c2];
 
@@ -1583,9 +1638,19 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
 
-      dummy.position.set(tx, ty + 0.32, tz);
-      dummy.rotation.set(0, 0, 0);
-      dummy.scale.set(th * 0.78 * width, 1, th * 0.78 * width);
+      // Align ground shadow disc to local DEM slope normal (prevents 1 m hovering discs on steep hills!)
+      const gx = (dem.heightAt(tx + 1.5, tz) - dem.heightAt(tx - 1.5, tz)) / 3.0;
+      const gz = (dem.heightAt(tx, tz + 1.5) - dem.heightAt(tx, tz - 1.5)) / 3.0;
+      const slopeGrad = Math.hypot(gx, gz);
+      if (slopeGrad > 0.14) {
+        dummy.position.set(tx, ty - 5, tz);
+        dummy.scale.set(0, 0, 0);
+      } else {
+        shNormVec.set(-gx, 1, -gz).normalize();
+        dummy.position.set(tx, ty + 0.24, tz);
+        dummy.quaternion.setFromUnitVectors(shUpVec, shNormVec);
+        dummy.scale.set(th * 0.78 * width, 1, th * 0.78 * width);
+      }
       dummy.updateMatrix();
       shInst.setMatrixAt(i, dummy.matrix);
 
@@ -1698,13 +1763,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
     };
-    addParkedRow(-441.5, -39.5, 0.6909, 2, 6, 3.6, 10.8, 1);   // Pošta #2198 parking lot
+    addParkedRow(-446.5, -43.0, 0.6909, 2, 5, 3.6, 10.2, 1);   // Pošta #2198 parking lot (synced to trimmed lot)
     addParkedRow(-115.0, -45.0, 0.6900, 2, 7, 3.8, 12.2, 2);   // Kaufland parking lot
-    addParkedRow(-770.0, -250.0, 0.2500, 2, 6, 3.8, 11.8, 3);  // Lidl Sídlisko Západ
-    addParkedRow(55.0, 340.0, 0.4500, 2, 5, 3.8, 11.8, 4);     // Lidl East
-    addParkedRow(115.0, 270.0, 0.4500, 2, 5, 3.8, 11.8, 0);    // Billa
+    addParkedRow(-765.0, -248.0, 0.2500, 2, 5, 3.8, 10.5, 3);  // Lidl Sídlisko Západ (synced to trimmed lot)
+    addParkedRow(32.0, 294.0, 0.5100, 2, 5, 3.8, 10.5, 4);     // Lidl East real front paved lot
+    addParkedRow(104.0, 246.0, 0.4500, 2, 5, 3.8, 9.6, 0);     // Billa real NW paved lot (off green front lawn!)
     addParkedRow(-95.5, 412.5, 0.9630, 1, 4, 3.7, 10.0, 1);    // Teátrium (P. Hostinského 2593)
-    addParkedRow(856.0, 940.5, -0.769, 1, 4, 3.9, 10.0, 2);    // STK u Myšiaka (Školská 38/A) forecourt
+    addParkedRow(854.0, 933.8, -0.769, 1, 4, 3.9, 8.0, 2);     // STK u Myšiaka (Školská 38/A) trimmed apron
     addParkedRow(804.0, 675.0, -2.225, 1, 3, 3.8, 10.0, 3);    // Mimesis Nábytok & Štúdio
 
     // Mount 100% REAL high-poly 3D GLB cars from our 50-car European catalog (ZERO extruded soap-bar placeholders!)

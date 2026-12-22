@@ -909,7 +909,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     });
     const boughGeo = new THREE.PlaneGeometry(1.0, 1.0);
     const addOrganicSpruce = (spx, spz, scale = 1.0) => {
-      const spy = dem.heightAt(spx, spz) + 0.12;
+      const spy = dem.heightAt(spx, spz) - 0.10;
       const spruce = new THREE.Group();
       spruce.position.set(spx, spy, spz);
       const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.30 * scale, 8.8 * scale, 10), mats.treeBark);
@@ -951,14 +951,13 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       root.add(spruce);
       colliders.push({ type: 'circle', x: spx, z: spz, r: 0.95 * scale });
     };
-    // Real twin spruces SW of Kostol sv. Jána Krstiteľa (SRF1 OBJ6/OBJ7 & photo-verified)
+    // Real twin spruces SW of Kostol sv. Jána Krstiteľa (SRF1 OBJ6/OBJ7 & photo-verified; Church_SW_2 = 18.7 m)
     addOrganicSpruce(-324.2, -74.5, 1.55);
-    addOrganicSpruce(-329.0, -69.5, 1.30);
-    // Jánošíkova street spruces on the front lawn verge 3.7 m clear of #2203 walls & balconies!
-    addOrganicSpruce(-439.5, -92.5, 1.15);
-    addOrganicSpruce(-451.2, -83.2, 1.25);
-    addOrganicSpruce(-469.2, -70.4, 1.10);
-    addOrganicSpruce(-489.5, -51.8, 1.20);
+    addOrganicSpruce(-329.0, -69.5, 1.65);
+    // Jánošíkova street conifers at 2026 SRF1-verified tall tree coordinates (ghost at -489.5,-51.8 removed!)
+    addOrganicSpruce(-459.0, -49.0, 1.05);
+    addOrganicSpruce(-477.0, -59.0, 1.28);
+    addOrganicSpruce(-509.0, -77.0, 1.48);
 
     // 5) Authentic Low White Rounded Granite Dome Bollards (kamenné pologule — exact Photos 1, 2 & 3!)
     const domeBollardGeo = new THREE.SphereGeometry(0.32, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.62);
@@ -1595,7 +1594,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
 
       // 100% alpha-cutout botanical globosa maples (14 dense crossed leaf cards, ZERO solid spheres!)
       const addGlobosaTree = (txp, tzp, scale = 1.0) => {
-        const typ = dem.heightAt(txp, tzp) + 0.14;
+        const typ = dem.heightAt(txp, tzp) - 0.10;
         const grp = new THREE.Group();
         grp.position.set(txp, typ, tzp);
         const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * scale, 0.16 * scale, 2.2 * scale, 8), mats.treeBark);
@@ -1628,7 +1627,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
 
       // 100% alpha-cutout botanical silver-blue spruces (layered branch whorls, ZERO cartoon cones!)
       const addBlueSpruce = (sxp, szp, scale = 1.0) => {
-        const syp = dem.heightAt(sxp, szp) + 0.14;
+        const syp = dem.heightAt(sxp, szp) - 0.10;
         const grp = new THREE.Group();
         grp.position.set(sxp, syp, szp);
         const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.19 * scale, 6.8 * scale, 8), mats.treeBark);
@@ -1661,7 +1660,7 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
 
       // Natural alpha-cutout leafy boxwood shrubs (ZERO solid green balls!)
       const addLawnShrub = (bx, bz, sc = 1.0) => {
-        const by = dem.heightAt(bx, bz) + 0.14;
+        const by = dem.heightAt(bx, bz) - 0.08;
         const grp = new THREE.Group();
         grp.position.set(bx, by, bz);
         const cards = [
@@ -1682,13 +1681,13 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         root.add(grp);
       };
 
-      // Globosa maples lining the Alej dejateľov lawn strip (clear of Daxner monument at -143.3, 45.1!)
+      // Globosa maples lining the Alej dejateľov lawn strips (strictly off the 5.4 m paved promenade!)
       const ALEJ_GLOBOSA = [
-        [-187.5, 2.5, 1.05],
-        [-178.5, 13.0, 1.12],
-        [-169.5, 23.5, 1.08],
+        [-190.2, 0.2, 1.05],
+        [-174.5, 19.5, 1.12],
+        [-164.5, 30.5, 1.08],
         [-159.5, 35.5, 1.15],
-        [-151.5, 49.5, 1.08],
+        [-154.3, 47.0, 1.08],
         [-137.0, 58.0, 1.15],
         [-127.0, 68.0, 1.12],
         [-115.0, 81.5, 1.10],
@@ -1705,14 +1704,14 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       ];
       for (const [sxp, szp, sc] of ALEJ_SPRUCES) addBlueSpruce(sxp, szp, sc);
 
-      // Natural leafy shrubs nestled along the lawn borders
+      // Natural leafy shrubs nestled strictly inside the flanking lawn borders (zero promenade overlap!)
       const ALEJ_SHRUBS = [
-        [-184.5, 5.8, 1.00],
+        [-187.4, 3.4, 1.00],
         [-176.2, 15.0, 0.92],
         [-164.0, 28.5, 1.05],
-        [-154.5, 42.5, 0.95],
+        [-160.2, 42.0, 0.95],
         [-132.5, 62.0, 0.92],
-        [-120.5, 74.5, 1.00],
+        [-123.8, 71.8, 1.00],
       ];
       for (const [sx, sz, sc] of ALEJ_SHRUBS) addLawnShrub(sx, sz, sc);
     }

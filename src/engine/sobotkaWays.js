@@ -5,7 +5,7 @@ import {MeshStandardMaterial} from 'three';
 // nodes. Seat them a little below the asphalt so a crossing never creates
 // a 3D kerb in a travel lane. Keep mapped traffic islands between crossings.
 const up=[0,1,0];
-export function addMappedWalks(builder,dem,mats,walks,zebra){
+export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarBridge=null){
   if (!walks?.length) return;
   if (!mats.westTrail) mats.westTrail=new MeshStandardMaterial({
     color:0xc6bfa9,roughness:0.98,map:mats.roadPlain?.map??null,normalMap:mats.roadPlain?.normalMap??null
@@ -35,7 +35,14 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
     const field=!bridge&&earth.has(surface);
     const key=field?'westTrail':surface==='asphalt'?'roadPlain':'sidewalk';
     const rise=field ? .042 : .126;
-    const at=(x,z,lift=0)=>[x,grade(x,z)+rise+(.24-rise)*lift,z];
+    const at=(x,z,lift=0)=>{
+      let y=grade(x,z)+rise+(.24-rise)*lift;
+      if(!bridge&&lift<.05&&roadAt){
+        const ry=roadAt(x,z);
+        if(ry!==null&&y>ry-.035)y=ry-.035;
+      }
+      return [x,y,z];
+    };
     const uv=q=>[q[0]/2.2,q[2]/2.2];
     const length=bridge?p.slice(1).reduce((sum,[x,z],i)=>sum+Math.hypot(x-p[i][0],z-p[i][1]),0):0;
     let last,travelled=0;
@@ -73,6 +80,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
         (Math.hypot(p[0][0] + 1244.7, p[0][1] - 6.1) < 3) || // Hojdací most (bespoke suspension bridge in landmarks.js)
         (Math.hypot(p[0][0] + 636.7, p[0][1] - 321.3) < 3)    // Sídlisko Západ Warren truss (landmarks.js)
       );
+      const isParallelCarBridge = bridge && nearCarBridge && nearCarBridge((x+a)*.5, (z+b)*.5);
       for(let j=1;j<=steps;j++){
         const s=x+dx*j/steps,t=z+dz*j/steps;
         const [l,r]=cut(s,t,L*j/steps,j===steps?end:null);
@@ -85,9 +93,17 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
           builder.addQuad('stonePlinth', rb, r1b, l1b, lb, [0,0],[1,0],[1,1],[0,1], [0,-1,0]);
           builder.addQuad('stonePlinth', lb, l1b, l, left, [0,0],[1,0],[1,0.3],[0,0.3], [nx/(width*.5||1),0,nz/(width*.5||1)]);
           builder.addQuad('stonePlinth', r1b, rb, right, r, [0,0],[1,0],[1,0.3],[0,0.3], [-nx/(width*.5||1),0,-nz/(width*.5||1)]);
-          if(!isHeroBridge){
+          if(!isHeroBridge && !isParallelCarBridge){
             // Clean 1.05m metallic steel pedestrian bridge railings on both sides
             const onx = nx / (width * 0.5 || 1), onz = nz / (width * 0.5 || 1);
+            const emitPost = (pt) => {
+              const pr = 0.04;
+              const px = pt[0], py0 = pt[1], py1 = pt[1] + 1.06, pz = pt[2];
+              builder.addQuad('anthraciteMetal', [px-pr,py0,pz+pr],[px+pr,py0,pz+pr],[px+pr,py1,pz+pr],[px-pr,py1,pz+pr],[0,0],[1,0],[1,1],[0,1],[0,0,1]);
+              builder.addQuad('anthraciteMetal', [px+pr,py0,pz-pr],[px-pr,py0,pz-pr],[px-pr,py1,pz-pr],[px+pr,py1,pz-pr],[0,0],[1,0],[1,1],[0,1],[0,0,-1]);
+              builder.addQuad('anthraciteMetal', [px+pr,py0,pz+pr],[px+pr,py0,pz-pr],[px+pr,py1,pz-pr],[px+pr,py1,pz+pr],[0,0],[1,0],[1,1],[0,1],[1,0,0]);
+              builder.addQuad('anthraciteMetal', [px-pr,py0,pz-pr],[px-pr,py0,pz+pr],[px-pr,py1,pz+pr],[px-pr,py1,pz-pr],[0,0],[1,0],[1,1],[0,1],[-1,0,0]);
+            };
             for(const [pA, pB, sgn] of [[left, l, 1], [right, r, -1]]){
               const nVec = [onx * sgn, 0, onz * sgn];
               for(const [y0, y1] of [[0.50, 0.57], [0.98, 1.06]]){
@@ -102,11 +118,8 @@ export function addMappedWalks(builder,dem,mats,walks,zebra){
                   [0,0],[1,0],[1,1],[0,1], [-nVec[0],0,-nVec[2]]
                 );
               }
-              // Vertical steel stanchion post at segment start
-              const pr = 0.04;
-              const px = pA[0], py0 = pA[1], py1 = pA[1] + 1.06, pz = pA[2];
-              builder.addQuad('anthraciteMetal', [px-pr,py0,pz+pr],[px+pr,py0,pz+pr],[px+pr,py1,pz+pr],[px-pr,py1,pz+pr],[0,0],[1,0],[1,1],[0,1],[0,0,1]);
-              builder.addQuad('anthraciteMetal', [px+pr,py0,pz-pr],[px-pr,py0,pz-pr],[px-pr,py1,pz-pr],[px+pr,py1,pz-pr],[0,0],[1,0],[1,1],[0,1],[0,0,-1]);
+              emitPost(pA);
+              if(j === steps) emitPost(pB);
             }
           }
         }

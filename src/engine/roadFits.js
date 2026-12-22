@@ -1,12 +1,16 @@
 const roadCfg = {
-  trunk:        ['roadMarked', 10.2, false, 0.190, true],
-  primary:      ['roadMarked', 9.2,  true,  0.185, true],
-  secondary:    ['roadMarked', 8.0,  true,  0.180, true],
-  tertiary:     ['roadMarked', 7.2,  true,  0.175, true],
-  residential:  ['roadPlain',  6.0,  true,  0.170, true],
-  unclassified: ['roadPlain',  5.2,  false, 0.165, true],
-  service:      ['roadPlain',  4.2,  false, 0.160, true],
-  pedestrian:   ['cobble',     5.4,  false, 0.135, false],
+  trunk:          ['roadMarked', 10.2, false, 0.190, true],
+  primary:        ['roadMarked', 9.2,  true,  0.185, true],
+  primary_link:   ['roadMarked', 7.5,  false, 0.184, true],
+  secondary:      ['roadMarked', 8.0,  true,  0.180, true],
+  secondary_link: ['roadMarked', 6.5,  false, 0.179, true],
+  tertiary:       ['roadMarked', 7.2,  true,  0.175, true],
+  tertiary_link:  ['roadPlain',  6.0,  false, 0.174, true],
+  residential:    ['roadPlain',  6.0,  true,  0.170, true],
+  living_street:  ['roadPlain',  5.2,  false, 0.168, true],
+  unclassified:   ['roadPlain',  5.2,  false, 0.165, true],
+  service:        ['roadPlain',  4.2,  false, 0.160, true],
+  pedestrian:     ['cobble',     5.4,  false, 0.135, false],
 };
 
 // Fitted access lanes use the same width for asphalt, junction pads

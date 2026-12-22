@@ -312,8 +312,8 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
 
   const toRender = [];
   const tryAddSpan = (x0, z0, tx, tz, nx, nz, totalLen, u, minSep = 5.2) => {
-    if (totalLen < 2.4) return false;
-    const uc = Math.max(1.25, Math.min(totalLen - 1.25, u));
+    if (totalLen < 2.95) return false;
+    const uc = Math.max(1.48, Math.min(totalLen - 1.48, u));
     const wx = x0 + tx * uc;
     const wz = z0 + tz * uc;
     if (placedXZ.some(([px, pz]) => Math.hypot(wx - px, wz - pz) < minSep)) return false;
@@ -321,12 +321,13 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
     toRender.push({ x0, z0, tx, tz, nx, nz, u: uc });
     return true;
   };
-  const tryAdd = (edge, u, minSep = 5.2) => {
+  const tryAdd = (edge, u, minSep = 5.2, spanOverride = null) => {
     if (edge < 0 || edge >= pts.length) return false;
     const e = edges[edge];
-    if (!e || e.party || e.len < 2.4) return false;
+    const effLen = spanOverride ?? e?.len ?? 0;
+    if (!e || e.party || effLen < 2.95) return false;
     const [x0, z0] = pts[edge];
-    return tryAddSpan(x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len, u, minSep);
+    return tryAddSpan(x0, z0, e.tx, e.tz, -e.tz, e.tx, effLen, u, minSep);
   };
 
   // 1. Explicit J. Bodona verified rear entrances (#915, #918, #921, #932)
@@ -345,8 +346,8 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   if (explicit?.length) {
     for (const spec of explicit) {
       if (spec.edge < pts.length) {
-        const len = edges[spec.edge]?.len ?? 0;
-        tryAdd(spec.edge, spec.u ?? len * 0.5, 2.5);
+        const len = spec.span ?? edges[spec.edge]?.len ?? 0;
+        tryAdd(spec.edge, spec.u ?? len * 0.5, 2.5, spec.span ?? null);
       }
     }
     for (const r of toRender) {
@@ -374,73 +375,27 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
     }
   }
 
-  // 2C. SRF1-verified street-side & courtyard entrances on Sídlisko Západ blocks
-  //     (#930 L. Svobodu 1751, #929 L. Svobodu 1741, #927 T. Vansovej 1750,
-  //     #850 & #935 Dr. V. Clementisa) and Malohontská H-towers (#2317–#2320).
-  if (b.i === 930 && pts.length === 77) {
-    // All 8 south street-side entrances beneath the 8 red loggia stacks (SRF1 88k pts)
-    // plus any missing north courtyard stairwell shafts.
-    for (const ei of [30, 34, 39, 44, 49, 53, 58, 63, 0, 4, 8, 12, 16, 20, 24, 69]) {
-      const e = edges[ei];
-      if (e && !e.party && e.len >= 2.2) tryAdd(ei, e.len * 0.5, 5.2);
-    }
-  }
-  if (b.i === 929 && pts.length === 56) {
-    // All 7 north stair shafts + projected 7 south street-side entrances beneath red loggias.
-    for (const ei of [15, 21, 29, 33, 41, 49, 53]) {
-      const e = edges[ei];
-      if (!e || e.party || e.len < 2.2) continue;
-      tryAdd(ei, e.len * 0.5, 5.2);
-      const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
-      const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
-      if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
-    }
-  }
-  if (b.i === 927 && pts.length === 56) {
-    // All 7 north stair shafts + projected 7 SW yellow-loggia ground-floor entrances (SRF1 83k pts).
-    for (const ei of [1, 5, 13, 17, 29, 35, 39]) {
-      const e = edges[ei];
-      if (!e || e.party || e.len < 2.2) continue;
-      tryAdd(ei, e.len * 0.5, 5.2);
-      const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
-      const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
-      if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
-    }
-  }
+  // 2C. SRF1-verified street-side & courtyard entrances on Dr. V. Clementisa (#850 & #935).
+  //     (#930/#929/#927/#5724/#5872/#2317-#2320 verified in 2026 SRF1 + photos to have 0 doors
+  //     on their cellar/balcony elevations; their real entrances come from blockStairs/estateFacades.)
   if (b.i === 850 && pts.length === 54) {
-    // 5 stairwell towers on NE courtyard + Dr. V. Clementisa street-facing bays (SRF1 83k pts).
+    // 6 stairwell towers on NE courtyard + all 6 Dr. V. Clementisa SW street-facing entrances (incl. e0 & e16!).
     for (const ei of [20, 24, 32, 36, 44, 48, 2, 6, 10, 14]) {
       const e = edges[ei];
-      if (e && !e.party && e.len >= 2.4) tryAdd(ei, e.len * 0.5, 5.2);
+      if (e && !e.party && e.len >= 2.95) tryAdd(ei, e.len * 0.5, 5.2);
     }
+    tryAdd(0, 5.5, 5.2);
+    tryAdd(16, 13.5, 5.2);
   }
   if (b.i === 935 && pts.length === 36) {
     // 3 stairwell bays facing Dr. V. Clementisa + opposite courtyard doors (SRF1 31k pts).
     for (const ei of [10, 14, 18]) {
       const e = edges[ei];
-      if (!e || e.party || e.len < 2.4) continue;
+      if (!e || e.party || e.len < 2.95) continue;
       tryAdd(ei, e.len * 0.5, 5.2);
       const [px, pz] = pointOnEdge(pts, ei, e.len * 0.5);
       const hit = projectToOppositeRun(runs, px, pz, e.tz, -e.tx, -e.side);
       if (hit) tryAddSpan(hit.run.x0, hit.run.z0, hit.run.tx, hit.run.tz, hit.run.nx, hit.run.nz, hit.run.totalLen, hit.u, 5.2);
-    }
-  }
-  if ([2317, 2318, 2319, 2320].includes(b.i) && pts.length === 24) {
-    // Malohontská H-towers: ensure recessed NE bay also has a clean architectural entry portal.
-    const neEdge = b.i === 2320 ? 11 : 21;
-    const e = edges[neEdge];
-    if (e && !e.party && e.len >= 2.2) {
-      const [x0, z0] = pts[neEdge];
-      renderPortalAssembly(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len * 0.5);
-    }
-  }
-  if ((b.i === 5724 || b.i === 5872) && pts.length === 4) {
-    // L. Svobodu 8-storey blocks #5724 & #5872: SRF1-verified through-entrances on SW street elevation (e0)
-    // aligned directly opposite the 4 courtyard stairwell axes on e2.
-    const e0 = edges[0];
-    if (e0 && !e0.party && e0.len > 55) {
-      const axes = b.i === 5724 ? [8.4, 22.9, 41.3, 55.8] : [8.1, 22.6, 40.9, 55.4];
-      for (const u of axes) tryAdd(0, u, 5.2);
     }
   }
   if (b.i === 2374 && pts.length >= 2) {
@@ -478,7 +433,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   }
 
   // 3. Under-served multi-address apartment blocks: fill missing entrances ONLY
-  //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i].
+  //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i] (strictly capped at targetN!).
   const targetN = TARGET_SECTIONS[b.i];
   const primarySeeds = [...(entries || [])].map(d => {
     const e = edges[d.edge];
@@ -499,9 +454,10 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
     }
     const planned = distributeAlongSide(runs, primSide, targetN);
     for (const p of planned) {
+      if (primarySeeds.length >= targetN) break;
       const { run, u } = p;
       if (tryAddSpan(run.x0, run.z0, run.tx, run.tz, run.nx, run.nz, run.totalLen, u, 6.5)) {
-        const uc = Math.max(1.25, Math.min(run.totalLen - 1.25, u));
+        const uc = Math.max(1.48, Math.min(run.totalLen - 1.48, u));
         primarySeeds.push({
           side: run.side,
           px: run.x0 + run.tx * uc,

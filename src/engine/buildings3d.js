@@ -807,11 +807,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     for (let i = 0; i < pts.length; i++) {
       const fl = flags[i] || 0;
       if ((fl & 1) !== 0 || closed(i) || portal?.limits(i)) continue;
+      if (cat === 'house' && houseEntry(b, i) === null) continue;
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[(i + 1) % pts.length];
       const dx = x1 - x0, dz = z1 - z0;
       const seg = Math.hypot(dx, dz);
-      if (seg < 3.5) continue;
+      if (seg < (cat === 'garage' ? 2.35 : 3.5)) continue;
       const isSt = (fl & 2) !== 0;
       const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
       const nxE = -dz / seg, nzE = dx / seg;
@@ -820,7 +821,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const sqDot = dSq > 1e-4 ? (nxE * toSqX + nzE * toSqZ) / dSq : 0;
       const plazaBonus = (dSq < 118 && sqDot > 0.45) ? (220 + sqDot * 80 - dSq * 0.5) : 0;
       const roadBonus = (!isSt && roadDoorEdge === i) ? 120 : 0;
-      const score = plazaBonus + (isSt ? 100 : 0) + roadBonus + seg;
+      const segBonus = Math.min(seg, 12.0);
+      const score = plazaBonus + (isSt ? 100 : 0) + roadBonus + segBonus;
       if (score > bestStreetScore) {
         bestStreetScore = score;
         primaryStreetEdge = i;
@@ -1019,8 +1021,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
       const entrySpan=onFace[0]?.span??seg;
       const checkedBays=b.west?sobotkaFactoryBays(b,i,seg):b.blueHallBays53?.[i]??(idx===5589?plantBays73(b,i):null);
+      const effEntry = (!Array.isArray(entry) && entry != null && !closed(entry) && !(cat === 'house' && houseEntry(b, entry) === null))
+        ? entry : primaryStreetEdge;
       const access=checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
-        (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : (entry!=null && !closed(entry) ? entry : primaryStreetEdge)===i) : door!==null);
+        (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
@@ -1051,7 +1055,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         if(b.janosikova94&&renderJanosikova94(b,i,bldBuilder,dem,gateVariants[6],gateTints))continue;
         // Only the likely access edge gets a gate. Party walls stay clear.
 
-        if ((i===entry || b.garageEntries?.includes(i)) && seg>=2.35 && b.h>=1.8) {
+        const garageAccess = i===entry || b.garageEntries?.includes(i) || (entry==null && !b.garageEntries?.length && i===primaryStreetEdge);
+        if (garageAccess && seg>=2.35 && b.h>=1.8) {
           const n=b.gateCounts?.[i] ?? Math.max(1,Math.min(16,Math.round(seg/3.45)));
           const defaultWidth=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
@@ -1062,7 +1067,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             // Long garage rows can cross several metres of relief.
             const base=dem.surfaceAt(x+.038*nx,z+.038*nz);
             const height=Math.min(measured?.height??2.42,yTop-base-.18);
-            if (height<1.5) continue;
+            if (height<1.35) continue;
             const y=base+height*.5;
             const palette=[0,0,1,2,3,3,4,4,5];
             const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : measured?.rgb??b.photoGates?.[i]?.[j];
@@ -1124,7 +1129,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           continue;
         }
         const display=cell.kind==='shop';
-        const glass=display ? shopGlassPool :
+        const nonRes = ['commercial','retail','supermarket','modern_office','office','civic','industrial','hall'].includes(cat)
+          || (old && ['office','trade','industrial'].includes(b.use) && !b.square);
+        const glass=(display || nonRes) ? shopGlassPool :
           old ? (idx%2?glassHistBPool:glassHistPool) : glassModPool;
         const depth=old?.205:house?.16:.125;
         // Set glazing behind the facade, with four solid reveals and a sill.
@@ -1137,13 +1144,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           box(reveal,u,y+sign*(h-fw)/2,-depth/2,w-2*fw+.003,fw,depth+.045);
         }
         box(old?trimPool:ironPool,u,cell.b-.019,.035,w+.116,.046,.16);
-        if(old){
+        if(old && !nonRes){
           box(trimPool,u,cell.t+.043,.055,w+.21,.084,.116);
           for(const sign of [-1,1])box(trimPool,u+sign*(w+.084)/2,y,.03,.084,h+.05,.07);
         }
         if(display) {
           if(h>1.8)box(framePool,u,cell.t-.42,-.06,w,.054,.098);
           if(w>2.65)box(framePool,u,y,-.05,.065,h,.10);
+        } else if (nonRes && w > 1.55) {
+          box(framePool,u,y,-depth+.025,.052,h-.02,.06);
         }
         if(cell.deck82&&zeleznicnaDeck82(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool))continue;
         if(cell.pier87&&loggia87(b,i,cell,bldBuilder,yStreet,(x,z)=>dem.surfaceAt(x,z)-yStreet,colliderGrid,box,trimPool))continue;
