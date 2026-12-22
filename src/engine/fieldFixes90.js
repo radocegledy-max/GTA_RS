@@ -1414,6 +1414,60 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      // v43.04 NW Košická cesta: #4144 Bývalé mlyny warehouse, RISO-R Konzerváreň halls (#4214-#4218), Shell Select (#4129)
+      case 4144:
+        // 89.3 m industrial warehouse along Košická cesta (north of grain silos)
+        b.c = 'industrial';
+        b.h = 6.20;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 6.20 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      case 4215:
+      case 4214:
+      case 4216:
+      case 4217:
+        // RISO-R s.r.o. Konzerváreň (Košická cesta 2074): single-storey industrial production halls
+        // (2024 orthophoto shows massive flat halls with rooftop PV solar panels, NOT apartment/office blocks!)
+        b.c = 'industrial';
+        b.h = 7.40;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.40 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      case 4218:
+        // RISO-R s.r.o. 2-storey east administration & entrance wing
+        b.c = 'commercial';
+        b.h = 7.50;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.50 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      case 4129:
+        // Shell Select convenience shop (Čerpacia stanica Shell Rimavská Sobota, Košická cesta 2223)
+        b.c = 'commercial';
+        b.h = 4.55;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.55 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
       default:
         break;
     }

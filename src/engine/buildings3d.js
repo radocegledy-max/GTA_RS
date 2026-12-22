@@ -1,5 +1,6 @@
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
+import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
 import {renderPumpShop} from './kosickaPump.js';
@@ -671,6 +672,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.amphitheatre && renderAmphitheatre(b,bldBuilder,b.yg+.14,colliderGrid))continue;
     // 1. Open architectural canopies (Autobusová stanica, gas stations)
     if (b.c === 'canopy') {
+      if (renderShellCanopy161(b,bldBuilder,dem,mats,colliderGrid)) continue;
       if (renderCoveredLink47(b,bldBuilder,dem,colliderGrid)) continue;
       if (renderMarketBay59(b,bldBuilder,colliderGrid)) continue;
       if (renderPlatforms58(b,bldBuilder,dem,colliderGrid)) continue;
@@ -1018,6 +1020,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (idx===2793&&trznaWall85(b,i,bldBuilder,yStreet,sectionWalls,colliderGrid)) continue;
       if (idx===4595&&i===7&&mikszathWing88(b,bldBuilder,yStreet,colliderGrid)) continue;
       if (!isParty && renderCommercialFront160(b,i,bldBuilder,yStreet,dem,mats)) continue;
+      if ((!isParty || (idx === 4129 && i === 0)) && renderKosickaIndustrial161(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if ((!isParty || (idx === 4056 && i === 0)) && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
@@ -1718,6 +1721,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         const a = cap.allPts[cap.indices[t]], bb = cap.allPts[cap.indices[t + 1]], c = cap.allPts[cap.indices[t + 2]];
         bldBuilder.addTri(roofKey, [a[0], yTop + 0.08, a[1]], [bb[0], yTop + 0.08, bb[1]], [c[0], yTop + 0.08, c[1]], [a[0] / 5, a[1] / 5], [bb[0] / 5, bb[1] / 5], [c[0] / 5, c[1] / 5], [0, 1, 0], roofRgb);
       }
+      if (idx === 4215 || idx === 4214) renderRisoSolarRoof161(b, bldBuilder, yTop);
     }
 
     // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls

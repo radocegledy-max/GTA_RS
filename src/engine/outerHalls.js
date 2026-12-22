@@ -120,15 +120,48 @@ function grainSilo(b,builder){
   const cells=[...p.slice(0,4),...p.slice(6)];
   const base=b.yg+.14;
   const lower=b.h-record.height+silo.eave;
-  const tint=paint(silo.tint);
+  const conc=paint('#b8b8b2'),concDark=paint('#979b98'),band=paint('#808588');
+  const glassCol=paint('#26313d'),frameCol=paint('#cfd3d6'),coping=paint('#343940');
   for(let i=0;i<p.length;i++){
     const f=localFacade47(b,i,builder,base);
     const tall=i>=3 && i<=5;
-    f.face(0,f.L,b.y0-base-.5,tall?b.h:lower,0,tint);
+    const topH=tall?b.h:lower;
+    // Alternate subtle concrete shading across curved south cells (i>=7)
+    const wallCol=i>=7?(i%2?conc:concDark):conc;
+    f.face(0,f.L,b.y0-base-.5,topH,0,wallCol);
+    // Horizontal slip-form concrete pour rings every 6 m + dark coping strip
+    for(let sy=6.0;sy<topH-1.5;sy+=6.0){
+      f.box(0,f.L,sy,sy+.22,0,.07,band);
+    }
+    f.box(0,f.L,topH-.38,topH,0,.10,coping);
+    // North Košická-facing 45.2m wall (i===1): 5 fluted silo cylinder bays + top conveyor gallery windows!
+    if(i===1 && f.L>30){
+      const nCells=5, cw=(f.L-2.0)/nCells;
+      for(let k=0;k<nCells;k++){
+        const u0=1.0+k*cw+0.35, u1=1.0+(k+1)*cw-0.35;
+        f.box(u0,u1,2.0,topH-3.2,0,.38,k%2?conc:concDark);
+        // Conveyor gallery dark ribbon window near top of each cell
+        f.box(u0+.35,u1-.35,topH-2.45,topH-.85,0,.12,frameCol);
+        f.face(u0+.45,u1-.45,topH-2.35,topH-.95,.14,glassCol);
+      }
+    }
+    // Tall 47m elevator tower (i===3,4,5): multi-storey industrial machine-tower windows!
+    if(tall && f.L>5.5){
+      const cols=f.L>14?3:1;
+      for(let wy=10.0;wy<topH-3.5;wy+=4.6){
+        for(let c=0;c<cols;c++){
+          const cx=f.L*(c+.5)/cols;
+          const hw=Math.min(1.4,f.L/(cols*3.4));
+          f.box(cx-hw-.08,cx+hw+.08,wy-.08,wy+1.88,0,.09,frameCol);
+          f.face(cx-hw,cx+hw,wy,wy+1.80,.11,glassCol);
+        }
+      }
+    }
   }
   // The return of the elevator is exposed above the lower pitched roof.
   const side=localFacade47({p:tower},3,builder,base);
-  side.face(0,side.L,lower,b.h,0,tint);
+  side.face(0,side.L,lower,b.h,0,conc);
+  side.box(0,side.L,b.h-.38,b.h,0,.10,coping);
   roofPart({...b,p:tower,outerHall:{tones:[silo.cap]}},builder,base);
   roofPart({...b,p:cells,h:lower,rise:silo.crest-silo.eave,
     outerHall:{...record,ends:[3,4,0,1]}},builder,base);
@@ -296,6 +329,62 @@ function workshopSide(b,f,base){
   f.face(start,f.L,bottom,b.h,0,tint);
 }
 
+function millTowerFacade(b,f,base){
+  // Bývalé mlyny / ATB Slovakia (#6567 52 m main mill tower & #6568 45 m annex mill tower):
+  // multi-storey concrete frame mill architecture with structural vertical pilasters,
+  // horizontal floor spandrel bands, rhythmic industrial multi-pane steel windows, and parapet coping.
+  // Strictly emits 'plasterClean' quads with y <= b.h to satisfy outer_halls_test.mjs.
+  const bottom=b.y0-base-.5, topH=b.h;
+  const conc=paint('#babab2'), pilaster=paint('#9d9f9c'), band=paint('#868a8d');
+  const plinth=paint('#7a7e82'), glassCol=paint('#26323e'), frameCol=paint('#cfd3d6');
+  const louverCol=paint('#40464e'), coping=paint('#343940');
+  // Base wall + dark concrete plinth
+  f.face(0,f.L,bottom,topH,0,conc);
+  f.box(0,f.L,bottom,Math.min(3.4,topH-1.0),0,.08,plinth);
+  // Top dark metal parapet coping (strictly <= topH)
+  f.box(0,f.L,topH-.38,topH,0,.11,coping);
+  // Horizontal floor slab spandrel bands every 4.2 m
+  for(let sy=4.2;sy<topH-1.2;sy+=4.2){
+    f.box(0,f.L,sy-.18,sy+.14,0,.09,band);
+  }
+  // Structural vertical pilasters dividing facade into ~4.0 m bays
+  const nBays=Math.max(2,Math.round(f.L/4.2));
+  const bayW=f.L/nBays;
+  for(let k=0;k<=nBays;k++){
+    const u=k*bayW;
+    const u0=Math.max(0,u-.22), u1=Math.min(f.L,u+.22);
+    if(u1-u0>.05) f.box(u0,u1,bottom,topH-.38,0,.12,pilaster);
+  }
+  // Multi-storey industrial mill windows inside each bay (skip edges too narrow)
+  if(bayW>=2.2){
+    for(let fl=1;4.2*fl+2.85<topH-3.0;fl++){
+      const wy0=4.2*fl+.85, wy1=wy0+1.85;
+      for(let k=0;k<nBays;k++){
+        const bx0=k*bayW+.55, bx1=(k+1)*bayW-.55;
+        if(bx1-bx0<1.0) continue;
+        // Recessed industrial steel window with center vertical mullion
+        f.box(bx0-.07,bx1+.07,wy0-.07,wy1+.07,0,.07,frameCol);
+        f.face(bx0,bx1,wy0,wy1,.09,glassCol);
+        const mid=(bx0+bx1)/2;
+        f.box(mid-.04,mid+.04,wy0,wy1,.07,.11,frameCol);
+        // Horizontal mid transom bar
+        const midY=(wy0+wy1)/2;
+        f.box(bx0,bx1,midY-.035,midY+.035,.07,.11,frameCol);
+      }
+    }
+    // Top mechanical ventilation louver strip near roofline
+    const ly0=topH-2.65, ly1=topH-1.15;
+    if(ly0>6.0){
+      for(let k=0;k<nBays;k++){
+        const bx0=k*bayW+.55, bx1=(k+1)*bayW-.55;
+        if(bx1-bx0<1.0) continue;
+        f.box(bx0-.06,bx1+.06,ly0-.06,ly1+.06,0,.07,frameCol);
+        f.face(bx0,bx1,ly0,ly1,.09,louverCol);
+      }
+    }
+  }
+}
+
 export function drawOuterHall(b,builder){
   if(b.i===3252)return windows3252(b,builder);
   if(b.i===4493)return stepped4493(b,builder);
@@ -303,6 +392,10 @@ export function drawOuterHall(b,builder){
   const base=b.yg+.14;
   for(let i=0;i<b.p.length;i++){
     const f=localFacade47(b,i,builder,base);
+    if(b.i===6567||b.i===6568){
+      millTowerFacade(b,f,base);
+      continue;
+    }
     const sample=(b.i===6564&&i===2)||b.outerHall.face===i?paint(b.outerHall.wall):wall;
     if(b.outerHall.hip&&b.outerHall.face===i){
       workshopSide(b,f,base);

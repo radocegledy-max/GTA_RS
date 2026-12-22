@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.03, Round-3 6-Agent Strict Evidence-Only City Audit across 23 playtest screenshots)
-const CACHE_NAME = 'gta-rs-3d-v43.03';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.04, NW Košická cesta terrain leveling, Bývalé mlyny silos/mills, RISO-R factory halls & Shell fuel station)
+const CACHE_NAME = 'gta-rs-3d-v43.04';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

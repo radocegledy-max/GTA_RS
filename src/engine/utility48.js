@@ -93,26 +93,73 @@ function elevator(b,builder,base,grid){
   const f={x:-1214.06,z:-984.55,dx:.9983757,dz:.0569735};
   const {at,box,prism}=mesh(builder,base,f);
   grid.addPolygon(b.p);
-  // Keep the low wings separate from the eight silo bays. The wing
-  // height remains the previous estimate. SRF1 only sees the east end.
-  prism(b.p,-1.1,.48,'plinthArch');
-  prism(b.p,.48,6.62,'industrialWall',shade);
-  // GKÚ roof outline, using the repeated teeth preserved in the OSM
-  // south wall. The two exposed facets at the east end are visible
-  // through over 30 m of vertical scan sections. The back is inferred.
+  const concrete=[.72,.72,.69],concreteShade=[.62,.63,.60],concreteBand=[.58,.59,.57];
+  const intakeClad=[.64,.66,.68],darkSteel=[.20,.23,.27],headConc=[.68,.69,.67];
+  // 1. Upgraded lower intake hall (0.48..6.62 m): concrete plinth + cool-grey ribbed cladding + dark coping
+  prism(b.p,-1.6,.52,'plinthArch');
+  prism(b.p,.52,6.32,'plasterClean',intakeClad);
+  prism(b.p,6.32,6.64,'anthraciteMetal');
+  // High industrial clerestory ribbon & intake bay doors on north/south intake walls
+  for(const [vSide,sign] of [[-9.25,-1],[9.25,1]]){
+    box(-27.0,vSide,4.55,5.65,38.0,.12,'shopGlass');
+    for(let u=-45;u<=-9;u+=3.0)box(u,vSide+sign*.04,4.50,5.70,.08,.10,'anthraciteMetal');
+  }
+  for(const du of [-42,-28,-14]){
+    box(du,-9.24,.55,4.15,3.8,.16,'anthraciteMetal');
+  }
+
+  // 2. 8-bay fluted concrete cylindrical silo battery (6.6..44.35 m) with alternating cylinder shading!
   const south=Array.from({length:17},(_,j)=>[-49.62+2.735*j,j%2?9.16:6.87]);
   const north=Array.from({length:17},(_,j)=>[-4.45-2.88*j,j%2?-9.2:-6.94]);
   const outline=[...south,[-4.3,6.88],[-4.3,4.39],[-1.23,3.31],[-1.36,-.82],[-4.4,-2.44],...north,
     [-53.17,-4.32],[-53.17,4.9]].map(q=>at(...q));
-  prism(outline,6.6,44.35,'plasterClean',[.74,.81,.76]);
-  prism(outline,44.35,44.61,'trimWhite');
-  // Sawtooth ledge below the dark conveyor roof. Higher returns
-  // on the east head reach 47.9–48.4 m, several to 49.05 m.
+  // Render sawtooth silo walls with alternating concrete cylinder depth shading so all 8 tube bays read crisply!
+  const a=outline.map(([x,z])=>[x,base+6.6,z]),topRing=outline.map(([x,z])=>[x,base+44.35,z]);
+  const winding=outline.reduce((s,[x,z],i)=>{
+    const [u,v]=outline[(i+1)%outline.length];return s+x*v-z*u;
+  },0);
+  if(winding>0){a.reverse();topRing.reverse();}
+  for(let i=0;i<a.length;i++){
+    const j=(i+1)%a.length;
+    const x=a[j][0]-a[i][0],z=a[j][2]-a[i][2],len=Math.hypot(x,z);
+    const col=i%2?concrete:concreteShade;
+    builder.addQuad('plasterClean',a[i],a[j],topRing[j],topRing[i],
+      [0,0],[len/4,0],[len/4,37.75/4],[0,37.75/4],[-z/len,0,x/len],col);
+  }
+  const idxCap=earcut(topRing.flatMap(([x,,z])=>[x,z]));
+  for(let j=0;j<idxCap.length;j+=3){
+    const p=topRing[idxCap[j]],q=topRing[idxCap[j+2]],r=topRing[idxCap[j+1]];
+    builder.addTri('roofBitumen',p,q,r,[p[0]/5,p[2]/5],[q[0]/5,q[2]/5],[r[0]/5,r[2]/5],[0,1,0]);
+  }
+  // Horizontal concrete slip-form pour rings every 6.0 m up the 38 m silo shaft
+  for(const sy of [12.5,18.5,24.5,30.5,36.5,42.5]){
+    prism(outline,sy,sy+.24,'plasterClean',concreteBand);
+  }
+  prism(outline,44.35,44.65,'anthraciteMetal');
+
+  // 3. Upper conveyor headhouse gallery (44.6..48.2 m) with continuous dark industrial ribbon windows!
   const head=[[-52.22,5.98],[-4.3,5.98],[-4.3,4.39],[-1.23,3.31],[-1.36,-.82],[-4.4,-2.44],
     [-4.47,-5.75],[-52.22,-5.75]].map(q=>at(...q));
-  prism(head,44.6,48.02,'plasterClean',pale);
-  prism(head,48.02,48.20,'trimWhite');
-  box(-36.1,-.28,48.19,48.2,4.13,3.47,'roofFlatWhite');
+  prism(head,44.6,48.02,'plasterClean',headConc);
+  prism(head,48.02,48.32,'anthraciteMetal');
+  // Continuous conveyor-gallery ribbon windows along BOTH north (-5.80) and south (+6.03) sides
+  for(const vWin of [-5.80,6.03]){
+    box(-28.3,vWin,45.35,47.15,44.2,.14,'shopGlass');
+    for(let u=-50.0;u<=-6.5;u+=2.9){
+      box(u,vWin,45.30,47.20,.10,.18,'anthraciteMetal');
+    }
+  }
+  // East elevator/stair shaft vertical industrial windows (y = 11..42 m)
+  for(let wy=11.0;wy<=41.0;wy+=4.5){
+    box(-2.8,-2.6,wy,wy+2.1,2.2,.24,'shopGlass');
+    box(-2.8,3.9,wy,wy+2.1,2.2,.24,'shopGlass');
+  }
+  // Rooftop machinery penthouse & steel cyclone dust-collector exhaust stacks
+  box(-36.1,-.28,48.19,49.45,5.2,4.2,'plasterClean',darkSteel);
+  box(-12.5,.20,48.19,50.10,3.8,3.2,'plasterClean',darkSteel);
+  for(const su of [-44,-22,-8]){
+    box(su,-2.2,48.20,51.20,.72,.72,'anthraciteMetal');
+  }
 }
 
 export function renderUtility48(b,builder,base,grid){

@@ -137,8 +137,8 @@ async function boot() {
   statusEl.textContent = 'Načítavam model Rimavskej Soboty…';
   const [osm, demJson, buildings3d, scanFacades, scanManifest, survey, estimates, fencesData, greeneryData, adSurfaces, gltfAssets] = await Promise.all([
     fetch('/data/rimavska-sobota-osm.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
-    fetch('/data/rimavska-sobota-dem.json?v=27').then((r) => r.json()),
-    fetch('/data/rs-buildings-3d.json?v=32', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rimavska-sobota-dem.json?v=28', { cache: 'no-cache' }).then((r) => r.json()),
+    fetch('/data/rs-buildings-3d.json?v=33', { cache: 'no-cache' }).then((r) => r.json()),
     fetch('/data/rs-scan-facades.json?v=32', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
