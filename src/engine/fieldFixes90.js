@@ -177,17 +177,17 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 1278:
-        // Jánošíkova 1761/3 (Mäsové lahôdky Tauris): single-storey retail pavilion
-        // with pitched roof covering SRF1 6.4–9.0 m ridge returns, not a 2-storey office block.
+        // Jánošíkova 1761/3 (Mäsové lahôdky Tauris): 2024 orthophoto proves flat-roof
+        // single-storey retail pavilion (h=4.55 m), NOT an 8.66 m pitched hip roof!
         b.c = 'commercial';
         b.h = 4.55;
-        b.rf = { m: 'hip', e: b.p };
-        b.r = 'roofSlate';
-        b.surveyRidge = 8.66;
-        b.rise = 4.11;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
         b.calibrated = false;
         b.estimate = { source: 'scan', h: 4.55 };
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e6dfd3']));
+        delete b.surveyRidge;
+        delete b.rise;
         delete b.orthoRoofRgb;
         break;
 
@@ -617,17 +617,18 @@ export function prepareFieldFixes90(models) {
         break;
 
       case 606:
-        // Športová 1563/12: previously defaulted to 24.10 m 8-storey tower; orthophoto shadow
-        // and SRF1 returns (p95=9.18 m, p98=9.30 m) prove a 2–3 storey flat-roof commercial wing.
-        b.c = 'commercial';
-        b.h = 8.90;
+        // Športová 1563/12: twin half of 8-storey residential tower #605 (Športová 1563/10, bu_group 28.07 m).
+        // Orthophoto confirms one uniform roof deck & continuous shadow across #605+#606.
+        b.c = 'tower';
+        b.h = 28.07;
+        b.blockHeight = 28.07;
         b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
+        b.r = 'roofFlatWhite';
+        b.x = '#d8c0bd'; // match twin #605 warm beige-rose panelák tone
         b.calibrated = false;
-        b.estimate = { source: 'scan', h: 8.90 };
+        b.estimate = { source: 'bu_group', h: 28.07 };
         delete b.rise;
         delete b.surveyRidge;
-        delete b.series;
         delete b.orthoRoofRgb;
         break;
 
@@ -987,9 +988,7 @@ export function prepareFieldFixes90(models) {
       case 5046: // Downtown súp.č. 2623: SRF1 p95=11.00m dark slate pitched (was 8.37m flat)
       case 2569: // B. Bartóka 1055/38: SRF1 3122pts p98=9.82m (was 11.84m)
       case 1863: // Kvetná 1090/7: ZBGIS 7m + SRF1 p98=6.80m (was 4.25m)
-      case 2934: // Fučíkova 797/19: SRF1 2167pts p95=8.48m + photo 2934_0 peach-cream
-      case 2352: // súp.č. 1851: SRF1 2457pts p95=9.00m pitched (was 5.22m flat)
-      case 4508: { // Svätoplukova 5332/4: ZBGIS trade + ortho slate pitched (was flat roofTerra)
+      case 2934: { // Fučíkova 797/19: SRF1 2167pts p95=8.48m + photo 2934_0 peach-cream
         if (b.sobotkaWork || b.zbgis || b.series || b.square || b.roof46 || b.surveyedComplex ||
             b.centreRoof48 || b.centreRoof49 || b.bartok46 || b.civicRoof50 || b.publicRoof51 ||
             b.publicRoof52 || b.airborneRoof || b.westWorks || b.sectionEave) break;
@@ -1003,8 +1002,6 @@ export function prepareFieldFixes90(models) {
           2569: [6.30, 9.60, 'roofBrownTile', null, null],
           1863: [4.20, 6.80, 'roofSlate', null, null],
           2934: [5.20, 8.50, null, null, '#f0dfd4'],
-          2352: [5.60, 9.00, 'roofSlate', null, null],
-          4508: [2.80, 4.40, 'roofSlate', 'commercial', null],
         }[b.i];
         const [eave, ridge, rMat, newCat, paintHex] = spec43;
         if (newCat) b.c = newCat;
@@ -1051,12 +1048,6 @@ export function prepareFieldFixes90(models) {
         b.surveyRidge = 14.10; b.rise = 3.50; b.calibrated = false; b.estimate = { source: 'scan', h: 10.60 };
         delete b.orthoRoofRgb;
         break;
-      case 561: // Tomašovská 1218/2 restaurant: SRF1 p95=9.96m pitched brown L-roof + photo 561_9 ochre #d8ba68
-        b.h = 5.40; b.rf = { m: 'hip', e: b.p }; b.r = 'roofBrownTile';
-        b.surveyRidge = 9.90; b.rise = 4.50; b.calibrated = false; b.estimate = { source: 'scan', h: 5.40 };
-        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d8ba68']));
-        delete b.orthoRoofRgb;
-        break;
 
       // v43.02 P0/P1: Panelák & facade color/category/height fixes
       case 2542: // B. Bartóka 1057/5-9: SRF1 p95=15.00, p98=16.53 (was 18.41/21.41m!)
@@ -1081,9 +1072,17 @@ export function prepareFieldFixes90(models) {
       case 5473: // Cintorínska 715/2A: brighten shadow-baked #9d4238 -> #c46c5e
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c46c5e']));
         break;
-      case 2898: // Dukel. hrdinov 1737/42: remove blue shadow cast #748ca6 -> #cfd2d4
+      case 2898: // Dukel. hrdinov 1737/42: ZBGIS bu.h=4.0m ancillary + remove blue shadow cast #748ca6
+        b.h = 3.20;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 4.40;
+        b.rise = 1.20;
         b.x = '#cfd2d4';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 3.20 };
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cfd2d4']));
+        delete b.orthoRoofRgb;
         break;
       case 4926: // Železničná 686/23 Lekáreň Margarétka: 2 upper residential rows above ground pharmacy storefront (sf_4926_1 & sf_4926_3)
         if (b.p.length === 4) {
@@ -1218,6 +1217,200 @@ export function prepareFieldFixes90(models) {
         b.calibrated = false;
         b.estimate = { source: 'model', h: 5.40 };
         b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e6dfd0']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // v43.03 Round-3 Evidence-Only Audit (Agent 2):
+      // Item 2: Kvetná pitched-roof family houses (was flat white commercial + industrialWall garage gate)
+      case 611:
+      case 612: {
+        b.c = 'house';
+        b.w = 'svHouse';
+        b.h = 3.85;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = b.i === 611 ? 'roofTerra' : 'roofBrownTile';
+        b.surveyRidge = 6.45;
+        b.rise = 2.60;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 3.85 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, b.i === 611 ? '#e5d6c2' : '#ddd4c4']));
+        delete b.orthoRoofRgb;
+        break;
+      }
+      case 1842:
+      case 1843: {
+        b.c = 'house';
+        b.w = 'svHouse';
+        b.h = 3.35;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 5.20;
+        b.rise = 1.85;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 3.35 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#dfd6c8']));
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      // Item 4: #3140 (súp. č. 2590 beside #2308) — cure purple shadow-baked tint & match twin 5.60 m flat roof
+      case 3140:
+        b.c = 'commercial';
+        b.h = 5.60;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 5.60 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#dcd6c8']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.industrialRoof;
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 22 (left): #1971 J. Bodona 5319/7 — 1-storey flat light cool-grey workshop hall (h=4.45 m)
+      case 1971:
+        b.c = 'industrial';
+        b.w = 'plasterClean';
+        b.h = 4.45;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.x = '#bcbfc3';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 4.45 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#bcbfc3']));
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 21: #5313 I. Hatvaniho 602/10 (VELOX, crop_5313_5.jpg) — vivid brick-red + dark slate hip (ZBGIS 10 m)
+      case 5313:
+        b.c = 'commercial';
+        b.w = 'plasterClean';
+        b.h = 7.90;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 10.20;
+        b.rise = 2.30;
+        b.x = '#b84231';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 7.90 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#b84231']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 21: #4505 & #4503 K. Mikszátha school wings — sunny yellow plaster on unmodeled side returns
+      case 4505:
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#f2d794']));
+        break;
+      case 4503:
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#f0d894']));
+        break;
+
+      // Item 12: #3837 Školská 885/36 AUTORIS Škoda — silver-grey Alucobond dealership
+      case 3837:
+        b.c = 'commercial';
+        b.w = 'plasterClean';
+        b.x = '#c4cbd2';
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c4cbd2']));
+        break;
+
+      // Item 14: #4508 Svätoplukova 5332/4 — replace svHistoric barred windows with clean plaster & low slate hip
+      case 4508:
+        b.c = 'commercial';
+        b.w = 'plasterClean';
+        b.h = 3.10;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 4.35;
+        b.rise = 1.25;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 3.10 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e5e1d8']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 15: #609 Športová 2040/14 (ZBGIS h=8.0m publicServices) — warm pastel public pavilion
+      case 609:
+        b.c = 'commercial';
+        b.w = 'plasterClean';
+        b.h = 6.90;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 6.90 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e8dfc9']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 13: Dukelských hrdinov SW — cure shadow-baked colors & mansard on #2879 (wall-reviews verified)
+      case 2890:
+        b.x = '#c49b54';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c49b54']));
+        break;
+      case 2884:
+        b.h = 3.42;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.x = '#b8bec6';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#b8bec6']));
+        delete b.orthoRoofRgb;
+        break;
+      case 2865:
+        b.x = '#c6c0ba';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c6c0ba']));
+        break;
+      case 2879:
+        b.h = 3.93;
+        b.rf = { m: 'gable', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 7.60;
+        b.rise = 3.67;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 3.93 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c4bbb0']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // Item 10: K. Mikszátha pitched town commercial fronts matching 2024 orthophoto
+      case 4566:
+        b.c = 'historic';
+        b.h = 6.10;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 9.00;
+        b.rise = 2.90;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 6.10 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e5dfd2']));
+        delete b.orthoRoofRgb;
+        break;
+      case 4564:
+        b.c = 'historic';
+        b.h = 4.40;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 7.00;
+        b.rise = 2.60;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 4.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e8d8c2']));
+        delete b.orthoRoofRgb;
+        break;
+      case 4335:
+      case 4276:
+        b.c = 'historic';
+        b.h = 4.40;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofBrownTile';
+        b.surveyRidge = 6.90;
+        b.rise = 2.50;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 4.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e2dacb']));
         delete b.orthoRoofRgb;
         break;
 

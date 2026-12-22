@@ -60,13 +60,16 @@ export function addSidewalk(builder, dem, road, curb, outer, distances, bridges,
   const mid = (a,b) => [(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5];
   let spacing=0;
   const cap = (a,b,c,other) => {
-    onEnd?.(a,b,c,other,halfWidth);
-    // Keep junction/driveway end-caps neatly tied to road kerb height (~18 cm max below top)
-    // where a car road meets, while sealing free hillside ends down to DEM so zero daylight leaks.
-    const nearRoad = blocked(a[0], a[2], 0.45) || blocked(b[0], b[2], 0.45);
-    const capFloor = nearRoad ? Math.min(a[1], b[1], c[1]) - 0.18 : null;
-    edge(a,b,other,capFloor);
-    edge(b,c,other,capFloor);
+    const emitCap = () => {
+      const nearRoad = blocked(a[0], a[2], 0.45) || blocked(b[0], b[2], 0.45);
+      const capFloor = nearRoad
+        ? Math.min(a[1], b[1], c[1]) - 0.08
+        : Math.max(dem.heightAt(c[0], c[2]) - 0.14, Math.min(a[1], b[1], c[1]) - 0.24);
+      edge(a,b,other,capFloor);
+      edge(b,c,other,capFloor);
+    };
+    if (onEnd) onEnd(a,b,c,other,halfWidth,emitCap);
+    else emitCap();
   };
   let end = null;
   const finish = () => {
@@ -129,11 +132,11 @@ export function pavementJoins(builder,dem,blocked){
   const mid=(p,q,t)=>p.map((v,i)=>v+(q[i]-v)*t);
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2]);
   const ground=p=>dem.heightAt(p[0],p[2]);
-  function collect(a,b,c,prev,radius=0){
+  function collect(a,b,c,prev,radius=0,emitCap=null){
     const dx=a[0]-prev[0],dz=a[2]-prev[2],len=Math.hypot(dx,dz),w=dist(c,a);
-    if(len<.001||w<.12)return;
+    if(len<.001||w<.12){emitCap?.();return;}
     const nx=(c[0]-a[0])/w,nz=(c[2]-a[2])/w;
-    const end={a,b,c,tx:dx/len,tz:dz/len,nx,nz,w,radius,
+    const end={a,b,c,tx:dx/len,tz:dz/len,nx,nz,w,radius,emitCap,
       x:a[0]-radius*nx,z:a[2]-radius*nz};
     const key=id(a[0],a[2]);
     if(!ends.has(key))ends.set(key,[]);
@@ -154,7 +157,7 @@ export function pavementJoins(builder,dem,blocked){
         return [x,dem.heightAt(x,z)+h,z];
       };
       const h=level(p.a,q.a,t);
-      path.push({a:vertex(0,h),b:vertex(.12,h+.11),c:vertex(p.w+(q.w-p.w)*t,h+.11)});
+      path.push({a:vertex(0,h),b:vertex(.12,h+.09),c:vertex(p.w+(q.w-p.w)*t,h+.06)});
     }
     path.push(q);
     return path;
@@ -260,6 +263,9 @@ export function pavementJoins(builder,dem,blocked){
       p.done=best.done=true;
       for(let i=1;i<path.length;i++)fill(path[i-1],path[i]);
       placed.push([p.a,best.a]);
+    }
+    for(const group of ends.values())for(const p of group){
+      if(!p.done)p.emitCap?.();
     }
     return placed;
   }

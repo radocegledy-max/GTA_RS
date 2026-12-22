@@ -1008,6 +1008,68 @@ export function createMaterialLibrary(renderer) {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     }),
+    billaCurtainGlass: (() => {
+      const cv = document.createElement('canvas');
+      cv.width = 512; cv.height = 512;
+      const ctx = cv.getContext('2d');
+      // Canvas Y=0 is TOP (UV v=1.0, soffit at 6.15m); Canvas Y=512 is BOTTOM (UV v=0.0, floor at 0.06m)
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0.00, '#2a3036'); // Dark bronze-tinted spandrel shadow band under soffit (5.42..6.15m)
+      g.addColorStop(0.115, '#30373f');
+      g.addColorStop(0.125, '#8295a6'); // Sky-reflective architectural curtain glazing
+      g.addColorStop(0.46, '#5c7284');
+      g.addColorStop(0.76, '#384c5c');
+      g.addColorStop(0.86, '#324452');
+      g.addColorStop(0.89, '#e58e00'); // Warm BILLA amber-gold lower band
+      g.addColorStop(1.00, '#f5a400');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+      // 45° diagonal diamond halftone fade between y_uv = 0.11..0.21 (canvas y = 404..456)
+      ctx.fillStyle = '#f5a600';
+      const step = 12;
+      for (let py = 402; py <= 462; py += step) {
+        const t = Math.max(0, Math.min(1, (py - 402) / 56));
+        const r = t * 6.2;
+        const rowOff = (Math.round(py / step) % 2) * (step * 0.5);
+        for (let px = -step; px <= 512 + step; px += step) {
+          const cx = px + rowOff;
+          ctx.beginPath();
+          ctx.moveTo(cx, py - r);
+          ctx.lineTo(cx + r, py);
+          ctx.lineTo(cx, py + r);
+          ctx.lineTo(cx - r, py);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+      // Subtle horizontal reflection band for glass realism
+      const rg = ctx.createLinearGradient(0, 66, 0, 220);
+      rg.addColorStop(0, 'rgba(215, 232, 245, 0.18)');
+      rg.addColorStop(0.5, 'rgba(215, 232, 245, 0.04)');
+      rg.addColorStop(1, 'rgba(215, 232, 245, 0)');
+      ctx.fillStyle = rg;
+      ctx.fillRect(0, 66, 512, 160);
+      const t = new THREE.CanvasTexture(cv);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = maxAniso;
+      t.colorSpace = THREE.SRGBColorSpace;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        roughness: 0.06,
+        metalness: 0.28,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        envMapIntensity: 2.1,
+      });
+    })(),
+    billaSignYellow: new THREE.MeshStandardMaterial({
+      color: 0xfad000,
+      emissive: new THREE.Color(0xf5b400),
+      emissiveIntensity: 0.48,
+      roughness: 0.28,
+      metalness: 0.08,
+    }),
     anthraciteMetal: new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.36, metalness: 0.68, envMapIntensity: 1.2 }),
     pavilionRoof: new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.38, metalness: 0.32, envMapIntensity: 1.2 }),
     telekomMagenta: new THREE.MeshStandardMaterial({ color: 0xd8006c, roughness: 0.42, metalness: 0.05 }),

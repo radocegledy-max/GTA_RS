@@ -123,6 +123,43 @@ function renderPortalAssembly(builder, dem, x0, z0, tx, tz, nx, nz, uc) {
   }
 }
 
+// Compact under-loggia recessed SW street entrance for #930 (sv_cache/bld_930.jpg) & #929 (929_11):
+// sits cleanly beneath the 1st-floor loggia slab without adding a conflicting projecting canopy.
+function renderLoggiaEntry90(builder, dem, x0, z0, tx, tz, nx, nz, u) {
+  const cx = x0 + tx * u;
+  const cz = z0 + tz * u;
+  const yG = dem.heightAt(cx + nx * 0.20, cz + nz * 0.20);
+  const at = (du, y, d) => [cx + tx * du + nx * d, yG + y, cz + tz * du + nz * d];
+  const yBot = 0.16;
+  const yTop = 2.40;
+  // Low concrete threshold step + side jamb reveal
+  addLocalBox(builder, at, tx, tz, nx, nz, -1.28, 1.28, -0.45, yBot, -0.02, 0.65, STEP_CONCRETE);
+  addLocalBox(builder, at, tx, tz, nx, nz, -1.26, 1.26, -0.35, yTop + 0.06, -0.02, 0.06, PORTAL_SURROUND);
+  // Crisp aluminum entrance frame + glazed Slovak panelák double door + intercom
+  addLocalBox(builder, at, tx, tz, nx, nz, -0.92, 0.92, yBot, yTop, 0.04, 0.11, DOOR_FRAME);
+  builder.addQuad(
+    'panelakEntryDoor',
+    at(-0.82, yBot + 0.03, 0.122),
+    at(0.82, yBot + 0.03, 0.122),
+    at(0.82, yTop - 0.05, 0.122),
+    at(-0.82, yTop - 0.05, 0.122),
+    [0, 0], [1, 0], [1, 1], [0, 1],
+    [nx, 0, nz]
+  );
+  addLocalBox(builder, at, tx, tz, nx, nz, 0.96, 1.12, yBot + 1.05, yBot + 1.35, 0.06, 0.10, INTERCOM_PANEL);
+  // Terrain-following approach walkway (chodníček) 0.65..2.65 m
+  const wHalf = 0.98;
+  for (let s = 0; s < 2; s++) {
+    const d0 = 0.65 + s * 1.0;
+    const d1 = d0 + 1.0;
+    const p00 = [cx - tx * wHalf + nx * d0, dem.heightAt(cx - tx * wHalf + nx * d0, cz - tz * wHalf + nz * d0) + 0.045, cz - tz * wHalf + nz * d0];
+    const p10 = [cx + tx * wHalf + nx * d0, dem.heightAt(cx + tx * wHalf + nx * d0, cz + tz * wHalf + nz * d0) + 0.045, cz + tz * wHalf + nz * d0];
+    const p11 = [cx + tx * wHalf + nx * d1, dem.heightAt(cx + tx * wHalf + nx * d1, cz + tz * wHalf + nz * d1) + 0.045, cz + tz * wHalf + nz * d1];
+    const p01 = [cx - tx * wHalf + nx * d1, dem.heightAt(cx - tx * wHalf + nx * d1, cz - tz * wHalf + nz * d1) + 0.045, cz - tz * wHalf + nz * d1];
+    builder.addQuad('plasterClean', p00, p10, p11, p01, [0, 0], [1, 0], [1, 1], [0, 1], [0, 1, 0], WALK_PAVER);
+  }
+}
+
 // Merge consecutive collinear exposed edges on the same side into continuous
 // wall runs so staircore bays split by a cadastral midpoint vertex (e.g. two
 // ~1.9 m collinear segments on #2203 Jánošíkova, #2201, #604, #2381, #2384)
@@ -509,6 +546,40 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
           tryAddSpan(run.x0, run.z0, run.tx, run.tz, run.nx, run.nz, run.totalLen, u, 5.2);
         }
       }
+    }
+  }
+
+  // 4B. Photo-verified L. Svobodu SW street-side ground-level through-entrances on #5872 (5872_0) & #5724 (5724_0)
+  if ((b.i === 5872 || b.i === 5724) && pts.length === 4 && edges[0]?.len > 60) {
+    const e0 = edges[0];
+    for (const j of [2, 6, 11, 15]) {
+      tryAdd(0, (j + 0.5) * e0.len / 18, 5.2);
+    }
+  }
+
+  // 4C. Photo-verified SW street-side under-loggia recessed entrances on #930 (sv_cache/bld_930.jpg) & #929 (929_11)
+  const LOGGIA_SW_ENTRIES = {
+    930: [
+      [30, 1.81], [34, 1.81, 3.62], [39, 1.81, 3.62], [44, 1.81, 3.62],
+      [49, 1.81], [53, 1.81, 3.62], [58, 1.81, 3.62], [63, 1.81],
+    ],
+    929: [
+      [1, 8.68], [4, 1.86], [8, 1.75],
+      [11, 1.68], [11, 16.08], [11, 30.48], [11, 44.88],
+    ],
+  };
+  if (LOGGIA_SW_ENTRIES[b.i]) {
+    for (const [ei, u, span] of LOGGIA_SW_ENTRIES[b.i]) {
+      const e = edges[ei];
+      const effLen = span ?? e?.len ?? 0;
+      if (!e || e.party || effLen < 2.5) continue;
+      const [x0, z0] = pts[ei];
+      const uc = Math.max(1.2, Math.min(effLen - 1.2, u));
+      const wx = x0 + e.tx * uc;
+      const wz = z0 + e.tz * uc;
+      if (placedXZ.some(([px, pz]) => Math.hypot(wx - px, wz - pz) < 3.0)) continue;
+      placedXZ.push([wx, wz]);
+      renderLoggiaEntry90(builder, dem, x0, z0, e.tx, e.tz, -e.tz, e.tx, uc);
     }
   }
 

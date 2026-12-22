@@ -83,8 +83,11 @@ export function prepareEstateFacades58(models){
       // Česká 375. Four red entry recesses along the stepped elevation
       // (936_32 is photographed, _8, _20, _44 resolved in SRF1).
       // Do not put windows in the neighbouring solid lift strips.
-      b.series={...series,entrances:doors([8,1.94],[20,1.86],[32,1.98],[44,1.87],
-        [54,1.5],[63,1.77],[67,1.62],[71,1.64],[75,1.52],[79,1.83],[83,1.71])};
+      b.series={...series,entrances:[
+        ...doors([8,1.94],[20,1.86],[32,1.98],[44,1.87],
+          [54,1.5],[63,1.77],[67,1.62],[71,1.64],[75,1.52],[79,1.83],[83,1.71]),
+        {edge:58,x:1.73,span:3.47,confirmed:true}
+      ]};
     }else if(b.i===855&&n===75){
       // Česká 407. Photo 855_2 and _48. SRF1 also shows the repeated
       // light double door under the overhang. Omit the obscured _26/_38.

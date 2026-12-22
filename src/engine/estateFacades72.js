@@ -98,7 +98,9 @@ export function svobodu72(b,i,source,L,H,stripe){
     const x=(c.l+c.r)/2,w=Math.min(3.20,2*Math.min(x,L-x)-.17);
     if(c.cellar){
       if(decks.some(j=>Math.abs(xs[j]-x)<.25)){
-        bays.push({...c,l:x-w/2,r:x+w/2,b:.36,t:2.51,west64:true,niche64:true});
+        if(projected.includes(i))continue; // photo-verified recessed SW entrance door sits here (bld_930.jpg)
+        const width=Math.min(2.04,Math.min(x,L-x)*2-.34);
+        bays.push({...c,l:x-width/2,r:x+width/2,skol60:true,panes:3});
       }else{
         const ref=b.series.edges[i].windows.find(([a])=>Math.abs(a-x)<.25);
         const width=Math.min(ref?.[1]??1.47,Math.min(x,L-x)*2-.34);

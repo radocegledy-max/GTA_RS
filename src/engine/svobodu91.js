@@ -88,8 +88,11 @@ export function svobodu91(b,i,bays,L,H,stripe){
   const paint=(green?limeBlock:tricolour)(i,L,H,stripe);
   // The six red recesses occupy the *whole* service course in
   // columns 2 and 7. A cellar window must not protrude through a door.
-  const source=!green&&[7,9,11].includes(i)?bays.filter(c=>
-    !c.cellar||![2,7].includes(Math.floor(5*(c.l+c.r)/L))):bays;
+  const source=green&&i===0
+    ? bays.filter(c=>!c.cellar||![2,6,11,15].includes(Math.floor(18*(c.l+c.r)*.5/L)))
+    : !green&&[7,9,11].includes(i)
+      ? bays.filter(c=>!c.cellar||![2,7].includes(Math.floor(5*(c.l+c.r)/L)))
+      : bays;
   const cells=source.map(c=>{
     if(!c.balcony)return {...c,skol60:true,panes:c.cellar?2:3};
     const x=(c.l+c.r)/2,deck=Math.min(3.46,2*x-.08,2*(L-x)-.08);

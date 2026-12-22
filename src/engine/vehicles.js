@@ -471,49 +471,108 @@ export function createAmbientTraffic(scene, dem, trafficPaths, gltfAssets, groun
       const dx=b[0]-a[0],dz=b[1]-a[1],t=dir*1.78/(Math.hypot(dx,dz)||1);
       return [x-dz*t,z+dx*t];
     }));
+    const dir = i % 2 === 0 ? 1 : -1;
+    const lane = lanes[dir === 1 ? 0 : 1];
+    const minIdx = dir === 1 ? 0 : 1;
+    const maxIdx = dir === 1 ? lane.length - 2 : lane.length - 1;
+    let segIdx = Math.max(minIdx, Math.min(maxIdx, Math.floor((i / Math.max(1, count)) * (lane.length - 2))));
+    let spawnOk = false;
+    for (let attempt = 0; attempt < lane.length - 1; attempt++) {
+      const idx = minIdx + ((segIdx - minIdx + attempt) % Math.max(1, maxIdx - minIdx + 1));
+      const [sx, sz] = lane[idx], [nx, nz] = lane[idx + dir];
+      const sh = Math.atan2(nx - sx, nz - sz);
+      if (!grid || canOccupy(grid, sx, sz, sh, car.hull)) {
+        segIdx = idx;
+        car.pos.set(sx, dem.surfaceAt(sx, sz), sz);
+        car.heading = sh;
+        car.root.position.copy(car.pos);
+        car.root.rotation.set(0, sh, 0, 'YXZ');
+        spawnOk = true;
+        break;
+      }
+    }
+    if (!spawnOk) continue;
     group.add(car.root);
     agents.push({
-      car,lanes,
-      segIdx: Math.floor((i / Math.max(1, count)) * (path.length - 2)),
+      car, lanes,
+      segIdx,
       t: 0,
-      dir: i % 2 === 0 ? 1 : -1,
+      dir,
       speed: 7.5 + (i % 4) * 1.5,
+      stuckTime: 0,
+      hiddenTurn: false,
     });
   }
   scene.add(group);
 
+  function flipToOppositeEnd(a) {
+    a.dir = -a.dir;
+    const nextLane = a.lanes[a.dir === 1 ? 0 : 1];
+    a.segIdx = a.dir === 1 ? 0 : nextLane.length - 1;
+    a.t = 0;
+    a.stuckTime = 0;
+    const [sx, sz] = nextLane[a.segIdx];
+    const [nx, nz] = nextLane[a.segIdx + a.dir];
+    a.car.pos.x = sx;
+    a.car.pos.z = sz;
+    a.car.heading = Math.atan2(nx - sx, nz - sz);
+  }
+
   function update(dt, playerPos) {
     for (const a of agents) {
-      const car=a.car,path=a.lanes[a.dir===1?0:1];
-      const nextIdx=a.segIdx+a.dir;
-      if(nextIdx<0 || nextIdx>=path.length){
-        // Avoid an abrupt 180-degree change and lane swap next to the player.
-        car.speed=0;
-        if(Math.hypot(car.pos.x-playerPos.x,car.pos.z-playerPos.z)>90)a.dir=-a.dir;
+      const car = a.car;
+      if (a.hiddenTurn) {
+        const lane = a.lanes[a.dir === 1 ? 0 : 1];
+        const [sx, sz] = lane[a.segIdx];
+        if (Math.hypot(sx - playerPos.x, sz - playerPos.z) > 75) {
+          a.hiddenTurn = false;
+          car.root.visible = true;
+        }
         continue;
       }
-      const [x,z]=path[a.segIdx],[x1,z1]=path[nextIdx];
-      const dx=x1-x,dz=z1-z,len=Math.hypot(dx,dz);
-      if(len<.01){a.segIdx=nextIdx;continue;}
-      const px=x+dx*a.t,pz=z+dz*a.t;
-      const heading=Math.atan2(dx,dz);
-      if(grid&&!canOccupy(grid,px,pz,heading,car.hull)){
-        car.speed=0;
-        if(Math.hypot(px-playerPos.x,pz-playerPos.z)>90){a.dir=-a.dir;a.t=0;}
+      const path = a.lanes[a.dir === 1 ? 0 : 1];
+      const nextIdx = a.segIdx + a.dir;
+      if (nextIdx < 0 || nextIdx >= path.length) {
+        car.speed = 0;
+        const playerDist = Math.hypot(car.pos.x - playerPos.x, car.pos.z - playerPos.z);
+        flipToOppositeEnd(a);
+        if (playerDist <= 75) {
+          a.hiddenTurn = true;
+          car.root.visible = false;
+        }
         continue;
       }
-      car.pos.x=px;car.pos.z=pz;car.heading=heading;
-      const pose=ground?.pose(car);
-      car.pos.y=pose?.y??dem.surfaceAt(px,pz);
+      const [x, z] = path[a.segIdx], [x1, z1] = path[nextIdx];
+      const dx = x1 - x, dz = z1 - z, len = Math.hypot(dx, dz);
+      if (len < 0.01) { a.segIdx = nextIdx; continue; }
+      const px = x + dx * a.t, pz = z + dz * a.t;
+      const heading = Math.atan2(dx, dz);
+      if (grid && !canOccupy(grid, px, pz, heading, car.hull)) {
+        car.speed = 0;
+        a.stuckTime += dt;
+        if (a.stuckTime > 2.5 || Math.hypot(px - playerPos.x, pz - playerPos.z) > 75) {
+          const nearPlayer = Math.hypot(px - playerPos.x, pz - playerPos.z) <= 75;
+          flipToOppositeEnd(a);
+          if (nearPlayer) {
+            a.hiddenTurn = true;
+            car.root.visible = false;
+          }
+        }
+        continue;
+      }
+      a.stuckTime = 0;
+      car.pos.x = px; car.pos.z = pz; car.heading = heading;
+      const pose = ground?.pose(car);
+      car.pos.y = pose?.y ?? dem.surfaceAt(px, pz);
       car.root.position.copy(car.pos);
-      car.root.rotation.set(pose?.slopePitch??0,heading,pose?.slopeRoll??0,'YXZ');
-      const distance=Math.hypot(px-playerPos.x,pz-playerPos.z);
-      const target=Math.min(a.speed,Math.max(0,distance-9));
-      car.speed=THREE.MathUtils.clamp(target,car.speed-10*dt,car.speed+3*dt);
-      if(distance<7)car.speed=0;
+      car.root.rotation.set(pose?.slopePitch ?? 0, heading, pose?.slopeRoll ?? 0, 'YXZ');
+      const distance = Math.hypot(px - playerPos.x, pz - playerPos.z);
+      const target = Math.min(a.speed, Math.max(0, distance - 9));
+      car.speed = THREE.MathUtils.clamp(target, car.speed - 10 * dt, car.speed + 3 * dt);
+      if (distance < 7) car.speed = 0;
       car.updateWheels(dt);
-      a.t+=car.speed*dt/len;
-      if(a.t>=1){a.t=0;a.segIdx=nextIdx;}
+      a.t += car.speed * dt / len;
+      if (a.t >= 1) { a.t = 0; a.segIdx = nextIdx; }
     }
   }
 

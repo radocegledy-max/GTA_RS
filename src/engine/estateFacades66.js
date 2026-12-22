@@ -64,8 +64,8 @@ function southFront(i,source,L,H,stripe){
     const x=(c.l+c.r)/2,w=span(x);
     if(c.cellar){
       if(decks.some(j=>Math.abs(xs[j]-x)<.35)){
-        // The lower recesses stop below the first slab. No glass is
-        // visible under those loggias in the registered section.
+        const sw929={1:[8.68],4:[1.86],8:[1.75],11:[1.68,16.08,30.48,44.88]};
+        if((sw929[i]||[]).some(u=>Math.abs(u-x)<.5))continue; // photo-verified recessed SW entrance door (929_11)
         bays.push({...c,l:x-w/2,r:x+w/2,b:.36,t:3.05,west64:true,niche64:true});
       }else{
         const width=Math.min(1.95,2*Math.min(x,L-x)-.28);

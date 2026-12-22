@@ -847,17 +847,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
               const sdx = s.bx - s.ax, sdz = s.bz - s.az;
               const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
               const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
-              const clear = isMajor ? 0.14 : (rd.t === 'service' ? 0.07 : 0.11);
-              const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) - clear;
+              const roadYOff = streetProfile(rd)[3];
+              const centerY = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz);
+              const ry = centerY + roadYOff - (isMajor ? 0.09 : 0.08);
               if (vy > ry) {
                 const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
                 const smooth = w * w * (3 - 2 * w);
                 const cand = vy * (1 - smooth) + ry * smooth;
                 if (cand < cap) cap = cand;
-              } else if (canRaise && rd.t !== 'service' && dist < s.hw + 5.2) {
+              } else if (canRaise && rd.t !== 'service' && dist > s.hw + 0.5 && dist < s.hw + 5.2) {
                 const rIn = s.hw + 1.4, rOut = s.hw + 5.2;
-                const target = Math.min(vy + 0.90, ry - 0.06);
-                if (target > vy + 0.02) {
+                const target = Math.min(vy + 0.90, centerY + 0.025);
+                if (target > vy + 0.005) {
                   const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
                   const smooth = w * w * (3 - 2 * w);
                   const cand = vy * (1 - smooth) + target * smooth;
@@ -1075,6 +1076,16 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
     }
 
+    const lockSmooth = new Float32Array(pts.length);
+    for (let i = 0; i < pts.length; i++) {
+      let v = locked[i];
+      if (i > 0) v = Math.max(v, locked[i - 1] * 0.65);
+      if (i + 1 < pts.length) v = Math.max(v, locked[i + 1] * 0.65);
+      if (i > 1) v = Math.max(v, locked[i - 2] * 0.30);
+      if (i + 2 < pts.length) v = Math.max(v, locked[i + 2] * 0.30);
+      lockSmooth[i] = v;
+    }
+
     const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [], outNormals = [];
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
@@ -1094,7 +1105,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const bridge = isBridge || (isBridgeCapable && rDist < 15.0);
       const blend = Math.min(1, Math.max(0, (gradeArr[i] - 0.002) / 0.008));
       const roadDatum = cy + liftArr[i];
-      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, Math.abs(liftArr[i]) > 0.01 ? 1 : 0, locked[i], weight, river);
+      const liftBlend = Math.min(1, Math.abs(liftArr[i]) / 0.06);
+      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, liftBlend, lockSmooth[i], weight, river);
       onBridge.push(bridge);
       outNormals.push([px, pz]);
       const at = (offset, raise = 0) => {
@@ -1108,10 +1120,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       if (withSidewalks) {
         const width = sign => bridge ? swW :
           pavementWidth(x+sign*px*hw,z+sign*pz*hw,sign*px,sign*pz,swW);
-        Lc.push(at(hw + .12, .11));
-        Rc.push(at(-hw - .12, .11));
-        Ls.push(at(hw + width(1), .11));
-        Rs.push(at(-hw - width(-1), .11));
+        const swOuter = (sign, wSide) => {
+          const p = at(sign * (hw + wSide), 0.06);
+          if (!bridge && blend > 0.1) {
+            const dUV = dem.heightAt(p[0], p[2]);
+            p[1] += Math.max(-0.05, Math.min(0.04, (dUV - cy) * 0.15)) * blend;
+          }
+          return p;
+        };
+        Lc.push(at(hw + .12, .09));
+        Rc.push(at(-hw - .12, .09));
+        Ls.push(swOuter(1, width(1)));
+        Rs.push(swOuter(-1, width(-1)));
       }
       vs.push(vHere / uvLen);
     }
@@ -1260,6 +1280,32 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
   };
 
+  const roundaboutZones = [];
+  for (let i = 0; i < allRoads.length; i++) {
+    const r = allRoads[i];
+    const p = r.p || [];
+    if (p.length < 2) continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (const [x, z] of p) {
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    const cx = (minX + maxX) * 0.5, cz = (minZ + maxZ) * 0.5;
+    const rad = Math.max(maxX - minX, maxZ - minZ) * 0.5;
+    const dClose = Math.hypot(p[0][0] - p[p.length - 1][0], p[0][1] - p[p.length - 1][1]);
+    const isTurningLoop = p.length >= 6 && dClose < 2.0 && rad > 3 && rad < 35 && streetProfile(r)[4];
+    if (r.roundabout || isTurningLoop) {
+      roundaboutZones.push({ cx, cz, exclR: rad + 22.0 });
+    }
+  }
+  const isNearRoundabout = (x, z) => {
+    for (let i = 0; i < roundaboutZones.length; i++) {
+      const z0 = roundaboutZones[i];
+      if (Math.hypot(x - z0.cx, z - z0.cz) < z0.exclR) return true;
+    }
+    return false;
+  };
+
   for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
     const rd = allRoads[rIdx];
     const rt = rd.t || '';
@@ -1284,10 +1330,29 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const [ax,az]=pts[j-1], [bx,bz]=pts[j];
       streetIndex.push({name:rd.n,ax,az,bx,bz});
     }
-    if (['primary', 'secondary', 'tertiary'].includes(rt) && pts.length >= 4) {
+    if (['primary', 'secondary', 'tertiary'].includes(rt) && !rd.roundabout && !rd.oneway && !rd.bridge && pts.length >= 2) {
+      const dClose = Math.hypot(pts[0][0] - pts[pts.length - 1][0], pts[0][1] - pts[pts.length - 1][1]);
       const m = pts[Math.floor(pts.length / 2)];
-      if (Math.hypot(m[0] + 300, m[1] + 50) < 950) {
-        trafficPaths.push(subdividePolyline(pts, 12.0));
+      if (dClose >= 15.0 && Math.hypot(m[0] + 300, m[1] + 50) < 1100) {
+        const sub = subdividePolyline(pts, 10.0);
+        const cum = [0];
+        for (let k = 1; k < sub.length; k++) {
+          cum.push(cum[k - 1] + Math.hypot(sub[k][0] - sub[k - 1][0], sub[k][1] - sub[k - 1][1]));
+        }
+        const totalLen = cum[cum.length - 1];
+        if (totalLen >= 105.0) {
+          let bestRun = [], curRun = [];
+          for (let k = 0; k < sub.length; k++) {
+            const ok = cum[k] >= 14.0 && cum[k] <= totalLen - 14.0 && !isNearRoundabout(sub[k][0], sub[k][1]);
+            if (ok) curRun.push(sub[k]);
+            else {
+              if (curRun.length > bestRun.length) bestRun = curRun;
+              curRun = [];
+            }
+          }
+          if (curRun.length > bestRun.length) bestRun = curRun;
+          if (bestRun.length >= 8) trafficPaths.push(bestRun);
+        }
       }
     }
   }

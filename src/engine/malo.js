@@ -7,15 +7,15 @@ import {blockInfo} from './blockLayout.js';
 // First/last strip and room pitch refer to the original cadastral ring.
 // The scan is shifted up to ~0.8 m from the wall, so centre the full run
 // between its end walls instead of moving the footprint or the shared join.
-const green=[.48,.57,.324], rust=[.456,.213,.124], sage=[.53,.673,.581];
-const peach=[.79,.477,.351], wine=[.446,.058,.094], pale=[.75,.759,.71];
-const olive=[.388,.453,.259], salmon=[.705,.32,.201];
+const green=[.48,.57,.324], rust=[.456,.213,.124], sage=[.22,.41,.35];
+const peach=[.74,.42,.30], wine=[.34,.05,.09], pale=[.72,.71,.65];
+const olive=[.21,.26,.11], salmon=[.68,.24,.16];
 const sections={
   601:{street:[15,16],rear:[0,4,8,13],sill:5.12,parapet:19.61,cap:22.08,
     count:15,stairs:[2,7,12],paint:green,accent:rust,skirt:rust},
-  603:{street:[21,22],rear:[0,4,8,12,16],sill:4.36,parapet:19.43,cap:21.52,
+  603:{street:[21,22],rear:[0,4,8,12,16],sill:4.36,parapet:18.35,cap:21.52,
     count:18,stairs:[2,6,11,15],paint:sage,accent:peach,skirt:wine},
-  604:{street:[22,23,24],rear:[2,7,12,16,20],sill:4.38,parapet:19.46,cap:21.41,
+  604:{street:[22,23,24],rear:[2,7,12,16,20],sill:4.38,parapet:18.40,cap:21.41,
     count:18,stairs:[2,6,11,15],paint:pale,accent:pale,skirt:olive}
 };
 const length=(b,i)=>{
@@ -67,7 +67,7 @@ export function prepareMalo(models){
       offset+=L;
     }
     b.series={floors:5,pitch:2.8,sill:s.sill,edges,tint,family:'Malohontská',
-      entrance:landings[0],entrances:landings};
+      tripleMalo:true,entrance:landings[0],entrances:landings};
   }
 }
 
@@ -144,20 +144,16 @@ export function renderMalo(b,builder,base){
       const half=Math.min(1.81,a-.04,L-a-.04);
       face('plasterClean',a-half,a+half,.38,b.h-.18,.031,s.accent);
       if(band>=2.38)for(let j=0;j<floors-1;j++)pane(a,sill+1.6+j*pitch,2.12,.86,true);
+      // Crisp white entrance canopy slab above stair door (crop_603_21.jpg)
+      if((b.i===603||b.i===604)&&band>=2.38){
+        box(a-1.15,a+1.15,band-.28,band-.14,.02,1.12,[.94,.94,.92]);
+      }
 
       // Measured rooftop housing footprints ~4 x 3.8 m. Cap elevation
       // follows the model height if the owner subsequently edits it.
       const high=s.cap*scale;
       box(a-1.98,a+1.98,b.h+.03,high-.115,-5.69,-1.92,s.accent);
       box(a-2.055,a+2.055,high-.115,high,-5.765,-1.845);
-    }
-    // Real T06B ventilated technical attic louver frieze band (y = b.h - 0.96 .. b.h - 0.22, SRF1 603_21 / 604_24)
-    if((b.i===603||b.i===604)&&L>8){
-      const fy0=b.h-.96,fy1=b.h-.22;
-      face('plasterClean',.1,L-.1,fy0,fy1,.019,b.i===603?wine:olive);
-      for(let u=1.1;u<L-1.1;u+=1.8){
-        face('trimWhite',u-.36,u+.36,fy0+.10,fy1-.10,.028);
-      }
     }
   }
 }

@@ -164,6 +164,11 @@ wall('4505_3','f2d794',[
   {...door(24.45,2.99,4.32),depth:.43}
 ],[...coral([4.83,9.93],[19.25,22.38]),...band('f3e8d0',[22.39,27.75,.41,4.32]),
   ...band('726670',[.04,22.39,.05,1.03])]);
+wall('4505_4','f2d794',[
+  bank([3.4,7.2,11.6,15.4],2.30,[2.32,4.51],[6.46,8.62],[9.20,10.95]).map(q=>({
+    ...q,depth:.46,mullions:[q.x],rail:.26
+  }))
+],[...coral([5.9,8.5],[10.3,12.9]),...band('726670',[.04,18.8,.05,1.03])]);
 wall('4506_1',yellow,wingLights('4506_1').map(q=>({
   ...q,depth:.14,mullions:[q.x],rail:q.b<5 ? .26 : .72
 })),[...band(rose,[11.7,17.29,1.64,9.22]),...band('676174',[.04,28.57,.05,1.64])]);
@@ -546,7 +551,12 @@ wall('2827_0','dfc28c',[
   bank(hall2827,2.52,[2.42,3.37],[3.88,6.91]).map(q=>({...q,depth:.34,mullions:[q.x]}))],
   [band('aa9072',[0,30.34,.01,.46]),band('c19b66',[0,30.34,3.37,3.88]),
     band('dfd5bb',[0,30.34,7.08,8.0]),band('77746d',[0,30.34,8.01,8.22])]);
-for(const i of [1,34])wall('2827_'+i,'dac89d',[],band('aa9072',[0,18.1,.01,.46]));
+for(const i of [1,34])wall('2827_'+i,'dac89d',[],[
+  band('aa9072',[0,18.1,.01,.46]),
+  band('c19b66',[0,18.1,3.37,3.88]),
+  band('dfd5bb',[0,18.1,7.08,8.0]),
+  band('77746d',[0,18.1,8.01,8.22])
+]);
 // Pass 24 from the courtyard. Subtract the 4.72 m pavement bias
 // of this swath before fitting the transoms. The hall return has
 // a 3 m cadence and an intermediate upright on its lower bank only.

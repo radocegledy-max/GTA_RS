@@ -81,7 +81,10 @@ export function svobodu90(b,i,bays,L,H,stripe){
   }
   if(i===2)stairSide(L,H,stripe);
   else balconySide(L,H,stripe);
-  const cells=bays.map(c=>{
+  const source=i===0
+    ? bays.filter(c=>!c.cellar||!cores.includes(Math.floor(18*(c.l+c.r)*.5/L)))
+    : bays;
+  const cells=source.map(c=>{
     if(c.cellar)return {...c,skol60:true,panes:2};
     if(!c.balcony)return {...c,skol60:true,panes:3};
     // SRF1: six projecting stacks, ~1.12 m beyond the plaster line.

@@ -2011,24 +2011,10 @@ body.touch-ui .splash-touch-note { display: flex; flex-wrap: wrap; gap: 6px 12px
   color: #ecfdf5;
 }
 
-/* 5. Interactive Checkpoint Discovery Popup */
+/* 5. Interactive Checkpoint Discovery Popup — permanently disabled per Ceco ("totot neukazuj vobec") */
 .itin-stop-popup {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(460px, calc(100vw - 24px));
-  max-height: calc(100dvh - 108px);
-  overflow-y: auto;
-  border-radius: 18px;
-  background: rgba(14, 18, 26, 0.94);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid rgba(250, 204, 21, 0.42);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.62);
-  color: #f8fafc;
-  pointer-events: auto;
-  z-index: 35;
+  display: none !important;
+  pointer-events: none !important;
 }
 .itin-stop-popup .pop-close {
   position: absolute;

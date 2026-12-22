@@ -700,15 +700,27 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
         addSectionalDoor(seEnd, 6.45, 2.35, 2.95, 3, 2.15);  // Bay 3: 3rd forecourt car bay (exact c1_2638_2!)
         seEnd.box(stkSeamGrey, -0.35, 3.20, 0.05, 0.14, 6.20, 0.08);
 
-        // -X NW END WALL (facing Mimesis — SRF1-verified 2 exit doors + office window on low wing!)
+        // -X NW END WALL (facing Školská driveway / Mimesis — verified 1:1 against skolska_stk_2.jpg!)
         const nwEnd = wall(-21.6, true);
-        addSectionalDoor(nwEnd, -4.75, 4.90, 4.65, 6, 2.38); // Exit Bay 1: VÝJAZD TK
-        addSectionalDoor(nwEnd, 1.85, 3.35, 3.55, 4, 2.30);  // Exit Bay 2: VÝJAZD EK
-        nwEnd.glazing(6.45, 2.55, 2.50, 1.48, 2);             // Low office wing window (no fake 3rd door on NW side per SRF1!)
+        addSectionalDoor(nwEnd, -4.75, 4.90, 4.65, 6, 2.38); // Bay 1: VÝJAZD TK (high truck hall)
+        // Bay 2 (v = +1.85): PRÍJEM VOZIDIEL — yellow-framed glazed customer reception entrance (replaces fake VÝJAZD EK door!)
+        nwEnd.box(stkYellow, 1.85, 1.41, 0.055, 3.22, 2.78, 0.11);          // Crisp yellow portal outer frame (0.14m jambs/header)
+        nwEnd.box(stkDoorRib, 1.85, 1.37, 0.10, 2.94, 2.66, 0.08);          // Dark recessed vestibule reveal
+        nwEnd.box(mats.glassCurtain, 1.85, 1.37, 0.145, 2.86, 2.58, 0.03);  // Full-height dark reflective glazing
+        // 3 vertical glazed bays (0.80m left sidelight + 1.26m central customer door + 0.80m right sidelight) + transom at y=2.18m
+        for (const mv of [1.85 - 1.43, 1.85 - 0.63, 1.85 + 0.63, 1.85 + 1.43]) {
+          nwEnd.box(stkDoorRib, mv, 1.37, 0.165, 0.06, 2.60, 0.05);
+        }
+        nwEnd.box(stkDoorRib, 1.85, 2.18, 0.165, 2.92, 0.065, 0.05);        // Horizontal door-head transom
+        nwEnd.box(stkDoorRib, 1.85, 1.11, 0.175, 0.04, 2.14, 0.04);         // Central double-door meeting stile
+        nwEnd.box(stkSeamGrey, 1.85 - 0.10, 1.06, 0.195, 0.032, 0.56, 0.045); // Left door pull handle
+        nwEnd.box(stkSeamGrey, 1.85 + 0.10, 1.06, 0.195, 0.032, 0.56, 0.045); // Right door pull handle
+        nwEnd.box(stkDoorRib, 1.85, 2.88, 0.18, 3.46, 0.10, 0.34);          // Slim dark rain-drip hood under signboard
+        // Right section (v = +3.6..+8.8): solid anthracite cladding (NO fake office window!) + 2 blue "P" parking plaques
         nwEnd.box(stkSeamGrey, -0.35, 3.20, 0.05, 0.14, 6.20, 0.08);
       });
 
-      // Above-door black/yellow "VJAZD TK" / "VJAZD EK" & "VÝJAZD TK" / "VÝJAZD EK" signboards + customer reception sign!
+      // Above-door black/yellow "VJAZD TK" / "VJAZD EK" & "VÝJAZD TK" / "PRÍJEM VOZIDIEL" signboards!
       const mkBaySign = (txt, x, y, z, rotY, w = 2.2, h = 0.52) => {
         const sb = makeSignboard(txt, '', '#181c22', '#dfa918', w, h, '#dfa918');
         sb.position.set(x, y, z);
@@ -718,7 +730,13 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       mkBaySign('VJAZD TK', 21.74, 5.42, -4.75, Math.PI / 2, 2.35, 0.56);
       mkBaySign('VJAZD EK', 21.74, 4.24, 1.85, Math.PI / 2, 1.95, 0.48);
       mkBaySign('VÝJAZD TK', -21.74, 5.42, -4.75, -Math.PI / 2, 2.35, 0.56);
-      mkBaySign('VÝJAZD EK', -21.74, 4.24, 1.85, -Math.PI / 2, 1.95, 0.48);
+      mkBaySign('PRÍJEM VOZIDIEL', -21.74, 3.68, 1.85, -Math.PI / 2, 2.45, 0.50);
+      for (const pz of [4.45, 7.55]) {
+        const pSign = makeSignboard('P', '', '#1d4ed8', '#ffffff', 0.44, 0.58, '#ffffff');
+        pSign.position.set(-21.72, 1.65, pz);
+        pSign.rotation.y = -Math.PI / 2;
+        stk.add(pSign);
+      }
 
       // Customer reception fascia signboard + slim dark projecting canopy over +Z entrance door (lx = +2.96)
       const recSign = makeSignboard('STK u MYŠIAKA', 'PRÍJEM ZÁKAZNÍKOV • TK • EK • Školská 38', '#181c22', '#dfa918', 5.8, 0.88, '#dfa918');
@@ -1379,6 +1397,12 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       const globosaLeafMat = mats.treeLeafCard
         ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x6f9653, roughness: 0.84 })
         : new THREE.MeshStandardMaterial({ color: 0x3b602e, roughness: 0.88 });
+      const sakuraLeafMats = [0xf4a8c4, 0xf8c6d8, 0xe88eb0].map((col) => (
+        mats.treeLeafCard
+          ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.32, side: THREE.DoubleSide, color: col, roughness: 0.82 })
+          : new THREE.MeshStandardMaterial({ color: col, roughness: 0.86 })
+      ));
+      const sakuraBarkMat = new THREE.MeshStandardMaterial({ color: 0x4b2f27, roughness: 0.92 });
       const spruceLeafMat = (mats.coniferLeafCard || mats.treeLeafCard)
         ? new THREE.MeshStandardMaterial({ map: (mats.coniferLeafCard || mats.treeLeafCard).map, alphaMap: (mats.coniferLeafCard || mats.treeLeafCard).alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x9ec0b2, roughness: 0.86 })
         : new THREE.MeshStandardMaterial({ color: 0x42615a, roughness: 0.88 });
@@ -1393,35 +1417,36 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         new THREE.MeshStandardMaterial({ color: 0x7e68b0, roughness: 0.86 }),
       ];
 
-      // All 24 real OSM memorial bust coordinates in Alej dejateľov (rimavska-sobota-osm.json)
+      // All 24 real OSM memorial busts in Alej dejateľov — shifted strictly >= +1.62 m off 5.4 m paved walkways onto lawn borders & facing nearest walkway!
+      // Format: [x, z, isDaxnerMain, faceYaw]
       const REAL_OSM_BUSTS = [
-        [-183.1, 4.5, false],  // Bohuslav Nosák-Nezabudov
-        [-180.9, 7.2, false],  // Samo Vozár
-        [-179.0, 9.5, false],  // Daniel Gabriel Lichard
-        [-177.6, 11.2, false], // Juraj Palkovič
-        [-175.7, 13.5, false], // Pavel Šramko
-        [-174.1, 15.3, false], // Ladislav Bartolomeides
-        [-161.1, 31.9, false], // Izabela Textorisová
-        [-158.9, 34.9, false], // Terézia Vansová
-        [-154.9, 36.0, false], // Pavol Jozefi
-        [-148.8, 55.7, false], // August Horislav Škultéty
-        [-146.9, 57.9, false], // Jonatán Dobroslav Čipka
-        [-143.3, 45.1, true],  // Štefan Marko Daxner (MONUMENTAL GRANITE SCULPTURE!)
-        [-141.7, 31.4, false], // Peter Kellner-Hostinský
-        [-135.8, 37.6, false], // Ľudovít Kubáni
-        [-132.0, 41.6, false], // Ján Botto
-        [-129.7, 60.7, false], // Michal Miloslav Bakulíny
-        [-129.0, 59.9, false], // Ján Francisci Rimavský
-        [-126.8, 47.0, false], // Jozef Škultéty
-        [-123.2, 50.7, false], // Ivan Krasko
-        [-109.2, 82.4, false], // Vladimír Mináč
-        [-106.1, 80.7, false], // Július Bolfík
-        [-103.3, 78.2, false], // Vladimír Clementis
-        [-101.0, 75.3, false], // Janko Jesenský
-        [-109.8, 98.6, false], // Pavol Emanuel Dobšinský
+        [-182.81,  4.53, false, -0.844], // Bohuslav Nosák-Nezabudov
+        [-180.71,  7.04, false, -0.869], // Samo Vozár
+        [-178.80,  9.33, false, -0.869], // Daniel Gabriel Lichard
+        [-177.38, 11.02, false, -0.869], // Juraj Palkovič
+        [-175.47, 13.31, false, -0.869], // Pavel Šramko
+        [-173.93, 15.15, false, -0.869], // Ladislav Bartolomeides
+        [-160.69, 31.57, false, -0.897], // Izabela Textorisová
+        [-158.37, 34.48, false, -0.897], // Terézia Vansová
+        [-154.90, 36.00, false,  0.644], // Pavol Jozefi
+        [-148.98, 55.87, false,  2.313], // August Horislav Škultéty
+        [-147.01, 58.00, false,  2.313], // Jonatán Dobroslav Čipka
+        [-143.30, 45.10, true,  -2.615], // Štefan Marko Daxner (MONUMENTAL GRANITE SCULPTURE!)
+        [-141.63, 31.29, false, -0.585], // Peter Kellner-Hostinský
+        [-135.51, 37.32, false, -0.793], // Ľudovít Kubáni
+        [-131.63, 41.23, false, -0.793], // Ján Botto
+        [-129.70, 60.70, false, -0.824], // Michal Miloslav Bakulíny
+        [-129.00, 59.90, false,  2.307], // Ján Francisci Rimavský
+        [-126.33, 46.58, false, -0.838], // Jozef Škultéty
+        [-122.89, 50.42, false, -0.838], // Ivan Krasko
+        [-109.20, 82.40, false, -2.728], // Vladimír Mináč
+        [-106.10, 80.70, false, -2.651], // Július Bolfík
+        [-103.30, 78.20, false, -2.278], // Vladimír Clementis
+        [-101.00, 75.30, false, -2.115], // Janko Jesenský
+        [-110.06, 98.83, false,  2.297], // Pavol Emanuel Dobšinský
       ];
 
-      // Centerline axis of Alej dejateľov for natural bust facing direction
+      // Centerline axis of Alej dejateľov for info plaque alignment
       const ax0 = -182.0, az0 = 6.0, ax1 = -108.0, az1 = 88.0;
       const alx = ax1 - ax0, alz = az1 - az0, alen = Math.hypot(alx, alz) || 1;
       const utx = alx / alen, utz = alz / alen;
@@ -1457,18 +1482,15 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       const bustNeckGeo = new THREE.CylinderGeometry(0.050, 0.058, 0.085, 10);
       const bustHeadGeo = new THREE.SphereGeometry(0.094, 12, 10);
 
-      for (const [bxp, bzp, isDaxnerMain] of REAL_OSM_BUSTS) {
+      for (const [bxp, bzp, isDaxnerMain, faceYaw] of REAL_OSM_BUSTS) {
         const byp = dem.heightAt(bxp, bzp) + 0.14;
-        const t = ((bxp - ax0) * utx + (bzp - az0) * utz);
-        const cx = ax0 + utx * t, cz = az0 + utz * t;
-        const faceYaw = Math.atan2(cx - bxp, cz - bzp);
 
         if (isDaxnerMain) {
           // Monumental Štefan Marko Daxner granite sculpture on circular terracotta paver ring (busta-.jpg)
           const mon = new THREE.Group();
           mon.position.set(bxp, byp, bzp);
           // Face NW toward the main promenade entrance so carved portrait + Š. M. DAXNER face visitors
-          mon.rotation.y = Math.atan2(-utx, -utz) - 0.18;
+          mon.rotation.y = faceYaw;
 
           // Flush circular reddish-brown textured interlocking paver medallion + grey kerb ring
           const outerRing = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.50, 0.035, 40), curbGreyMat);
@@ -1564,16 +1586,16 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.36 });
       }
 
-      // Real OSM information plaques in Alej dejateľov (rimavska-sobota-osm.json)
+      // Real OSM information plaques in Alej dejateľov (shifted >= +1.41 m off paved walkways!)
       const REAL_OSM_INFO = [
-        [-199.8, -4.2],  // Vitajte v aleji dejateľov
-        [-159.9, 33.5],  // Izabela Textorisová; Terézia Vansová
-        [-154.3, 35.1],  // Pavol Jozefi
-        [-138.6, 34.7],  // Peter Kellner-Hostinský; Ľudovít Kubáni; Ján Botto
-        [-124.9, 49.0],  // Jozef Škultéty; Ivan Krasko
-        [-107.7, 81.6],  // Július Bolfík; Vladimír Mináč
-        [-102.2, 76.9],  // Janko Jesenský; Vladimír Clementis
-        [-108.7, 99.9],  // Pavol Emanuel Dobšinský
+        [-200.30, -3.81], // Vitajte v aleji dejateľov
+        [-159.60, 33.26], // Izabela Textorisová; Terézia Vansová
+        [-154.30, 35.10], // Pavol Jozefi
+        [-138.50, 34.60], // Peter Kellner-Hostinský; Ľudovít Kubáni; Ján Botto
+        [-124.64, 48.77], // Jozef Škultéty; Ivan Krasko
+        [-107.70, 81.60], // Július Bolfík; Vladimír Mináč
+        [-102.20, 76.90], // Janko Jesenský; Vladimír Clementis
+        [-108.78, 99.97], // Pavol Emanuel Dobšinský
       ];
       for (const [ix, iz] of REAL_OSM_INFO) {
         const iy = dem.heightAt(ix, iz) + 0.14;
@@ -1591,6 +1613,48 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         stand.add(face);
         root.add(stand);
       }
+
+      // 100% alpha-cutout blooming pink Japanese Sakury (Prunus serrulata 'Kanzan') centered inside Alej dejateľov beds 0..3!
+      const addSakuraTree = (txp, tzp, scale = 1.0, seed = 0) => {
+        const typ = dem.heightAt(txp, tzp) - 0.08;
+        const grp = new THREE.Group();
+        grp.position.set(txp, typ, tzp);
+        // Dark reddish-brown cherry trunk + spreading V-branches
+        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.16 * scale, 2.15 * scale, 8), sakuraBarkMat);
+        trk.position.y = 1.08 * scale;
+        trk.castShadow = true;
+        grp.add(trk);
+        for (let b = 0; b < 3; b++) {
+          const ang = (b / 3) * Math.PI * 2 + seed * 0.7;
+          const br = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * scale, 0.075 * scale, 1.35 * scale, 6), sakuraBarkMat);
+          br.position.set(Math.cos(ang) * 0.34 * scale, 2.42 * scale, Math.sin(ang) * 0.34 * scale);
+          br.rotation.set(Math.sin(ang) * 0.55, 0, -Math.cos(ang) * 0.55);
+          grp.add(br);
+        }
+        // Full layered cherry-blossom pink canopy (crown height ~2.6..4.4 m)
+        const offsets = [
+          [0, 3.35, 0, 1.82, 0.22, 0.0],
+          [0, 3.35, 0, 1.82, -0.22, Math.PI * 0.5],
+          [0, 3.35, 0, 1.72, 0.20, Math.PI * 0.25],
+          [0, 3.35, 0, 1.72, -0.20, -Math.PI * 0.25],
+          [0.72, 3.10, 0.58, 1.38, 0.34, 0.6],
+          [-0.72, 3.12, -0.58, 1.38, -0.34, 2.1],
+          [0.64, 3.08, -0.66, 1.35, 0.32, -0.8],
+          [-0.64, 3.10, 0.66, 1.35, -0.32, 1.3],
+          [0, 4.02, 0, 1.48, Math.PI * 0.42, 0.3],
+          [0, 2.68, 0, 1.44, Math.PI * 0.46, 1.1],
+        ];
+        offsets.forEach(([ox, oy, oz, cs, rx, ry], ci) => {
+          const card = new THREE.Mesh(leafPlane, sakuraLeafMats[(ci + seed) % sakuraLeafMats.length]);
+          card.position.set(ox * scale, oy * scale, oz * scale);
+          card.scale.setScalar(cs * scale);
+          card.rotation.set(rx, ry + seed * 0.4, 0);
+          card.castShadow = true;
+          grp.add(card);
+        });
+        root.add(grp);
+        colliders.push({ type: 'circle', x: txp, z: tzp, r: 0.35 });
+      };
 
       // 100% alpha-cutout botanical globosa maples (14 dense crossed leaf cards, ZERO solid spheres!)
       const addGlobosaTree = (txp, tzp, scale = 1.0) => {
@@ -1681,17 +1745,21 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         root.add(grp);
       };
 
-      // Globosa maples lining the Alej dejateľov lawn strips (strictly off the 5.4 m paved promenade!)
+      // 12 Blooming pink Japanese Sakury dead-center inside Alej dejateľov beds 0..3 (verified >= +2.23 m off pavers & >= 2.04 m clear of all busts!)
+      const ALEJ_SAKURY = [
+        [-204.12, -24.55, 1.02], [-201.47, -21.29, 1.08], [-198.83, -18.03, 1.04], // Bed#0
+        [-192.60, -10.13, 1.06], [-190.01,  -6.95, 1.12], [-187.42,  -3.77, 1.05], // Bed#1
+        [-180.25,   4.13, 1.08], [-176.44,   8.77, 1.14], [-172.64,  13.41, 1.06], // Bed#2
+        [-165.12,  22.95, 1.10], [-161.97,  26.84, 1.15], [-158.83,  30.73, 1.08], // Bed#3
+      ];
+      ALEJ_SAKURY.forEach(([txp, tzp, sc], si) => addSakuraTree(txp, tzp, sc, si));
+
+      // Verified walkway-clear grove/lawn trees (zero paved-promenade overlap!)
       const ALEJ_GLOBOSA = [
-        [-190.2, 0.2, 1.05],
-        [-174.5, 19.5, 1.12],
-        [-164.5, 30.5, 1.08],
-        [-159.5, 35.5, 1.15],
-        [-154.3, 47.0, 1.08],
-        [-137.0, 58.0, 1.15],
-        [-127.0, 68.0, 1.12],
-        [-115.0, 81.5, 1.10],
-        [-105.0, 91.0, 1.08],
+        [-137.50,  51.00, 1.15],
+        [-134.20,  54.60, 1.18],
+        [-113.50,  81.80, 1.10],
+        [-105.00,  91.00, 1.08],
       ];
       for (const [txp, tzp, sc] of ALEJ_GLOBOSA) addGlobosaTree(txp, tzp, sc);
 
@@ -1704,14 +1772,10 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       ];
       for (const [sxp, szp, sc] of ALEJ_SPRUCES) addBlueSpruce(sxp, szp, sc);
 
-      // Natural leafy shrubs nestled strictly inside the flanking lawn borders (zero promenade overlap!)
+      // Natural leafy shrubs nestled strictly inside flanking lawn beds (zero promenade overlap!)
       const ALEJ_SHRUBS = [
-        [-187.4, 3.4, 1.00],
-        [-176.2, 15.0, 0.92],
-        [-164.0, 28.5, 1.05],
-        [-160.2, 42.0, 0.95],
-        [-132.5, 62.0, 0.92],
-        [-123.8, 71.8, 1.00],
+        [-164.00,  28.50, 1.05],
+        [-132.50,  62.00, 0.92],
       ];
       for (const [sx, sz, sc] of ALEJ_SHRUBS) addLawnShrub(sx, sz, sc);
     }

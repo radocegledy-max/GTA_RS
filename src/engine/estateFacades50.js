@@ -355,6 +355,12 @@ export function paintEstateFacades50(builder,b,info,i,origin,tangent,n,base,bott
         }
       }
       stripe(0,L,0,2.62,grey);
+      if(street){
+        const portals4045={7:[9.97,27.97],8:[1.84],9:[16.70],11:[9.14,27.14,45.14]};
+        for(const px of portals4045[i]||[]){
+          stripe(Math.max(0,px-1.65),Math.min(L,px+1.65),0,3.65,lightGreen);
+        }
+      }
       break;
     }
     case 4885:

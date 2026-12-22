@@ -419,6 +419,10 @@ export function createItineraryEngine({
   const questXpLabelEl = document.getElementById('quest-hud-xp-label');
 
   const stopPopupEl = document.getElementById('itin-stop-popup');
+  if (stopPopupEl) {
+    stopPopupEl.classList.add('hidden');
+    stopPopupEl.style.display = 'none';
+  }
   const stopPopImg = document.getElementById('itin-pop-img');
   const stopPopBadge = document.getElementById('itin-pop-badge');
   const stopPopTitle = document.getElementById('itin-pop-title');
@@ -734,73 +738,17 @@ export function createItineraryEngine({
 
     if (visitedIds.size === ITINERARY_STOPS.length && wasNew) {
       sound?.playTrophyFanfare?.();
-      onToast?.('🏆 Gratulujeme! Objavil si celú Rimavskú Sobotu (8/8 zastávok • 1 200 XP)!', 4.5);
+      onToast?.(`🏆 Gratulujeme! Objavil si celú Rimavskú Sobotu (${ITINERARY_STOPS.length}/${ITINERARY_STOPS.length} zastávok)!`, 4.5);
     } else if (wasNew) {
       sound?.playCheckpointChime?.();
     }
 
-    currentPopupStopId = st.id;
+    currentPopupStopId = null;
     lastTriggerCoolId = st.id;
     document.getElementById('ad-offer-card')?.classList.add('hidden');
     if (stopPopupEl) {
-      if (stopPopImg) stopPopImg.src = st.img;
-      if (stopPopBadge) {
-        stopPopBadge.textContent = wasNew
-          ? `✨ ZASTÁVKA ${st.num} / 8 OBJAVENÁ • +${st.xp} XP`
-          : `ZASTÁVKA ${st.num} / 8 • ${st.zone}`;
-      }
-      if (stopPopTitle) stopPopTitle.textContent = st.title;
-      if (stopPopDesc) stopPopDesc.textContent = st.laymanWhat;
-      if (stopPopMetrics) {
-        stopPopMetrics.innerHTML = st.metrics
-          .map(
-            (m) => `
-          <div class="itin-pop-metric">
-            <div class="itin-pop-mrow"><span>${m.icon} ${m.label}</span><strong>${m.value}</strong></div>
-            <div class="itin-bar-track"><div class="itin-bar-fill" style="width:${m.pct}%"></div></div>
-          </div>`
-          )
-          .join('');
-      }
-      if (stopPopQuickBtn) {
-        if (st.quickAction) {
-          stopPopQuickBtn.textContent = st.quickAction.label;
-          stopPopQuickBtn.classList.remove('hidden');
-          stopPopQuickBtn.onclick = () => runQuickAction(st);
-        } else {
-          stopPopQuickBtn.classList.add('hidden');
-        }
-      }
-      if (stopPopAdBox && stopPopAdInput && stopPopAdApply) {
-        if (st.adSlotId) {
-          stopPopAdBox.classList.remove('hidden');
-          const curSlot = adStudio?.getSlots().find((s) => s.id === st.adSlotId);
-          stopPopAdInput.value = '';
-          stopPopAdInput.placeholder = `Napr. ${curSlot?.title || 'MOJA FIRMA TU'}`;
-          const applyPopAd = () => {
-            sound?.playUiTap?.();
-            stopAutopilot(true);
-            const txt = stopPopAdInput.value.trim() || 'VAŠA ZNAČKA • RIMAVSKÁ SOBOTA';
-            applySandboxTo3D(st.adSlotId, txt, `${st.shortTitle} • Vlastný 3D nápis`, '#111827', '#facc15');
-          };
-          stopPopAdApply.onclick = applyPopAd;
-          stopPopAdInput.onkeydown = (ev) => {
-            if (ev.key === 'Enter') {
-              ev.preventDefault();
-              applyPopAd();
-            }
-          };
-        } else {
-          stopPopAdBox.classList.add('hidden');
-        }
-      }
-      if (stopPopNextBtn) {
-        const nextIdx = (idx + 1) % ITINERARY_STOPS.length;
-        const allDone = visitedIds.size >= ITINERARY_STOPS.length;
-        stopPopNextBtn.textContent =
-          allDone && !fromAutopilot ? '🏆 Zobraziť pohár & prehľad' : `Ďalšia zastávka (${ITINERARY_STOPS[nextIdx].num}) →`;
-      }
-      stopPopupEl.classList.remove('hidden');
+      stopPopupEl.classList.add('hidden');
+      stopPopupEl.style.display = 'none';
     }
 
     updateQuestHudUI(new THREE.Vector3(st.x, 0, st.z), 0);
@@ -1121,7 +1069,7 @@ export function createItineraryEngine({
       autopilotPhase,
       modalOpen,
       activeTab,
-      popupVisible: !stopPopupEl?.classList.contains('hidden'),
+      popupVisible: false,
     }),
   };
 }

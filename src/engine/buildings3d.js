@@ -1,4 +1,5 @@
 import {renderRimavaWorks116} from './rimavaWorks116.js';
+import {renderCommercialFront160} from './commercialFronts160.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
 import {renderPumpShop} from './kosickaPump.js';
@@ -1016,6 +1017,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if ((idx===2772||idx===2841)&&cornerWall83(b,i,bldBuilder,yStreet,sectionWalls)) continue;
       if (idx===2793&&trznaWall85(b,i,bldBuilder,yStreet,sectionWalls,colliderGrid)) continue;
       if (idx===4595&&i===7&&mikszathWing88(b,bldBuilder,yStreet,colliderGrid)) continue;
+      if (!isParty && renderCommercialFront160(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if ((!isParty || (idx === 4056 && i === 0)) && renderRetail47(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if (!isParty && renderSurvey46(b,i,bldBuilder,yStreet,dem)) continue;
       if (!isParty && renderNorthFace49(b,i,bldBuilder,yStreet,dem)) continue;
@@ -1204,6 +1206,28 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         if(cell.inset57&&renderEstateLoggia57(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool,glassModPool))continue;
         if(cell.detail56&&renderEstateBay56(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool,glassModPool))continue;
         if(idx===2147 && renderHouseLoggia48(b,i,cell,box,trimPool,glassModPool,ironPool,balconyPools.balconyPanelRed))continue;
+        if(b.series?.tripleMalo && !cell.cellar && w >= 1.80){
+          const depth=0.135, fw=0.055;
+          const pt=(uu,yy,dd)=>[x0+tx*uu+nx*dd, yStreet+yy, z0+tz*uu+nz*dd];
+          const seed=i*70+Math.round(u)+Math.round(y)*7;
+          bldBuilder.addQuad('sashPane',
+            pt(cell.l+0.015,cell.b+0.015,-depth), pt(cell.r-0.015,cell.b+0.015,-depth),
+            pt(cell.r-0.015,cell.t-0.015,-depth), pt(cell.l+0.015,cell.t-0.015,-depth),
+            [seed,0],[seed+0.999,0],[seed+0.999,1],[seed,1], outN, [0.05,0.085,0.115]);
+          for(const sign of [-1,1]){
+            box(trimPool,u+sign*(w-fw)/2,y,-depth/2,fw,h+0.004,depth+0.045);
+            box(trimPool,u,y+sign*(h-fw)/2,-depth/2,w-2*fw+0.003,fw,depth+0.045);
+          }
+          // Real 3-pane white PVC ratio (25% / 50% / 25%) verified on atlas_603_22.jpg & atlas_604_24.jpg
+          box(trimPool,cell.l+w*0.25,y,-depth+0.04,0.068,h-0.04,0.075);
+          box(trimPool,cell.r-w*0.25,y,-depth+0.04,0.068,h-0.04,0.075);
+          box(ironPool,u,cell.b-0.019,0.035,w+0.116,0.046,0.16);
+          if(cell.balcony){
+            apartmentBalcony((key,...args)=>box(balconyPools[key],...args),u,cell.b-.04,cell.deck,
+              idx*100003+i*467+cell.axis,cell.row,railing(b));
+          }
+          continue;
+        }
         if(cell.kind==='gate'){
           box(gatePool,u,y,-.015,w,h,.10);
           continue;

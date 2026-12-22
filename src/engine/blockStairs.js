@@ -44,10 +44,10 @@ const profiles={
   921:[1.58,2.48,1.18,3.18,0],
   922:[1.75,3.08,1.24,3.43,0],
   4055:[1.73,3.08,1.25,3.46,0],
-  // Malohontská. The double rail lines on 601_15 are above the treads.
-  601:[1.62,3.25,1.35,0,.04],
-  603:[1.55,3.25,1.35,0,.04],
-  604:[1.52,3.25,1.35,0,.04],
+  // Malohontská #601/#603/#604: compact ground-hugging concrete entry porch & flat canopy (1.73 m total projection, NOT 3.7-4.0 m!)
+  601:[.64,2.42,.88,0,.04,.27],
+  603:[.64,2.42,.88,0,.04,.27],
+  604:[.64,2.42,.88,0,.04,.27],
   // 932_3 shows the side of the covered flight. The wall in front
   // is split at two of its three cores by redundant map vertices.
   932:[1.56,2.68,1.22,3.29,0],
@@ -212,11 +212,22 @@ export function renderStairs(s,u,box,trim,frame,iron,builder,grid,origin,tangent
     box(frame,u,base+2.521,(lip+back)/2,width+.07,.04,lip-back+.20);
   }
   if(!s.separateCover)box(iron,u+.61,base+1.23,back+.067,.135,.28,.085);
-  // One common top plane for the landing and the door threshold.
+  // One common top plane for the landing and the door threshold — weathered concrete mass (not blinding trimWhite!).
+  const stepCol=[.40,.39,.36];
+  const stepBox=(d0,d1,y0,y1)=>{
+    const w=half;
+    const p=(a,d,y)=>point(a,d,y);
+    const nL=[-tx,0,-tz],nR=[tx,0,tz],nF=[-tz,0,tx];
+    const q=(a,b,c,d,n,uS,vS)=>builder.addQuad('plasterClean',a,b,c,d,[0,0],[uS,0],[uS,vS],[0,vS],n,stepCol);
+    q(p(-w,d1,y0),p(w,d1,y0),p(w,d1,y1),p(-w,d1,y1),nF,width/2,(y1-y0)/2);
+    q(p(-w,d1,y1),p(w,d1,y1),p(w,d0,y1),p(-w,d0,y1),[0,1,0],width/2,(d1-d0)/2);
+    q(p(-w,d0,y0),p(-w,d1,y0),p(-w,d1,y1),p(-w,d0,y1),nL,(d1-d0)/2,(y1-y0)/2);
+    q(p(w,d1,y0),p(w,d0,y0),p(w,d0,y1),p(w,d1,y1),nR,(d1-d0)/2,(y1-y0)/2);
+  };
   for(let j=0;j<count;j++){
     const start=j?lip+(j-1)*run:back-.075;
     const end=lip+j*run,top=base-j*step;
-    box(trim,u,(bottom+top)/2,(start+end)/2,width,top-bottom,end-start);
+    stepBox(start,end,bottom,top);
     box(frame,u,top-.026,end+.009,width+.02,.034,.022);
   }
   const slope=step/run;
