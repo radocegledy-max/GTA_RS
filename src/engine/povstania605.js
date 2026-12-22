@@ -444,3 +444,313 @@ export function renderMikszatha4573(b, builder, base, dem, colliderGrid) {
 
   return true;
 }
+
+// #5272 — Hviezdoslavova 5071/1A (Prima banka Slovensko + Inexa / Decodom)
+// Grounded 1:1 in real street photograph (Rimavska-Sobota-540.JPG) & 15-vertex cadastral plan:
+// - Signature crimson-red structural columns & corner piers (#bd3631) + taller SE corner tower (7.75m)
+// - Warm cream-beige plinth & upper soffit fascia (#d8cfc0)
+// - Full-height dark-framed corner glass storefront wrapping e6 (NE Hviezdoslavova) & e5 (SE corner)
+//   with neon lime-green Prima banka fascia bands (#62d61e), grey end-caps, bottom green strips & ATM
+// - Continuous dark-framed upper clerestory ribbon windows right beneath the dark overhanging eaves
+// - Dark charcoal-slate low-pitched hip roof (eave 6.15m -> ridge 8.15m) with dark gutters & downspouts.
+export function renderHviezdoslavova1A(b, builder, base, dem, colliderGrid, triangulateEarcut) {
+  if (!b.hviezdoslavova1A || !b.p?.length) return false;
+  const pts = b.p;
+  if (colliderGrid) colliderGrid.addPolygon(pts);
+
+  const RED_PIER = col('#bd3631');
+  const RED_DARK = col('#992925');
+  const CREAM = col('#d9d0c1');
+  const CREAM_WALL = col('#e4ddd0');
+  const PRIMA_GREEN = col('#62d61e');
+  const PRIMA_GREY = col('#585e64');
+  const DARK_FRAME = col('#2a3036');
+  const SIGN_DARK = col('#1e2226');
+  const ATM_SILVER = col('#b8bec4');
+
+  const eaveH = 6.15;
+  const ridgeH = 8.15;
+  const yEave = base + eaveH;
+  const yRidge = base + ridgeH;
+
+  function drawRibbonStrip(f, l, r, y0, y1, panes, d = 0.01) {
+    if (r - l < 0.5) return;
+    f.box('plasterClean', l, r, y0, y1, d - 0.04, d + 0.03, DARK_FRAME);
+    f.quad('shopGlass', l + 0.06, r - 0.06, y0 + 0.06, y1 - 0.06, d + 0.038);
+    for (let k = 1; k < panes; k++) {
+      const mx = l + ((r - l) * k) / panes;
+      f.box('plasterClean', mx - 0.035, mx + 0.035, y0, y1, d, d + 0.05, DARK_FRAME);
+    }
+  }
+
+  function drawStorefront(f, l, r, y0, y1, panes, withGreenKick = true, doorPane = -1) {
+    if (r - l < 0.8) return;
+    // Recessed dark glass wall + outer dark aluminum frame
+    f.box('plasterClean', l, r, y0, y1, -0.02, 0.04, DARK_FRAME);
+    f.quad('shopGlass', l + 0.07, r - 0.07, y0 + 0.07, y1 - 0.07, 0.048);
+    for (let k = 1; k < panes; k++) {
+      const mx = l + ((r - l) * k) / panes;
+      f.box('plasterClean', mx - 0.045, mx + 0.045, y0, y1, 0, 0.07, DARK_FRAME);
+    }
+    const pw = (r - l) / panes;
+    if (withGreenKick) {
+      for (let k = 0; k < panes; k++) {
+        if (k === doorPane) continue;
+        const pl = l + k * pw + 0.07;
+        const pr = l + (k + 1) * pw - 0.07;
+        f.quad('plasterClean', pl, pr, y0 + 0.07, y0 + 0.44, 0.056, PRIMA_GREEN);
+      }
+    }
+    if (doorPane >= 0 && doorPane < panes) {
+      const dl = l + doorPane * pw + 0.04;
+      const dr = l + (doorPane + 1) * pw - 0.04;
+      f.box('plasterClean', dl, dr, base, y0 + 2.30, 0, 0.09, DARK_FRAME);
+      f.quad('shopGlass', dl + 0.08, dr - 0.08, base + 0.25, y0 + 2.22, 0.096);
+      f.box('plasterClean', dr - 0.22, dr - 0.17, base + 0.92, base + 1.48, 0.08, 0.14, ATM_SILVER);
+    }
+  }
+
+  function drawPrimaFascia(f, l, r, y0, y1) {
+    const cap = Math.min(0.68, (r - l) * 0.14);
+    // Projecting bright lime-green illuminated Prima banka sign fascia with dark grey logo caps
+    f.box('plasterClean', l, r, y0, y1, 0, 0.22, PRIMA_GREEN);
+    f.box('plasterClean', l, l + cap, y0 + 0.03, y1 - 0.03, 0.20, 0.24, PRIMA_GREY);
+    f.box('plasterClean', r - cap, r, y0 + 0.03, y1 - 0.03, 0.20, 0.24, PRIMA_GREY);
+  }
+
+  // 1. Render all 15 perimeter walls matching exact photo bays
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.08) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.8;
+    const f = addEdgeWall(builder, x0, z0, x1, z1, base, g0);
+
+    // Base cream-plaster infill wall behind glazing/piers + dark eave fascia on all edges
+    f.quad('plasterClean', 0, len, g0, base + 0.52, 0, CREAM);
+    f.quad('plasterClean', 0, len, base + 0.52, yEave, 0, CREAM_WALL);
+    f.box('plasterClean', 0, len, yEave - 0.22, yEave + 0.06, 0, 0.30, DARK_FRAME);
+
+    if (i === 6) {
+      // NE main Prima banka corner bay along Hviezdoslavova (L = 7.29m, p[6] is crosswalk corner)
+      drawStorefront(f, 0.05, 6.08, base + 0.52, base + 3.48, 5, true, -1);
+      drawPrimaFascia(f, -0.10, 6.12, base + 3.48, base + 4.28);
+      drawRibbonStrip(f, 0.05, 6.08, base + 4.52, base + 5.62, 5, 0.01);
+      // Wide crimson-red structural column + downspout on right end of e6
+      f.box('plasterClean', 6.08, len + 0.05, g0, yEave - 0.16, 0, 0.22, RED_PIER);
+      f.box('plasterClean', 6.22, 6.32, base, yEave - 0.18, 0.20, 0.30, DARK_FRAME);
+    } else if (i === 7 || i === 9) {
+      // 1.35m recess return walls: solid crimson-red piers
+      f.box('plasterClean', 0, len, g0, yEave - 0.16, 0, 0.10, RED_PIER);
+    } else if (i === 8) {
+      // NE recessed 2nd Prima banka bay (L = 4.60m)
+      drawStorefront(f, 0.06, 3.60, base + 0.42, base + 3.48, 3, true, 1);
+      drawPrimaFascia(f, 0.02, 3.62, base + 3.48, base + 4.20);
+      drawRibbonStrip(f, 0.06, 3.60, base + 4.52, base + 5.60, 3, 0.01);
+      f.box('plasterClean', 3.60, len + 0.05, g0, yEave - 0.16, 0, 0.22, RED_PIER);
+    } else if (i === 10) {
+      // NE right-hand Inexa / Decodom bay (L = 6.15m)
+      f.quad('plasterClean', 0.06, 4.90, base + 0.42, base + 3.48, 0.01, CREAM);
+      // Recessed dark shop entrance + black Decodom/Inexa fascia
+      f.box('plasterClean', 1.25, 4.35, base, base + 2.60, 0, 0.05, DARK_FRAME);
+      f.quad('shopGlass', 1.35, 4.25, base + 0.15, base + 2.50, 0.058);
+      f.box('plasterClean', 0.06, 4.90, base + 3.48, base + 4.20, 0, 0.16, SIGN_DARK);
+      f.box('plasterClean', 0.12, 4.84, base + 3.55, base + 3.64, 0.15, 0.18, CREAM);
+      drawRibbonStrip(f, 0.06, 4.90, base + 4.52, base + 5.60, 3, 0.01);
+      // Crimson-red NW corner pier
+      f.box('plasterClean', 4.90, len + 0.06, g0, yEave - 0.16, 0, 0.24, RED_PIER);
+      // Small projecting green Prima banka blade sign on left pier
+      f.box('plasterClean', -0.05, 0.12, base + 3.45, base + 4.22, 0.10, 0.82, PRIMA_GREEN);
+    } else if (i === 5) {
+      // SE street-side facade (L = 16.98m; p[6] at u = 16.98 is crosswalk corner on right!)
+      // Corner Prima banka bay (u = 12.60..16.98m): ATM + corner bank entrance + wrap-around green fascia
+      drawStorefront(f, 12.68, len - 0.05, base + 0.42, base + 3.48, 3, true, 1);
+      // ATM inset on left side of corner bay
+      f.box('plasterClean', 12.82, 13.48, base + 0.90, base + 2.18, 0.05, 0.12, PRIMA_GREEN);
+      f.box('plasterClean', 12.92, 13.38, base + 1.15, base + 1.92, 0.11, 0.16, ATM_SILVER);
+      drawPrimaFascia(f, 12.62, len + 0.12, base + 3.48, base + 4.28);
+      drawRibbonStrip(f, 12.68, len - 0.05, base + 4.52, base + 5.62, 3, 0.01);
+      // Crimson-red corner pier + downspout at u = 11.70..12.68
+      f.box('plasterClean', 11.70, 12.68, g0, yEave - 0.16, 0, 0.24, RED_PIER);
+      f.box('plasterClean', 12.46, 12.56, base, yEave - 0.18, 0.22, 0.31, DARK_FRAME);
+      // Tall crimson-red INEXA stairwell tower (u = 7.35..11.70m, rising to base + 7.75m!)
+      f.box('plasterClean', 7.35, 11.70, g0, base + 7.75, 0, 0.26, RED_PIER);
+      f.box('plasterClean', 7.30, 11.75, base + 7.62, base + 7.82, 0, 0.34, DARK_FRAME);
+      // Tall recessed glazed staircase window inside the red tower
+      f.box('plasterClean', 8.15, 10.90, base + 0.25, base + 6.45, 0.22, 0.29, DARK_FRAME);
+      f.quad('shopGlass', 8.26, 10.79, base + 0.35, base + 6.35, 0.298);
+      f.box('plasterClean', 8.20, 10.85, base + 3.25, base + 3.42, 0.25, 0.32, DARK_FRAME);
+      // Rear section of SE wall (u = 0..7.35m): red corner piers + cream infill + modern horizontal windows
+      f.box('plasterClean', 0, 0.95, g0, yEave - 0.16, 0, 0.22, RED_PIER);
+      drawRibbonStrip(f, 1.30, 6.80, base + 1.15, base + 2.85, 3, 0.01);
+      drawRibbonStrip(f, 1.30, 6.80, base + 4.30, base + 5.55, 3, 0.01);
+    } else {
+      // SW & NW sides: red structural piers at corners + cream infill + clean modern windows
+      if (len >= 2.5) {
+        f.box('plasterClean', 0, 0.72, g0, yEave - 0.16, 0, 0.16, RED_PIER);
+        f.box('plasterClean', len - 0.72, len, g0, yEave - 0.16, 0, 0.16, RED_PIER);
+        if (len >= 4.2) {
+          const panes = Math.max(2, Math.round((len - 2.0) / 2.2));
+          drawRibbonStrip(f, 1.0, len - 1.0, base + 4.42, base + 5.58, panes, 0.01);
+          drawRibbonStrip(f, 1.0, len - 1.0, base + 1.15, base + 2.95, panes, 0.01);
+        }
+      } else {
+        f.box('plasterClean', 0, len, g0, yEave - 0.16, 0, 0.10, RED_DARK);
+      }
+    }
+  }
+
+  // 2. Dark charcoal-slate low-pitched hip roof (eave 6.10m -> ridge 8.55m) over #5272 footprint
+  // Local frame aligned with main SW-NE axis (p[4] -> p[5] along SE, p[5] -> p[6] along NE)
+  const [ox, oz] = pts[4]; // (-192.8, -196.3)
+  const [p5x, p5z] = pts[5]; // (-180.3, -183.1)
+  const [p6x, p6z] = pts[6]; // (-168.0, -194.8)
+  const lU = Math.hypot(p5x - ox, p5z - oz);
+  const ux = (p5x - ox) / lU, uz = (p5z - oz) / lU; // NW->SE (+0.688, +0.726)
+  const lV = Math.hypot(p6x - p5x, p6z - p5z);
+  const vx = (p6x - p5x) / lV, vz = (p6z - p5z) / lV; // SW->NE (+0.724, -0.689)
+  const ptUV = (u, v, y) => [ox + ux * u + vx * v, y, oz + uz * u + vz * v];
+
+  const ov = 0.42;
+  const u0 = -ov, u1 = lU + ov;
+  const v0 = -ov, v1 = lV + ov;
+  const uR0 = lU * 0.30, uR1 = lU * 0.70, vMid = lV * 0.50;
+  const yRidgeVis = base + 8.55;
+
+  const addRoofQuad = (q0, q1, q2, q3) => {
+    const ax = q1[0] - q0[0], ay = q1[1] - q0[1], az = q1[2] - q0[2];
+    const bx = q3[0] - q0[0], by = q3[1] - q0[1], bz = q3[2] - q0[2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    const w = Math.hypot(ax, az) / 3.2, h = Math.hypot(bx, by, bz) / 3.2;
+    builder.addQuad('roofSlate', q0, q1, q2, q3, [0, 0], [w, 0], [w, h], [0, h], [nx / nl, ny / nl, nz / nl]);
+  };
+  const addRoofTri = (q0, q1, q2) => {
+    const ax = q1[0] - q0[0], ay = q1[1] - q0[1], az = q1[2] - q0[2];
+    const bx = q2[0] - q0[0], by = q2[1] - q0[1], bz = q2[2] - q0[2];
+    let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+    const nl = Math.hypot(nx, ny, nz) || 1;
+    if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
+    builder.addTri('roofSlate', q0, q1, q2, [0, 0], [4, 0], [2, 2], [nx / nl, ny / nl, nz / nl]);
+  };
+  // Four clean hip slopes meeting at ridge (uR0..uR1, vMid, yRidgeVis)
+  addRoofQuad(ptUV(u0, v0, yEave), ptUV(u1, v0, yEave), ptUV(uR1, vMid, yRidgeVis), ptUV(uR0, vMid, yRidgeVis));
+  addRoofQuad(ptUV(u1, v1, yEave), ptUV(u0, v1, yEave), ptUV(uR0, vMid, yRidgeVis), ptUV(uR1, vMid, yRidgeVis));
+  addRoofTri(ptUV(u0, v1, yEave), ptUV(u0, v0, yEave), ptUV(uR0, vMid, yRidgeVis));
+  addRoofTri(ptUV(u1, v0, yEave), ptUV(u1, v1, yEave), ptUV(uR1, vMid, yRidgeVis));
+
+  // Watertight flat dark roof soffit closing underside of eaves
+  if (triangulateEarcut) {
+    const { indices, allPts } = triangulateEarcut(pts);
+    for (let k = 0; k < indices.length; k += 3) {
+      const a = allPts[indices[k]], c = allPts[indices[k + 1]], d = allPts[indices[k + 2]];
+      builder.addTri('plasterClean', [a[0], yEave - 0.02, a[1]], [c[0], yEave - 0.02, c[1]], [d[0], yEave - 0.02, d[1]], [0,0],[1,0],[0,1], [0,1,0], DARK_FRAME);
+    }
+  }
+
+  // 3. Cap the taller crimson-red INEXA stairwell tower above the SE eave (u in [lU-4.3..lU+0.26], v in [7.35..11.70])
+  const tU0 = lU - 4.1, tU1 = lU + 0.24;
+  const tV0 = 7.35, tV1 = 11.70;
+  const tTop = base + 7.75;
+  const addBoxFace = (a, c, d, e, n, tint) =>
+    builder.addQuad('plasterClean', a, c, d, e, [0,0],[1,0],[1,1],[0,1], n, tint);
+  addBoxFace(ptUV(tU0, tV0, yEave), ptUV(tU1, tV0, yEave), ptUV(tU1, tV0, tTop), ptUV(tU0, tV0, tTop), [-vx, 0, -vz], RED_PIER);
+  addBoxFace(ptUV(tU1, tV1, yEave), ptUV(tU0, tV1, yEave), ptUV(tU0, tV1, tTop), ptUV(tU1, tV1, tTop), [vx, 0, vz], RED_PIER);
+  addBoxFace(ptUV(tU0, tV1, yEave), ptUV(tU0, tV0, yEave), ptUV(tU0, tV0, tTop), ptUV(tU0, tV1, tTop), [-ux, 0, -uz], RED_PIER);
+  addBoxFace(ptUV(tU0, tV0, tTop), ptUV(tU1, tV0, tTop), ptUV(tU1, tV1, tTop), ptUV(tU0, tV1, tTop), [0, 1, 0], DARK_FRAME);
+
+  return true;
+}
+
+// #2400 (Svätoplukova 430/5 — Mestský úrad / Odbor rozvoja mesta + SZPB, 8.84m airborne LiDAR)
+// #4515 (Svätoplukova 431/7 — publicServices annex next to #4516 Mestský úrad, 9.41m airborne LiDAR)
+// Replaces misclassified mint-green 18th-century historic plaster with clean 3-storey
+// modernist municipal office facades matching #4516 (Mestský úrad, Svätoplukova 389/9).
+export function renderSvatoplukovaOffice(b, builder, base, dem, colliderGrid, triangulateEarcut) {
+  if (!b.svatoplukovaOffice || !b.p?.length) return false;
+  const pts = b.p;
+  if (colliderGrid) colliderGrid.addPolygon(pts);
+
+  const WALL = col(b.i === 2400 ? '#e5e0d6' : '#ded9cf');
+  const BAND = col('#cfc9bd');
+  const PLINTH_C = col('#5d6166');
+  const FRAME_C = col('#464c54');
+  const MULLION_C = col('#f2efe8');
+
+  const H = b.h || 8.95;
+  const yTop = base + H;
+  const sills = [1.18, 3.85, 6.45];
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.20) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.8;
+    const f = addEdgeWall(builder, x0, z0, x1, z1, base, g0);
+    const isParty = Boolean(b.f?.[i] & 1) || (b.i === 2400 && i === 6) || (b.i === 4515 && i === 1);
+
+    // Dark stone plinth + warm light-stone plaster + crisp parapet coping
+    f.quad('plasterClean', 0, len, g0, base + 0.72, 0, PLINTH_C);
+    f.quad('plasterClean', 0, len, base + 0.72, yTop + 0.28, 0, WALL);
+    f.box('plasterClean', 0, len, yTop + 0.22, yTop + 0.36, -0.02, 0.14, FRAME_C);
+
+    if (isParty || len < 2.2) continue;
+
+    // Subtle modernist floor spandrel bands
+    for (const by of [3.22, 5.88]) {
+      f.box('plasterClean', 0, len, base + by, base + by + 0.22, 0, 0.05, BAND);
+    }
+
+    // Wide rhythmic modern 3-storey municipal office windows (harmonizing with #4516 next door)
+    const bays = Math.max(1, Math.round(len / 3.05));
+    const isStreetEntry = (b.i === 2400 && i === 3) || (b.i === 4515 && i === 2);
+    const entryBay = isStreetEntry ? Math.floor(bays / 2) : -1;
+
+    for (let k = 0; k < bays; k++) {
+      const cx = ((k + 0.5) * len) / bays;
+      const ww = Math.min(1.88, (len / bays) * 0.64);
+      const hw = ww * 0.5;
+      for (let fl = 0; fl < sills.length; fl++) {
+        if (fl === 0 && k === entryBay) {
+          // Glazed municipal office entrance portal + concrete steps + projecting dark-trimmed canopy
+          const dw = Math.min(2.30, ww + 0.40);
+          const dhw = dw * 0.5;
+          f.box('plasterClean', cx - dhw - 0.15, cx + dhw + 0.15, base - 0.15, base + 0.22, 0, 0.85, PLINTH_C);
+          f.box('plasterClean', cx - dhw, cx + dhw, base + 0.22, base + 2.72, 0, 0.10, FRAME_C);
+          f.quad('shopGlass', cx - dhw + 0.08, cx + dhw - 0.08, base + 0.30, base + 2.64, 0.108);
+          f.box('plasterClean', cx - 0.04, cx + 0.04, base + 0.22, base + 2.72, 0.08, 0.13, FRAME_C);
+          // Flat modernist entrance canopy
+          f.box('plasterClean', cx - dhw - 0.32, cx + dhw + 0.32, base + 2.74, base + 2.98, 0, 1.25, FRAME_C);
+          continue;
+        }
+        const sy0 = base + sills[fl];
+        const sy1 = sy0 + 1.50;
+        if (sy1 > yTop - 0.22) continue;
+        // Clean modern 3-pane glazed office window (shopGlass + crisp white PVC/alu frame & mullions)
+        f.box('plasterClean', cx - hw, cx + hw, sy0, sy1, 0, 0.05, MULLION_C);
+        f.quad('shopGlass', cx - hw + 0.06, cx + hw - 0.06, sy0 + 0.06, sy1 - 0.06, 0.056);
+        f.box('plasterClean', cx - hw * 0.34, cx - hw * 0.34 + 0.045, sy0, sy1, 0.03, 0.065, MULLION_C);
+        f.box('plasterClean', cx + hw * 0.34 - 0.045, cx + hw * 0.34, sy0, sy1, 0.03, 0.065, MULLION_C);
+        f.box('plasterClean', cx - hw - 0.07, cx + hw + 0.07, sy0 - 0.07, sy0 + 0.02, 0, 0.11, MULLION_C);
+      }
+    }
+  }
+
+  // Watertight flat bitumen roof deck inside parapet
+  if (triangulateEarcut) {
+    const { indices, allPts } = triangulateEarcut(pts);
+    for (let k = 0; k < indices.length; k += 3) {
+      const a = allPts[indices[k]], c = allPts[indices[k + 1]], d = allPts[indices[k + 2]];
+      builder.addTri(
+        'roofBitumen',
+        [a[0], yTop + 0.04, a[1]], [c[0], yTop + 0.04, c[1]], [d[0], yTop + 0.04, d[1]],
+        [a[0] / 4, a[1] / 4], [c[0] / 4, c[1] / 4], [d[0] / 4, d[1] / 4],
+        [0, 1, 0]
+      );
+    }
+  }
+
+  return true;
+}
+

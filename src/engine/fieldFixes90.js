@@ -767,7 +767,6 @@ export function prepareFieldFixes90(models) {
       case 1123: // industrial hall SRF1 flat 7.60m (was 4.08m)
       case 2798: // 1-storey house SRF1 flat 3.85m (was 7.59m mansard)
       case 1610: // 2-storey commercial SRF1 flat 7.20m (was 3.74m)
-      case 5872: // hall SRF1 flat 6.25m (was 2.97m)
       case 1341: // 3-storey cube SRF1 flat 8.60m (was 3.59m hip)
       case 1360: // 2-storey commercial SRF1 flat 7.70m (was 4.55m)
       case 4188: // warehouse SRF1 flat 7.00m (was 4.32m)
@@ -790,7 +789,7 @@ export function prepareFieldFixes90(models) {
           3141: 3.65, 4258: 4.75, 4961: 4.10, 5262: 4.50, 1864: 4.05,
           913: 2.65,
           6566: 5.75, 4396: 4.55, 2057: 2.65, 1339: 4.60, 6092: 14.45,
-          1123: 7.60, 2798: 3.85, 1610: 7.20, 5872: 6.25, 1341: 8.60,
+          1123: 7.60, 2798: 3.85, 1610: 7.20, 1341: 8.60,
           1360: 7.70, 4188: 7.00, 1222: 11.15, 1626: 6.45, 4890: 4.75,
           4932: 3.05, 5137: 2.65, 5345: 2.55, 1713: 3.65,
         }[b.i];
@@ -977,6 +976,83 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
       }
+
+      // v42.97: Svätoplukova 430/5 (#2400) & 431/7 (#4515) — 2026 airborne LiDAR flat 3-storey
+      // municipal office wings (8.84m / 9.41m) beside Mestský úrad #4516 (was misclassified green historic).
+      case 2400:
+      case 4515: {
+        const oh = b.i === 2400 ? 8.84 : 9.41;
+        b.svatoplukovaOffice = true;
+        b.c = 'commercial';
+        b.h = oh;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: oh };
+        delete b.airborneRoof;
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+      }
+
+      // v42.97: #5272 Hviezdoslavova 5071/1A — Prima banka Slovensko + Inexa / Decodom
+      // Matched 1:1 to real photograph (Rimavska-Sobota-540.JPG): crimson-red structural columns,
+      // tall SE red tower, wrap-around glass storefront with lime-green Prima banka fascia & dark hip roof.
+      case 5272:
+        b.hviezdoslavova1A = true;
+        b.c = 'commercial';
+        b.h = 6.15;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 8.15;
+        b.rise = 2.00;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 6.15 };
+        delete b.orthoRoofRgb;
+        break;
+
+      // v42.97: Hviezdoslavova right-hand streetfront (#4804 438/4, #4802 439/6, #4806 440/8)
+      // Orthophoto + ZBGIS (buH=7m) + Prima banka glass reflection: clean 2-storey commercial/civic
+      // pitched-roof townhouses (removes oversized fake mansard roofs & barred cottage shutters).
+      case 4804:
+        b.c = 'commercial';
+        b.h = 4.65;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofTerra';
+        b.surveyRidge = 7.20;
+        b.rise = 2.55;
+        b.calibrated = false;
+        b.estimate = { source: 'bu', h: 4.65 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#ebe1cc']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4802:
+        b.c = 'commercial';
+        b.h = 4.85;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 7.55;
+        b.rise = 2.70;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 4.85 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#eadfc2']));
+        delete b.orthoRoofRgb;
+        break;
+
+      case 4806:
+        b.c = 'commercial';
+        b.h = 5.40;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofBrownTile';
+        b.surveyRidge = 8.40;
+        b.rise = 3.00;
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 5.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e6dfd0']));
+        delete b.orthoRoofRgb;
+        break;
 
       default:
         break;

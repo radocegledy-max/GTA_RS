@@ -511,127 +511,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const colliderGrid = new SpatialCollisionGrid(24);
   for (const c of extraColliders) colliderGrid.addBox(c);
 
-  // =========================================================================
-  // 1. REAL DEM TERRAIN (129x129 world-tiled lush green meadow grass!)
-  // =========================================================================
-  // Excavated River Rimava channel (-2.55 m riverbed + sloped embankments, 2026 SRF1 verified)
-  const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
-  const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
-
-  let terGeo = null, terPos = null, terVertCount = 0;
-  {
-    // Subsample each 31.5 m DEM cell at its midpoint. This reduces the
-    // difference between the bilinear street heights and terrain triangles.
-    const res = (dem.res - 1) * 2 + 1;
-    const span = dem.span;
-    const half = dem.half;
-    const step = span / (res - 1);
-    const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
-    const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
-    const insets=[dem.narcisovaGround,dem.westWorksGround,dem.kosickaPumpGround].filter(Boolean);
-
-    // Identify coarse quads near River Rimava for crack-free 4x4 adaptive channel carving
-    const SUB = 4;
-    const riverQuads = [];
-    const isRiverQuad = new Uint8Array((rows - 1) * (cols - 1));
-    if (rimavaWay?.p?.length) {
-      for (let r = 0; r < rows - 1; r++) {
-        const z0 = -half + r * step;
-        for (let c = 0; c < cols - 1; c++) {
-          const x0 = -half + (c - extra) * step;
-          if (insets.some(q => q.replaces(x0, z0))) continue;
-          if (rimavaChannel.nearChannel(x0 + step * 0.5, z0 + step * 0.5, 32)) {
-            isRiverQuad[r * (cols - 1) + c] = 1;
-            riverQuads.push([r, c]);
-          }
-        }
-      }
-    }
-
-    const baseCount = cols * rows + insets.reduce((n, q) => n + q.vertices, 0);
-    const patchVerts = (SUB + 1) * (SUB + 1);
-    const count = baseCount + riverQuads.length * patchVerts;
-    const pos = new Float32Array(count * 3);
-    const uv = new Float32Array(count * 2);
-    const idx = [];
-
-    for (let r = 0; r < rows; r++) {
-      const z = -half + r * step;
-      for (let c = 0; c < cols; c++) {
-        const x = -half + (c-extra) * step;
-        const y = dem.heightAt(x,z) + rimavaChannel.depthAt(x, z);
-        const k = r * cols + c;
-        pos[k * 3] = x;
-        pos[k * 3 + 1] = y;
-        pos[k * 3 + 2] = z;
-        uv[k * 2] = (c-extra) / (res - 1);
-        uv[k * 2 + 1] = 1.0 - r / (res - 1);
-      }
-    }
-    for (let r = 0; r < rows - 1; r++) {
-      for (let c = 0; c < cols - 1; c++) {
-        if(insets.some(q=>q.replaces(-half+(c-extra)*step,-half+r*step)))continue;
-        if (isRiverQuad[r * (cols - 1) + c]) continue;
-        const i00 = r * cols + c;
-        const i10 = i00 + 1;
-        const i01 = i00 + cols;
-        const i11 = i01 + 1;
-        idx.push(i00, i01, i11, i00, i11, i10);
-      }
-    }
-    let first=cols*rows;
-    for(const inset of insets){
-      inset.append(dem,pos,uv,idx,cols,rows,extra,first);
-      first+=inset.vertices;
-    }
-    // Emit 4x4 (3.94 m spacing) subdivided terrain patches carving the excavated Rimava riverbed.
-    // Because radius 32 m > maxBank(12m) + slope(6.5m) + halfQuadDiag(11.1m), outer boundary
-    // edges touching un-subdivided coarse quads always have depthAt === 0 and lie strictly on
-    // the bilinear coarse edge -> mathematically zero T-junction cracks!
-    for (const [r, c] of riverQuads) {
-      const x0 = -half + (c - extra) * step;
-      const z0 = -half + r * step;
-      const p0 = first;
-      for (let sr = 0; sr <= SUB; sr++) {
-        const fv = sr / SUB;
-        const z = z0 + fv * step;
-        for (let sc = 0; sc <= SUB; sc++) {
-          const fu = sc / SUB;
-          const x = x0 + fu * step;
-          const y = dem.heightAt(x, z) + rimavaChannel.depthAt(x, z);
-          const k = p0 + sr * (SUB + 1) + sc;
-          pos[k * 3] = x;
-          pos[k * 3 + 1] = y;
-          pos[k * 3 + 2] = z;
-          uv[k * 2] = ((c - extra) + fu) / (res - 1);
-          uv[k * 2 + 1] = 1.0 - (r + fv) / (res - 1);
-        }
-      }
-      for (let sr = 0; sr < SUB; sr++) {
-        for (let sc = 0; sc < SUB; sc++) {
-          const a = p0 + sr * (SUB + 1) + sc;
-          const b = a + 1;
-          const d = a + (SUB + 1);
-          const e = d + 1;
-          idx.push(a, d, e, a, e, b);
-        }
-      }
-      first += patchVerts;
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.computeVertexNormals();
-    const terMesh = new THREE.Mesh(geo, mats.terrainOrtho);
-    terMesh.receiveShadow = true;
-    cityRoot.add(terMesh);
-    terGeo = geo;
-    terPos = pos;
-    terVertCount = cols * rows;
-  }
-
-  // Pre-index all drivable car road segments & Hlavné námestie plaza BEFORE buildings so fences & aprons respect exact road edges!
+  // Pre-index all drivable car road segments & Hlavné námestie plaza BEFORE terrain & buildings
+  // so both adaptive hillside terrain subdivision and fences/aprons respect exact road edges!
   const PLAZA_CX = -327.0, PLAZA_CZ = -86.5;
   const PLAZA_UX = 48.0, PLAZA_UZ = -38.5;
   const PLAZA_VX = 38.5, PLAZA_VZ = 48.0;
@@ -665,7 +546,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const allRoads = osm.roads || [];
   for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
     const rd = allRoads[rIdx];
-    const rt = rd.t || '';
     const cfg = streetProfile(rd);
     if (!cfg[4]) continue;
     const pts = rd.p || [];
@@ -688,6 +568,180 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const dz = pz - (az + t * abz);
     return dx * dx + dz * dz;
   };
+
+  // =========================================================================
+  // 1. REAL DEM TERRAIN (129x129 world-tiled lush green meadow grass + 4x4
+  //    crack-free adaptive subdivision along River Rimava & ALL sloped roads!)
+  // =========================================================================
+  const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
+  const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
+
+  let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null;
+  {
+    const res = (dem.res - 1) * 2 + 1;
+    const span = dem.span;
+    const half = dem.half;
+    const step = span / (res - 1);
+    const extra=dem.west?Math.round(westWidth/step):0, cols=res+extra;
+    const rows = res + (dem.south ? Math.round((orthoSouth-half)/step) : 0);
+    const insets=[dem.narcisovaGround,dem.westWorksGround,dem.kosickaPumpGround].filter(Boolean);
+
+    const hasCarRoadNear = (cx, cz, rad) => {
+      const gc = Math.floor(cx / SEG_CELL), gr = Math.floor(cz / SEG_CELL);
+      const rSq = rad * rad;
+      for (let dc = -1; dc <= 1; dc++) {
+        for (let dr = -1; dr <= 1; dr++) {
+          const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+          if (!arr) continue;
+          for (let m = 0; m < arr.length; m++) {
+            const s = arr[m];
+            const rd = allRoads[s.roadIdx];
+            if (!rd || rd.bridge) continue;
+            if (distPtSegSq(cx, cz, s.ax, s.az, s.bx, s.bz) <= rSq) return true;
+          }
+        }
+      }
+      return false;
+    };
+
+    const SUB = 4;
+    const qCols = cols - 1, qRows = rows - 1;
+    const isSubQuad = new Uint8Array(qRows * qCols);
+    const isInsetQuad = new Uint8Array(qRows * qCols);
+    for (let r = 0; r < qRows; r++) {
+      const z0 = -half + r * step;
+      for (let c = 0; c < qCols; c++) {
+        const x0 = -half + (c - extra) * step;
+        if (insets.some(q => q.replaces(x0, z0))) {
+          isInsetQuad[r * qCols + c] = 1;
+          continue;
+        }
+        const cx = x0 + step * 0.5, cz = z0 + step * 0.5;
+        if (rimavaWay?.p?.length && rimavaChannel.nearChannel(cx, cz, 32)) {
+          isSubQuad[r * qCols + c] = 1;
+          continue;
+        }
+        const y00 = dem.heightAt(x0, z0), y10 = dem.heightAt(x0 + step, z0);
+        const y01 = dem.heightAt(x0, z0 + step), y11 = dem.heightAt(x0 + step, z0 + step);
+        const relief = Math.max(y00, y10, y01, y11) - Math.min(y00, y10, y01, y11);
+        if (relief >= 0.14 && hasCarRoadNear(cx, cz, 19.0)) {
+          isSubQuad[r * qCols + c] = 1;
+        }
+      }
+    }
+    const subQuads = [];
+    for (let r = 0; r < qRows; r++) {
+      for (let c = 0; c < qCols; c++) {
+        if (isSubQuad[r * qCols + c]) subQuads.push([r, c]);
+      }
+    }
+
+    const baseCount = cols * rows + insets.reduce((n, q) => n + q.vertices, 0);
+    const patchVerts = (SUB + 1) * (SUB + 1);
+    const count = baseCount + subQuads.length * patchVerts;
+    const pos = new Float32Array(count * 3);
+    const uv = new Float32Array(count * 2);
+    const lock = new Uint8Array(count);
+    const idx = [];
+
+    for (let r = 0; r < rows; r++) {
+      const z = -half + r * step;
+      for (let c = 0; c < cols; c++) {
+        const x = -half + (c-extra) * step;
+        const y = dem.heightAt(x,z) + rimavaChannel.depthAt(x, z);
+        const k = r * cols + c;
+        pos[k * 3] = x;
+        pos[k * 3 + 1] = y;
+        pos[k * 3 + 2] = z;
+        uv[k * 2] = (c-extra) / (res - 1);
+        uv[k * 2 + 1] = 1.0 - r / (res - 1);
+      }
+    }
+    for (let r = 0; r < qRows; r++) {
+      for (let c = 0; c < qCols; c++) {
+        if (isInsetQuad[r * qCols + c] || isSubQuad[r * qCols + c]) continue;
+        const i00 = r * cols + c;
+        const i10 = i00 + 1;
+        const i01 = i00 + cols;
+        const i11 = i01 + 1;
+        idx.push(i00, i01, i11, i00, i11, i10);
+      }
+    }
+    let first=cols*rows;
+    for(const inset of insets){
+      inset.append(dem,pos,uv,idx,cols,rows,extra,first);
+      first+=inset.vertices;
+    }
+    terSubStart = first;
+    // Emit 4x4 (3.94 m spacing) subdivided terrain patches along River Rimava & ALL sloped roads.
+    // Lock any patch boundary vertex touching an un-subdivided coarse quad so it stays strictly
+    // on the coarse bilinear edge (guaranteeing zero T-junction cracks!).
+    const isSub = (r, c) => r >= 0 && r < qRows && c >= 0 && c < qCols && isSubQuad[r * qCols + c] === 1;
+    for (const [r, c] of subQuads) {
+      const x0 = -half + (c - extra) * step;
+      const z0 = -half + r * step;
+      const lockTop = !isSub(r - 1, c);
+      const lockBot = !isSub(r + 1, c);
+      const lockLeft = !isSub(r, c - 1);
+      const lockRight = !isSub(r, c + 1);
+      const p0 = first;
+      for (let sr = 0; sr <= SUB; sr++) {
+        const fv = sr / SUB;
+        const z = z0 + fv * step;
+        for (let sc = 0; sc <= SUB; sc++) {
+          const fu = sc / SUB;
+          const x = x0 + fu * step;
+          const onLockedEdge = (sr === 0 && lockTop) || (sr === SUB && lockBot) || (sc === 0 && lockLeft) || (sc === SUB && lockRight);
+          const y = dem.heightAt(x, z) + (onLockedEdge ? 0 : rimavaChannel.depthAt(x, z));
+          const k = p0 + sr * (SUB + 1) + sc;
+          pos[k * 3] = x;
+          pos[k * 3 + 1] = y;
+          pos[k * 3 + 2] = z;
+          uv[k * 2] = ((c - extra) + fu) / (res - 1);
+          uv[k * 2 + 1] = 1.0 - (r + fv) / (res - 1);
+          if (onLockedEdge) lock[k] = 1;
+        }
+      }
+      for (let sr = 0; sr < SUB; sr++) {
+        for (let sc = 0; sc < SUB; sc++) {
+          const a = p0 + sr * (SUB + 1) + sc;
+          const b = a + 1;
+          const d = a + (SUB + 1);
+          const e = d + 1;
+          idx.push(a, d, e, a, e, b);
+        }
+      }
+      first += patchVerts;
+    }
+    // Also lock coarse vertices bordering any un-subdivided/subdivided seam so coarse & sub edges stay fused
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        let hasSub = false, hasCoarse = false;
+        for (let dr = -1; dr <= 0; dr++) {
+          for (let dc = -1; dc <= 0; dc++) {
+            const qr = r + dr, qc = c + dc;
+            if (qr < 0 || qr >= qRows || qc < 0 || qc >= qCols) continue;
+            if (isSubQuad[qr * qCols + qc]) hasSub = true;
+            else if (!isInsetQuad[qr * qCols + qc]) hasCoarse = true;
+          }
+        }
+        if (hasSub && hasCoarse) lock[r * cols + c] = 1;
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeVertexNormals();
+    const terMesh = new THREE.Mesh(geo, mats.terrainOrtho);
+    terMesh.receiveShadow = true;
+    cityRoot.add(terMesh);
+    terGeo = geo;
+    terPos = pos;
+    terVertCount = cols * rows;
+    terTotalVerts = first;
+    terLock = lock;
+  }
 
   const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
     const k = `${Math.floor(px / SEG_CELL)},${Math.floor(pz / SEG_CELL)}`;
@@ -756,63 +810,72 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // Cut uphill hillside terrain vertices cleanly below leveled 0°-tilt paved road corridors
-  // (visual mesh only — never moves buildings or alters DEM heightAt!)
-  if (terGeo && terPos && terVertCount > 0) {
+  // across BOTH coarse vertices and 4x4 (3.94 m) subdivided hillside patches (visual mesh only —
+  // never moves buildings or alters DEM heightAt, and preserves locked seam edges for zero cracks!).
+  if (terGeo && terPos && terTotalVerts > 0) {
     let carved = false;
     const nearBuilding = (x, z) => (
       colliderGrid.contains(x, z) ||
       colliderGrid.contains(x + 2.5, z) || colliderGrid.contains(x - 2.5, z) ||
       colliderGrid.contains(x, z + 2.5) || colliderGrid.contains(x, z - 2.5)
     );
-    for (let k = 0; k < terVertCount; k++) {
-      const vx = terPos[k * 3], vy = terPos[k * 3 + 1], vz = terPos[k * 3 + 2];
-      if (colliderGrid.contains(vx, vz) || rimavaChannel.depthAt(vx, vz) < -0.02) continue;
-      const canRaise = !nearBuilding(vx, vz);
-      const gc = Math.floor(vx / SEG_CELL), gr = Math.floor(vz / SEG_CELL);
-      let cap = vy;
-      let lift = vy;
-      for (let dc = -1; dc <= 1; dc++) {
-        for (let dr = -1; dr <= 1; dr++) {
-          const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
-          if (!arr) continue;
-          for (let m = 0; m < arr.length; m++) {
-            const s = arr[m];
-            const rd = allRoads[s.roadIdx];
-            if (!rd || rd.bridge || rd.t === 'service') continue;
-            const inner = s.hw + 4.5, outer = s.hw + 11.5;
-            const dSq = distPtSegSq(vx, vz, s.ax, s.az, s.bx, s.bz);
-            if (dSq >= outer * outer) continue;
-            const sdx = s.bx - s.ax, sdz = s.bz - s.az;
-            const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
-            const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
-            const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) + 0.02;
-            const dist = Math.sqrt(dSq);
-            if (vy > ry) {
-              const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
-              const smooth = w * w * (3 - 2 * w);
-              const cand = vy * (1 - smooth) + ry * smooth;
-              if (cand < cap) cap = cand;
-            } else if (canRaise && dist < s.hw + 5.4) {
-              const rIn = s.hw + 1.6, rOut = s.hw + 5.4;
-              const target = Math.min(vy + 0.55, ry - 0.08);
-              if (target > vy + 0.02) {
-                const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
+    const carveRange = (kStart, kEnd) => {
+      for (let k = kStart; k < kEnd; k++) {
+        if (terLock && terLock[k]) continue;
+        const vx = terPos[k * 3], vy = terPos[k * 3 + 1], vz = terPos[k * 3 + 2];
+        if (rimavaChannel.depthAt(vx, vz) < -0.02) continue;
+        const inBld = colliderGrid.contains(vx, vz);
+        const canRaise = !inBld && !nearBuilding(vx, vz);
+        const gc = Math.floor(vx / SEG_CELL), gr = Math.floor(vz / SEG_CELL);
+        let cap = vy;
+        let lift = vy;
+        for (let dc = -1; dc <= 1; dc++) {
+          for (let dr = -1; dr <= 1; dr++) {
+            const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
+            if (!arr) continue;
+            for (let m = 0; m < arr.length; m++) {
+              const s = arr[m];
+              const rd = allRoads[s.roadIdx];
+              if (!rd || rd.bridge) continue;
+              const inner = s.hw + 2.6, outer = s.hw + 8.5;
+              const dSq = distPtSegSq(vx, vz, s.ax, s.az, s.bx, s.bz);
+              if (dSq >= outer * outer) continue;
+              const dist = Math.sqrt(dSq);
+              // Outside the immediate road+curb corridor, never carve beneath a building footprint
+              if (inBld && dist > s.hw + 2.2) continue;
+              const sdx = s.bx - s.ax, sdz = s.bz - s.az;
+              const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
+              const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
+              const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) - 0.04;
+              if (vy > ry) {
+                const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
                 const smooth = w * w * (3 - 2 * w);
-                const cand = vy * (1 - smooth) + target * smooth;
-                if (cand > lift) lift = cand;
+                const cand = vy * (1 - smooth) + ry * smooth;
+                if (cand < cap) cap = cand;
+              } else if (canRaise && rd.t !== 'service' && dist < s.hw + 4.8) {
+                const rIn = s.hw + 1.4, rOut = s.hw + 4.8;
+                const target = Math.min(vy + 0.55, ry - 0.04);
+                if (target > vy + 0.02) {
+                  const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
+                  const smooth = w * w * (3 - 2 * w);
+                  const cand = vy * (1 - smooth) + target * smooth;
+                  if (cand > lift) lift = cand;
+                }
               }
             }
           }
         }
+        if (cap < vy - 0.005) {
+          terPos[k * 3 + 1] = cap;
+          carved = true;
+        } else if (lift > vy + 0.005) {
+          terPos[k * 3 + 1] = lift;
+          carved = true;
+        }
       }
-      if (cap < vy - 0.005) {
-        terPos[k * 3 + 1] = cap;
-        carved = true;
-      } else if (lift > vy + 0.005) {
-        terPos[k * 3 + 1] = lift;
-        carved = true;
-      }
-    }
+    };
+    carveRange(0, terVertCount);
+    carveRange(terSubStart, terTotalVerts);
     if (carved) {
       terGeo.attributes.position.needsUpdate = true;
       terGeo.computeVertexNormals();

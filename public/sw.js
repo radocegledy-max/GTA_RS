@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.96, Secesná budova #4741 Povstania 605/9, Pamätník osloboditeľov + Boxwood Parterres on Nám. M. Tompu, Excavated -2.55m Sunken River Rimava & Sloped Embankments + All Footbridges incl. Hojdací most & Warren Truss, #4470/#4573 Mikszátha 30 Pitched Roof, Full 141-House Na Chrenovisku Hillside Rebuild)
-const CACHE_NAME = 'gta-rs-3d-v42.96';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.97, City-Wide 4x4 Adaptive Hillside Road Terrain Carving across all 1,041 Roads, Photo-Exact #5272 Prima banka Hviezdoslavova 1A + #4804/#4802/#4806 Right Side, Modernist #2400/#4515 Svätoplukova 5/7 Municipal Offices, Restored Full 8-Storey #5872 L. Svobodu 1670/13-16 with All Entrances)
+const CACHE_NAME = 'gta-rs-3d-v42.97';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
