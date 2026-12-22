@@ -29,8 +29,8 @@ function gable(i,L,H,stripe){
   };
   stripe(0,L,0,2.60,base);
   stripe(0,L,19.92,H,ash);
-  stripe(0,L,22.72,26.64,pearl);
-  stripe(0,L,26.64,H,ash);
+  stripe(0,L,22.72,Math.max(22.9,H-.82),pearl);
+  stripe(0,L,Math.max(22.9,H-.82),H,ash);
   rect(0,3.83,22.72,H,ash);
   rect(10.24,11.58,22.72,H,ash);
   rect(2.28,9.15,5.08,21.40,ash);
@@ -69,7 +69,7 @@ function balconySide(L,H,stripe){
   stripe(0,L,0,3.28,base);
   stripe(0,L,3.28,5.64,ash);
   for(const j of cores){
-    stripe(j*w,(j+1)*w,9.25,Math.min(26.19,H),green);
+    stripe(j*w,(j+1)*w,9.25,H,green);
     for(const y of [14.50,18.49])stripe((j-.53)*w,(j+1.48)*w,y,y+.78,green);
   }
 }

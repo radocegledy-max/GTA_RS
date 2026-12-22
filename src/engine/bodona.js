@@ -86,6 +86,15 @@ export function prepareBodona(models,raw,dem) {
     for(let i=0;i<b.p.length;i++)section(b,i,profile);
     if(b.i===5872)prepareSvobodu90(b);
     if(b.i===5724||b.i===5783)prepareSvobodu91(b);
+    // All three L. Svobodu / Bodona 8-storey twin slabs (#5783 orange, #5872 & #5724 green)
+    // share the exact same T06B parapet margin (+0.93 m above the 8th-floor window top,
+    // placing the 8th-floor balcony hoods 0.13 m below the roof lip with no oversized blank attic).
+    if(b.i===5872||b.i===5724){
+      const topWin=b.series.sill+7*b.series.pitch+1.45;
+      b.h=Number((topWin+0.93).toFixed(2));
+      b.estimate={source:'scan',h:b.h};
+      for(const r of b.series.rooms)r.rise=1.29;
+    }
   }
 }
 

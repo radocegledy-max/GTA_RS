@@ -576,7 +576,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
   const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
 
-  let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null;
+  let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null;
   {
     const res = (dem.res - 1) * 2 + 1;
     const span = dem.span;
@@ -589,8 +589,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const hasCarRoadNear = (cx, cz, rad) => {
       const gc = Math.floor(cx / SEG_CELL), gr = Math.floor(cz / SEG_CELL);
       const rSq = rad * rad;
-      for (let dc = -1; dc <= 1; dc++) {
-        for (let dr = -1; dr <= 1; dr++) {
+      for (let dc = -2; dc <= 2; dc++) {
+        for (let dr = -2; dr <= 2; dr++) {
           const arr = carSegGrid.get(`${gc + dc},${gr + dr}`);
           if (!arr) continue;
           for (let m = 0; m < arr.length; m++) {
@@ -624,7 +624,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const y00 = dem.heightAt(x0, z0), y10 = dem.heightAt(x0 + step, z0);
         const y01 = dem.heightAt(x0, z0 + step), y11 = dem.heightAt(x0 + step, z0 + step);
         const relief = Math.max(y00, y10, y01, y11) - Math.min(y00, y10, y01, y11);
-        if (relief >= 0.14 && hasCarRoadNear(cx, cz, 19.0)) {
+        if (relief >= 0.06 && hasCarRoadNear(cx, cz, 28.0)) {
           isSubQuad[r * qCols + c] = 1;
         }
       }
@@ -642,6 +642,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const pos = new Float32Array(count * 3);
     const uv = new Float32Array(count * 2);
     const lock = new Uint8Array(count);
+    const seamSnaps = [];
     const idx = [];
 
     for (let r = 0; r < rows; r++) {
@@ -674,16 +675,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
     terSubStart = first;
     // Emit 4x4 (3.94 m spacing) subdivided terrain patches along River Rimava & ALL sloped roads.
-    // Lock any patch boundary vertex touching an un-subdivided coarse quad so it stays strictly
-    // on the coarse bilinear edge (guaranteeing zero T-junction cracks!).
-    const isSub = (r, c) => r >= 0 && r < qRows && c >= 0 && c < qCols && isSubQuad[r * qCols + c] === 1;
+    // Inset quads (kosickaPumpGround, narcisovaGround, westWorksGround) share the same 4x4 spacing,
+    // so only lock boundary vertices touching UN-SUBDIVIDED coarse quads, and record seam snaps so
+    // post-carve coarse edge interpolation keeps every seam 100% watertight with zero T-junction cracks!
+    const isFine = (r, c) => r >= 0 && r < qRows && c >= 0 && c < qCols && (isSubQuad[r * qCols + c] === 1 || isInsetQuad[r * qCols + c] === 1);
     for (const [r, c] of subQuads) {
       const x0 = -half + (c - extra) * step;
       const z0 = -half + r * step;
-      const lockTop = !isSub(r - 1, c);
-      const lockBot = !isSub(r + 1, c);
-      const lockLeft = !isSub(r, c - 1);
-      const lockRight = !isSub(r, c + 1);
+      const lockTop = !isFine(r - 1, c);
+      const lockBot = !isFine(r + 1, c);
+      const lockLeft = !isFine(r, c - 1);
+      const lockRight = !isFine(r, c + 1);
+      const i00 = r * cols + c, i10 = i00 + 1, i01 = i00 + cols, i11 = i01 + 1;
       const p0 = first;
       for (let sr = 0; sr <= SUB; sr++) {
         const fv = sr / SUB;
@@ -691,15 +694,25 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         for (let sc = 0; sc <= SUB; sc++) {
           const fu = sc / SUB;
           const x = x0 + fu * step;
-          const onLockedEdge = (sr === 0 && lockTop) || (sr === SUB && lockBot) || (sc === 0 && lockLeft) || (sc === SUB && lockRight);
-          const y = dem.heightAt(x, z) + (onLockedEdge ? 0 : rimavaChannel.depthAt(x, z));
           const k = p0 + sr * (SUB + 1) + sc;
+          let snapA = -1, snapB = -1, snapT = 0;
+          if (sr === 0 && lockTop) { snapA = i00; snapB = i10; snapT = fu; }
+          else if (sr === SUB && lockBot) { snapA = i01; snapB = i11; snapT = fu; }
+          else if (sc === 0 && lockLeft) { snapA = i00; snapB = i01; snapT = fv; }
+          else if (sc === SUB && lockRight) { snapA = i10; snapB = i11; snapT = fv; }
+          const onLockedEdge = snapA >= 0;
+          const y = onLockedEdge
+            ? pos[snapA * 3 + 1] * (1 - snapT) + pos[snapB * 3 + 1] * snapT
+            : dem.heightAt(x, z) + rimavaChannel.depthAt(x, z);
           pos[k * 3] = x;
           pos[k * 3 + 1] = y;
           pos[k * 3 + 2] = z;
           uv[k * 2] = ((c - extra) + fu) / (res - 1);
           uv[k * 2 + 1] = 1.0 - (r + fv) / (res - 1);
-          if (onLockedEdge) lock[k] = 1;
+          if (onLockedEdge) {
+            lock[k] = 1;
+            seamSnaps.push(k, snapA, snapB, snapT);
+          }
         }
       }
       for (let sr = 0; sr < SUB; sr++) {
@@ -712,21 +725,6 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
       first += patchVerts;
-    }
-    // Also lock coarse vertices bordering any un-subdivided/subdivided seam so coarse & sub edges stay fused
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        let hasSub = false, hasCoarse = false;
-        for (let dr = -1; dr <= 0; dr++) {
-          for (let dc = -1; dc <= 0; dc++) {
-            const qr = r + dr, qc = c + dc;
-            if (qr < 0 || qr >= qRows || qc < 0 || qc >= qCols) continue;
-            if (isSubQuad[qr * qCols + qc]) hasSub = true;
-            else if (!isInsetQuad[qr * qCols + qc]) hasCoarse = true;
-          }
-        }
-        if (hasSub && hasCoarse) lock[r * cols + c] = 1;
-      }
     }
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -741,6 +739,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     terVertCount = cols * rows;
     terTotalVerts = first;
     terLock = lock;
+    terSeamSnaps = seamSnaps;
   }
 
   const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
@@ -810,8 +809,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // Cut uphill hillside terrain vertices cleanly below leveled 0°-tilt paved road corridors
-  // across BOTH coarse vertices and 4x4 (3.94 m) subdivided hillside patches (visual mesh only —
-  // never moves buildings or alters DEM heightAt, and preserves locked seam edges for zero cracks!).
+  // across COARSE vertices, ALL 3 terrain insets (kosickaPumpGround, narcisovaGround, westWorksGround),
+  // AND 4x4 (3.94 m) subdivided hillside patches — then fuse outer coarse/sub seams for zero cracks!
   if (terGeo && terPos && terTotalVerts > 0) {
     let carved = false;
     const nearBuilding = (x, z) => (
@@ -837,7 +836,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
               const s = arr[m];
               const rd = allRoads[s.roadIdx];
               if (!rd || rd.bridge) continue;
-              const inner = s.hw + 2.6, outer = s.hw + 8.5;
+              const isMajor = rd.t === 'primary' || rd.t === 'secondary';
+              const inner = s.hw + (isMajor ? 3.8 : 2.8);
+              const outer = s.hw + (isMajor ? 10.5 : 8.5);
               const dSq = distPtSegSq(vx, vz, s.ax, s.az, s.bx, s.bz);
               if (dSq >= outer * outer) continue;
               const dist = Math.sqrt(dSq);
@@ -846,7 +847,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
               const sdx = s.bx - s.ax, sdz = s.bz - s.az;
               const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
               const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
-              const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) - 0.04;
+              const clear = isMajor ? 0.14 : (rd.t === 'service' ? 0.07 : 0.11);
+              const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) - clear;
               if (vy > ry) {
                 const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
                 const smooth = w * w * (3 - 2 * w);
@@ -854,7 +856,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
                 if (cand < cap) cap = cand;
               } else if (canRaise && rd.t !== 'service' && dist < s.hw + 4.8) {
                 const rIn = s.hw + 1.4, rOut = s.hw + 4.8;
-                const target = Math.min(vy + 0.55, ry - 0.04);
+                const target = Math.min(vy + 0.45, ry - 0.06);
                 if (target > vy + 0.02) {
                   const w = dist <= rIn ? 1 : Math.max(0, 1 - (dist - rIn) / (rOut - rIn));
                   const smooth = w * w * (3 - 2 * w);
@@ -874,8 +876,18 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
       }
     };
-    carveRange(0, terVertCount);
-    carveRange(terSubStart, terTotalVerts);
+    // Carve coarse grid + ALL 3 terrain insets + ALL 4x4 sub-patches
+    carveRange(0, terTotalVerts);
+    // Fuse outer 4x4 boundary vertices strictly onto their post-carve coarse edges (zero T-junction cracks!)
+    if (terSeamSnaps && terSeamSnaps.length) {
+      for (let i = 0; i < terSeamSnaps.length; i += 4) {
+        const k = terSeamSnaps[i];
+        const a = terSeamSnaps[i + 1];
+        const b = terSeamSnaps[i + 2];
+        const t = terSeamSnaps[i + 3];
+        terPos[k * 3 + 1] = terPos[a * 3 + 1] * (1 - t) + terPos[b * 3 + 1] * t;
+      }
+    }
     if (carved) {
       terGeo.attributes.position.needsUpdate = true;
       terGeo.computeVertexNormals();
@@ -1223,12 +1235,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const pts = rd.p || [];
     const [baseKey, w, sw, yOff, isCarRoad] = streetProfile(rd);
     const isHlavneStreet = rd.n && /hlavné námestie/i.test(rd.n);
-    const key = isHlavneStreet ? 'hlavneRoadGranite' : rd.plain ? 'roadPlain' : baseKey;
-    const uvLen = isHlavneStreet ? 10.0 : 11.0;
+    const daxnera = rt === 'pedestrian' && rd.n === 'Námestie Š. M. Daxnera';
+    const key = isHlavneStreet ? 'hlavneRoadGranite' : daxnera ? 'sidewalk' : rd.plain ? 'roadPlain' : baseKey;
+    const uvLen = isHlavneStreet ? 10.0 : daxnera ? 4.2 : 11.0;
     if (!pavePovstania(roadBuilder,dem,rd,cityRoot,colliderGrid,mats)) {
       // Daxnera crosses several streets. Its paving sits below asphalt,
       // so let it run under the junction instead of cutting 5 m at a time.
-      const daxnera = rt === 'pedestrian' && rd.n === 'Námestie Š. M. Daxnera';
       addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
       if(rd.apron||rd.turningArea)addTurningSurface(roadBuilder,dem,rd,triangulatePolyXZ);
     }

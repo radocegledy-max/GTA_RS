@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.97, City-Wide 4x4 Adaptive Hillside Road Terrain Carving across all 1,041 Roads, Photo-Exact #5272 Prima banka Hviezdoslavova 1A + #4804/#4802/#4806 Right Side, Modernist #2400/#4515 Svätoplukova 5/7 Municipal Offices, Restored Full 8-Storey #5872 L. Svobodu 1670/13-16 with All Entrances)
-const CACHE_NAME = 'gta-rs-3d-v42.97';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.98, City-Wide Terrain Carving Across Coarse + All 3 Terrain Insets + 4x4 Patches for 0/235k Road Bleed, Removed Hallucinated Jesenského Fuel Station + Orthophoto-Exact Hall A & Hall B, Photo-Exact Námestie Š. M. Daxnera & Alej dejateľov Monument + Fine Pavers + Globosa Maples + Blue Spruces, Aligned #5872/#5724 Green L. Svobodu Block Rooflines to Match Orange #5783)
+const CACHE_NAME = 'gta-rs-3d-v42.98';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

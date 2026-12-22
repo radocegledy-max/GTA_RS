@@ -1356,46 +1356,70 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       colliders.push({ type: 'obox', cx: mx, cz: mz, hw: 1.55, hd: 1.55, rotY: 0.34 });
     }
 
-    // 5C. REAL ALEJ DEJATEĽOV (Námestie Š. M. Daxnera) — 100% FROM EXACT OSM POIS
-    //     + real_busty.jpg (slender 6-block stacked stone pillars in park lawn,
-    //     bronze portrait busts, real info plaques, and real foliage spherical trees).
+    // 5C. REAL ALEJ DEJATEĽOV (Námestie Š. M. Daxnera) — 1:1 FROM REAL PHOTOS
+    //     (busty-rimavska-sobota-5.jpg & busta-.jpg):
+    //     - Monumental sculpted grey-granite Š. M. Daxner bust stele on a textured circular
+    //       terracotta-red interlocking paver medallion surrounded by subtle flowerbeds
+    //     - Sleek speckled light-grey granite column pedestals with cornice cap, inscription
+    //       plate, and sculpted bronze portrait busts
+    //     - 100% alpha-cutout botanical foliage (globosa maples, silver-blue spruces, shrubs)
     {
-      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x453d30, roughness: 0.36, metalness: 0.72 });
-      const plaqueBg = new THREE.MeshStandardMaterial({ color: 0x2a313a, roughness: 0.48, metalness: 0.25 });
+      const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x544a3e, roughness: 0.36, metalness: 0.68 });
+      const stoneTex = mats.sidewalk?.map || null;
+      const stoneNorm = mats.sidewalk?.normalMap || null;
+      const graniteColMat = new THREE.MeshStandardMaterial({ color: 0xb9bbb9, map: mats.curbConcrete?.map || null, roughness: 0.78, metalness: 0.03 });
+      const graniteCapMat = new THREE.MeshStandardMaterial({ color: 0x9ea1a4, map: mats.curbConcrete?.map || null, roughness: 0.72, metalness: 0.04 });
+      const daxnerStoneMat = new THREE.MeshStandardMaterial({ color: 0x76736c, map: mats.curbConcrete?.map || null, normalMap: mats.curbConcrete?.normalMap || null, roughness: 0.88, metalness: 0.03 });
+      const daxnerBaseMat = new THREE.MeshStandardMaterial({ color: 0x85827a, map: mats.curbConcrete?.map || null, roughness: 0.85, metalness: 0.03 });
+      const daxnerCreamMat = new THREE.MeshStandardMaterial({ color: 0xd0c7b4, map: mats.curbConcrete?.map || null, roughness: 0.88, metalness: 0.02 });
+      const redPaverMat = new THREE.MeshStandardMaterial({ color: 0xb4796c, map: stoneTex, normalMap: stoneNorm, roughness: 0.86, metalness: 0.02 });
+      const curbGreyMat = new THREE.MeshStandardMaterial({ color: 0xc2c3c0, map: mats.curbConcrete?.map || null, roughness: 0.82, metalness: 0.02 });
+      const plaqueBg = new THREE.MeshStandardMaterial({ color: 0x2e343c, roughness: 0.48, metalness: 0.22 });
       const plaqueFace = new THREE.MeshStandardMaterial({ color: 0xe6e0d2, roughness: 0.65 });
-      const shrubMat = mats.treeLeafCard
-        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.35, side: THREE.DoubleSide, color: 0x3b602e, roughness: 0.85 })
-        : new THREE.MeshStandardMaterial({ color: 0x3a5c2c, roughness: 0.88 });
-      const sakuraMat = mats.treeLeafCard
-        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.35, side: THREE.DoubleSide, color: 0xf4c2d4, roughness: 0.82 })
-        : new THREE.MeshStandardMaterial({ color: 0xf0bdd0, roughness: 0.84 });
+      const inscriptionMat = new THREE.MeshStandardMaterial({ color: 0x45494e, roughness: 0.55, metalness: 0.18 });
+      const globosaLeafMat = mats.treeLeafCard
+        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x6f9653, roughness: 0.84 })
+        : new THREE.MeshStandardMaterial({ color: 0x3b602e, roughness: 0.88 });
+      const spruceLeafMat = mats.treeLeafCard
+        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x5f857b, roughness: 0.86 })
+        : new THREE.MeshStandardMaterial({ color: 0x42615a, roughness: 0.88 });
+      const shrubLeafMat = mats.treeLeafCard
+        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x5d8446, roughness: 0.86 })
+        : new THREE.MeshStandardMaterial({ color: 0x355727, roughness: 0.88 });
+      const soilMat = new THREE.MeshStandardMaterial({ color: 0x3d352a, roughness: 0.96 });
+      const flowerMats = [
+        new THREE.MeshStandardMaterial({ color: 0xc93a3e, roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ color: 0xdca528, roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ color: 0xd96824, roughness: 0.86 }),
+        new THREE.MeshStandardMaterial({ color: 0x7e68b0, roughness: 0.86 }),
+      ];
 
       // All 24 real OSM memorial bust coordinates in Alej dejateľov (rimavska-sobota-osm.json)
       const REAL_OSM_BUSTS = [
-        [-183.1, 4.5],  // Bohuslav Nosák-Nezabudov
-        [-180.9, 7.2],  // Samo Vozár
-        [-179.0, 9.5],  // Daniel Gabriel Lichard
-        [-177.6, 11.2], // Juraj Palkovič
-        [-175.7, 13.5], // Pavel Šramko
-        [-174.1, 15.3], // Ladislav Bartolomeides
-        [-161.1, 31.9], // Izabela Textorisová
-        [-158.9, 34.9], // Terézia Vansová
-        [-154.9, 36.0], // Pavol Jozefi
-        [-148.8, 55.7], // August Horislav Škultéty
-        [-146.9, 57.9], // Jonatán Dobroslav Čipka
-        [-143.3, 45.1], // Štefan Marko Daxner
-        [-141.7, 31.4], // Peter Kellner-Hostinský
-        [-135.8, 37.6], // Ľudovít Kubáni
-        [-132.0, 41.6], // Ján Botto
-        [-129.7, 60.7], // Michal Miloslav Bakulíny
-        [-129.0, 59.9], // Ján Francisci Rimavský
-        [-126.8, 47.0], // Jozef Škultéty
-        [-123.2, 50.7], // Ivan Krasko
-        [-109.2, 82.4], // Vladimír Mináč
-        [-106.1, 80.7], // Július Bolfík
-        [-103.3, 78.2], // Vladimír Clementis
-        [-101.0, 75.3], // Janko Jesenský
-        [-109.8, 98.6], // Pavol Emanuel Dobšinský
+        [-183.1, 4.5, false],  // Bohuslav Nosák-Nezabudov
+        [-180.9, 7.2, false],  // Samo Vozár
+        [-179.0, 9.5, false],  // Daniel Gabriel Lichard
+        [-177.6, 11.2, false], // Juraj Palkovič
+        [-175.7, 13.5, false], // Pavel Šramko
+        [-174.1, 15.3, false], // Ladislav Bartolomeides
+        [-161.1, 31.9, false], // Izabela Textorisová
+        [-158.9, 34.9, false], // Terézia Vansová
+        [-154.9, 36.0, false], // Pavol Jozefi
+        [-148.8, 55.7, false], // August Horislav Škultéty
+        [-146.9, 57.9, false], // Jonatán Dobroslav Čipka
+        [-143.3, 45.1, true],  // Štefan Marko Daxner (MONUMENTAL GRANITE SCULPTURE!)
+        [-141.7, 31.4, false], // Peter Kellner-Hostinský
+        [-135.8, 37.6, false], // Ľudovít Kubáni
+        [-132.0, 41.6, false], // Ján Botto
+        [-129.7, 60.7, false], // Michal Miloslav Bakulíny
+        [-129.0, 59.9, false], // Ján Francisci Rimavský
+        [-126.8, 47.0, false], // Jozef Škultéty
+        [-123.2, 50.7, false], // Ivan Krasko
+        [-109.2, 82.4, false], // Vladimír Mináč
+        [-106.1, 80.7, false], // Július Bolfík
+        [-103.3, 78.2, false], // Vladimír Clementis
+        [-101.0, 75.3, false], // Janko Jesenský
+        [-109.8, 98.6, false], // Pavol Emanuel Dobšinský
       ];
 
       // Centerline axis of Alej dejateľov for natural bust facing direction
@@ -1403,36 +1427,142 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       const alx = ax1 - ax0, alz = az1 - az0, alen = Math.hypot(alx, alz) || 1;
       const utx = alx / alen, utz = alz / alen;
 
-      for (const [bxp, bzp] of REAL_OSM_BUSTS) {
+      // Natural low mulch & botanical leaf-card flowerbed (zero Easter-egg spheres!)
+      const leafPlane = new THREE.PlaneGeometry(1.9, 1.9);
+      const smallBlossomGeo = new THREE.BoxGeometry(0.065, 0.045, 0.065);
+      const addFlowerBorder = (parent, fx, fz, radius = 0.50, seed = 0) => {
+        const bed = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.04, 0.035, 14), soilMat);
+        bed.position.set(fx, 0.018, fz);
+        bed.receiveShadow = true;
+        parent.add(bed);
+        for (let k = 0; k < 3; k++) {
+          const card = new THREE.Mesh(leafPlane, shrubLeafMat);
+          card.position.set(fx + Math.cos(k * 2.1 + seed) * radius * 0.25, 0.14, fz + Math.sin(k * 2.1 + seed) * radius * 0.25);
+          card.scale.set(radius * 0.55, 0.18, radius * 0.55);
+          card.rotation.set(0.35, k * 1.05 + seed, 0);
+          parent.add(card);
+        }
+        for (let k = 0; k < 10; k++) {
+          const ang = (k / 10) * Math.PI * 2 + seed * 0.9;
+          const rr = radius * (0.22 + ((k * 7 + seed) % 5) * 0.15);
+          const bl = new THREE.Mesh(smallBlossomGeo, flowerMats[(k + seed) % flowerMats.length]);
+          bl.position.set(fx + Math.cos(ang) * rr, 0.10 + (k % 3) * 0.035, fz + Math.sin(ang) * rr);
+          bl.rotation.y = ang;
+          parent.add(bl);
+        }
+      };
+
+      // Shared sculpted bronze portrait bust geometry components
+      const bustPedGeo = new THREE.CylinderGeometry(0.082, 0.120, 0.10, 12);
+      const bustTorsoGeo = new THREE.CylinderGeometry(0.165, 0.098, 0.21, 12);
+      const bustNeckGeo = new THREE.CylinderGeometry(0.050, 0.058, 0.085, 10);
+      const bustHeadGeo = new THREE.SphereGeometry(0.094, 12, 10);
+
+      for (const [bxp, bzp, isDaxnerMain] of REAL_OSM_BUSTS) {
         const byp = dem.heightAt(bxp, bzp) + 0.14;
-        // Project onto centerline to orient bust toward promenade walkway
         const t = ((bxp - ax0) * utx + (bzp - az0) * utz);
         const cx = ax0 + utx * t, cz = az0 + utz * t;
         const faceYaw = Math.atan2(cx - bxp, cz - bzp);
 
+        if (isDaxnerMain) {
+          // Monumental Štefan Marko Daxner granite sculpture on circular terracotta paver ring (busta-.jpg)
+          const mon = new THREE.Group();
+          mon.position.set(bxp, byp, bzp);
+          // Face NW toward the main promenade entrance so carved portrait + Š. M. DAXNER face visitors
+          mon.rotation.y = Math.atan2(-utx, -utz) - 0.18;
+
+          // Flush circular reddish-brown textured interlocking paver medallion + grey kerb ring
+          const outerRing = new THREE.Mesh(new THREE.CylinderGeometry(3.48, 3.50, 0.035, 40), curbGreyMat);
+          outerRing.position.y = 0.015;
+          outerRing.receiveShadow = true;
+          mon.add(outerRing);
+          const redPad = new THREE.Mesh(new THREE.CylinderGeometry(3.34, 3.36, 0.042, 40), redPaverMat);
+          redPad.position.y = 0.020;
+          redPad.receiveShadow = true;
+          mon.add(redPad);
+
+          // Solid stepped granite pedestal base with cream stone accent & Š. M. DAXNER inscription
+          addBox(mon, daxnerBaseMat, 0, 0.34, 0, 1.80, 0.68, 0.90);
+          addBox(mon, daxnerCreamMat, -0.34, 0.34, 0.435, 0.84, 0.56, 0.06);
+          addBox(mon, inscriptionMat, 0.28, 0.52, 0.458, 0.76, 0.10, 0.025);
+          // Hanging copper flower holder + subtle red blossoms on front right of base
+          const vase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.26, 8), bronzeMat);
+          vase.position.set(0.54, 0.40, 0.50);
+          mon.add(vase);
+          for (let b = 0; b < 4; b++) {
+            const fl = new THREE.Mesh(smallBlossomGeo, flowerMats[b % 2]);
+            fl.position.set(0.54 + (b - 1.5) * 0.04, 0.56 + (b % 2) * 0.03, 0.50 + ((b % 2) - 0.5) * 0.04);
+            mon.add(fl);
+          }
+
+          // Monumental carved granite sculptural block (sweeping dramatic shoulder wing + bearded portrait head)
+          const mainBlock = new THREE.Mesh(new THREE.BoxGeometry(2.12, 1.54, 0.98), daxnerStoneMat);
+          mainBlock.position.set(-0.08, 1.45, -0.02);
+          mainBlock.castShadow = true;
+          mainBlock.receiveShadow = true;
+          mon.add(mainBlock);
+          const wingL = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.46, 1.52, 14), daxnerStoneMat);
+          wingL.position.set(-0.86, 1.46, -0.02);
+          wingL.scale.set(0.92, 1.0, 0.90);
+          wingL.castShadow = true;
+          mon.add(wingL);
+          const chestRelief = new THREE.Mesh(new THREE.BoxGeometry(1.16, 0.90, 0.40), daxnerStoneMat);
+          chestRelief.position.set(0.32, 1.16, 0.36);
+          chestRelief.rotation.y = -0.14;
+          chestRelief.castShadow = true;
+          mon.add(chestRelief);
+          // Carved bearded Š. M. Daxner portrait head emerging from upper-right granite mass
+          const headSculpt = new THREE.Mesh(new THREE.SphereGeometry(0.36, 14, 12), daxnerStoneMat);
+          headSculpt.scale.set(0.84, 1.24, 0.96);
+          headSculpt.position.set(0.36, 1.86, 0.34);
+          headSculpt.castShadow = true;
+          mon.add(headSculpt);
+          const beardSculpt = new THREE.Mesh(new THREE.SphereGeometry(0.26, 12, 10), daxnerStoneMat);
+          beardSculpt.scale.set(0.90, 1.15, 0.85);
+          beardSculpt.position.set(0.40, 1.52, 0.48);
+          mon.add(beardSculpt);
+
+          // Low natural seasonal flowerbeds curving cleanly behind the circular medallion
+          for (let fk = 0; fk < 4; fk++) {
+            const fang = Math.PI * (0.72 + fk * 0.19);
+            addFlowerBorder(mon, Math.cos(fang) * 3.92, Math.sin(fang) * 3.92, 0.56, fk);
+          }
+
+          root.add(mon);
+          colliders.push({ type: 'circle', x: bxp, z: bzp, r: 1.25 });
+          continue;
+        }
+
         const bust = new THREE.Group();
         bust.position.set(bxp, byp, bzp);
         bust.rotation.y = faceYaw;
-        // Low square base slab + 6 stacked travertine stone blocks (matches real_busty.jpg!)
-        addBox(bust, darkGranite, 0, 0.04, 0, 0.56, 0.08, 0.56);
-        for (let blk = 0; blk < 6; blk++) {
-          addBox(bust, blk % 2 === 0 ? travertineA : travertineB, 0, 0.19 + blk * 0.22, 0, 0.34, 0.212, 0.34);
-        }
-        // Sculpted bronze bust (pedestal collar, shoulders, neck, portrait head)
-        const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.08, 10), bronzeMat);
-        collar.position.y = 1.44;
+
+        // Sleek smooth light-grey speckled granite pedestal column with cornice cap (busta-.jpg)
+        addBox(bust, graniteCapMat, 0, 0.04, 0, 0.52, 0.08, 0.52);
+        addBox(bust, graniteColMat, 0, 0.72, 0, 0.33, 1.28, 0.33);
+        addBox(bust, graniteCapMat, 0, 1.385, 0, 0.39, 0.052, 0.39);
+        addBox(bust, inscriptionMat, 0, 1.12, 0.168, 0.21, 0.15, 0.012);
+
+        // Sculpted bronze portrait bust (tapered base, rounded torso/shoulders, neck, portrait head)
+        const collar = new THREE.Mesh(bustPedGeo, bronzeMat);
+        collar.position.y = 1.46;
         bust.add(collar);
-        const shoulders = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.24, 0.20), bronzeMat);
-        shoulders.position.y = 1.58;
-        shoulders.castShadow = true;
-        bust.add(shoulders);
-        const head = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), bronzeMat);
-        head.scale.set(0.86, 1.15, 0.94);
-        head.position.y = 1.83;
+        const torso = new THREE.Mesh(bustTorsoGeo, bronzeMat);
+        torso.scale.set(1.06, 1.0, 0.60);
+        torso.position.y = 1.59;
+        torso.castShadow = true;
+        bust.add(torso);
+        const neck = new THREE.Mesh(bustNeckGeo, bronzeMat);
+        neck.position.y = 1.72;
+        bust.add(neck);
+        const head = new THREE.Mesh(bustHeadGeo, bronzeMat);
+        head.scale.set(0.84, 1.18, 0.96);
+        head.position.y = 1.84;
         head.castShadow = true;
         bust.add(head);
+
         root.add(bust);
-        colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.38 });
+        colliders.push({ type: 'circle', x: bxp, z: bzp, r: 0.36 });
       }
 
       // Real OSM information plaques in Alej dejateľov (rimavska-sobota-osm.json)
@@ -1463,32 +1593,29 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         root.add(stand);
       }
 
-      // Real spherical avenue trees (ornamental globosa / sakura trees along the
-      // Alej dejateľov park lawn polygon, matching real_busty.jpg & aerial_daxnera_dk.png)
-      // Built with multi-card alpha-cutout foliage (ZERO icosahedron blobs!).
-      const leafPlane = new THREE.PlaneGeometry(1.9, 1.9);
-      const addParkTree = (txp, tzp, scale = 1.0, isSakura = false) => {
+      // 100% alpha-cutout botanical globosa maples (14 dense crossed leaf cards, ZERO solid spheres!)
+      const addGlobosaTree = (txp, tzp, scale = 1.0) => {
         const typ = dem.heightAt(txp, tzp) + 0.14;
         const grp = new THREE.Group();
         grp.position.set(txp, typ, tzp);
-        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.15 * scale, 2.2 * scale, 8), mats.treeBark);
+        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.11 * scale, 0.16 * scale, 2.2 * scale, 8), mats.treeBark);
         trk.position.y = 1.1 * scale;
         trk.castShadow = true;
         grp.add(trk);
-        const mat = isSakura ? sakuraMat : (mats.treeLeafCard || shrubMat);
-        // 7 crossed angled foliage cards forming a lush, authentic spherical tree crown
-        // (slight ±0.24 rad tilt prevents razor-thin vertical slivers when viewed edge-on)
         const offsets = [
-          [0, 2.95, 0, 1.35, 0.24, 0.0],
-          [0, 2.95, 0, 1.35, -0.24, Math.PI * 0.5],
-          [0, 2.95, 0, 1.30, 0.22, Math.PI * 0.25],
-          [0, 2.95, 0, 1.30, -0.22, -Math.PI * 0.25],
-          [0.42, 2.72, 0.35, 0.95, 0.38, 0.8],
-          [-0.42, 2.75, -0.35, 0.95, -0.38, 2.2],
-          [0, 3.35, 0, 1.15, Math.PI * 0.42, 0.5],
+          [0, 3.10, 0, 1.62, 0.22, 0.0],
+          [0, 3.10, 0, 1.62, -0.22, Math.PI * 0.5],
+          [0, 3.10, 0, 1.56, 0.20, Math.PI * 0.25],
+          [0, 3.10, 0, 1.56, -0.20, -Math.PI * 0.25],
+          [0.55, 2.95, 0.45, 1.25, 0.34, 0.6],
+          [-0.55, 2.98, -0.45, 1.25, -0.34, 2.1],
+          [0.48, 2.92, -0.52, 1.22, 0.32, -0.8],
+          [-0.48, 2.96, 0.52, 1.22, -0.32, 1.3],
+          [0, 3.68, 0, 1.35, Math.PI * 0.42, 0.3],
+          [0, 2.55, 0, 1.28, Math.PI * 0.46, 1.1],
         ];
         for (const [ox, oy, oz, cs, rx, ry] of offsets) {
-          const card = new THREE.Mesh(leafPlane, mat);
+          const card = new THREE.Mesh(leafPlane, globosaLeafMat);
           card.position.set(ox * scale, oy * scale, oz * scale);
           card.scale.setScalar(cs * scale);
           card.rotation.set(rx, ry, 0);
@@ -1498,19 +1625,96 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         root.add(grp);
         colliders.push({ type: 'circle', x: txp, z: tzp, r: 0.35 });
       };
-      // Trees placed directly inside the Alej dejateľov lawn strip (aerial_daxnera_dk.png)
-      const ALEJ_TREES = [
-        [-187.5, 2.5, 0.95, true],
-        [-178.5, 13.0, 1.0, false],
-        [-169.5, 23.5, 0.95, true],
-        [-159.5, 35.5, 1.05, false],
-        [-149.5, 46.5, 0.95, true],
-        [-139.0, 56.5, 1.05, false],
-        [-127.0, 68.0, 0.95, true],
-        [-115.0, 81.5, 1.0, false],
-        [-105.0, 91.0, 0.95, true],
+
+      // 100% alpha-cutout botanical silver-blue spruces (layered branch whorls, ZERO cartoon cones!)
+      const addBlueSpruce = (sxp, szp, scale = 1.0) => {
+        const syp = dem.heightAt(sxp, szp) + 0.14;
+        const grp = new THREE.Group();
+        grp.position.set(sxp, syp, szp);
+        const trk = new THREE.Mesh(new THREE.CylinderGeometry(0.10 * scale, 0.19 * scale, 6.8 * scale, 8), mats.treeBark);
+        trk.position.y = 3.4 * scale;
+        trk.castShadow = true;
+        grp.add(trk);
+        const layers = [
+          [2.5, 1.85], [3.5, 1.62], [4.5, 1.38], [5.4, 1.12], [6.2, 0.86], [6.9, 0.60],
+        ];
+        for (let li = 0; li < layers.length; li++) {
+          const [ly, cs] = layers[li];
+          for (let k = 0; k < 3; k++) {
+            const ry = (k / 3) * Math.PI + li * 0.55;
+            const card = new THREE.Mesh(leafPlane, spruceLeafMat);
+            card.position.set(0, ly * scale, 0);
+            card.scale.set(cs * scale, cs * 0.85 * scale, cs * scale);
+            card.rotation.set(0.28 * (k % 2 === 0 ? 1 : -1), ry, 0);
+            card.castShadow = true;
+            grp.add(card);
+          }
+          const capCard = new THREE.Mesh(leafPlane, spruceLeafMat);
+          capCard.position.set(0, (ly - 0.12) * scale, 0);
+          capCard.scale.setScalar(cs * 0.95 * scale);
+          capCard.rotation.set(Math.PI * 0.44, li * 0.8, 0);
+          grp.add(capCard);
+        }
+        root.add(grp);
+        colliders.push({ type: 'circle', x: sxp, z: szp, r: 0.45 });
+      };
+
+      // Natural alpha-cutout leafy boxwood shrubs (ZERO solid green balls!)
+      const addLawnShrub = (bx, bz, sc = 1.0) => {
+        const by = dem.heightAt(bx, bz) + 0.14;
+        const grp = new THREE.Group();
+        grp.position.set(bx, by, bz);
+        const cards = [
+          [0, 0.46, 0, 0.74, 0.25, 0.0],
+          [0, 0.46, 0, 0.74, -0.25, Math.PI * 0.5],
+          [0, 0.46, 0, 0.70, 0.22, Math.PI * 0.25],
+          [0, 0.46, 0, 0.70, -0.22, -Math.PI * 0.25],
+          [0, 0.64, 0, 0.68, Math.PI * 0.44, 0.6],
+        ];
+        for (const [ox, oy, oz, cs, rx, ry] of cards) {
+          const card = new THREE.Mesh(leafPlane, shrubLeafMat);
+          card.position.set(ox * sc, oy * sc, oz * sc);
+          card.scale.set(cs * sc, cs * 0.72 * sc, cs * sc);
+          card.rotation.set(rx, ry, 0);
+          card.castShadow = true;
+          grp.add(card);
+        }
+        root.add(grp);
+      };
+
+      // Globosa maples lining the Alej dejateľov lawn strip (clear of Daxner monument at -143.3, 45.1!)
+      const ALEJ_GLOBOSA = [
+        [-187.5, 2.5, 1.05],
+        [-178.5, 13.0, 1.12],
+        [-169.5, 23.5, 1.08],
+        [-159.5, 35.5, 1.15],
+        [-151.5, 49.5, 1.08],
+        [-137.0, 58.0, 1.15],
+        [-127.0, 68.0, 1.12],
+        [-115.0, 81.5, 1.10],
+        [-105.0, 91.0, 1.08],
       ];
-      for (const [txp, tzp, sc, isSak] of ALEJ_TREES) addParkTree(txp, tzp, sc, isSak);
+      for (const [txp, tzp, sc] of ALEJ_GLOBOSA) addGlobosaTree(txp, tzp, sc);
+
+      // Tall silver-blue spruces backing the NE bust row (busta-.jpg)
+      const ALEJ_SPRUCES = [
+        [-139.0, 29.0, 1.02],
+        [-133.5, 35.2, 1.08],
+        [-128.5, 40.5, 0.96],
+        [-123.5, 45.8, 1.05],
+      ];
+      for (const [sxp, szp, sc] of ALEJ_SPRUCES) addBlueSpruce(sxp, szp, sc);
+
+      // Natural leafy shrubs nestled along the lawn borders
+      const ALEJ_SHRUBS = [
+        [-184.5, 5.8, 1.00],
+        [-176.2, 15.0, 0.92],
+        [-164.0, 28.5, 1.05],
+        [-154.5, 42.5, 0.95],
+        [-132.5, 62.0, 0.92],
+        [-120.5, 74.5, 1.00],
+      ];
+      for (const [sx, sz, sc] of ALEJ_SHRUBS) addLawnShrub(sx, sz, sc);
     }
 
     // 5D. NÁMESTIE Š. M. DAXNERA COBBLESTONE-WAVE STAINLESS FOUNTAIN (-115.5, 67.2)
