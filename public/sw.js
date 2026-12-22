@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.98, City-Wide Terrain Carving Across Coarse + All 3 Terrain Insets + 4x4 Patches for 0/235k Road Bleed, Removed Hallucinated Jesenského Fuel Station + Orthophoto-Exact Hall A & Hall B, Photo-Exact Námestie Š. M. Daxnera & Alej dejateľov Monument + Fine Pavers + Globosa Maples + Blue Spruces, Aligned #5872/#5724 Green L. Svobodu Block Rooflines to Match Orange #5783)
-const CACHE_NAME = 'gta-rs-3d-v42.98';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v42.99, Full 20-Pass City Audit: Eliminated 3.9M-Vert NaN BufferGeometry via #6092 Sobôtka 4846 + 5 Custom-Model Clashes Restored, 36 Industrial/Commercial Fake Mansard Halls Fixed to Flat Bitumen at ZBGIS Heights, Restored Clamped Multi-Storey #1658/#2623/#4732 & #5072/#51/#2593/#1145/#2383/#3716, Steep-Hillside Buried Houses Fixed, 12-District Playwright WebGL QA Verified with 0 Console Errors)
+const CACHE_NAME = 'gta-rs-3d-v42.99';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
