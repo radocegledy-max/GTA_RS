@@ -19,9 +19,10 @@ const add=(id,edges,tint,cells=[],bands=[],canopy)=>{
 
 // Hospital. Rendered plinth and solid end to the building with a white roof.
 add(2402,[11],'d9d8d6',[],[band(-.5,1.28,'906c66')]);
-add(2409,[0],'d7b275',[row([3.06,5.25,8.4],1.04,[.77,2.2],[3.86,5.34])],
+add(2409,[0],'d7b275',[row([3.06,5.25,8.4],1.04,[.77,2.2],[3.86,5.34]),door(6.8,1.26,2.32)],
   [band(-.5,.57,'7b6552'),band(2.77,2.91,'dcbf86')]);
-add(5042,[0,2],'e7e5df',[],[band(-.5,.38,'aaa5a2')]);
+add(5042,[0],'e7e5df',[door(4.2,1.18,2.24)],[band(-.5,.38,'aaa5a2')]);
+add(5042,[2],'e7e5df',[],[band(-.5,.38,'aaa5a2')]);
 // 5043_0. Pass 47 starts 1.60 m along edge 0, as measured on both
 // perpendicular returns. Distances below are relative to the cadastral
 // corner. Only the upper panes of the three left bays are recessed.

@@ -68,7 +68,14 @@ export function prepareBodonaRows(models){
       const isRearEntry = isBodonaBlock && !front && (
         b.i === 921 ? [4, 8, 12, 18, 22, 28, 32].includes(i) : L <= 5.4
       );
-      if(isRearEntry)series.rearEntrances.push({edge:i,u:L*0.5});
+      if (isRearEntry) {
+        if (b.i === 921 && i === 32 && b.p.length > 34) {
+          const L33 = Math.hypot(b.p[34][0] - b.p[33][0], b.p[34][1] - b.p[33][1]);
+          series.rearEntrances.push({ edge: 32, u: (L + L33) * 0.5, span: L + L33 });
+        } else {
+          series.rearEntrances.push({ edge: i, u: L * 0.5 });
+        }
+      }
       const cellar=[];
       if(!isRearEntry){
         for(const [j,[c]] of ref.windows.entries()){

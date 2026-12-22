@@ -64,7 +64,7 @@ function stack(builder,centre,low,top,lower,upper,col){
 
 function opening(f,l,r,h,t,n){
   f.box(l-.07,r+.07,h-.07,t+.07,0,.052,pale);
-  f.face(l,r,h,t,.055,dark,'winGlassModern');
+  f.face(l,r,h,t,.055,dark,'shopGlass');
   for(let j=1;j<n;j++){
     const x=l+(r-l)*j/n;
     f.box(x-.034,x+.034,h,t,.055,.098,pale);
@@ -98,7 +98,7 @@ function westPlant(b,builder,grid){
   const tower=shell(24.93,31.68,-.28,18.85,14.41,pale,white)[3];
   tower.box(2.16,6.70,7.53,12.54,.01,.08,metal);
   tower.face(2.25,6.61,9.28,12.43,.09,warm);
-  tower.face(2.25,6.61,7.6,9.22,.09,dark,'winGlassModern');
+  tower.face(2.25,6.61,7.6,9.22,.09,dark,'shopGlass');
   opening(tower,2.32,3.98,5.14,7.02,2);
   for(const s of [4.94,6.14])opening(tower,s,s+.46,6.32,6.99,1);
   shell(31.67,37.6,0,18.51,8.86,gray,roof);

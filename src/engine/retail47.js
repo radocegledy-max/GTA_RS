@@ -135,7 +135,7 @@ export function inset(f,{l,r,b:s,t,kind,revealDepth=.14,lights},id){
     const n=Math.max(4,Math.round((t-s)/.42)),step=(t-s)/n;
     for(let i=1;i<n;i++)f.face(l,r,s+step*i,s+step*i+.024,d+.01,steel);
     if(id===4227||id===4226)for(const [a,b] of run(l+.07,r-.07,3,1.1,1.57))
-      f.face(a,b,1.1,1.57,d+.018,undefined,'winGlassModern');
+      f.face(a,b,1.1,1.57,d+.018,undefined,'shopGlass');
   }else if(kind==='door'){
     const mid=r-l>1.55?(l+r)/2:r-.095;
     if(r-l>1.55)f.face(mid-.015,mid+.015,s,t,d+.015,slate);
@@ -144,7 +144,7 @@ export function inset(f,{l,r,b:s,t,kind,revealDepth=.14,lights},id){
     const rows=kind==='shop'&&t-s>3?[s+.09,s+2.35,t-.09]:[s+.07,t-.07];
     const count=lights??Math.max(1,Math.round((r-l)/(kind==='shop'?1.13:1.55)));
     for(let j=1;j<rows.length;j++)for(const [a,b]of run(l+.025,r-.025,count))
-      f.face(a,b,rows[j-1]+.026,rows[j]-.026,d+.016,undefined,kind==='shop'?'shopGlass':'winGlassModern');
+      f.face(a,b,rows[j-1]+.026,rows[j]-.026,d+.016,undefined,kind==='shop'?'shopGlass':'shopGlass');
   }
 }
 
@@ -475,7 +475,7 @@ function dormer(f,u,key,rgb){
   const tip=p(u,peak,front);
   builder.addTri('plasterClean',p(l,eave,front),p(r,eave,front),tip,[0,0],[1,0],[.5,.4],n,ash);
   f.face(u-.68,u+.68,4.88,5.97,front+.036,white);
-  for(const x of [u-.61,u+.035])f.face(x,x+.575,4.93,5.9,front+.048,undefined,'winGlassModern');
+  for(const x of [u-.61,u+.035])f.face(x,x+.575,4.93,5.9,front+.048,undefined,'shopGlass');
   for(const x of [l-.11,r+.11]){
     const a=p(x,eave,-.05),b=p(x,eave,-3.16),c=p(u,peak,-4.32),d=p(u,peak,-.05);
     tile(builder,key,rgb,a,b,c);tile(builder,key,rgb,a,c,d);

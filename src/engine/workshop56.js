@@ -50,7 +50,7 @@ function lantern(f,l,deck,[w,post,high]){
     for(let i=0;i<19;i++){
       const a=l+.8*i;
       panel(a,a+.06,'plasterClean',chalk);
-      panel(a+.06,a+.74,'winGlassModern');
+      panel(a+.06,a+.74,'shopGlass');
       panel(a+.74,a+.8,'plasterClean',chalk);
     }
     const edge=w+side*half;
@@ -128,7 +128,7 @@ function infill(f,s,arched){
   for(let i=0;i<n;i++){
     const a=l+.055+i*dx,c=a+dx-.05;
     if(leaf)face(a,c,b+.035,t-.06,d+.015,leaf);
-    else face(a,c,b+.065,t-.06,d+.015,undefined,'winGlassModern');
+    else face(a,c,b+.065,t-.06,d+.015,undefined,'shopGlass');
   }
   if(!leaf)box(l-.035,r+.035,b-.05,b,-.035,.095,steel);
   else if(leaf===ochre){

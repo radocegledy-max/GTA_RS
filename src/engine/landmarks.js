@@ -899,10 +899,10 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
 
     // 4) Iconic tall organic spruce tree (smrek) on Hlavné námestie + tall spruces lining 4 Jánošíkova
     //    Built from organic layered photographic evergreen branch fronds (zero smooth plastic Christmas cones!)
-    const spruceBoughMat = mats.treeLeafCard.clone();
-    spruceBoughMat.color = new THREE.Color(0x4b7642);
-    spruceBoughMat.emissive = new THREE.Color(0x142810);
-    spruceBoughMat.emissiveIntensity = 0.28;
+    const spruceBoughMat = (mats.coniferLeafCard || mats.treeLeafCard).clone();
+    spruceBoughMat.color = new THREE.Color(0x9bc092);
+    spruceBoughMat.emissive = new THREE.Color(0x12240e);
+    spruceBoughMat.emissiveIntensity = 0.22;
     const spruceCoreMat = new THREE.MeshStandardMaterial({
       color: 0x264222,
       roughness: 0.94,
@@ -954,8 +954,8 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     // Real twin spruces SW of Kostol sv. Jána Krstiteľa (SRF1 OBJ6/OBJ7 & photo-verified; Church_SW_2 = 18.7 m)
     addOrganicSpruce(-324.2, -74.5, 1.55);
     addOrganicSpruce(-329.0, -69.5, 1.65);
-    // Jánošíkova street conifers at 2026 SRF1-verified tall tree coordinates (ghost at -489.5,-51.8 removed!)
-    addOrganicSpruce(-459.0, -49.0, 1.05);
+    // Jánošíkova street conifers at 2026 SRF1-verified tall tree coordinates (Pošta edge calibrated to 7.6 m)
+    addOrganicSpruce(-459.0, -49.0, 0.76);
     addOrganicSpruce(-477.0, -59.0, 1.28);
     addOrganicSpruce(-509.0, -77.0, 1.48);
 
@@ -1379,8 +1379,8 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
       const globosaLeafMat = mats.treeLeafCard
         ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x6f9653, roughness: 0.84 })
         : new THREE.MeshStandardMaterial({ color: 0x3b602e, roughness: 0.88 });
-      const spruceLeafMat = mats.treeLeafCard
-        ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x5f857b, roughness: 0.86 })
+      const spruceLeafMat = (mats.coniferLeafCard || mats.treeLeafCard)
+        ? new THREE.MeshStandardMaterial({ map: (mats.coniferLeafCard || mats.treeLeafCard).map, alphaMap: (mats.coniferLeafCard || mats.treeLeafCard).alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x9ec0b2, roughness: 0.86 })
         : new THREE.MeshStandardMaterial({ color: 0x42615a, roughness: 0.88 });
       const shrubLeafMat = mats.treeLeafCard
         ? new THREE.MeshStandardMaterial({ map: mats.treeLeafCard.map, alphaMap: mats.treeLeafCard.alphaMap, alphaTest: 0.34, side: THREE.DoubleSide, color: 0x5d8446, roughness: 0.86 })
@@ -1849,7 +1849,9 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
         const travMat = new THREE.MeshStandardMaterial({ color: 0xebe6dc, roughness: 0.66, metalness: 0.04 });
         const giltMat = new THREE.MeshStandardMaterial({ color: 0xc9a242, roughness: 0.28, metalness: 0.85, envMapIntensity: 1.4 });
         const flowerMat = new THREE.MeshStandardMaterial({ color: 0x9e2f2f, roughness: 0.88, metalness: 0.0 });
-        const boxwoodMat = new THREE.MeshStandardMaterial({ color: 0x2f5a28, roughness: 0.90, metalness: 0.0 });
+        const boxwoodMat = mats.privetHedge
+          ? mats.privetHedge
+          : new THREE.MeshStandardMaterial({ color: 0x2f5a28, roughness: 0.90, metalness: 0.0 });
 
         // Stepped granite ceremonial platform (0.00 -> 0.86m)
         addBox(lib, graniteMat, 0, 0.14, 0, 4.70, 0.28, 4.70);

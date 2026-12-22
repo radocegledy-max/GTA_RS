@@ -130,7 +130,7 @@ export function renderCentreFace57(b,i,builder,base,dem,mats){
     inset(f,q,b.i);
     const {l,r,b:s,t}=q;
     if(q.kind==='door'){
-      face(l+.1,r-.1,s+.21,t-.1,-.108,undefined,'winGlassModern');
+      face(l+.1,r-.1,s+.21,t-.1,-.108,undefined,'shopGlass');
       box(r-.19,r-.155,s+.86,s+1.24,-.11,-.041,black);
     }else{
       box(l-.08,r+.08,s-.08,s,-.07,.14,pale);

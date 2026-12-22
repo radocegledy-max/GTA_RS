@@ -102,7 +102,7 @@ function opening(f,{l,r,b,t,n,m,door}){
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
     const x=l+.06+dx*i,y=b+.06+dy*j;
     f.face(x,x+dx-.06,y,y+dy-.06,d+.018,door&&j===0?brown:undefined,
-      door&&j===0?'plasterClean':'winGlassModern');
+      door&&j===0?'plasterClean':'shopGlass');
   }
   if(door){
     const x=(l+r)/2;

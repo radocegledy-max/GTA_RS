@@ -985,7 +985,6 @@ export function prepareFieldFixes90(models) {
       case 3310: // East industrial hall: SRF1 p95=12.20m + ortho red pitched (was 3.72m flat)
       case 4678: // Svätoplukova 423/32: 2024 ortho terracotta pitched (was flat white)
       case 5046: // Downtown súp.č. 2623: SRF1 p95=11.00m dark slate pitched (was 8.37m flat)
-      case 2355: // P. Dobšinského 1092/30: ZBGIS individualResidence + photo 2355_4 cream villa
       case 2569: // B. Bartóka 1055/38: SRF1 3122pts p98=9.82m (was 11.84m)
       case 1863: // Kvetná 1090/7: ZBGIS 7m + SRF1 p98=6.80m (was 4.25m)
       case 2934: // Fučíkova 797/19: SRF1 2167pts p95=8.48m + photo 2934_0 peach-cream
@@ -1001,7 +1000,6 @@ export function prepareFieldFixes90(models) {
           3310: [9.60, 12.20, 'roofBrownTile', 'industrial', null],
           4678: [6.20, 9.20, 'roofTerra', null, null],
           5046: [8.15, 11.05, 'roofSlate', null, null],
-          2355: [7.40, 11.80, 'roofSlate', 'house', '#dfd8be'],
           2569: [6.30, 9.60, 'roofBrownTile', null, null],
           1863: [4.20, 6.80, 'roofSlate', null, null],
           2934: [5.20, 8.50, null, null, '#f0dfd4'],
@@ -1021,6 +1019,86 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
       }
+
+      // v43.02 P0: #2355 (P. Dobšinského 1092/30) — extracted out of b.series guard so it actually executes!
+      case 2355:
+        delete b.series;
+        b.c = 'house';
+        b.h = 7.40;
+        b.rf = { m: 'hip', e: b.p };
+        b.r = 'roofSlate';
+        b.surveyRidge = 11.80;
+        b.rise = 4.40;
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 7.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#dfd8be']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // v43.02 P0: Multi-meter height/roof fixes verified against 2026 SRF1 + 2024 ortho
+      case 5269: // súp.č. 1939 NE highway entry: SRF1 p95=14.22m (was 6.46m gable with roofFlatWhite!)
+        b.h = 10.20; b.rf = { m: 'hip', e: b.p }; b.r = 'roofSlate';
+        b.surveyRidge = 14.20; b.rise = 4.00; b.calibrated = false; b.estimate = { source: 'scan', h: 10.20 };
+        delete b.orthoRoofRgb;
+        break;
+      case 3107: // Dobšinského depot wing: SRF1 p95=11.59m tall flat hall (was 3.73m!)
+        b.c = 'industrial'; b.w = 'industrialWall'; b.h = 11.20; b.rf = { m: 'flat' }; b.r = 'roofBitumen';
+        b.calibrated = false; b.estimate = { source: 'scan', h: 11.20 };
+        delete b.rise; delete b.surveyRidge;
+        break;
+      case 6346: // Sobôtka súp.č. 34: SRF1 p95=14.09m pitched (was 4.68m flat!)
+        b.h = 10.60; b.rf = { m: 'hip', e: b.p }; b.r = 'roofSlate';
+        b.surveyRidge = 14.10; b.rise = 3.50; b.calibrated = false; b.estimate = { source: 'scan', h: 10.60 };
+        delete b.orthoRoofRgb;
+        break;
+      case 561: // Tomašovská 1218/2 restaurant: SRF1 p95=9.96m pitched brown L-roof + photo 561_9 ochre #d8ba68
+        b.h = 5.40; b.rf = { m: 'hip', e: b.p }; b.r = 'roofBrownTile';
+        b.surveyRidge = 9.90; b.rise = 4.50; b.calibrated = false; b.estimate = { source: 'scan', h: 5.40 };
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d8ba68']));
+        delete b.orthoRoofRgb;
+        break;
+
+      // v43.02 P0/P1: Panelák & facade color/category/height fixes
+      case 2542: // B. Bartóka 1057/5-9: SRF1 p95=15.00, p98=16.53 (was 18.41/21.41m!)
+        b.h = 15.40; b.blockHeight = 15.40; b.calibrated = false; b.estimate = { source: 'scan', h: 15.40 };
+        break;
+      case 3327: // Rožňavská 853/21-25: SRF1 p95=18.17, p98=19.45 (was 20.57m ridge)
+        b.h = 16.20; b.surveyRidge = 18.80; b.rise = 2.60; b.calibrated = false;
+        break;
+      case 2794: // súp.č. 2171: ZBGIS commerceAndServices + photo 2794_0 ochre-yellow #d8b37a (was pink cinziak)
+        b.c = 'commercial';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#d8b37a']));
+        break;
+      case 5123: // súp.č. 713 1,371 m² commercial hall: photo 5123_0 + SRF1 off-white #e4e6e8
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#e4e6e8']));
+        break;
+      case 2527: // Školská 867/7: 2026-05-04 Drive photo lime-green east wing / blush-cream historic
+        b.x = '#e5d5cc';
+        break;
+      case 5266: // súp.č. 1935: ZBGIS office 12m
+        b.c = 'commercial';
+        break;
+      case 5473: // Cintorínska 715/2A: brighten shadow-baked #9d4238 -> #c46c5e
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#c46c5e']));
+        break;
+      case 2898: // Dukel. hrdinov 1737/42: remove blue shadow cast #748ca6 -> #cfd2d4
+        b.x = '#cfd2d4';
+        b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#cfd2d4']));
+        break;
+      case 4926: // Železničná 686/23 Lekáreň Margarétka: 2 upper residential rows above ground pharmacy storefront (sf_4926_1 & sf_4926_3)
+        if (b.p.length === 4) {
+          b.series = {
+            ...b.series,
+            floors: 2, pitch: 2.95, sill: 3.95,
+            edges: {
+              ...b.series?.edges,
+              1: { windows: [[5.98, 1.34]], balconies: [], noDoor: true, surveyKey: '4926_1' },
+              3: { windows: [[5.78, 1.95]], balconies: [0], noDoor: true, surveyKey: '4926_3' },
+            },
+          };
+          b.sectionPaint = Object.fromEntries(b.p.map((_, j) => [j, '#b7d8c2']));
+        }
+        break;
 
       // v43.00: Airborne LiDAR courtyard heights (#3214, #4425, #5694) & technical/category fixes
       case 3214:

@@ -140,7 +140,7 @@ export function renderPublicRoof45(b,builder,yTop,key,rgb){
       const h=b.h+.04;
       for(const sign of [-1,1]){
         const v=9.36+1.79*sign;
-        quad('winGlassModern',[[l,v,h],[r,v,h],[r,9.36,13.51],[l,9.36,13.51]],
+        quad('shopGlass',[[l,v,h],[r,v,h],[r,9.36,13.51],[l,9.36,13.51]],
           [-dz*sign,.68,dx*sign],(r-l)/2.1,1);
         for(const [u,dir] of [[l,-1],[r,1]])
           builder.addTri('anthraciteMetal',point([u,v,h]),point([u,9.36,h]),point([u,9.36,13.51]),
@@ -159,7 +159,7 @@ export function renderPublicRoof45(b,builder,yTop,key,rgb){
     const pane=(u,v,w,h,y,side)=>{
       const end=side?[u,v+w]:[u+w,v];
       const normal=side?[dx,0,dz]:[dz,0,-dx];
-      quad('winGlassModern',[[u,v,y],[...end,y],[...end,y+h],[u,v,y+h]],normal,1,1);
+      quad('shopGlass',[[u,v,y],[...end,y],[...end,y+h],[u,v,y+h]],normal,1,1);
     };
     for(const s of [8.44,11.87,15.31]){
       for(const v of [4.96,8.05,11.06,14.18]){

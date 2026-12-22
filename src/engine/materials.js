@@ -316,7 +316,7 @@ export function createMaterialLibrary(renderer) {
   const loader = new THREE.TextureLoader();
 
   const loadTex = (file, isColor = true, repeatX = 1, repeatY = 1, mirrored = false) => {
-    const t = loader.load(`/textures/${file}?v=27`);
+    const t = loader.load(`/textures/${file}?v=4302`);
     t.wrapS = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.wrapT = mirrored ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
     t.anisotropy = maxAniso;
@@ -350,6 +350,9 @@ export function createMaterialLibrary(renderer) {
   const branchTex = lindenTexture(maxAniso);
   branchTex.wrapS = THREE.ClampToEdgeWrapping;
   branchTex.wrapT = THREE.ClampToEdgeWrapping;
+  const spruceBranchTex = loadTex('T_RS_Spruce_Branch_Alpha.png', true, 1, 1);
+  spruceBranchTex.wrapS = THREE.ClampToEdgeWrapping;
+  spruceBranchTex.wrapT = THREE.ClampToEdgeWrapping;
 
   const southOrtho = loadTex('RS_South_Ortho.jpg', true, 1, 1);
   southOrtho.wrapS = southOrtho.wrapT = THREE.ClampToEdgeWrapping;
@@ -529,10 +532,10 @@ export function createMaterialLibrary(renderer) {
       polygonOffsetUnits: -1,
     }),
     sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.84, color: 0xcfd0d2, nScale: 0.74, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    curbConcrete: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.88, color: 0xa4a6a5, nScale: 0.36, mirrored: true }),
+    curbConcrete: makeStd('T_HF_Concrete_Curb.jpg', 'T_HF_Concrete_Curb_N.jpg', { roughness: 0.86, color: 0xd0d2d0, nScale: 0.52 }),
     cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.76, color: 0xc0c2c6, nScale: 0.84, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     cycleway: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    railBallast: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.95, color: 0x625b54, nScale: 0.9, mirrored: true }),
+    railBallast: makeStd('T_HF_Rail_Ballast.jpg', 'T_HF_Rail_Ballast_N.jpg', { roughness: 0.94, color: 0xc8c4be, nScale: 0.95 }),
 
     // Dedicated smooth Baroque Church Plaster — authentic Rimavská Sobota warm peach-cream & crisp white trim!
     churchPlaster: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.82, color: 0xf4e4cb, nScale: 0.45 }),
@@ -554,13 +557,13 @@ export function createMaterialLibrary(renderer) {
       envMapIntensity: 1.4,
     }),
 
-    // Roofs (Higgsfield Cloud 2026 Photorealistic Slovak Clay & Slate Tile PBR Suite!)
+    // Roofs (Higgsfield Cloud 2026 Photorealistic Slovak Clay & Orthographic Charcoal Slate Tile PBR Suite!)
     roofTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.72, color: 0xf4ece6, nScale: 0.90, mirrored: true }),
     roofChurchTerra: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.68, color: 0xf8dcd0, nScale: 0.88, mirrored: true }),
     roofBrownTile: makeStd('T_HF_Roof_Terracotta.jpg', 'T_HF_Roof_Terracotta_N.jpg', { roughness: 0.76, color: 0x9e786a, nScale: 0.85, mirrored: true }),
     roofSand4509: makeStd('T_HF_Plaster_Stucco.jpg','T_HF_Roof_Terracotta_N.jpg',{roughness:.78,color:0xe6c9aa,nScale:.88}),
     roofStanding85: new THREE.MeshStandardMaterial({color:0x3d4856,roughness:.55,metalness:.26}),
-    roofSlate: makeStd('T_HF_Roof_Slate.jpg', 'T_HF_Roof_Slate_N.jpg', { roughness: 0.66, color: 0xd6dce4, nScale: 0.85, mirrored: true }),
+    roofSlate: makeStd('T_HF_Roof_Slate.jpg', 'T_HF_Roof_Slate_N.jpg', { roughness: 0.72, color: 0xdfe3e8, nScale: 0.82, mirrored: false }),
     roofBitumen: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.90, color: 0x626872, nScale: 0.45 }),
     roofFlatWhite: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.86, color: 0xdcdedf, nScale: 0.28 }),
 
@@ -885,17 +888,46 @@ export function createMaterialLibrary(renderer) {
       color: 0x324657, roughness: .13, metalness: .16,
       clearcoat: .9, clearcoatRoughness: .085, envMapIntensity: 1.28,
     }),
-    shopDoorArch: new THREE.MeshPhysicalMaterial({
-      color: 0x263946, roughness: .16, metalness: .14,
-      clearcoat: .86, clearcoatRoughness: .09, envMapIntensity: 1.21,
-    }),
-    winGlassArchB: (() => {
-      const t = loadTex('T_HF_Window_Historic_B.jpg', true, 1, 1);
+    shopDoorArch: (() => {
+      const t = loadTex('T_HF_ShopDoor_Historic.jpg', true, 1, 1);
       t.wrapS = THREE.ClampToEdgeWrapping;
       t.wrapT = THREE.ClampToEdgeWrapping;
       return new THREE.MeshPhysicalMaterial({
         map: t,
         color: 0xffffff,
+        roughness: 0.28,
+        metalness: 0.12,
+        clearcoat: 0.52,
+        clearcoatRoughness: 0.18,
+        envMapIntensity: 1.15,
+      });
+    })(),
+    panelakEntryDoor: (() => {
+      const t = loadTex('T_HF_Panelak_EntryDoor.jpg', true, 1, 1);
+      const n = loadTex('T_HF_Panelak_EntryDoor_N.jpg', false, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      n.wrapS = THREE.ClampToEdgeWrapping;
+      n.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        normalMap: n,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+        color: 0xffffff,
+        roughness: 0.22,
+        metalness: 0.28,
+        clearcoat: 0.65,
+        clearcoatRoughness: 0.14,
+        envMapIntensity: 1.25,
+      });
+    })(),
+    winGlassArchB: (() => {
+      const t = loadTex('T_HF_Window_Historic.jpg', true, 1, 1);
+      t.wrapS = THREE.ClampToEdgeWrapping;
+      t.wrapT = THREE.ClampToEdgeWrapping;
+      return new THREE.MeshPhysicalMaterial({
+        map: t,
+        color: 0xf7f2e8,
         emissive: new THREE.Color(0x182430),
         emissiveMap: t,
         emissiveIntensity: 0.16,
@@ -924,28 +956,12 @@ export function createMaterialLibrary(renderer) {
     commercial: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.78, metalness: 0.04, color: 0xedeae2, nScale: 0.35 }),
     commercialWhite: makeStd('T_RS_Gemer_Cream.jpg', 'T_RS_Gemer_Cream_N.jpg', { roughness: 0.76, metalness: 0.04, color: 0xf6f7f8, nScale: 0.30 }),
     schoolWire124: schoolWire124Material(),
-    concreteFence: (() => {
-      // Authentic Slovak prefab grey concrete panel fence (Školská / industrial yards!)
-      const cv = document.createElement('canvas');
-      cv.width = 256; cv.height = 128;
-      const ctx = cv.getContext('2d');
-      ctx.fillStyle = '#9ea3a8';
-      ctx.fillRect(0, 0, 256, 128);
-      for (let y = 6; y < 126; y += 30) {
-        ctx.fillStyle = '#8b9096';
-        ctx.fillRect(8, y, 240, 4);
-        ctx.fillStyle = '#aeb3b8';
-        ctx.fillRect(14, y + 6, 228, 18);
-      }
-      // Vertical concrete H-posts
-      ctx.fillStyle = '#7e8389';
-      ctx.fillRect(0, 0, 12, 128);
-      ctx.fillRect(244, 0, 12, 128);
-      const t = new THREE.CanvasTexture(cv);
-      t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-      t.anisotropy = maxAniso; t.colorSpace = THREE.SRGBColorSpace;
-      return new THREE.MeshStandardMaterial({ map: t, roughness: 0.90, side: THREE.DoubleSide });
-    })(),
+    concreteFence: makeStd('T_HF_Concrete_Fence.jpg', 'T_HF_Concrete_Fence_N.jpg', {
+      roughness: 0.88,
+      color: 0xdfe2e4,
+      nScale: 0.72,
+      side: THREE.DoubleSide,
+    }),
     houseFence: (() => {
       // Neat Slovak suburban house fence (warm rendered stone plinth + dark anthracite metal slats)
       const cv = document.createElement('canvas');
@@ -1055,6 +1071,21 @@ export function createMaterialLibrary(renderer) {
       color: 0xffffff,
       emissive: new THREE.Color(0x1d2512),
       emissiveIntensity: 0.15,
+    }),
+    coniferLeafCard: new THREE.MeshStandardMaterial({
+      map: spruceBranchTex,
+      alphaTest: 0.38,
+      side: THREE.DoubleSide,
+      roughness: 0.76,
+      metalness: 0.0,
+      color: 0xffffff,
+      emissive: new THREE.Color(0x132018),
+      emissiveIntensity: 0.14,
+    }),
+    privetHedge: makeStd('T_HF_Privet_Hedge.jpg', 'T_HF_Privet_Hedge_N.jpg', {
+      roughness: 0.88,
+      color: 0xdae4d2,
+      nScale: 0.78,
     }),
 
     // Street furniture & lamps

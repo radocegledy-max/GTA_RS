@@ -375,7 +375,7 @@ export function civicLayout(b,edge,L,groundAt,street,entry) {
   } else if (type==='workshop' || publicHalls.has(b.i)) {
     // Use high bands on long service walls only. Short returns, sheds,
     // gable ends and loading portals need room for the wall and gate.
-    if (L<13 || b.h<4.2 || b.i===1223) return cells;
+    if (L<13 || b.h<3.2 || b.i===1223) return cells;
     const n=Math.floor((L-1.6)/5.94), pitch=(L-1.6)/n;
     const h=Math.min(1.48,b.h*.19), head=b.h-Math.min(1.25,b.h*.16);
     for (let j=0;j<n;j++) {

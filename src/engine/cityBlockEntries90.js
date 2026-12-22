@@ -82,42 +82,18 @@ function renderPortalAssembly(builder, dem, x0, z0, tx, tz, nx, nz, uc) {
     addLocalBox(builder, at, tx, tz, nx, nz, ru - 0.026, ru + 0.026, yBot + 0.68, yBot + 0.73, 1.10, 1.62, RAIL_METAL);
   }
 
-  // Dark aluminum entrance frame & glazed double door leaf + upper transom
+  // Dark aluminum entrance frame & photorealistic Slovak panelák double door + intercom (Higgsfield PBR)
   addLocalBox(builder, at, tx, tz, nx, nz, -0.98, 0.98, yBot, yTop, 0.06, 0.13, DOOR_FRAME);
   builder.addQuad(
-    'plasterClean',
-    at(-0.85, yBot + 0.04, 0.14),
-    at(0.85, yBot + 0.04, 0.14),
-    at(0.85, yBot + 0.72, 0.14),
-    at(-0.85, yBot + 0.72, 0.14),
-    [0, 0], [1, 0], [1, 1], [0, 1],
-    [nx, 0, nz],
-    DOOR_PANEL
-  );
-  for (const [l, r] of [[-0.83, -0.045], [0.045, 0.83]]) {
-    builder.addQuad(
-      'shopGlass',
-      at(l, yBot + 0.76, 0.145),
-      at(r, yBot + 0.76, 0.145),
-      at(r, yBot + 1.96, 0.145),
-      at(l, yBot + 1.96, 0.145),
-      [0, 0], [1, 0], [1, 1], [0, 1],
-      [nx, 0, nz]
-    );
-  }
-  builder.addQuad(
-    'shopGlass',
-    at(-0.85, yBot + 2.04, 0.145),
-    at(0.85, yBot + 2.04, 0.145),
-    at(0.85, yTop - 0.06, 0.145),
-    at(-0.85, yTop - 0.06, 0.145),
+    'panelakEntryDoor',
+    at(-0.88, yBot + 0.03, 0.142),
+    at(0.88, yBot + 0.03, 0.142),
+    at(0.88, yTop - 0.05, 0.142),
+    at(-0.88, yTop - 0.05, 0.142),
     [0, 0], [1, 0], [1, 1], [0, 1],
     [nx, 0, nz]
   );
-  // Vertical stainless pull handles + intercom keypad on right pier
-  for (const hx of [-0.14, 0.14]) {
-    addLocalBox(builder, at, tx, tz, nx, nz, hx - 0.02, hx + 0.02, yBot + 0.90, yBot + 1.34, 0.14, 0.20, HANDLE_METAL);
-  }
+  // Subtle 3D intercom panel relief on right pier
   addLocalBox(builder, at, tx, tz, nx, nz, 1.03, 1.18, yBot + 1.08, yBot + 1.36, 0.085, 0.125, INTERCOM_PANEL);
 
   // Projecting concrete entrance canopy with dark drip fascia & shadowed soffit
@@ -432,6 +408,56 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
     }
   }
 
+  // 2B. Železničná 686/23 Lekáreň Margarétka (#4926): ground-floor dark-framed pharmacy shopfront
+  //     on edge 3 (u=0.45..10.45 m + recessed right entry 10.55..12.25 m) + central lilac vertical
+  //     accent stripes on edges 1 & 3 (verified on rectified sf_4926_1.jpg & sf_4926_3.jpg).
+  if (b.i === 4926 && pts.length === 4) {
+    const LILAC = new Color('#b5a3ba').toArray();
+    for (const [ei, u0, u1] of [[1, 5.00, 7.00], [3, 4.30, 7.35]]) {
+      const e = edges[ei];
+      if (!e) continue;
+      const [x0, z0] = pts[ei];
+      const nx = -e.tz, nz = e.tx;
+      const gY = b.yg + 0.14;
+      const at = (u, y, d) => [x0 + e.tx * u + nx * d, gY + y, z0 + e.tz * u + nz * d];
+      builder.addQuad('plasterClean', at(u0, 3.05, 0.025), at(u1, 3.05, 0.025), at(u1, b.h - 0.12, 0.025), at(u0, b.h - 0.12, 0.025), [0, 0], [1, 0], [1, 2], [0, 2], [nx, 0, nz], LILAC);
+    }
+    const e3 = edges[3];
+    if (e3) {
+      const [x0, z0] = pts[3];
+      const nx = -e3.tz, nz = e3.tx;
+      const gY = b.yg + 0.14;
+      const at = (u, y, d) => [x0 + e3.tx * u + nx * d, gY + y, z0 + e3.tz * u + nz * d];
+      // Dark aluminum pharmacy curtain wall frame (u=0.45..12.35, y=0.05..2.92)
+      addLocalBox(builder, at, e3.tx, e3.tz, nx, nz, 0.42, 12.38, -0.35, 2.94, -0.02, 0.09, DOOR_FRAME);
+      builder.addQuad('shopGlass', at(0.50, 0.25, 0.105), at(10.42, 0.25, 0.105), at(10.42, 2.84, 0.105), at(0.50, 2.84, 0.105), [0, 0], [4, 0], [4, 1], [0, 1], [nx, 0, nz]);
+      for (const mu of [2.15, 3.80, 5.45, 7.10, 8.75, 10.45]) {
+        addLocalBox(builder, at, e3.tx, e3.tz, nx, nz, mu - 0.04, mu + 0.04, 0.05, 2.94, 0.08, 0.14, DOOR_FRAME);
+      }
+      // Recessed right pharmacy entrance door (u=10.52..12.28)
+      builder.addQuad('panelakEntryDoor', at(10.56, 0.06, 0.115), at(12.24, 0.06, 0.115), at(12.24, 2.82, 0.115), at(10.56, 2.82, 0.115), [0, 0], [1, 0], [1, 1], [0, 1], [nx, 0, nz]);
+      addLocalBox(builder, at, e3.tx, e3.tz, nx, nz, 10.35, 12.45, 2.88, 3.04, -0.02, 0.95, CANOPY_CONCRETE);
+    }
+  }
+
+  // 2C. Explicit centered multi-address portals for blocks where generic fallback [BE]
+  //     previously stole a slot on a blind/off-center wall (#2193, #2467, #4527, #2225, #2192).
+  const EXPLICIT_PLANS = {
+    2193: [[13, 9.26], [13, 27.79], [13, 46.32]], // Nám. Š. M. Daxnera 1254/4, 5, 6
+    2467: [[9, 9.12], [9, 27.35]],                // Kuzmányho 626/5, 626/7
+    4527: [[7, 6.60], [21, 13.05], [17, 2.78]],   // Škultétyho 1985/6, 8, 10
+    2225: [[53, 3.95], [3, 7.15], [7, 7.10], [11, 7.28], [16, 7.08], [20, 7.10]], // Daxnera 1252/10-15
+  };
+  if (EXPLICIT_PLANS[b.i]) {
+    for (const [ei, uPos] of EXPLICIT_PLANS[b.i]) {
+      const e = edges[ei];
+      if (!e) continue;
+      const [x0, z0] = pts[ei];
+      tryAddSpan(x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len, uPos, 4.5);
+    }
+    return;
+  }
+
   // 3. Under-served multi-address apartment blocks: fill missing entrances ONLY
   //    on their real primary entrance elevation up to TARGET_SECTIONS[b.i] (strictly capped at targetN!).
   const targetN = TARGET_SECTIONS[b.i];
@@ -446,7 +472,7 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
   if (targetN && primarySeeds.length < targetN) {
     // Pick the real entrance side (prefer already-surveyed entries' side, or street-flagged side)
     const existingSides = primarySeeds.map(d => d.side).filter(Boolean);
-    let primSide = existingSides[0];
+    let primSide = b.i === 2192 ? -1 : existingSides[0];
     if (!primSide) {
       const s1 = edges.filter(e => e.side === 1 && (b.f?.[e.i] & 2)).reduce((a, e) => a + e.len, 0);
       const sm = edges.filter(e => e.side === -1 && (b.f?.[e.i] & 2)).reduce((a, e) => a + e.len, 0);

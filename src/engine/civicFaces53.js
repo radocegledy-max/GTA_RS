@@ -224,7 +224,7 @@ export function renderCivicFace53(b,i,builder,base,dem,collision){
     // A window straddles the eave on the gable. Its trim projects
     // slightly in front of both the wall and the triangular roof infill.
     face('plasterClean',3.65,4.99,4.15,5.81,.046,color('b6907e'));
-    face('winGlassModern',3.77,4.86,4.31,5.67,.064);
+    face('shopGlass',3.77,4.86,4.31,5.67,.064);
     face('trimWhite',4.28,4.35,4.29,5.71,.082);
   }
   return true;

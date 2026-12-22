@@ -29,7 +29,7 @@ function openings(f,base,lo,hi,rows,back=false){
     const c=back?pale:shadow;
     f.side(l,b,t,d,0,1,edge);f.side(r,b,t,d,0,-1,edge);
     f.slab(l,r,t,d,0,[0,-1,0],edge);f.slab(l,r,b,d,0,[0,1,0],pale);
-    f.face(l,r,b,t,d,pane,'winGlassModern');
+    f.face(l,r,b,t,d,pane,'shopGlass');
     for(const x of [l,r-.044])f.box(x,x+.044,b,t,d,d+.035,c);
     for(const y of [b,t-.044])f.box(l,r,y,y+.044,d,d+.035,c);
     if(back&&b>1)f.box((l+r)/2-.024,(l+r)/2+.024,b,t,d,d+.038,c);

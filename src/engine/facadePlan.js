@@ -23,6 +23,12 @@ export function measuredPaint(id,i) {
 // Omitted edges inherit the observed row heights, with inferred spacing.
 const surveyedRows = {
   1490: [5.12, [2.16, 1.52, 1.72, {2:[1.82,6.57]}]],
+  // Školská 867/7 Internát: 4 real storeys proven by sf_2527_3.jpg & wall-reviews/2527_70.jpg
+  2527: [15.48,
+    [1.85, 1.75, 1.35, {}],
+    [5.55, 1.65, 1.35, {}],
+    [9.25, 1.65, 1.35, {}],
+    [12.95, 1.65, 1.35, {}]],
   // Side pair on the dormer. In run 44 the opposite wall is
   // solid at the two inferred rear window heads.
   2812: [5.08, [2.69, 1.68, 1.76, {0:[1.85],4:[],9:[2.59,7.06]}]],
@@ -54,7 +60,8 @@ export function layout(b, edge, length, groundAt, street, entry) {
   const samples=observations[b.i+'_'+edge] || [];
   const insert=(kind,center,y,w,height,source,space=.14)=>{
     const l=center-w/2,r=center+w/2,t=y+height/2, bottom=y-height/2;
-    if(l<.14||r>L-.14||t>h-.26||bottom<cap+.036||bottom<groundAt(center)+.12||height<.35||w<.33)return;
+    const gMax=Math.max(groundAt(l),groundAt(center),groundAt(r));
+    if(l<.14||r>L-.14||t>h-.26||bottom<cap+.036||bottom<gMax+.12||height<.35||w<.33)return;
     const rect={kind,l,r,b:bottom,t,source};
     if(cells.every(v=>distance(v,rect)>space)) cells.push(rect);
   };
@@ -97,9 +104,11 @@ export function layout(b, edge, length, groundAt, street, entry) {
   const inferred=(kind,c,y,w,ht)=>insert(kind,c,y,w,ht,'model');
   if (workshop) {
     // Tall clerestory bays and one accessible loading bay, never a tiled door.
-    if(!cells.length && h>3.9 && L>=5.2){
+    if(!cells.length && h>3.2 && L>=5.2){
       const count=Math.floor(L/4);
-      for(let j=0;j<count;j++)inferred('window',(j+.5)*L/count,h-.96,2.4,.75);
+      const wh=Math.min(.75,h*.19);
+      const y=h-.72;
+      for(let j=0;j<count;j++)inferred('window',(j+.5)*L/count,y,2.4,wh);
     }
     return cells;
   }

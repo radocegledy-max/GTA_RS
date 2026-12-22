@@ -36,7 +36,7 @@ function light(f,x,y,d,w,h,n){
   const pitch=w/n;
   f.face(x,x+w,y,y+h,d,slate);
   for(let i=0;i<n;i++)f.face(x+i*pitch+.045,x+(i+1)*pitch-.045,y+.062,y+h-.062,
-    d+.012,undefined,'winGlassModern');
+    d+.012,undefined,'shopGlass');
 }
 
 // The upper windows occupy only the central section above the two
@@ -84,7 +84,7 @@ function skylight(f){
     for(let i=0;i<36;i++){
       const a=l+i*step;
       sheet(a,a+.047,'plasterClean',silver);
-      sheet(a+.047,a+step,'winGlassModern');
+      sheet(a+.047,a+step,'shopGlass');
     }
     box(l,r,seat-.08,seat+.03,edge-.046,edge+.046,metal);
   }
@@ -202,7 +202,7 @@ function office(b,i,builder,base){
     f.side(l,s.b,s.t,-.15,0,1,metal);f.side(r,s.b,s.t,-.15,0,-1,metal);
     f.slab(l,r,s.b,-.15,0,[0,1,0],metal);f.slab(l,r,s.t,-.15,0,[0,-1,0],metal);
     f.face(l,r,s.b,s.t,-.15,white);
-    f.face(l+.061,r-.061,s.b+.066,s.t-.066,-.139,undefined,'winGlassModern');
+    f.face(l+.061,r-.061,s.b+.066,s.t-.066,-.139,undefined,'shopGlass');
     f.box(l-.044,r+.044,s.b-.048,s.b,-.013,.115,white);
   }
   f.box(0,L,b.h-.133,b.h,-.012,.118,metal);

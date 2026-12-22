@@ -133,7 +133,7 @@ export function renderNorthFace49(b,i,builder,base,dem){
       f.side(s.l,s.b,s.t,-.13,0,1,liner);f.side(s.r,s.b,s.t,-.13,0,-1,liner);
       f.slab(s.l,s.r,s.b,-.13,0,[0,1,0],trim);f.slab(s.l,s.r,s.t,-.13,0,[0,-1,0],liner);
       f.face(s.l,s.r,s.b,s.t,-.13,trim);
-      f.face(s.l+.05,s.r-.05,s.b+.05,s.t-.05,-.105,undefined,'winGlassModern');
+      f.face(s.l+.05,s.r-.05,s.b+.05,s.t-.05,-.105,undefined,'shopGlass');
       for(const mid of [s.l+.51,s.r-.51])f.box(mid-.043,mid+.043,s.b,s.t,-.107,-.048,trim);
       continue;
     }

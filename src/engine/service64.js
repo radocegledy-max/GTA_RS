@@ -72,7 +72,7 @@ function shop(f,base,h){
     f.side(l,b,t,-.31,0,1,warm);f.side(r,b,t,-.31,0,-1,warm);
     f.slab(l,r,t,-.31,0,[0,-1,0],shadow);f.slab(l,r,b,-.31,0,[0,1,0],white);
     f.face(l,r,b,t,-.31,white);
-    for(const [a,d]of [[b+.057,1.01],[1.1,t-.057]])f.face(l+.052,r-.052,a,d,-.299,undefined,'winGlassModern');
+    for(const [a,d]of [[b+.057,1.01],[1.1,t-.057]])f.face(l+.052,r-.052,a,d,-.299,undefined,'shopGlass');
     f.box(l-.03,r+.03,b-.045,b,-.3,.085,white);
   }
   f.face(0,f.L,-2,.42,.004,ash);

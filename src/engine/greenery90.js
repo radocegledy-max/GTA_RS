@@ -58,13 +58,13 @@ export function buildCityGreenery90(data, dem, mats) {
   group.name = 'CityGreenery90';
   if (!data) return group;
 
-  if (!mats.medianHedge90) mats.medianHedge90 = makeHedgeMaterial();
+  if (!mats.medianHedge90) mats.medianHedge90 = mats.privetHedge || makeHedgeMaterial();
 
   const medianHedges = data.medianHedges || [];
   const trees = data.trees || [];
   const shrubs = data.shrubs || [];
 
-  // 1) Malohontská Central Median Island + Trimmed Living Hedge (živý plot) — smoothly sloped g0 -> g1!
+  // 1) Malohontská & City Street Central Median Islands + Trimmed Living Hedges (živé ploty) — smoothly sloped g0 -> g1!
   const sprigPts = [];
   if (medianHedges.length) {
     const bld = new BucketBuilder();
@@ -89,14 +89,15 @@ export function buildCityGreenery90(data, dem, mats) {
     for (const run of medianHedges) {
       if (run.length < 2) continue;
       for (let i = 0; i < run.length - 1; i++) {
-        const [x0, z0] = run[i], [x1, z1] = run[i + 1];
+        const [x0, z0, hh0] = run[i], [x1, z1, hh1] = run[i + 1];
+        const hedgeH = (hh0 || hh1 || 1.24);
         const g0 = dem.heightAt(x0, z0), g1 = dem.heightAt(x1, z1);
         const c0A = g0 - 0.13, c1A = g0 + 0.28, c0B = g1 - 0.13, c1B = g1 + 0.28;
-        const h0A = c1A - 0.04, h1A = c1A + 1.24, h0B = c1B - 0.04, h1B = c1B + 1.24;
+        const h0A = c1A - 0.04, h1A = c1A + hedgeH, h0B = c1B - 0.04, h1B = c1B + hedgeH;
 
         // Raised concrete median curb bed + soil base
         addPrism('plasterClean', x0, z0, x1, z1, c0A, c1A, c0B, c1B, 0.86, 0.80, SOIL_COL, CURB_COL, 2.2);
-        // Lush tapered 3D trimmed living hedge (slightly beveled at crest for authentic pruned privet silhouette)
+        // Lush tapered 3D trimmed living hedge (Higgsfield PBR privet foliage)
         addPrism('medianHedge90', x0, z0, x1, z1, h0A, h1A - 0.14, h0B, h1B - 0.14, 0.56, 0.50, HEDGE_BRIGHT, HEDGE_SIDE, 1.3);
         addPrism('medianHedge90', x0, z0, x1, z1, h1A - 0.14, h1A, h1B - 0.14, h1B, 0.50, 0.34, HEDGE_BRIGHT, HEDGE_BRIGHT, 1.3);
 
@@ -125,12 +126,12 @@ export function buildCityGreenery90(data, dem, mats) {
     return (seed - 1) / 2147483646;
   };
 
-  // 2) Real SRF1-Measured Trees (deciduous + multi-whorl organic conifers) in 2 InstancedMeshes!
+  // 2) Real SRF1-Measured Trees (deciduous + multi-whorl spruce conifers on dedicated coniferLeafCard PBR!)
   const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
   const dummy = new THREE.Object3D();
   const col = new THREE.Color();
   const decidPalette = [0xdde9c0, 0xcadcb8, 0xeae5be, 0xc7d6b4, 0xd4e2be];
-  const coniferPalette = [0x6e8c68, 0x5c7c5a, 0x77966e, 0x547353];
+  const coniferPalette = [0xc2d8bc, 0xb2cbb0, 0xcde0c5, 0xa8c4a6];
 
   if (trees.length) {
     const trunkGeo = new THREE.CylinderGeometry(0.14, 0.27, 1.0, 6);
@@ -141,14 +142,19 @@ export function buildCityGreenery90(data, dem, mats) {
 
     const CARDS_DECID = 8;
     const CARDS_CONIF = 8;
-    let totalCards = 0;
-    for (let i = 0; i < trees.length; i++) totalCards += trees[i][3] ? CARDS_CONIF : CARDS_DECID;
+    let totalDecid = 0, totalConif = 0;
+    for (let i = 0; i < trees.length; i++) {
+      if (trees[i][3]) totalConif += CARDS_CONIF;
+      else totalDecid += CARDS_DECID;
+    }
 
-    const leafInst = new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, totalCards);
-    leafInst.castShadow = true;
-    leafInst.receiveShadow = true;
+    const decidLeafInst = totalDecid ? new THREE.InstancedMesh(cardGeo, mats.treeLeafCard, totalDecid) : null;
+    if (decidLeafInst) { decidLeafInst.castShadow = true; decidLeafInst.receiveShadow = true; }
+    const coniferMat = mats.coniferLeafCard || mats.treeLeafCard;
+    const coniferLeafInst = totalConif ? new THREE.InstancedMesh(cardGeo, coniferMat, totalConif) : null;
+    if (coniferLeafInst) { coniferLeafInst.castShadow = true; coniferLeafInst.receiveShadow = true; }
 
-    let cIdx = 0;
+    let dIdx = 0, cfIdx = 0;
     for (let i = 0; i < trees.length; i++) {
       const [tx, tz, th, isConifer] = trees[i];
       const ty = dem.heightAt(tx, tz) - 0.14;
@@ -161,8 +167,8 @@ export function buildCityGreenery90(data, dem, mats) {
       dummy.updateMatrix();
       trunkInst.setMatrixAt(i, dummy.matrix);
 
-      if (isConifer) {
-        // Multi-whorl organic conifer fronds (never smooth plastic cones!)
+      if (isConifer && coniferLeafInst) {
+        // Multi-whorl organic spruce needle fronds (Higgsfield PBR T_RS_Spruce_Branch_Alpha.png!)
         const baseR = Math.min(3.4, th * 0.24);
         for (let w = 0; w < CARDS_CONIF; w++) {
           const frac = w / (CARDS_CONIF - 1);
@@ -174,14 +180,14 @@ export function buildCityGreenery90(data, dem, mats) {
           const sc = wr * 1.95 * (0.9 + rand() * 0.2);
           dummy.scale.set(sc, sc * 0.92, 1);
           dummy.updateMatrix();
-          leafInst.setMatrixAt(cIdx, dummy.matrix);
+          coniferLeafInst.setMatrixAt(cfIdx, dummy.matrix);
           col.setHex(coniferPalette[(i + w) % coniferPalette.length]);
-          if (frac > 0.65) col.multiplyScalar(1.12);
+          if (frac > 0.65) col.multiplyScalar(1.10);
           else if (frac < 0.25) col.multiplyScalar(0.86);
-          leafInst.setColorAt(cIdx, col);
-          cIdx++;
+          coniferLeafInst.setColorAt(cfIdx, col);
+          cfIdx++;
         }
-      } else {
+      } else if (decidLeafInst) {
         const crownY = ty + trunkH + th * 0.24;
         const crownR = Math.min(4.8, th * 0.36);
         for (let c = 0; c < CARDS_DECID; c++) {
@@ -195,20 +201,27 @@ export function buildCityGreenery90(data, dem, mats) {
           dummy.rotation.set(tilt + (rand() - 0.5) * 0.2, ang + Math.PI * 0.5, (rand() - 0.5) * 0.25);
           dummy.scale.set(sc, sc, 1);
           dummy.updateMatrix();
-          leafInst.setMatrixAt(cIdx, dummy.matrix);
+          decidLeafInst.setMatrixAt(dIdx, dummy.matrix);
           col.setHex(decidPalette[(i + c) % decidPalette.length]);
           if (layer === 2) col.multiplyScalar(1.12);
           else if (layer === 0) col.multiplyScalar(0.88);
-          leafInst.setColorAt(cIdx, col);
-          cIdx++;
+          decidLeafInst.setColorAt(dIdx, col);
+          dIdx++;
         }
       }
     }
     trunkInst.instanceMatrix.needsUpdate = true;
-    leafInst.instanceMatrix.needsUpdate = true;
-    if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
     group.add(trunkInst);
-    group.add(leafInst);
+    if (decidLeafInst) {
+      decidLeafInst.instanceMatrix.needsUpdate = true;
+      if (decidLeafInst.instanceColor) decidLeafInst.instanceColor.needsUpdate = true;
+      group.add(decidLeafInst);
+    }
+    if (coniferLeafInst) {
+      coniferLeafInst.instanceMatrix.needsUpdate = true;
+      if (coniferLeafInst.instanceColor) coniferLeafInst.instanceColor.needsUpdate = true;
+      group.add(coniferLeafInst);
+    }
   }
 
   // 3) Real SRF1-Measured Shrubs/Bushes + Organic Leaf Sprigs on Malohontská Median Hedge (1 draw call!)

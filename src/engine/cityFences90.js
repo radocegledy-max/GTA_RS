@@ -152,34 +152,65 @@ function ensureFenceMaterials(mats) {
     vertexColors: true,
   });
 
-  // 4) Lush multi-tone trimmed green living hedge texture (živý plot / tuje / vtáčí zob)
-  mats.fenceHedge = new THREE.MeshStandardMaterial({
-    map: makeOpaqueTexture(256, (ctx, s) => {
-      ctx.fillStyle = '#2d4e24';
-      ctx.fillRect(0, 0, s, s);
-      let seed = 1337;
-      const rnd = () => {
-        seed = (seed * 16807) % 2147483647;
-        return (seed - 1) / 2147483646;
-      };
-      const cols = ['#24441c', '#355c29', '#456f32', '#527f3b', '#2d5123', '#618d43', '#1e3817'];
-      for (let i = 0; i < 1400; i++) {
-        const x = rnd() * s;
-        const y = rnd() * s;
-        const rx = 3 + rnd() * 7;
-        const ry = 2 + rnd() * 5;
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rnd() * Math.PI);
-        ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
-        ctx.beginPath();
-        ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+  // 4) Lush multi-tone trimmed green living hedge (prefer Higgsfield PBR privetHedge over 256px fallback)
+  if (mats.privetHedge) {
+    mats.fenceHedge = mats.privetHedge;
+  } else {
+    mats.fenceHedge = new THREE.MeshStandardMaterial({
+      map: makeOpaqueTexture(256, (ctx, s) => {
+        ctx.fillStyle = '#2d4e24';
+        ctx.fillRect(0, 0, s, s);
+        let seed = 1337;
+        const rnd = () => {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        };
+        const cols = ['#24441c', '#355c29', '#456f32', '#527f3b', '#2d5123', '#618d43', '#1e3817'];
+        for (let i = 0; i < 1400; i++) {
+          const x = rnd() * s;
+          const y = rnd() * s;
+          const rx = 3 + rnd() * 7;
+          const ry = 2 + rnd() * 5;
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rnd() * Math.PI);
+          ctx.fillStyle = cols[Math.floor(rnd() * cols.length)];
+          ctx.beginPath();
+          ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }),
+      roughness: 0.92,
+      metalness: 0.0,
+      vertexColors: true,
+    });
+  }
+
+  // 5) See-through modern horizontal anthracite metal slat fence (style=8) with ~35% daylight gaps
+  mats.fenceModernSlat = new THREE.MeshStandardMaterial({
+    map: makeAlphaTexture(256, (ctx, s) => {
+      const slatCount = 6;
+      const step = s / slatCount;
+      const slatH = Math.round(step * 0.65);
+      for (let i = 0; i < slatCount; i++) {
+        const y = Math.round(i * step + (step - slatH) * 0.5);
+        ctx.fillStyle = '#282f37';
+        ctx.fillRect(0, y, s, slatH);
+        ctx.fillStyle = '#444e5a';
+        ctx.fillRect(0, y, s, 4);
+        ctx.fillStyle = '#1b2026';
+        ctx.fillRect(0, y + slatH - 3, s, 3);
       }
+      // Subtle vertical reinforcement bar at panel center
+      ctx.fillStyle = '#232930';
+      ctx.fillRect(s * 0.5 - 3, 0, 6, s);
     }),
-    roughness: 0.92,
-    metalness: 0.0,
+    alphaTest: 0.42,
+    transparent: false,
+    side: THREE.DoubleSide,
+    roughness: 0.52,
+    metalness: 0.55,
     vertexColors: true,
   });
 }
@@ -195,6 +226,8 @@ function ensureFenceMaterials(mats) {
  *   4 = See-through natural spaced wooden slat fence (latkový plot)
  *   5 = See-through galvanized silver diamond wire mesh (pozinkované pletivo)
  *   6 = Real SRF1-measured pale plaster/concrete masonry wall
+ *   7 = Slovak prefab concrete panel fence (betónový plot, 2.0 m bays)
+ *   8 = See-through modern horizontal anthracite metal slats on concrete plinth
  */
 export function buildCityFences90(fencesData, dem, mats) {
   const group = new THREE.Group();
@@ -205,22 +238,34 @@ export function buildCityFences90(fencesData, dem, mats) {
 
   const builder = new BucketBuilder();
 
-  const addBar = (matKey, x0, z0, x1, z1, y0A, y1A, y0B, y1B, halfThick, tint = WHITE, uScale = 2.4, vScale = 1.4) => {
+  const addBar = (matKey, x0, z0, x1, z1, y0A, y1A, y0B, y1B, halfThick, tint = WHITE, uScale = 2.4, vScale = 1.4, capStart = false, capEnd = false) => {
     const dx = x1 - x0, dz = z1 - z0;
     const len = Math.hypot(dx, dz);
     if (len < 0.15) return;
-    const nx = (-dz / len) * halfThick;
-    const nz = (dx / len) * halfThick;
-    const nOut = [-dz / len, 0, dx / len];
-    const nIn = [dz / len, 0, -dx / len];
+    const tx = dx / len, tz = dz / len;
+    const nx = -tz * halfThick;
+    const nz = tx * halfThick;
+    const nOut = [-tz, 0, tx];
+    const nIn = [tz, 0, -tx];
+    const dyTop = y1B - y1A;
+    const hyp = Math.hypot(len, dyTop) || 1;
+    const nTop = [-dyTop * tx / hyp, len / hyp, -dyTop * tz / hyp];
     const a0 = [x0 + nx, y0A, z0 + nz], a1 = [x1 + nx, y0B, z1 + nz];
     const a2 = [x1 + nx, y1B, z1 + nz], a3 = [x0 + nx, y1A, z0 + nz];
     const b0 = [x0 - nx, y0A, z0 - nz], b1 = [x1 - nx, y0B, z1 - nz];
     const b2 = [x1 - nx, y1B, z1 - nz], b3 = [x0 - nx, y1A, z0 - nz];
     const u = len / uScale, v = Math.max(0.25, ((y1A - y0A) + (y1B - y0B)) * 0.5 / vScale);
+    const vCap = Math.max(0.25, (y1A - y0A) / vScale);
+    const uCap = Math.max(0.18, halfThick * 2 / uScale);
     builder.addQuad(matKey, a0, a1, a2, a3, [0, 0], [u, 0], [u, v], [0, v], nOut, tint);
     builder.addQuad(matKey, b1, b0, b3, b2, [0, 0], [u, 0], [u, v], [0, v], nIn, tint);
-    builder.addQuad(matKey, a3, a2, b2, b3, [0, 0], [u, 0], [u, Math.max(0.18, halfThick * 2 / uScale)], [0, Math.max(0.18, halfThick * 2 / uScale)], [0, 1, 0], tint);
+    builder.addQuad(matKey, a3, a2, b2, b3, [0, 0], [u, 0], [u, uCap], [0, uCap], nTop, tint);
+    if (capStart) {
+      builder.addQuad(matKey, b0, a0, a3, b3, [0, 0], [uCap, 0], [uCap, vCap], [0, vCap], [-tx, 0, -tz], tint);
+    }
+    if (capEnd) {
+      builder.addQuad(matKey, a1, b1, b2, a2, [0, 0], [uCap, 0], [uCap, vCap], [0, vCap], [tx, 0, tz], tint);
+    }
   };
 
   // Single double-sided see-through alpha-cutout panel (pletivo / metal bars / spaced wood slats) following ground slope!
@@ -248,13 +293,12 @@ export function buildCityFences90(fencesData, dem, mats) {
   };
 
   const concreteMat = mats.concreteFence ? 'concreteFence' : 'plasterClean';
-  const modernSlatMat = mats.houseFence ? 'houseFence' : 'fenceWoodSlat';
 
   for (let idx = 0; idx < fencesData.length; idx++) {
     const [ax, az, bx, bz, style] = fencesData[idx];
     const totalLen = Math.hypot(bx - ax, bz - az);
     if (totalLen < 1.2) continue;
-    const chunkStep = style === 3 ? 4.2 : (style === 1 || style === 4 || style === 7 || style === 8 ? 3.0 : 3.2);
+    const chunkStep = style === 7 ? 2.0 : (style === 3 ? 4.2 : (style === 1 || style === 4 || style === 8 ? 3.0 : 3.2));
     const chunks = Math.max(1, Math.ceil(totalLen / chunkStep));
 
     for (let c = 0; c < chunks; c++) {
@@ -270,8 +314,8 @@ export function buildCityFences90(fencesData, dem, mats) {
         addPost('anthraciteMetal', x0, z0, g0 - 0.15, g0 + 0.80, 0.045, POST_DARK);
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.15, g1 + 0.80, 0.045, POST_DARK);
       } else if (style === 3) {
-        // Real SRF1-measured 3D green living hedge (živý plot) sloped smoothly with terrain
-        addBar('fenceHedge', x0, z0, x1, z1, g0 - 0.14, g0 + 1.52, g1 - 0.14, g1 + 1.52, 0.30, WHITE, 1.5, 1.3);
+        // Real SRF1-measured 3D green living hedge (živý plot) with closed end-caps & Higgsfield PBR foliage
+        addBar('fenceHedge', x0, z0, x1, z1, g0 - 0.14, g0 + 1.52, g1 - 0.14, g1 + 1.52, 0.30, WHITE, 1.5, 1.5, c === 0, c === chunks - 1);
       } else if (style === 1) {
         // Street-facing see-through dark anthracite wrought-iron picket on concrete plinth
         addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.30, g1 - 0.18, g1 + 0.30, 0.085, PLINTH_COL);
@@ -285,14 +329,14 @@ export function buildCityFences90(fencesData, dem, mats) {
         addPost('anthraciteMetal', x0, z0, g0 - 0.16, g0 + 1.34, 0.048, POST_DARK);
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.34, 0.048, POST_DARK);
       } else if (style === 7) {
-        // Slovak prefab concrete panel fence (betónový plot, 1.90 m) using mats.concreteFence
-        addBar(concreteMat, x0, z0, x1, z1, g0 - 0.16, g0 + 1.88, g1 - 0.16, g1 + 1.88, 0.075, WHITE, 2.0, 1.9);
+        // Slovak prefab concrete panel fence (betónový plot, 2.0 m bay pitch matching Higgsfield PBR slabs!)
+        addBar(concreteMat, x0, z0, x1, z1, g0 - 0.16, g0 + 1.88, g1 - 0.16, g1 + 1.88, 0.075, WHITE, 2.0, 2.04);
         addPost('plasterClean', x0, z0, g0 - 0.16, g0 + 1.94, 0.095, PLINTH_COL);
         if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + 1.94, 0.095, PLINTH_COL);
       } else if (style === 8) {
-        // Modern anthracite horizontal metal slat fence on plinth using mats.houseFence
+        // Modern anthracite horizontal metal slats with real daylight gaps on 3D plinth
         addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.26, g1 - 0.18, g1 + 0.26, 0.08, PLINTH_COL);
-        addBar(modernSlatMat, x0, z0, x1, z1, g0 + 0.26, g0 + 1.36, g1 + 0.26, g1 + 1.36, 0.04, WHITE, 2.0, 1.1);
+        addScreen('fenceModernSlat', x0, z0, x1, z1, g0 + 0.26, g0 + 1.36, g1 + 0.26, g1 + 1.36, 1.5, 1.10);
         addPost('anthraciteMetal', x0, z0, g0 - 0.16, g0 + 1.40, 0.06, POST_DARK);
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.40, 0.06, POST_DARK);
       } else if (style === 6) {

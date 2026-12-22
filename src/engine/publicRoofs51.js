@@ -171,7 +171,7 @@ export function renderPublicRoof51(b,builder,yTop,key,color){
     for(const pass of [false,true]){
       const cells=profile.cells.filter(([,face])=>glass.has(face)===pass);
       drawSquareRoof(builder,{...b,squareRoof:{...profile,cells},square},yTop,
-        pass?'winGlassModern':key,pass?undefined:color);
+        pass?'shopGlass':key,pass?undefined:color);
     }
     return;
   }

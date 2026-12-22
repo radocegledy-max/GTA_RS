@@ -292,7 +292,7 @@ export function renderServicesRoof48(b,builder,yTop,key,rgbRoof){
     const f=local(b,2,builder,base);
     for(const [x,w]of [[10.5,1.31],[14,.89]]){
       f.face(x-w/2,x+w/2,4.75,5.63,.025,rgb('dddcd8'));
-      f.face(x-w/2+.065,x+w/2-.065,4.82,5.56,.039,undefined,'winGlassModern');
+      f.face(x-w/2+.065,x+w/2-.065,4.82,5.56,.039,undefined,'shopGlass');
     }
   }else if(b.i===5295){
     drawSection(b,builder,yTop,key,rgbRoof,{angle:32.143,

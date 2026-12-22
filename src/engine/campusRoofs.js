@@ -62,6 +62,6 @@ export function renderCampusRoof(b,builder,base,roofKey,roofRgb,dem,collision) {
     }
     const strip=frame(72.19,22.53,Math.PI/2+.065);
     solid(strip,0,0,.12,.43,34.8,2.91,'anthraciteMetal');
-    for(const u of grid(17,2.02)) solid(strip,u,0,.42,.49,1.88,2.65,'winGlassModern');
+    for(const u of grid(17,2.02)) solid(strip,u,0,.42,.49,1.88,2.65,'shopGlass');
   }
 }

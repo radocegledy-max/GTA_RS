@@ -563,6 +563,69 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     bldBuilder.addQuad(matKey, [x0, yTopBand, z0], [ox0, yTopBand, oz0], [ox1, yTopBand, oz1], [x1, yTopBand, z1], [0, 0], [0.2, 0], [0.2, seg / 3], [0, seg / 3], [0, 1, 0]);
   };
 
+  // Lightweight 2D spatial building grid for fast outward normal clearance checks (eliminates doors & walkways slamming into adjacent walls)
+  const bldSpatial = new Map();
+  const bldMeta = new Map();
+  const B_CELL = 24;
+  for (const m of buildings3d) {
+    const p = m.p;
+    if (!p || p.length < 3 || m.c === 'canopy') continue;
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let k = 0; k < p.length; k++) {
+      const x = p[k][0], z = p[k][1];
+      if (x < minX) minX = x; if (x > maxX) maxX = x;
+      if (z < minZ) minZ = z; if (z > maxZ) maxZ = z;
+    }
+    const rec = { i: m.i, p, minX, maxX, minZ, maxZ };
+    bldMeta.set(m.i, rec);
+    const x0c = Math.floor(minX / B_CELL), x1c = Math.floor(maxX / B_CELL);
+    const z0c = Math.floor(minZ / B_CELL), z1c = Math.floor(maxZ / B_CELL);
+    for (let cx = x0c; cx <= x1c; cx++) {
+      for (let cz = z0c; cz <= z1c; cz++) {
+        const key = `${cx},${cz}`;
+        let arr = bldSpatial.get(key);
+        if (!arr) { arr = []; bldSpatial.set(key, arr); }
+        arr.push(rec);
+      }
+    }
+  }
+  const ptInPoly2D = (px, pz, poly) => {
+    let inside = false;
+    for (let a = 0, c = poly.length - 1; a < poly.length; c = a++) {
+      const xi = poly[a][0], zi = poly[a][1], xj = poly[c][0], zj = poly[c][1];
+      if (((zi > pz) !== (zj > pz)) && (px < (xj - xi) * (pz - zi) / (zj - zi) + xi)) inside = !inside;
+    }
+    return inside;
+  };
+  const edgeClearance = (selfIdx, mx, mz, nx, nz) => {
+    const probes = [0.22, 0.60, 1.05, 1.55, 2.10, 2.65, 3.30, 4.10];
+    const cx0 = Math.floor(mx / B_CELL), cz0 = Math.floor(mz / B_CELL);
+    const cands = [];
+    const seen = new Set();
+    for (let dx = -1; dx <= 1; dx++) {
+      for (let dz = -1; dz <= 1; dz++) {
+        const arr = bldSpatial.get(`${cx0 + dx},${cz0 + dz}`);
+        if (!arr) continue;
+        for (const rec of arr) {
+          if (rec.i === selfIdx || seen.has(rec.i)) continue;
+          if (mx + 4.5 < rec.minX || mx - 4.5 > rec.maxX || mz + 4.5 < rec.minZ || mz - 4.5 > rec.maxZ) continue;
+          seen.add(rec.i);
+          cands.push(rec);
+        }
+      }
+    }
+    if (!cands.length) return 99;
+    for (const d of probes) {
+      const qx = mx + nx * d, qz = mz + nz * d;
+      for (const rec of cands) {
+        if (qx < rec.minX - 0.1 || qx > rec.maxX + 0.1 || qz < rec.minZ - 0.1 || qz > rec.maxZ + 0.1) continue;
+        if (ptInPoly2D(qx, qz, rec.p)) return d;
+      }
+    }
+    return 99;
+  };
+  const EXPLICIT_PORTAL_BLOCKS = new Set([2193, 2467, 4527, 2225, 2192]);
+
   for (const model of buildings3d) for (const part of model.surveyWings ?? [model]) {
     const source=part.i===2753?yardShell63(part):part;
     // Družstevná keeps distinct eaves on a single editable footprint.
@@ -669,7 +732,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const portal=idx===4529 ? addPassage(b,bldBuilder,colliderGrid)
       : idx===2774 ? civicPassage56(b,bldBuilder,colliderGrid) : null;
     const deck722=idx===3322&&trade722(b,colliderGrid);
-    if(!deck722&&!portal&&!(idx===2629&&has878(b)&&collision878(b,colliderGrid))&&!(idx===2758&&courtCollision2758(b,colliderGrid))&&
+    const driveThru90 = (idx===4235 || idx===4227 || idx===3106);
+    if (driveThru90) colliderGrid.addCeiling?.(pts, (b.y0 ?? (b.yg + 0.14)) + Math.max(2.6, (b.h || 4.0) - 0.5));
+    if(!driveThru90&&!deck722&&!portal&&!(idx===2629&&has878(b)&&collision878(b,colliderGrid))&&!(idx===2758&&courtCollision2758(b,colliderGrid))&&
        !lockerCollider63(b,colliderGrid)&&!retailCollider47(b,colliderGrid)&&!(idx===1906&&porchCollider92(b,colliderGrid)))colliderGrid.addPolygon(idx===3160 ? mlynskaRing3160(b) : idx===2021 ? skolskaRing2021(b) : idx===2790 ? workshopRing2790(b) : idx===2789 ? yardRing2789(b) : b.tomasova122 ? ground122(b)??pts : b.okruzna123 ? ground123(b)??pts : b.krala124 ? ground124(b)??pts : b.trzna125 ? ground125(b)??pts : b.gorkeho127 ? ground127(b)??pts : b.zahradnicka128 ? ground128(b)??pts : b.krajna129 ? ground129(b)??pts : b.nova130 ? ground130(b)??pts : b.mladeze131 ? ground131(b)??pts : b.putru132 ? ground132(b)??pts : b.tolsteho133 ? ground133(b)??pts : b.tolsteho134 ? ground134(b)??pts : b.tomasovska135 ? ground135(b)??pts : b.pivovarska136 ? ground136(b)??pts : b.ends144?.foot??pts);
     if(idx===2771&&renderKupelna84(b,bldBuilder,colliderGrid))continue;
     if(idx===1874 && renderTower1874(b,bldBuilder))continue;
@@ -800,36 +865,50 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
     // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls, then OSM street flags,
-    // and for zero-street-flag houses/blocks prefer the verified nearest-car-road-facing edge from doorEdges90!)
+    // and verified nearest-car-road-facing edges from doorEdges90 — strictly requiring neighbor clearance >= 2.6 m!)
     let primaryStreetEdge = -1;
     let bestStreetScore = -1;
     const roadDoorEdge = doorEdges90[String(idx)];
+    const minEdgeSeg = cat === 'garage' ? 2.15 : (cat === 'house' ? 2.6 : 3.5);
+    const edgeClear = new Float32Array(pts.length);
     for (let i = 0; i < pts.length; i++) {
-      const fl = flags[i] || 0;
-      if ((fl & 1) !== 0 || closed(i) || portal?.limits(i)) continue;
-      if (cat === 'house' && houseEntry(b, i) === null) continue;
       const [x0, z0] = pts[i];
       const [x1, z1] = pts[(i + 1) % pts.length];
-      const dx = x1 - x0, dz = z1 - z0;
-      const seg = Math.hypot(dx, dz);
-      if (seg < (cat === 'garage' ? 2.35 : 3.5)) continue;
-      const isSt = (fl & 2) !== 0;
-      const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
-      const nxE = -dz / seg, nzE = dx / seg;
-      const toSqX = -327 - mx, toSqZ = -86 - mz;
-      const dSq = Math.hypot(toSqX, toSqZ);
-      const sqDot = dSq > 1e-4 ? (nxE * toSqX + nzE * toSqZ) / dSq : 0;
-      const plazaBonus = (dSq < 118 && sqDot > 0.45) ? (220 + sqDot * 80 - dSq * 0.5) : 0;
-      const roadBonus = (!isSt && roadDoorEdge === i) ? 120 : 0;
-      const segBonus = Math.min(seg, 12.0);
-      const score = plazaBonus + (isSt ? 100 : 0) + roadBonus + segBonus;
-      if (score > bestStreetScore) {
-        bestStreetScore = score;
-        primaryStreetEdge = i;
+      const seg = Math.hypot(x1 - x0, z1 - z0);
+      if (seg < 0.05) { edgeClear[i] = 0; continue; }
+      edgeClear[i] = edgeClearance(idx, (x0 + x1) * 0.5, (z0 + z1) * 0.5, -(z1 - z0) / seg, (x1 - x0) / seg);
+    }
+    for (let pass = 0; pass < 2 && primaryStreetEdge === -1; pass++) {
+      const minClear = pass === 0 ? 2.6 : 0.8;
+      for (let i = 0; i < pts.length; i++) {
+        const fl = flags[i] || 0;
+        if ((fl & 1) !== 0 || closed(i) || portal?.limits(i)) continue;
+        if (cat === 'house' && houseEntry(b, i) === null) continue;
+        if (edgeClear[i] < minClear) continue;
+        const [x0, z0] = pts[i];
+        const [x1, z1] = pts[(i + 1) % pts.length];
+        const dx = x1 - x0, dz = z1 - z0;
+        const seg = Math.hypot(dx, dz);
+        if (seg < minEdgeSeg) continue;
+        const isSt = (fl & 2) !== 0;
+        const mx = (x0 + x1) * 0.5, mz = (z0 + z1) * 0.5;
+        const nxE = -dz / seg, nzE = dx / seg;
+        const toSqX = -327 - mx, toSqZ = -86 - mz;
+        const dSq = Math.hypot(toSqX, toSqZ);
+        const sqDot = dSq > 1e-4 ? (nxE * toSqX + nzE * toSqZ) / dSq : 0;
+        const plazaBonus = (dSq < 118 && sqDot > 0.45) ? (220 + sqDot * 80 - dSq * 0.5) : 0;
+        const roadBonus = (roadDoorEdge === i) ? 120 : 0;
+        const clearBonus = edgeClear[i] >= 3.2 ? 12 : 0;
+        const segBonus = Math.min(seg, 6.0);
+        const score = plazaBonus + (isSt ? 100 : 0) + roadBonus + clearBonus + segBonus;
+        if (score > bestStreetScore) {
+          bestStreetScore = score;
+          primaryStreetEdge = i;
+        }
       }
     }
 
-    const entrance=block && !b.rimavaFlights ? blockEntrance(b,entry??primaryStreetEdge,
+    const entrance=block && !b.rimavaFlights && !EXPLICIT_PORTAL_BLOCKS.has(idx) ? blockEntrance(b,entry??primaryStreetEdge,
       (x,z)=>dem.surfaceAt(x,z)-yStreet,portal) : null;
 
     const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
@@ -1021,7 +1100,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         retail!=null ? retailDoor(b,i) : retailEntry ? null : houseEntry(b,i);
       const entrySpan=onFace[0]?.span??seg;
       const checkedBays=b.west?sobotkaFactoryBays(b,i,seg):b.blueHallBays53?.[i]??(idx===5589?plantBays73(b,i):null);
-      const effEntry = (!Array.isArray(entry) && entry != null && !closed(entry) && !(cat === 'house' && houseEntry(b, entry) === null))
+      const entryClearOk = !Array.isArray(entry) && entry != null && !closed(entry) && (edgeClear[entry] ?? 99) >= 2.2;
+      const effEntry = (entryClearOk && !(cat === 'house' && houseEntry(b, entry) === null))
         ? entry : primaryStreetEdge;
       const access=checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
@@ -1053,10 +1133,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (cat === 'garage') {
         garageSide53(b,i,bldBuilder,yStreet);
         if(b.janosikova94&&renderJanosikova94(b,i,bldBuilder,dem,gateVariants[6],gateTints))continue;
-        // Only the likely access edge gets a gate. Party walls stay clear.
-
-        const garageAccess = i===entry || b.garageEntries?.includes(i) || (entry==null && !b.garageEntries?.length && i===primaryStreetEdge);
-        if (garageAccess && seg>=2.35 && b.h>=1.8) {
+        // Only the likely access edge gets a gate. Party walls and tight neighbor slots stay clear.
+        const effGarageEntry = entryClearOk ? entry : primaryStreetEdge;
+        const garageAccess = b.garageEntries?.length ? b.garageEntries.includes(i) : (i === effGarageEntry);
+        if (garageAccess && seg>=2.15 && b.h>=1.8) {
           const n=b.gateCounts?.[i] ?? Math.max(1,Math.min(16,Math.round(seg/3.45)));
           const defaultWidth=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
@@ -1130,7 +1210,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         }
         const display=cell.kind==='shop';
         const nonRes = ['commercial','retail','supermarket','modern_office','office','civic','industrial','hall'].includes(cat)
-          || (old && ['office','trade','industrial'].includes(b.use) && !b.square);
+          || (old && !b.square && (['office','trade','industrial'].includes(b.use)
+            || (b.use === 'publicServices' && b.rf?.m === 'flat')
+            || (b.use === 'commerceAndServices' && ['flat','airborne'].includes(b.rf?.m))));
         const glass=(display || nonRes) ? shopGlassPool :
           old ? (idx%2?glassHistBPool:glassHistPool) : glassModPool;
         const depth=old?.205:house?.16:.125;
@@ -1256,7 +1338,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           } else if (free>1.78) {
             addDoor(x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,rotY,doorW,Math.min(free,2.16));
             if(house && !b.sobotkaManor && !b.walk150) {
-              renderHouseEntryWalkway90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free);
+              renderHouseEntryWalkway90(bldBuilder,dem,x0+tx*u,yStreet+base,z0+tz*u,nx,nz,tx,tz,doorW,free,edgeClear[i]);
             }
             // The low landing on 2202_0 already serves as a canopy.
             const hasCustomCanopy = block && (idx===2202&&i===0&&porch!=null&&bays.some(c=>c.landing77)||renderEstateCanopy(b,i,u,yStreet+base,bldBuilder));

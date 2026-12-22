@@ -65,7 +65,7 @@ function residence(b,builder,top){
   for(const [edge,l,r,s,t] of [[0,.45,1.81,4.71,5.97],[2,.53,1.48,4.52,5.63],[16,1.04,1.99,4.46,5.65]]){
     const g=localFacade47(b,edge,builder,top-b.h);
     g.box(l,r,s,t,-.03,.095,trim);
-    g.face(l+.063,r-.063,s+.08,t-.08,.103,undefined,'winGlassModern');
+    g.face(l+.063,r-.063,s+.08,t-.08,.103,undefined,'shopGlass');
     g.box(l-.043,r+.043,s-.082,s,.01,.17,grey);
   }
   return true;

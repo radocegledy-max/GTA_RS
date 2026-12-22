@@ -38,7 +38,7 @@ export const BODONA_REAR_ENTRANCES = {
     { edge: 18 },
     { edge: 22 },
     { edge: 28 },
-    { edge: 32 },
+    { edge: 32, u: 2.41, span: 4.81 }, // split bay e32 (2.69m) + e33 (2.12m)
   ],
   932: [
     { edge: 0, u: 11.7 },
@@ -51,6 +51,7 @@ export function isBodonaRearEntranceEdge(id, edge) {
   const list = BODONA_REAR_ENTRANCES[id];
   if (!list) return false;
   if (id === 915 && (edge === 4 || edge === 5)) return true;
+  if (id === 921 && (edge === 32 || edge === 33)) return true;
   if (id === 932) return false; // e0 is the long 50.49 m wall; keep cellar vents elsewhere
   return list.some(e => e.edge === edge);
 }

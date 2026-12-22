@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.01, Global Cloud Ads Sync via Vercel Blob fra1: shared billboards, custom surfaces, moves/resizes & MP4 videos live for all visitors across all devices)
-const CACHE_NAME = 'gta-rs-3d-v43.01';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.02, Round-2 6-Agent Multi-Source City Audit & Higgsfield Cloud PBR Overhaul across roads, facades, windows, doors, fences & greenery)
+const CACHE_NAME = 'gta-rs-3d-v43.02';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

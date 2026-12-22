@@ -24,7 +24,7 @@ function wall(f,lo,hi,cells=[],paint=pale){
     f.side(r,b,t,d,0,-1,tint);
     f.slab(l,r,b,d,0,up,silver);
     f.slab(l,r,t,d,0,down,tint);
-    f.face(l,r,b,t,d,undefined,'winGlassModern');
+    f.face(l,r,b,t,d,undefined,'shopGlass');
     const ink=paint===sand?chalk:frame;
     for(let i=0;i<=n;i++){
       const x=l+.038+i*(r-l-.076)/n;
@@ -160,7 +160,7 @@ function dormers(f,axes){
     const a=p(-1.11,9.42,.61),b=p(1.11,9.42,.61),c=p(0,10.98,.61),d=p(0,10.98,2.62);
     const tri=(key,A,B,C,N,col)=>f.builder.addTri(key,A,B,C,[0,0],[1,0],[.5,1],N,col,N===up);
     tri('plasterClean',a,b,c,f.n,burgundy);
-    tri('winGlassModern',p(-.73,9.62,.59),p(.73,9.62,.59),p(0,10.71,.59),f.n);
+    tri('shopGlass',p(-.73,9.62,.59),p(.73,9.62,.59),p(0,10.71,.59),f.n);
     tri('plasterClean',a,c,d,up,tint);
     tri('plasterClean',b,c,d,up,tint);
     f.slab(u-1.11,u+1.11,9.42,-.95,-.61,down,burgundy);

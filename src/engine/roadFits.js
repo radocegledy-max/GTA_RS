@@ -144,6 +144,14 @@ export function applyRoadFits(osm) {
   fit(1069,-2493.9,-936.6,4.7,p=>[...p.slice(0,5),[-2512,-880.68],[-2521,-879.28],
     [-2527,-879.73],[-2540,-882.3],p[7]]);
   fit(1079,-1851.3,-151.6,3.3,p=>[...p.slice(0,3),[-1833.85,-113.58],[-1819.15,-100.42]]);
+  // Round 2 road-fit audit: verified 0-collision width fits clear of building colliders.
+  fit(269,-137.2,428.1,4.4);
+  fit(105,-697.2,208,4.6);
+  fit(961,-459.9,-604.2,5.2);
+  fit(738,-1123.7,-974.9,3.3);
+  fit(960,-509.8,-643.4,3.3);
+  fit(493,-129.6,191.4,3.3);
+  fit(501,299.6,-142.1,3.3);
 }
 
 export function streetWidthAt(road,x,z,width) {

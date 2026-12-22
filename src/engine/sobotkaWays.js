@@ -34,7 +34,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
   for (const {p,width,surface,zebra:marked,bridge} of paths) {
     const field=!bridge&&earth.has(surface);
     const key=field?'westTrail':surface==='asphalt'?'roadPlain':'sidewalk';
-    const rise=field ? .042 : .126;
+    const rise=field ? .085 : .126;
     const at=(x,z,lift=0)=>{
       let y=grade(x,z)+rise+(.24-rise)*lift;
       if(!bridge&&lift<.05&&roadAt){
@@ -49,7 +49,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
     for(let i=1;i<p.length;i++){
       const [x,z]=p[i-1],[a,b]=p[i],dx=a-x,dz=b-z,L=Math.hypot(dx,dz);
       if(L<.01)continue;
-      const nx=-dz*width/(2*L),nz=dx*width/(2*L),steps=Math.ceil(L/(field ? 1.4 : 2.6));
+      const nx=-dz*width/(2*L),nz=dx*width/(2*L),steps=Math.ceil(L/(field ? 1.4 : 1.4));
       const start=decks.get(p[i-1].join()),end=decks.get(p[i].join());
       // Crown long spans over the river. Keep both approaches flush and
       // use the same height on the wedge at a change of heading.
@@ -128,8 +128,10 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
       last={left,right,nx,nz};
       travelled+=L;
     }
-    // Concrete end abutments extending -3.2m down into excavated riverbanks for non-hero footbridges
-    if(bridge && p.length >= 2 && !(
+    // Concrete end abutments extending -3.2m down into excavated riverbanks for non-hero standalone footbridges
+    const midPt = p.length >= 2 ? p[Math.floor(p.length / 2)] : null;
+    const isParallelBridgeEnd = bridge && midPt && nearCarBridge && nearCarBridge(midPt[0], midPt[1]);
+    if(bridge && p.length >= 2 && !isParallelBridgeEnd && !(
       (Math.hypot(p[0][0] + 1244.7, p[0][1] - 6.1) < 3) ||
       (Math.hypot(p[0][0] + 636.7, p[0][1] - 321.3) < 3)
     )){

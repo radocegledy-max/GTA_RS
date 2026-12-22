@@ -79,7 +79,7 @@ function model(b) {
     ? module.pitch : Math.min(3.12,(b.h-(typical?Math.max(0,typical-.82):.44))/floors);
   const headroom=Math.min(2.2,Math.max(1.65,pitch*.68));
   const height=Math.min(1.53,pitch*.52);
-  const reserved=module ? height+.34 : headroom;
+  const reserved=module ? height+.42 : headroom;
   const sill=Math.max(.56,Math.min(typical??Infinity,b.h-(floors-1)*pitch-reserved));
   const basement=module?.basement && sill>3.3 ? {cut:sill-1.57,head:sill-2.02,color:module.basement} : null;
   const info={height:b.h,p:b.p,edges,slab,floors,pitch,sill,basement,windowHeight:height,

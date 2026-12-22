@@ -736,11 +736,11 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     b.h = Math.round(h * 100) / 100;
     b.calibrated = true;
   }
-  // Roof-shape vs roof-material hygiene (fixes 155 mismatched non-garage buildings)
+  // Roof-shape vs roof-material hygiene (fixes mismatched non-garage pitched/gable/flat roofs)
   for (const b of models) {
     if (b.c === 'garage' || b.square || b.zbgis || b.series || b.airborneRoof) continue;
     const m = b.rf?.m;
-    if ((m === 'hip' || m === 'mansard') && (b.r === 'roofBitumen' || b.r === 'roofFlatWhite')) {
+    if ((m === 'hip' || m === 'mansard' || m === 'gable') && (b.r === 'roofBitumen' || b.r === 'roofFlatWhite')) {
       b.r = b.i === 2564 ? 'roofBrownTile' : 'roofSlate';
     } else if (m === 'flat' && (b.r === 'roofTerra' || b.r === 'roofBrownTile')) {
       b.r = 'roofBitumen';

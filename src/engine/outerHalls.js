@@ -202,7 +202,7 @@ function windows3252(b,builder){
       f.slab(l,r,lo,-.14,.046,[0,1,0],frame);
       f.slab(l,r,hi,-.14,0,[0,-1,0],tone);
       f.face(l,r,lo,hi,-.14,frame);
-      f.face(l+.044,r-.044,lo+.048,hi-.048,-.13,undefined,'winGlassModern');
+      f.face(l+.044,r-.044,lo+.048,hi-.048,-.13,undefined,'shopGlass');
       start=r;
     }
     f.face(start,f.L,bottom,cap,0,tone);

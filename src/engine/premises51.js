@@ -150,7 +150,7 @@ function daxnerWall(f,i,cells){
     f.side(l,b,t,d,0,1,reveal);f.side(r,b,t,d,0,-1,reveal);
     f.slab(l,r,t,d,0,[0,-1,0],reveal);f.slab(l,r,b,d,0,[0,1,0],reveal);
     f.face(l,r,b,t,d,frame);
-    f.face(l+.043,r-.043,b+.055,t-.055,d+.012,undefined,'winGlassModern');
+    f.face(l+.043,r-.043,b+.055,t-.055,d+.012,undefined,'shopGlass');
     if(front){
       for(const y of [2.87,4.31])f.box(l,r,y-.048,y+.048,d+.013,-.064,frame);
       f.face(l-.04,l,b,t,.009,frame);
@@ -208,7 +208,7 @@ function sideEntrance(f,cells,base,dem,grid){
     f.face(l,r,b,t,d,aluminium);
     const split=door?1.88:5.54;
     for(const [s,h] of [[b+.069,split-.042],[split+.042,t-.068]]){
-      f.face(l+.059,r-.059,s,h,d+.013,undefined,door?'shopGlass':'winGlassModern');
+      f.face(l+.059,r-.059,s,h,d+.013,undefined,door?'shopGlass':'shopGlass');
     }
     if(door){
       f.box(5.56,5.62,b,t,d+.014,d+.063,aluminium);
@@ -265,7 +265,7 @@ export function renderPremises51(b,i,builder,base,dem,grid){
     inset(f,s,b.i);
     if(key==='3208_0'||key==='3208_1'||key==='3208_2'&&s.l<1){
       f.face(s.l,s.r,s.b,s.t,-.107,steel);
-      f.face(s.l+.05,s.r-.05,s.b+.08,s.t-.08,-.095,undefined,'winGlassModern');
+      f.face(s.l+.05,s.r-.05,s.b+.08,s.t-.08,-.095,undefined,'shopGlass');
       if(s.kind==='door')f.box(2.94,3.03,s.b,s.t,-.095,-.03,steel);
       else f.box(s.l,s.r,3.37,3.44,-.095,-.026,steel);
     }
