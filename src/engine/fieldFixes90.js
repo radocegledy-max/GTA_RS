@@ -328,6 +328,38 @@ export function prepareFieldFixes90(models) {
         delete b.orthoRoofRgb;
         break;
 
+      case 2469:
+        // Francisciho 628/1 SE wing — VÚB Banka 1-storey flat-roof banking annex:
+        // 2024 orthophoto proves continuous flat grey bitumen roof matching #2468 (NOT a pitched cottage!).
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 4.45;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'model', h: 4.45 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
+      case 2458:
+        // Francisciho 629/3 — Slovenská sporiteľňa / RS Clinic / NN Slovensko:
+        // Ground photo (slsp_629_zbox.jpg) + 2026 SRF1 LiDAR (p98=9.52 m) prove stepped modern
+        // 5.35 m silver-Alucobond & curtain-glass bank hall + 9.45 m white upper clinic block +
+        // anthracite/crimson NW corner tower + low concrete NW access ramp & Packeta Z-BOX.
+        b.civicFix90 = true;
+        b.c = 'commercial';
+        b.h = 9.45;
+        b.rf = { m: 'flat' };
+        b.r = 'roofBitumen';
+        b.calibrated = false;
+        b.estimate = { source: 'scan', h: 9.45 };
+        delete b.rise;
+        delete b.surveyRidge;
+        delete b.orthoRoofRgb;
+        break;
+
       // 4731 keeps its surveyed Daxnerova entrance, gate, roof breaks and aerial.
       // See scripts/daxnerova86_check.py and scripts/daxnerova81_test.mjs.
       case 4710:

@@ -724,7 +724,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===3195&&renderMlynska3195(b,bldBuilder,colliderGrid))continue;
     if(b.plavaren90 && renderPlavaren90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
     if(b.glassPavilion90 && renderGlassPavilion90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
-    if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;
+    if(b.civicFix90 && renderCivicFix90(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut,mats))continue;
     if(b.povstania605 && renderPovstania605(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
     if(b.mikszatha4573 && renderMikszatha4573(b,bldBuilder,b.yg+.14,dem,colliderGrid))continue;
     if(b.hviezdoslavova1A && renderHviezdoslavova1A(b,bldBuilder,b.yg+.14,dem,colliderGrid,triangulateEarcut))continue;

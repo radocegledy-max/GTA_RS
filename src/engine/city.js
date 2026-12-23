@@ -1584,6 +1584,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // [cx, cz, width, depth, rotY, matKey, tileM, allowUnderCanopy]
       [-450.3, -47.6, 32.0, 16.0, 0.6909, 'parkingLot', 10.5, false], // Pošta Rimavská Sobota 1 & Čierny orol SW (trimmed off v>+2 lawn)
       [-115.0, -45.0, 68.0, 40.0, 0.6900, 'parkingLot', 11.0, false], // Kaufland parking lot (building-clipped)
+      [-82.0, -68.0, 44.0, 26.0, 0.6900, 'parkingLot', 11.0, false],  // Kaufland NE entrance apron meeting Francisciho (road/building-clipped)
       [-757.2, -245.8, 20.0, 14.0, 0.2500, 'parkingLot', 11.0, false],// Lidl Sídlisko Západ parking lot (trimmed off NW lawn)
       [108.5, 244.0, 28.0, 18.0, 0.4500, 'parkingLot', 11.0, false],  // Billa parking lot (trimmed off W corner lawn)
       [-188.0, 74.0, 54.0, 24.0, 0.6930, 'sidewalk', 6.5, false],     // Dom Kultúry forecourt plaza

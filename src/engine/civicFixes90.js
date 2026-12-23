@@ -1,11 +1,13 @@
-import { Color } from 'three';
+import { CanvasTexture, Color, MeshStandardMaterial, SRGBColorSpace } from 'three';
 
-// Architectural field-verified renderers (v42.46) grounded in SRF1 point clouds,
+// Architectural field-verified renderers (v42.46–v43.05) grounded in SRF1 point clouds,
 // ZBGIS heights, and ground photography:
 // - #2008: 2-storey white modernist shopping pavilion beside Hotel Zlatý býk
 // - #2424: Kino Orbis (Francisciho 752) — warm fluted ochre upper fascia & glazed cinema lobby
 // - #2423: Všeobecná zdravotná poisťovňa (Francisciho 11) — 4-storey (14.65 m) stone-grey office block
 // - #2425: Daňový úrad (Francisciho 1912/11) — 2-storey light-stone civic administrative building
+// - #2458: Slovenská sporiteľňa / RS Clinic (Francisciho 629/3) — stepped Alucobond & curtain-glass bank/clinic
+// - #2468/#2469: VÚB Banka (Francisciho 628/1) — 4-storey main block + 1-storey flat-roof annex
 // - #487:  Včelinec utility substation beside the red cycleway (3.15 m eave, 4.13 m terracotta roof)
 
 const col = hex => new Color(hex).toArray();
@@ -845,9 +847,340 @@ function renderRimavaShop2312(b, builder, base, dem, triangulateEarcut) {
   return true;
 }
 
-export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulateEarcut) {
+function ensureSignMat2458(mats, key, drawFn, w = 512, h = 128) {
+  if (!mats || typeof document === 'undefined') return null;
+  if (mats[key]) return key;
+  const cv = document.createElement('canvas');
+  cv.width = w; cv.height = h;
+  const ctx = cv.getContext('2d');
+  drawFn(ctx, w, h);
+  const map = new CanvasTexture(cv);
+  map.colorSpace = SRGBColorSpace;
+  mats[key] = new MeshStandardMaterial({ map, roughness: 0.38 });
+  return key;
+}
+
+// #2469: VÚB Banka 1-storey flat-roof SE banking annex (Francisciho 628/1)
+// Verified on 2024 orthophoto: shares continuous flat grey bitumen roof with #2468 (NO pitched cottage roof!).
+function renderVubAnnex2469(b, builder, base, dem, triangulateEarcut) {
+  const pts = b.p;
+  const h = b.h || 4.45;
+  const yTop = base + h;
+  const WALL = col('#e8e4da');
+  const STONE = col('#5e6268');
+  const VUB_ORANGE = col('#d96820');
+  const VUB_NAVY = col('#1e3a5f');
+  const COPING = col('#32373f');
+  const FRAME = col('#dce0e4');
+
+  for (let i = 0; i < pts.length; i++) {
+    const [x0, z0] = pts[i], [x1, z1] = pts[(i + 1) % pts.length];
+    const len = Math.hypot(x1 - x0, z1 - z0);
+    if (len < 0.25) continue;
+    const g0 = Math.min(dem.heightAt(x0, z0), dem.heightAt(x1, z1)) - 0.5;
+    const f = edgeHelper(builder, x0, z0, x1, z1, base, g0);
+
+    // Granite plinth + clean light stucco fascia + anthracite parapet coping
+    f.quad('plasterClean', 0, len, g0, base + 0.42, 0, STONE);
+    f.quad('plasterClean', 0, len, base + 0.42, yTop, 0, WALL);
+    f.quad('plasterClean', 0, len, yTop - 0.26, yTop, 0.04, COPING);
+
+    const isParty = Boolean(b.f?.[i] & 1);
+    if (isParty || len < 3.0) continue;
+
+    const pad = Math.min(0.85, len * 0.10);
+    // Modern bank glazing + VÚB corporate navy & orange fascia trim
+    f.quad('shopGlass', pad, len - pad, base + 0.45, base + 2.98, 0.016);
+    f.quad('plasterClean', pad, len - pad, base + 2.98, base + 3.28, 0.036, VUB_NAVY);
+    f.quad('plasterClean', pad, len - pad, base + 3.28, base + 3.42, 0.042, VUB_ORANGE);
+    const nBays = Math.max(2, Math.round((len - 2 * pad) / 2.2));
+    for (let k = 0; k <= nBays; k++) {
+      const u = pad + ((len - 2 * pad) * k) / nBays;
+      f.quad('trimWhite', u - 0.05, u + 0.05, base + 0.45, base + 2.98, 0.03, FRAME);
+    }
+    f.quad('trimWhite', pad, len - pad, base + 2.38, base + 2.44, 0.03, FRAME);
+  }
+  flatRoof(builder, pts, yTop, triangulateEarcut, 'roofBitumen');
+  return true;
+}
+
+// #2458: Francisciho 629/3 — Slovenská sporiteľňa / RS Clinic / NN Slovensko
+// Verified from ground photo (slsp_629_zbox.jpg), 2024 orthophoto & 2026 SRF1 LiDAR (p98=9.52 m):
+//  1) Lower 5.35 m modern bank & commercial hall with continuous aluminum curtain-wall glazing,
+//     smooth silver-grey Alucobond fascia parapet, entrance canopy, and SLSP / RS Clinic signage.
+//  2) Upper stepped 9.45 m bright-white clinic/office block + signature NW corner accent tower
+//     with dark anthracite + crimson-red + light-silver geometric cladding panels.
+//  3) Real low NW concrete wheelchair access ramp (u=29.3..39.2) with silver tubular steel railing
+//     and red/white Packeta Z-BOX parcel locker beside the sidewalk (NOT an extruded 2-storey wall!).
+function renderSlspClinic2458(b, builder, base, dem, mats) {
+  const pts = b.p;
+  if (pts.length < 19) return false;
+  const p18 = pts[18], p0 = pts[0];
+  const L18 = Math.hypot(p0[0] - p18[0], p0[1] - p18[1]) || 1;
+  // +u runs SE -> NW (-1.95..30.66 m); +v runs NE -> SW toward Francisciho (0..30.91 m)
+  const ux = (p0[0] - p18[0]) / L18, uz = (p0[1] - p18[1]) / L18;
+  const vx = uz, vz = -ux;
+  const ox = p18[0], oz = p18[1];
+  const pt = (u, y, v) => [ox + ux * u + vx * v, y, oz + uz * u + vz * v];
+
+  const nPosV = [vx, 0, vz];    // SW Francisciho street-facing normal
+  const nNegV = [-vx, 0, -vz];  // NE rear courtyard normal
+  const nPosU = [ux, 0, uz];    // NW VÚB / ramp-facing normal
+  const nNegU = [-ux, 0, -uz];  // SE Kuzmányho-facing normal
+  const nUp = [0, 1, 0];
+  const nDown = [0, -1, 0];
+
+  // Exact right-hand outward-normal box in local (u, y, v) frame
+  function addBox(u0, u1, y0, y1, v0, v1, tint, mat = 'plasterClean') {
+    if (u1 <= u0 || y1 <= y0 || v1 <= v0) return;
+    const uw = Math.max(0.2, (u1 - u0) / 3), vw = Math.max(0.2, (v1 - v0) / 3), hw = Math.max(0.2, (y1 - y0) / 3);
+    // +v (SW): left is +u, right is -u -> u1 -> u0
+    builder.addQuad(mat, pt(u1, y0, v1), pt(u0, y0, v1), pt(u0, y1, v1), pt(u1, y1, v1), [0, 0], [uw, 0], [uw, hw], [0, hw], nPosV, tint);
+    // -v (NE): u0 -> u1
+    builder.addQuad(mat, pt(u0, y0, v0), pt(u1, y0, v0), pt(u1, y1, v0), pt(u0, y1, v0), [0, 0], [uw, 0], [uw, hw], [0, hw], nNegV, tint);
+    // +u (NW): left is -v, right is +v -> v0 -> v1
+    builder.addQuad(mat, pt(u1, y0, v0), pt(u1, y0, v1), pt(u1, y1, v1), pt(u1, y1, v0), [0, 0], [vw, 0], [vw, hw], [0, hw], nPosU, tint);
+    // -u (SE): left is +v, right is -v -> v1 -> v0
+    builder.addQuad(mat, pt(u0, y0, v1), pt(u0, y0, v0), pt(u0, y1, v0), pt(u0, y1, v1), [0, 0], [vw, 0], [vw, hw], [0, hw], nNegU, tint);
+    // +y (top): (+v) x (+u) = +y
+    builder.addQuad(mat, pt(u0, y1, v0), pt(u0, y1, v1), pt(u1, y1, v1), pt(u1, y1, v0), [0, 0], [vw, 0], [vw, uw], [0, uw], nUp, tint);
+    // -y (bottom)
+    builder.addQuad(mat, pt(u0, y0, v0), pt(u1, y0, v0), pt(u1, y0, v1), pt(u0, y0, v1), [0, 0], [uw, 0], [uw, vw], [0, vw], nDown, tint);
+  }
+
+  const PLINTH = col('#3b4048');
+  const ALU_SILVER = col('#c6ccd2');
+  const ALU_LIGHT = col('#dce0e5');
+  const WHITE = col('#eff1f3');
+  const ANTHRACITE = col('#343942');
+  const COPING = col('#262b32');
+  const CRIMSON = col('#b43238');
+  const MULLION = col('#d8dde2');
+  const SLSP_BLUE = col('#0065b3');
+  const CONCRETE = col('#9ea3a8');
+  const RAIL_WHITE = col('#e8ecf0');
+  const PACKETA_RED = col('#c81d25');
+
+  const gMin = b.y0 - 0.55;
+  const h1 = 5.35;           // Lower banking hall parapet height
+  const h2 = b.h || 9.45;    // Upper stepped clinic/office height (SRF1 p98 = 9.52 m)
+  const y1 = base + h1;
+  const y2 = base + h2;
+
+  const U0 = -1.95, U1 = 30.60;
+  const V0 = 0.0, V1 = 30.70;
+
+  // 1) LOWER BANKING & COMMERCIAL HALL (5.35 m)
+  addBox(U0, U1, gMin, base + 0.40, V0, V1, PLINTH);
+  addBox(U0, U1, base + 0.40, base + 3.92, V0, V1, ALU_LIGHT);
+  // Smooth silver-grey Alucobond fascia parapet + slim anthracite coping (exact match to slsp_629_zbox.jpg)
+  addBox(U0 - 0.06, U1 + 0.06, base + 3.92, y1 - 0.16, V0 - 0.06, V1 + 0.06, ALU_SILVER);
+  addBox(U0 - 0.09, U1 + 0.09, y1 - 0.16, y1, V0 - 0.09, V1 + 0.09, COPING);
+  // Bitumen terrace roof deck at y1
+  builder.addQuad('roofBitumen', pt(U0, y1 + 0.02, V0), pt(U0, y1 + 0.02, V1), pt(U1, y1 + 0.02, V1), pt(U1, y1 + 0.02, V0),
+    [0, 0], [6, 0], [6, 6], [0, 6], nUp);
+
+  // SW Francisciho street front (+v = V1): full-height continuous aluminum curtain-wall glazing + recessed bank portal
+  const swGlassU0 = U0 + 1.1, swGlassU1 = U1 - 1.1;
+  builder.addQuad('shopGlass',
+    pt(swGlassU1, base + 0.42, V1 + 0.02), pt(swGlassU0, base + 0.42, V1 + 0.02),
+    pt(swGlassU0, base + 3.88, V1 + 0.02), pt(swGlassU1, base + 3.88, V1 + 0.02),
+    [0, 0], [10, 0], [10, 1.4], [0, 1.4], nPosV);
+  const swBays = 16;
+  for (let k = 0; k <= swBays; k++) {
+    const mu = swGlassU0 + (swGlassU1 - swGlassU0) * k / swBays;
+    addBox(mu - 0.045, mu + 0.045, base + 0.42, base + 3.90, V1, V1 + 0.09, MULLION);
+  }
+  // Horizontal transom bar + sill trim
+  addBox(swGlassU0, swGlassU1, base + 2.68, base + 2.76, V1, V1 + 0.09, MULLION);
+  addBox(swGlassU0, swGlassU1, base + 0.36, base + 0.45, V1, V1 + 0.10, ANTHRACITE);
+  // Cantilevered dark-metal entrance canopy + double glass bank sliding door handles near center-NW (u=19.0..24.6)
+  addBox(18.6, 25.0, base + 3.30, base + 3.48, V1, V1 + 1.25, ANTHRACITE);
+  addBox(21.62, 21.68, base + 0.90, base + 1.60, V1 + 0.06, V1 + 0.14, RAIL_WHITE);
+  addBox(21.92, 21.98, base + 0.90, base + 1.60, V1 + 0.06, V1 + 0.14, RAIL_WHITE);
+  // SLSP corporate blue vertical accent pylon beside entrance
+  addBox(24.95, 25.35, base + 0.40, base + 3.92, V1, V1 + 0.16, SLSP_BLUE);
+
+  // NW entrance/ramp elevation (+u = U1, directly visible on right of slsp_629_zbox.jpg!):
+  // Full-height tall curtain glass bays with crisp silver mullions!
+  const nwGlassV0 = 13.5, nwGlassV1 = V1 - 1.2;
+  builder.addQuad('shopGlass',
+    pt(U1 + 0.02, base + 0.55, nwGlassV0), pt(U1 + 0.02, base + 0.55, nwGlassV1),
+    pt(U1 + 0.02, base + 3.88, nwGlassV1), pt(U1 + 0.02, base + 3.88, nwGlassV0),
+    [0, 0], [5, 0], [5, 1.4], [0, 1.4], nPosU);
+  const nwBays = 9;
+  for (let k = 0; k <= nwBays; k++) {
+    const mv = nwGlassV0 + (nwGlassV1 - nwGlassV0) * k / nwBays;
+    addBox(U1, U1 + 0.09, base + 0.55, base + 3.90, mv - 0.045, mv + 0.045, MULLION);
+  }
+  addBox(U1, U1 + 0.09, base + 2.68, base + 2.76, nwGlassV0, nwGlassV1, MULLION);
+
+  // SE Kuzmányho elevation (-u = U0): clean modern wide ribbon windows
+  const seGlassV0 = 3.5, seGlassV1 = V1 - 2.0;
+  builder.addQuad('shopGlass',
+    pt(U0 - 0.02, base + 1.05, seGlassV1), pt(U0 - 0.02, base + 1.05, seGlassV0),
+    pt(U0 - 0.02, base + 3.35, seGlassV0), pt(U0 - 0.02, base + 3.35, seGlassV1),
+    [0, 0], [8, 0], [8, 1], [0, 1], nNegU);
+  for (let k = 0; k <= 10; k++) {
+    const mv = seGlassV0 + (seGlassV1 - seGlassV0) * k / 10;
+    addBox(U0 - 0.08, U0, base + 1.05, base + 3.35, mv - 0.04, mv + 0.04, MULLION);
+  }
+  addBox(U0 - 0.09, U0, base + 0.98, base + 1.08, seGlassV0, seGlassV1, MULLION);
+
+  // Illuminated fascia signs on SW Francisciho Alucobond parapet (y = base+4.10..5.05)
+  const slspMat = ensureSignMat2458(mats, 'slspSign2458', (ctx, w, h) => {
+    ctx.fillStyle = '#0065b3';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#e1251b';
+    ctx.fillRect(0, h - 12, w, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 40px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SLOVENSKÁ SPORITEĽŇA', w * 0.5, h * 0.46);
+  }, 640, 128);
+  if (slspMat) {
+    // +v face (left=+u, right=-u)
+    builder.addQuad(slspMat,
+      pt(26.5, base + 4.10, V1 + 0.08), pt(16.5, base + 4.10, V1 + 0.08),
+      pt(16.5, base + 5.04, V1 + 0.08), pt(26.5, base + 5.04, V1 + 0.08),
+      [0, 0], [1, 0], [1, 1], [0, 1], nPosV);
+  }
+  const clinicMat = ensureSignMat2458(mats, 'rsClinicSign2458', (ctx, w, h) => {
+    ctx.fillStyle = '#f4f6f8';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#0f766e';
+    ctx.lineWidth = 8;
+    ctx.strokeRect(4, 4, w - 8, h - 8);
+    ctx.fillStyle = '#0f4c5c';
+    ctx.font = '700 44px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('RS CLINIC  •  NN', w * 0.5, h * 0.52);
+  }, 512, 128);
+  if (clinicMat) {
+    builder.addQuad(clinicMat,
+      pt(12.2, base + 4.14, V1 + 0.08), pt(4.2, base + 4.14, V1 + 0.08),
+      pt(4.2, base + 5.00, V1 + 0.08), pt(12.2, base + 5.00, V1 + 0.08),
+      [0, 0], [1, 0], [1, 1], [0, 1], nPosV);
+  }
+
+  // 2) UPPER STEPPED WHITE CLINIC / OFFICE BLOCK (y = 5.35..9.45 m, matching SRF1 p98=9.52 m)
+  const uU0 = 0.2, uU1 = 28.6, uV0 = 0.2, uV1 = 21.8;
+  addBox(uU0, uU1, y1 - 0.05, y2 - 0.22, uV0, uV1, WHITE);
+  addBox(uU0 - 0.06, uU1 + 0.06, y2 - 0.22, y2, uV0 - 0.06, uV1 + 0.06, COPING);
+  builder.addQuad('roofBitumen', pt(uU0, y2 + 0.02, uV0), pt(uU0, y2 + 0.02, uV1), pt(uU1, y2 + 0.02, uV1), pt(uU1, y2 + 0.02, uV0),
+    [0, 0], [5, 0], [5, 4], [0, 4], nUp);
+
+  // Upper floor continuous modern ribbon windows on SW (Francisciho), SE, and NE faces
+  const uwY0 = base + 6.30, uwY1 = base + 8.15;
+  // SW ribbon window (u = 1.6..21.5, leaving room for NW corner accent tower!)
+  builder.addQuad('shopGlass',
+    pt(21.4, uwY0, uV1 + 0.02), pt(1.6, uwY0, uV1 + 0.02),
+    pt(1.6, uwY1, uV1 + 0.02), pt(21.4, uwY1, uV1 + 0.02),
+    [0, 0], [8, 0], [8, 1], [0, 1], nPosV);
+  for (let k = 0; k <= 10; k++) {
+    const mu = 1.6 + (21.4 - 1.6) * k / 10;
+    addBox(mu - 0.04, mu + 0.04, uwY0, uwY1, uV1, uV1 + 0.08, ANTHRACITE);
+  }
+  addBox(1.5, 21.5, uwY0 - 0.06, uwY0 + 0.02, uV1, uV1 + 0.10, MULLION);
+  addBox(1.5, 21.5, uwY1 - 0.02, uwY1 + 0.06, uV1, uV1 + 0.08, ANTHRACITE);
+
+  // SE upper ribbon window
+  builder.addQuad('shopGlass',
+    pt(uU0 - 0.02, uwY0, uV1 - 1.6), pt(uU0 - 0.02, uwY0, uV0 + 1.6),
+    pt(uU0 - 0.02, uwY1, uV0 + 1.6), pt(uU0 - 0.02, uwY1, uV1 - 1.6),
+    [0, 0], [7, 0], [7, 1], [0, 1], nNegU);
+  for (let k = 0; k <= 8; k++) {
+    const mv = (uV0 + 1.6) + (uV1 - uV0 - 3.2) * k / 8;
+    addBox(uU0 - 0.08, uU0, uwY0, uwY1, mv - 0.04, mv + 0.04, ANTHRACITE);
+  }
+
+  // NE courtyard upper ribbon window (matches SRF1 scan wall!)
+  builder.addQuad('shopGlass',
+    pt(1.8, uwY0, uV0 - 0.02), pt(26.8, uwY0, uV0 - 0.02),
+    pt(26.8, uwY1, uV0 - 0.02), pt(1.8, uwY1, uV0 - 0.02),
+    [0, 0], [9, 0], [9, 1], [0, 1], nNegV);
+  for (let k = 0; k <= 10; k++) {
+    const mu = 1.8 + (26.8 - 1.8) * k / 10;
+    addBox(mu - 0.04, mu + 0.04, uwY0, uwY1, uV0 - 0.08, uV0, ANTHRACITE);
+  }
+
+  // 2B) Signature NW Corner Accent Tower (exact match to slsp_629_zbox.jpg background upper volume!)
+  // Geometric dark-anthracite + crimson-red + light-silver facade panels rising to y2 + 0.45 m
+  const tU0 = 22.4, tU1 = 29.0, tV0 = 14.0, tV1 = 22.3;
+  const yTower = y2 + 0.42;
+  addBox(tU0, tU1, y1 - 0.05, yTower - 0.16, tV0, tV1, ANTHRACITE);
+  addBox(tU0 - 0.06, tU1 + 0.06, yTower - 0.16, yTower, tV0 - 0.06, tV1 + 0.06, COPING);
+  // Crimson-red & light-silver geometric accent bands on SW (+v) and NW (+u) faces of corner tower
+  addBox(tU0 + 0.15, tU1 - 0.15, base + 7.20, base + 8.05, tV1 - 0.02, tV1 + 0.07, CRIMSON);
+  addBox(tU0 + 0.15, tU1 - 0.15, base + 5.75, base + 6.85, tV1 - 0.02, tV1 + 0.06, ALU_SILVER);
+  addBox(tU1 - 0.02, tU1 + 0.07, base + 7.20, base + 8.05, tV0 + 0.20, tV1 - 0.20, CRIMSON);
+  addBox(tU1 - 0.02, tU1 + 0.06, base + 5.75, base + 6.85, tV0 + 0.20, tV1 - 0.20, ALU_SILVER);
+  // Tall vertical staircase window on SW tower face
+  builder.addQuad('shopGlass',
+    pt(tU0 + 2.6, base + 5.55, tV1 + 0.09), pt(tU0 + 0.8, base + 5.55, tV1 + 0.09),
+    pt(tU0 + 0.8, base + 9.10, tV1 + 0.09), pt(tU0 + 2.6, base + 9.10, tV1 + 0.09),
+    [0, 0], [1, 0], [1, 2], [0, 2], nPosV);
+
+  // 3) LOW NW CONCRETE WHEELCHAIR ACCESS RAMP (u = 29.8..39.4, v = 24.6..27.6) + HANDRAIL + PACKETA Z-BOX
+  const nRampSegs = 6;
+  const rU0 = 30.2, rU1 = 39.2, rV0 = 24.8, rV1 = 27.6;
+  for (let s = 0; s < nRampSegs; s++) {
+    const a = rU0 + (rU1 - rU0) * s / nRampSegs;
+    const c = rU0 + (rU1 - rU0) * (s + 1) / nRampSegs;
+    const hDeck = 0.92 * (1 - (s + 0.5) / nRampSegs) + 0.08;
+    addBox(a, c, gMin, base + hDeck, rV0, rV1, CONCRETE);
+    // Tubular white/silver safety handrail posts + top rail along outer SW ramp edge
+    const midU = (a + c) * 0.5;
+    addBox(midU - 0.03, midU + 0.03, base + hDeck, base + hDeck + 0.95, rV1 - 0.14, rV1 - 0.08, RAIL_WHITE);
+    addBox(a, c, base + hDeck + 0.88, base + hDeck + 0.95, rV1 - 0.15, rV1 - 0.07, RAIL_WHITE);
+  }
+  // Red/white Packeta Z-BOX parcel locker standing cleanly beside the ramp (slsp_629_zbox.jpg!)
+  const zU0 = 32.2, zU1 = 35.8, zV0 = 28.4, zV1 = 29.15;
+  const zY0 = dem.heightAt(...pt(34.0, 0, 28.8).filter((_, idx) => idx !== 1));
+  addBox(zU0, zU1, zY0 - 0.15, zY0 + 0.18, zV0, zV1, CONCRETE);
+  addBox(zU0, zU1, zY0 + 0.18, zY0 + 2.18, zV0, zV1, ALU_SILVER);
+  const zboxMat = ensureSignMat2458(mats, 'packetaZbox2458', (ctx, w, h) => {
+    ctx.fillStyle = '#c81d25';
+    ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 10;
+    ctx.strokeRect(8, 8, w - 16, h - 16);
+    ctx.strokeStyle = '#d4d8dc';
+    ctx.lineWidth = 2;
+    for (let c = 1; c < 6; c++) { ctx.beginPath(); ctx.moveTo(w * c / 6, 12); ctx.lineTo(w * c / 6, h - 12); ctx.stroke(); }
+    for (let r = 1; r < 6; r++) { ctx.beginPath(); ctx.moveTo(12, h * r / 6); ctx.lineTo(w - 12, h * r / 6); ctx.stroke(); }
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 48px -apple-system, BlinkMacSystemFont, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('Packeta  Z-BOX', w * 0.5, h * 0.28);
+  }, 512, 256);
+  if (zboxMat) {
+    builder.addQuad(zboxMat,
+      pt(zU1 - 0.05, zY0 + 0.22, zV1 + 0.02), pt(zU0 + 0.05, zY0 + 0.22, zV1 + 0.02),
+      pt(zU0 + 0.05, zY0 + 2.12, zV1 + 0.02), pt(zU1 - 0.05, zY0 + 2.12, zV1 + 0.02),
+      [0, 0], [1, 0], [1, 1], [0, 1], nPosV);
+  } else {
+    addBox(zU0 + 0.04, zU1 - 0.04, zY0 + 0.22, zY0 + 2.12, zV1, zV1 + 0.03, PACKETA_RED);
+  }
+  return true;
+}
+
+export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulateEarcut, mats = null) {
   if (!b.civicFix90 || !b.p?.length) return false;
-  colliderGrid.addPolygon(b.p);
+  if (b.i === 2458) {
+    // Keep collider strictly on the main building volume (exclude the narrow NW wheelchair ramp tail)
+    const p18 = b.p[18], p0 = b.p[0];
+    const L18 = Math.hypot(p0[0] - p18[0], p0[1] - p18[1]) || 1;
+    const ux = (p0[0] - p18[0]) / L18, uz = (p0[1] - p18[1]) / L18;
+    const vx = uz, vz = -ux;
+    const pt2 = (u, v) => [p18[0] + ux * u + vx * v, p18[1] + uz * u + vz * v];
+    colliderGrid.addPolygon([pt2(-1.95, 0), pt2(30.6, 0), pt2(30.6, 30.7), pt2(-1.95, 30.7)]);
+  } else {
+    colliderGrid.addPolygon(b.p);
+  }
   switch (b.i) {
     case 841:  return renderStadiumGrandstand841(b, builder, base, dem);
     case 846:  return renderStadiumGrandstand846(b, builder, base, dem);
@@ -856,7 +1189,9 @@ export function renderCivicFix90(b, builder, base, dem, colliderGrid, triangulat
     case 2424: return renderKinoOrbis2424(b, builder, base, dem, triangulateEarcut);
     case 2423: return renderVszp2423(b, builder, base, dem, triangulateEarcut);
     case 2425: return renderDanovyUrad2425(b, builder, base, dem, triangulateEarcut);
+    case 2458: return renderSlspClinic2458(b, builder, base, dem, mats);
     case 2468: return renderVubBank2468(b, builder, base, dem, triangulateEarcut);
+    case 2469: return renderVubAnnex2469(b, builder, base, dem, triangulateEarcut);
     case 5660: return renderSibenicny5660(b, builder, base, dem, triangulateEarcut);
     case 3071: return renderBulkBunker3071(b, builder, base, dem);
 
