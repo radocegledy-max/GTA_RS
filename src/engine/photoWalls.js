@@ -5,11 +5,16 @@ import * as THREE from 'three';
 // first corner in decimetres, so a moved wall falls back to its drawn face.
 export const wallId=(idx,x,z)=>idx+'_'+Math.floor(x*10+.5)+'_'+Math.floor(z*10+.5);
 
+// Parts of one house (aerialBuildings.js) share the number of its plan.
+const house=idx=>idx>=1e6?Math.floor((idx-1e6)/100):idx;
+// Mean of the plaster texture, so that its product is the measured paint.
+const PLASTER=[.882,.855,.795];
+
 const NEAR=130,KEEP=190;
 
 export function createPhotoWalls(data,mats,load=url=>new THREE.TextureLoader().loadAsync(url),
   limit=globalThis.matchMedia?.('(pointer: coarse)').matches?5:12){
-  const {size,pages,walls,v}=data;
+  const {size,pages,walls,v,looks={}}=data;
   const url=name=>`/textures/photo-walls/${name}.webp?v=${v}`;
   const prepare=t=>{t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;};
   const state=pages.map((box,i)=>{
@@ -51,8 +56,35 @@ export function createPhotoWalls(data,mats,load=url=>new THREE.TextureLoader().l
     });
   }
 
+  const byHouse=new Map();
+  for(const [idx,list] of Object.entries(looks)){
+    const id=house(+idx);
+    byHouse.set(id,[...(byHouse.get(id)||[]),...list.map(q=>{
+      const c=new THREE.Color(q.c);
+      return {...q,tint:[c.r,c.g,c.b].map((x,i)=>Math.min(1.6,x/PLASTER[i]))};
+    })]);
+  }
+
   return {
     update,
+    // A side nobody photographed takes the paint and the windows of the
+    // photographed one it is parallel to, on the same house only.
+    look(idx,nx,nz){
+      const list=byHouse.get(house(idx));
+      if(!list)return null;
+      const rank=q=>[Math.round(Math.abs(q.n[0]*nx+q.n[1]*nz)*2),q.a];
+      const best=list.reduce((a,b)=>{const p=rank(a),r=rank(b);return r[0]>p[0]||r[0]===p[0]&&r[1]>p[1]?b:a;});
+      return {tint:best.tint,parallel:rank(best)[0]===2,windows:best.w.length?best.w:list.flatMap(q=>q.w)};
+    },
+    // Real window for a drawn one of about the same size.
+    pane(look,w,h,seed){
+      const fit=look.windows.map(q=>({q,e:Math.abs(Math.log(w/q[5]))+Math.abs(Math.log(h/q[6]))}))
+        .filter(o=>o.e<.9).sort((a,b)=>a.e-b.e);
+      const near=fit.filter(o=>o.e<fit[0].e+.12);
+      if(!near.length)return null;
+      const [page,x0,y0,x1,y1,width,height]=near[seed%near.length].q;
+      return {mat:'photoWall_'+page,uv:[x0/size,1-y1/size,x1/size,1-y0/size],w:Math.max(width,w+.05),h:Math.max(height,h+.05)};
+    },
     find(idx,x0,z0,seg,h){
       const w=walls[wallId(idx,x0,z0)];
       // The proportions tell whether the wall is still the measured one.

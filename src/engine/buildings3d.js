@@ -1003,7 +1003,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
 
       // The survey picture of this very wall replaces its drawn openings.
-      const photo=!isParty&&photoWalls?.find(idx,x0,z0,seg,b.h);
+      const photo=!isParty&&!portal?.limits(i)&&photoWalls?.find(idx,x0,z0,seg,b.h);
       if(photo){
         bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
           [0,0],[1,0],[1,1],[0,1],outN);
@@ -1106,7 +1106,11 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // A narrow return between profiled bays is a pilaster or reveal of
       // the same building. A neighbouring photo sample can darken it badly.
       const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(b.partOf??idx,b.edgeOf?.[i]??i)||b.sectionPaint?.[i]||wallDetails.colors[(b.partOf??idx)+'_'+(b.edgeOf?.[i]??i)];
-      const tint=retailPaint(b,i) ?? (tone ? tmpColor.set(tone).toArray() : wallRgb);
+      // Paint of a photographed side. A family house has one render all
+      // round; on larger ones a side measured on its own keeps its colour
+      // when only the side across the corner was photographed.
+      const look=photoWalls?.look(idx,nx,nz);
+      const tint=retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
@@ -1247,6 +1251,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         }
         if(cell.kind==='gate'){
           box(gatePool,u,y,-.015,w,h,.10);
+          continue;
+        }
+        const pane=look&&(!cell.kind||cell.kind==='window')&&!Object.keys(cell).some(k=>/deck|pier|balcony|landing/.test(k)&&cell[k])
+          &&photoWalls.pane(look,w,h,idx+i*7+j*3);
+        if(pane){
+          const [a,c,d,e]=pane.uv,out=.014;
+          const at=(du,dv)=>{const uu=Math.max(.02,Math.min(seg-.02,u+du*pane.w/2));
+            return [x0+tx*uu+nx*out,yStreet+Math.min(b.h-.04,y+dv*pane.h/2),z0+tz*uu+nz*out];};
+          bldBuilder.addQuad(pane.mat,at(-1,-1),at(1,-1),at(1,1),at(-1,1),[a,c],[d,c],[d,e],[a,e],outN);
           continue;
         }
         const display=cell.kind==='shop';

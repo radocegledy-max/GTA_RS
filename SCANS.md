@@ -219,3 +219,14 @@ Stena dostane fotografiu len vtedy, keď ju čisto vidno aspoň na 75 %, je rovn
 `scripts/drawn-walls.json.gz` obsahuje steny presne tak, ako ich kreslí hra. Keď sa stena v modeli posunie, stratí fotografiu a vráti sa ku kreslenej fasáde. Spracovanie celého mesta z archívov na Disku spúšťa príkaz `python scripts/photo_facades.py town ZDROJ VYSTUP`. Po prerušení pokračuje. Notebook pre Colab vytvorí `scripts/facade_notebook.py`. Výstup pred nasadením treba prezrieť, či na ňom nie sú osoby alebo evidenčné čísla.
 
 Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 34 cm nižšie než múr v modeli, okná preto môžu sedieť o niekoľko centimetrov vyššie než v skutočnosti.
+
+### Doplnené steny v46
+
+- Stena viditeľná aspoň na 65 % ostáva fotografiou. Zakryté miesta dopĺňa omietka tej istej
+  steny a okná podľa jej vlastných podlaží a stĺpcov.
+- Stena, ktorú nikto neodfotil, preberá omietku a okná z odfotených stien **toho istého domu**
+  (`looks` v `rs-photo-walls.json`), prednostne z protiľahlej strany. Polohy okien ostávajú
+  z modelu. Je to odhad, nie meranie. Medzi rôznymi domami sa nič neprenáša.
+- Balkónové priečelia ostávajú modelované, z fotky majú farbu a okná.
+- `RS_fasady.ipynb` nadväzuje na hotové časti `part_NNN.zip` z v45 a dorobí `more_NNN.zip`
+  s čiastočne viditeľnými stenami. Tie nesú priehľadnosť, doplnenie prebieha až v `pack`.
