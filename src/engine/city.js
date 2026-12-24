@@ -509,7 +509,7 @@ export class SpatialCollisionGrid {
   }
 }
 
-export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null, scanFacades = null, createParkedCar = null) {
+export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = [], buildings3d = null, scanFacades = null, createParkedCar = null, photoWalls = null) {
   const cityRoot = new THREE.Group();
   cityRoot.name = 'RS_City_Root';
   const colliderGrid = new SpatialCollisionGrid(24);
@@ -804,8 +804,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     mats['scanAtlas_'+page]=new THREE.MeshStandardMaterial({map,roughness:.8});
   }
   if (buildings3d && buildings3d.length) {
-    const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades);
+    const lod3Group = buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades, photoWalls);
     cityRoot.add(lod3Group);
+    if(photoWalls)cityRoot.add(photoWalls.stream());
     const flues=courtyardFlues(buildings3d.find(b=>b.i===2105),BucketBuilder,mats,dem,colliderGrid);
     if(flues)cityRoot.add(flues);
     if(pavilionLine)addPavilionLine(bldBuilder,colliderGrid,dem);
