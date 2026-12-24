@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v44.00, celé mesto podľa leteckého skenu DMR 5.0 / DMP 1.0 a ortofotomapy 2024)
-const CACHE_NAME = 'gta-rs-3d-v44.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v45.00, fasády zo skenerských fotografií mesta)
+const CACHE_NAME = 'gta-rs-3d-v45.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

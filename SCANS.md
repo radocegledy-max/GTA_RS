@@ -209,3 +209,13 @@ Predvolená je voľná jazda. Šípky alebo A a D zatáčajú aj pri držaní pl
 Zo štvrtého prejazdu po Západe pribudlo osem dlaždíc s 722 256 bodmi. Staršie prekryvy ostali zachované. Pre 96 stien garáží je v editore k dispozícii farebná projekcia LiDARu. Skript `scripts/west_garages.py` číta kontrolný ZIP z priečinka `parts`. S prepínačom `--apply` pridá iba chýbajúce referencie. Odtiene 87 brán vychádzajú z mediánu farby vnútorných buniek. Záznam obsahuje aj vplyv tieňa. Kovania sú modelované.
 
 Na Tomášikovej sa zhodujú dve zachytené fasády s výškou rímsy okolo 10,3 m. Vrchol strechy je odhad. Na Stavbárov má dom 4313 meranie časti prednej steny, na dome 4346 vychádza zo skenu len strecha. Na Sobôtke pri dome 6064 potvrdzuje ortofotomapa štíty a tri úseky krytiny. Rozloženie okien zostáva odhadnuté.
+
+## Fasády zo skenerských fotografií v45
+
+Skript `scripts/photo_facades.py` narovná fotografie z pojazdného skenera na jednotlivé steny modelu. Rovinu steny, jej konce a výšku žľabu berie z laserových bodov. Autá, kríky a stromy pred stenou nájde v tých istých bodoch a zakryté miesto prevezme z iného záberu. Čo nevidno zo žiadneho miesta, dostane farbu okolitej omietky. Nič sa nedokresľuje.
+
+Stena dostane fotografiu len vtedy, keď ju čisto vidno aspoň na 75 %, je rovná a laser potvrdzuje plný múr. Domy s vystupujúcimi balkónmi ostávajú modelované. Zoznam stien je v `public/data/rs-photo-walls.json`, obrázky v `public/textures/photo-walls`. Výsledok ručnej kontroly je v `scripts/photo-walls-review.json`.
+
+`scripts/drawn-walls.json.gz` obsahuje steny presne tak, ako ich kreslí hra. Keď sa stena v modeli posunie, stratí fotografiu a vráti sa ku kreslenej fasáde. Spracovanie celého mesta z archívov na Disku spúšťa príkaz `python scripts/photo_facades.py town ZDROJ VYSTUP`. Po prerušení pokračuje. Notebook pre Colab vytvorí `scripts/facade_notebook.py`. Výstup pred nasadením treba prezrieť, či na ňom nie sú osoby alebo evidenčné čísla.
+
+Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 34 cm nižšie než múr v modeli, okná preto môžu sedieť o niekoľko centimetrov vyššie než v skutočnosti.

@@ -493,7 +493,7 @@ class InstancePool {
   }
 }
 
-export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades = null) {
+export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades = null, photoWalls = null) {
   const root = new THREE.Group();
   const tmpColor = new THREE.Color();
 
@@ -1002,6 +1002,16 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
+      // The survey picture of this very wall replaces its drawn openings.
+      const photo=!isParty&&photoWalls?.find(idx,x0,z0,seg,b.h);
+      if(photo){
+        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+          [0,0],[1,0],[1,1],[0,1],outN);
+        const [mat,a,c,d,e]=photo;
+        bldBuilder.addQuad(mat,[x0,yStreet,z0],[x1,yStreet,z1],[x1,yTop,z1],[x0,yTop,z0],[a,c],[d,c],[d,e],[a,e],outN);
+        if(sectionWalls)sectionWalls[i]={tint:wallRgb,street:isStreet,exposed:true};
+        continue;
+      }
       const key=b.partOf?b.partOf+'_'+b.edgeFull[i]:idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
       if(renderCentreFace57(b,i,bldBuilder,yStreet,dem,mats)) continue;
