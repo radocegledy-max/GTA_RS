@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v43.05, Francisciho 629/3 SLSP & RS Clinic, VÚB annex #2469 & Kaufland/Francisciho apron)
-const CACHE_NAME = 'gta-rs-3d-v43.05';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v44.00, celé mesto podľa leteckého skenu DMR 5.0 / DMP 1.0 a ortofotomapy 2024)
+const CACHE_NAME = 'gta-rs-3d-v44.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

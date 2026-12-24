@@ -22,6 +22,20 @@ Nechaj Terminál otvorený a použi aktuálny prehliadač s WebGL 2. Pri pomalš
 - [Parcela C 1670/237](http://127.0.0.1:8080/parcely.html?id=852422_1670%2F237.C) · **Doplniť údaje z ESKN** načíta dostupné aktuálne údaje
 - [Objemy stavieb v celej obci](http://127.0.0.1:8080/?obec=1)
 
+## Celomestská kontrola vo verzii 44
+
+Celé mesto je po metri porovnané so štátnym leteckým laserovým skenom (DMR 5.0 a DMP 1.0, ÚGKK SR, sken 2019 – 2020, CC BY 4.0) a s ortofotomapou 2024 (GKÚ Bratislava a NLC, CC BY 4.0). Pozemný sken z roku 2026 má prednosť tam, kde sa s leteckým rozchádza.
+
+- **Terén:** odchýlka nad 1 m klesla z 54 % plochy na 0,5 %. Násypy, zárezy a šesť mostov majú vlastnú jemnú sieť.
+- **Budovy:** výška alebo tvar strechy upravené pri 3 166 objektoch. Počet budov s chybou nad 1 m klesol z 1 877 na 349, stredná chyba je 3 cm. Zvyšok tvoria najmä stavby novšie než sken, zbúrané stavby a strechy pod korunami stromov.
+- **Doplnené:** 861 chýbajúcich stavieb, 15 síl a nádrží, dva dopravníkové mosty pri sile, 170 radov solárnych panelov, 34 801 stromov na skutočných miestach, koľaje s normálnym rozchodom.
+- **Cyklotrasa:** v skutočnosti je sivá, nie červená. Má čiarkovanie podľa ortofotomapy a štyri lávky vo výške zo skenu, cez Rimavu s oceľovými nosníkmi.
+- **Kurinec:** lesy a stromoradia sú tam, kde ich ukazuje ortofotomapa. Výška stromov je tu odhad, sken siaha len po z = 2 414 m.
+- **Odstránené:** stavby, ktoré na snímke ani v skene nie sú. Vymyslený nápis a presklenie na Dome kultúry.
+- **Reklamné plochy:** všetkých 100 ostalo. Sedem je posunutých nižšie, lebo skutočná stena je nižšia.
+
+Odhady: fasády doplnených stavieb sú hladké, lebo k nim nie sú fotografie. Druh stromov nie je známy, výška a šírka koruny sú zo skenu. Spodok dopravníkových mostov je odhadnutý 3 m pod strechou. Google Street View slúži len na prezeranie, podľa podmienok Googlu sa z neho nesmú odvodzovať dáta. Postup výpočtu je v `scripts/aerial/README.md`.
+
 ## Letecký LiDAR centra
 
 V [prehľade pokrytia](http://127.0.0.1:8080/revizia.html?nalez=airborne) nájdeš 89 pôdorysov, z toho 11 len čiastočne v oblasti merania. V [editore Tatry](http://127.0.0.1:8080/?budovy=2178) vyber **Letecký sken**. Prvé otvorenie stiahne približne 7,9 MB pre celú oblasť. Farby vyjadrujú výšku, pôvodné súbory nemajú RGB. Uličný sken zostáva dostupný zvlášť. Počet bodov a upozornenia na vysoké body v revízii sa naďalej počítajú z uličného skenu.
@@ -99,7 +113,7 @@ Zápisník vytvorí príkaz `python3 scripts/reimport_notebook.py manifest.json 
 V hre stlač **J** alebo vyber **Viac → Zistiť ID budovy** a klikni na fasádu. Výber používa skutočné obrysy modelov aj otvorené nádvoria. Pri rôznych výškach jednotlivých krídel sa zjednodušený obal môže pomýliť. ID vedie do 3D editora aj do [Pasportu mesta](https://www.spravcovia.sk/pasport), ktorý vyžaduje prihlásenie a prístup v portáli Správcovia. Výpisy o vlastníctve sa do hry neprenášajú.
 
 - [Povstania pri Tatre](https://gta.cegledy.sk/?pohlad=povstania&cas=den) má súvislú dlažbu podľa pôdorysov a ortofotomapy GKÚ a NLC z roku 2024. Na ortofotomape vidno deväť korún a desať miest osvetlenia. Letecký sken zachytil výšky prvých štyroch stromov aj lámp. Polohy kmeňov, vyhotovenie svietidiel a vzor dlažby sú približné. Zo 60 ďalších priečelí v meste vychádza 47 z fotografií alebo farebných skenov. Na Povstania chýbajú priame snímky. Pri šiestich stenách vrátane Tatry pomohli bočné návraty leteckého skenu, pri siedmich sú vodidlom polohy prevádzok v OpenStreetMap. Vzhľad otvorov zostáva odhadom.
-- [Športová 1](https://gta.cegledy.sk/?pohlad=telocvicna&cas=den) má samostatné objemy telocvične, haly, učební, schodiska a prístavieb. [Dom kultúry](https://gta.cegledy.sk/?pohlad=kultura&cas=den) má javiskovú vežu do výšky 25 m. Oproti nemu je stupňovitá budova so šiestimi sekciami a jadrom do 38,1 m. Skryté strany a presné delenie skiel sú rekonštrukciou.
+- [Športová 1](https://gta.cegledy.sk/?pohlad=telocvicna&cas=den) má samostatné objemy telocvične, haly, učební, schodiska a prístavieb. [Dom kultúry](https://gta.cegledy.sk/?pohlad=kultura&cas=den) má štyri krídla okolo otvoreného átria a javiskovú vežu do výšky 20 m (DMP 1.0 a ortofotomapa 2024). Oproti nemu je stupňovitá budova so šiestimi sekciami a jadrom do 38,1 m. Skryté strany a presné delenie skiel sú rekonštrukciou.
 - V Sobôtke pri 114 objektoch pribudli obmedzenia podľa podkladov. Poloha 80 vstupov je odhadnutá na základe registra adries MV SR. V prípade 57 rodinných domov sa použila výška ZBGIS. Priame zábery uličných fasád rodinných domov v tejto časti v súčasnom výbere chýbajú.
 - [Kontrola striech](https://gta.cegledy.sk/revizia?nalez=roof_error&poradie=roof) porovnáva trojuholníky vykresľovaných modelov s bodmi z leteckého merania. Pri 88 z 89 budov sú k dispozícii aspoň tri porovnateľné bunky. Zo 60 striech upravených podľa leteckého skenu pribudlo 32 profilov a dva kostoly. Na 24 039 spoločných metrových bunkách sa oproti verzii `a421e50` medián absolútnej výškovej odchýlky znížil zo 67,9 na 9,3 cm. Deväťdesiaty percentil ostáva 246 cm. Meranie slúžilo aj na rekonštrukciu.
 - Kontrola stien delí 303,76 km obvodov na 325 222 úsekov do jedného metra. V pásme do 35 cm je podporených 40,58 km stien, 17,29 km má možné posuny, 45,52 km tvoria spoločné steny a 200,38 km nemá dostatok meraní. Prítomnosť fotografie na stene nepotvrdzuje viditeľnosť každého jej úseku.

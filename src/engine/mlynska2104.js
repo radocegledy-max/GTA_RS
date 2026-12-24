@@ -1,6 +1,7 @@
 import {Color} from 'three';
 import {housePitch62} from './houseSections.js';
 import {localFacade47} from './retail47.js';
+import {liftedBuilder} from './aerialGround.js';
 import {perforatedWall} from './facadePlan.js';
 
 // Mlynská, súp. 3370. Two registered polygons cover the front part of
@@ -79,7 +80,10 @@ function canopy(f){
 }
 
 export function renderMlynska2104(b,builder,grid){
-  if(!b.mlynska2104||!match(b)||Math.abs(b.yg+.14+b.surveyRidge-y(high))>1e-6)return false;
+  const shift=b.groundShift||0;
+  if(!b.mlynska2104||!match(b)||Math.abs(b.yg-shift+.14+b.surveyRidge-y(high))>1e-6)return false;
+  // The section is registered in absolute heights of the old street model.
+  if(shift)builder=liftedBuilder(builder,shift);
   const west=b.i===2104;
   const ring=west?[at(-.17,0),at(joint(0),0),at(joint(rear),rear),at(-.56,rear)]
     :[at(joint(0),0),at(6.7,0),at(6.7,rear),at(joint(rear),rear)];

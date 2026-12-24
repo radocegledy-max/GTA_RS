@@ -56,7 +56,7 @@ function triangle(builder,key,rgb,a,b,c,steepMaterial=null) {
 
 // Close the variable-height gables above the existing wall perforations.
 // Edge subdivision uses the exact vertices of the fitted ridge mesh.
-function closeGables(b,yTop,builder,vertices,walls,ironPool) {
+export function closeGables(b,yTop,builder,vertices,walls,ironPool) {
   const fallback=new Color(b.x||'#eae2d2').toArray();
   for (const [j,[x,z]] of b.p.entries()) {
     const [a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);

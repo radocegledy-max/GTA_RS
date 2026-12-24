@@ -1,3 +1,4 @@
+import {scannedHeight} from './aerialTrees.js';
 import * as THREE from 'three';
 import { BucketBuilder } from './city.js';
 
@@ -156,7 +157,8 @@ export function buildCityGreenery90(data, dem, mats) {
 
     let dIdx = 0, cfIdx = 0;
     for (let i = 0; i < trees.length; i++) {
-      const [tx, tz, th, isConifer] = trees[i];
+      const [tx, tz, th0, isConifer] = trees[i];
+      const th = scannedHeight(tx, tz, th0);
       const ty = dem.heightAt(tx, tz) - 0.14;
       const trunkH = isConifer ? th * 0.28 : th * 0.44;
       const trunkR = Math.min(1.45, Math.max(0.55, th / 10.5));

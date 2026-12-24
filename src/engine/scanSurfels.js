@@ -12,6 +12,7 @@
  *  - Async priority streaming + LRU GPU disposal (mobile iPhone RAM friendly)
  *  - Exact 10m x 10m coverage mask so overlapping cartoon buildings/trees hide automatically
  */
+import {aerialDelta} from './aerialGround.js';
 import * as THREE from 'three';
 import {scanOffsets} from './scanRegistration.js';
 
@@ -282,6 +283,11 @@ export class ScanSurfelEngine {
       const rawBuf = await gunzipBuffer(gzBuf);
       const offsets = await scanOffsets(tile.file, rawBuf);
       const { geo, voxelSize } = decodeSrf1(rawBuf, offsets);
+      // The ground scan was registered to the old terrain. Move it along
+      // with the streets and buildings.
+      const xyz = geo.attributes.position;
+      for (let i = 0; i < xyz.count; i++) xyz.setY(i, xyz.getY(i) + aerialDelta(xyz.getX(i), xyz.getZ(i)));
+      geo.computeBoundingSphere();
       const mat = createSurfelMaterial(voxelSize, this.scene, false);
       const pts = new THREE.Points(geo, mat);
       pts.frustumCulled = true;

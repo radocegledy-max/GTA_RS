@@ -41,6 +41,10 @@ import {buildKosickaHalls90} from './kosickaHalls90.js';
 import * as THREE from 'three';
 import { courtyardFlues } from './hurbanova2629.js';
 import { buildLoD3Buildings } from './buildings3d.js';
+import {deckLevel} from './aerialGround.js';
+import {addCycleBridges,addCycleLine,cycleStyle} from './cyclePath.js';
+import {addRailways} from './railway.js';
+import {addAerialTrees,scannedHeight} from './aerialTrees.js';
 import { addSidewalk, frontageWidths } from './sidewalks.js';
 
 // Soffits and surveyed sheet roofs share one untextured material.
@@ -574,6 +578,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   //    crack-free adaptive subdivision along River Rimava & ALL sloped roads!)
   // =========================================================================
   const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
+  const roadGround = (x, z) => deckLevel(dem, x, z)?.y ?? dem.heightAt(x, z);
   const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
 
   let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null;
@@ -618,6 +623,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         }
         const cx = x0 + step * 0.5, cz = z0 + step * 0.5;
         if (rimavaWay?.p?.length && rimavaChannel.nearChannel(cx, cz, 32)) {
+          isSubQuad[r * qCols + c] = 1;
+          continue;
+        }
+        if (dem.aerialGround?.fine(cx, cz)) {
           isSubQuad[r * qCols + c] = 1;
           continue;
         }
@@ -848,7 +857,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
               const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
               const tP = Math.max(0, Math.min(1, ((vx - s.ax) * sdx + (vz - s.az) * sdz) / slSq));
               const roadYOff = streetProfile(rd)[3];
-              const centerY = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz);
+              const centerY = roadGround(s.ax + tP * sdx, s.az + tP * sdz);
               const ry = centerY + roadYOff - (isMajor ? 0.09 : 0.08);
               if (vy > ry) {
                 const w = dist <= inner ? 1 : Math.max(0, 1 - (dist - inner) / (outer - inner));
@@ -928,7 +937,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const lampCandidates=[];
   const pavementWidth = frontageWidths(osm.buildings || buildings3d || []);
 
-  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false, isBridge = false) => {
+  const addStreet = (rawPts, roadW, roadKey, withSidewalks = false, uvLen = 10.0, yOff = 0.17, roadIdx = -1, clipAgainstCarRoads = false, isBridgeCapable = false, isBridge = false, cycle = null) => {
     const pts = subdividePolyline(rawPts, withSidewalks ? 2.1 : 5.0);
     if (pts.length < 2) return;
     const road=allRoads[roadIdx];
@@ -990,6 +999,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const liftArr = new Float32Array(pts.length);
     const locked = new Uint8Array(pts.length);
     const gradeArr = new Float32Array(pts.length);
+    const deckArr = new Float32Array(pts.length);
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
       const hw = streetWidthAt(road, x, z, roadW) * 0.5;
@@ -1008,7 +1018,9 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       hwArr[i] = hw;
       pxArr[i] = px;
       pzArr[i] = pz;
-      const cy = dem.heightAt(x, z);
+      const deck = cycle || (roadIdx >= 0 && isDrivableRoad) ? deckLevel(dem, x, z) : null;
+      const cy = deck ? deck.y : dem.heightAt(x, z);
+      deckArr[i] = deck ? deck.w : 0;
       cyArr[i] = cy;
       const dL = dem.heightAt(x + px * hw, z + pz * hw);
       const dR = dem.heightAt(x - px * hw, z - pz * hw);
@@ -1053,7 +1065,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
                 (otherRank === myRank && s.hw > hw + 0.25) ||
                 (otherRank === myRank && Math.abs(s.hw - hw) <= 0.25 && otherGrade > myGrade + 0.008);
               if (!otherLeads) continue;
-              const otherCy = dem.heightAt(cxOther, czOther);
+              const otherCy = roadGround(cxOther, czOther);
               hitLock = true;
               if (otherCy > cy + 0.03 && dist < bestDist) {
                 bestDist = dist;
@@ -1101,12 +1113,12 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // L. Svobodu #632 DEM already includes the concrete slab (+0.05 m matches 2026 SRF1 +0.87 m).
       const riverH = bridgeCrossesRoad ? 0.30 : (roadIdx === 632 ? 0.05 : 0.28);
       const deckH = bridgeCrossesRoad ? 0.30 : (roadIdx === 632 ? 0.05 : 0.34);
-      const bridgeLift = riverH * river * (1 - weight) + deckH * Math.min(1, run / 10) * weight;
+      const bridgeLift = deckArr[i] > .5 ? 0 : riverH * river * (1 - weight) + deckH * Math.min(1, run / 10) * weight;
       const bridge = isBridge || (isBridgeCapable && rDist < 15.0);
       const blend = Math.min(1, Math.max(0, (gradeArr[i] - 0.002) / 0.008));
       const roadDatum = cy + liftArr[i];
       const liftBlend = Math.min(1, Math.abs(liftArr[i]) / 0.06);
-      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, liftBlend, lockSmooth[i], weight, river);
+      const flatten = roadKey === 'waterRimava' ? 1 : Math.max(blend, liftBlend, lockSmooth[i], weight, river, Math.min(1, deckArr[i] * 4));
       onBridge.push(bridge);
       outNormals.push([px, pz]);
       const at = (offset, raise = 0) => {
@@ -1123,7 +1135,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         const swOuter = (sign, wSide) => {
           const p = at(sign * (hw + wSide), 0.06);
           if (!bridge && blend > 0.1) {
-            const dUV = dem.heightAt(p[0], p[2]);
+            const dUV = deckArr[i] ? cy : dem.heightAt(p[0], p[2]);
             p[1] += Math.max(-0.05, Math.min(0.04, (dUV - cy) * 0.15)) * blend;
           }
           return p;
@@ -1221,12 +1233,15 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           roadBuilder.addQuad(roadKey,point(a,c),point(a,d),point(b,d),point(b,c),
             [a,s],[a,t],[b,t],[b,s],[0,1,0]);
         }
-      }else roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0]);
+      }else {
+        roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0],cycle?.rgb);
+        if(cycle)addCycleLine(roadBuilder,[Lr[i],Lr[i+1]],[Rr[i],Rr[i+1]],cycle,vAccArr[i]);
+      }
 
       // Embankment concrete curb skirt ONLY on hillside roads WITHOUT sidewalks (sidewalks already close their own curbConcrete lip)
       // and NEVER where another car road joins, so no dark wall wedge ever pokes across a T-junction!
       const isJunctionRampEnd = (i === 0 || i === pts.length - 2) && (Math.abs(liftArr[i]) > 0.04 || Math.abs(liftArr[i + 1]) > 0.04);
-      if (roadKey !== 'waterRimava' && !withSidewalks && !forecourt && !isJunctionRampEnd && !(onBridge[i] || onBridge[i + 1])) {
+      if (roadKey !== 'waterRimava' && !(cycle && deckArr[i] + deckArr[i + 1] > .1) && !withSidewalks && !forecourt && !isJunctionRampEnd && !(onBridge[i] || onBridge[i + 1])) {
         const Lp0 = Lr[i], Lp1 = Lr[i + 1];
         const Rp0 = Rr[i], Rp1 = Rr[i + 1];
         const nA = outNormals[i], nB = outNormals[i + 1];
@@ -1376,7 +1391,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
           const sdx = s.bx - s.ax, sdz = s.bz - s.az;
           const slSq = Math.max(1e-6, sdx * sdx + sdz * sdz);
           const tP = Math.max(0, Math.min(1, ((px - s.ax) * sdx + (pz - s.az) * sdz) / slSq));
-          const ry = dem.heightAt(s.ax + tP * sdx, s.az + tP * sdz) + streetProfile(rd)[3];
+          const ry = roadGround(s.ax + tP * sdx, s.az + tP * sdz) + streetProfile(rd)[3];
           const d = Math.sqrt(dSq);
           // Full clamp inside hw + 0.35 m; smooth rise up to +0.16 m across outer shoulder (hw+0.35..hw+1.05)
           const allow = d <= hw + 0.35 ? ry : ry + ((d - (hw + 0.35)) / 0.70) * 0.16;
@@ -1556,8 +1571,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c],0);
   }
 
-  for (const cw of (osm.cycleways || [])) addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, true, false);
-  for (const rl of (osm.railways || [])) addStreet(rl.p || [], 4.4, 'railBallast', false, 5.0, 0.13);
+  (osm.cycleways || []).forEach((cw, i) => addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, false, false, cycleStyle(i)));
+  addCycleBridges(roadBuilder, dem);
+  addRailways(osm.railways || [], roadBuilder, dem, inWorld, {crossing: (x, z) => {
+    if (!pointHitsCarRoad(x, z, -1, 0.6)) return null;
+    const deck = deckLevel(dem, x, z, 7);
+    return deck && deck.y - dem.heightAt(x, z) > 1.5 ? null : dem.heightAt(x, z) + 0.165;
+  }});
   for (const ww of (osm.waterways || [])) {
     const isRiver = ww.t === 'river';
     if(isRiver && ww.n==='Rimava'){
@@ -1734,7 +1754,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // the random sequence and card positions of all other blocks.
       const link1282=ox===-705.5&&oz===347.5 ? [-725.50,375.83,15.76,.55] : null;
       const moved=yard2775??pitchTree124(ox,oz);
-      const [tx, tz, th, width = 1] = moved??link1282??treePts[i];
+      const [tx, tz, th0, width = 1] = moved??link1282??treePts[i];
+      const th = moved||link1282||i>=firstGarage ? th0 : scannedHeight(tx,tz,th0);
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
@@ -1808,6 +1829,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     cityRoot.add(trunkInst);
     cityRoot.add(shInst);
     cityRoot.add(leafInst);
+    addAerialTrees(cityRoot,dem,mats);
   }
 
   // =========================================================================

@@ -47,7 +47,8 @@ export class DemField {
       const k=j*south.cols+i,t=u-i;
       const at=n=>this.south[n]*(1-t)+this.south[n+1]*t;
       const hBase = at(k)*(1-v+j)+at(k+south.cols)*(v-j);
-      if (z <= zSeam) return hBase;
+      const raised = this.aerialGround?.delta(x, z) ?? 0;
+      if (z <= zSeam) return hBase + raised;
       // Smooth C1 continuation south from Včelinec (z=2205) to Vodná nádrž Kurinec (z=3966..4693).
       const dz = z - zSeam;
       const blend = Math.min(1, dz / 900);
@@ -56,7 +57,7 @@ export class DemField {
       const dxLake = Math.max(0, Math.abs(x + 335) - 560);
       const hill = Math.min(14, (dxLake * dxLake) / 95000);
       const target = -4.2 + hill + (z < 3980 ? Math.min(1.4, (3980 - z) * 0.0012) : 0);
-      return hBase * (1 - s) + target * s;
+      return (hBase + raised) * (1 - s) + target * s;
     }
     const extension=x < -this.half && this.west;
     const cols=extension?west.cols:res;
@@ -77,7 +78,7 @@ export class DemField {
     // The local city mesh adds a triangular correction without changing
     // any of the survey registration grid samples.
     return base+(this.narcisovaGround?.delta(x,z)??0)+(this.westWorksGround?.delta(x,z)??0)
-      +(this.kosickaPumpGround?.delta(x,z)??0);
+      +(this.kosickaPumpGround?.delta(x,z)??0)+(this.aerialGround?.delta(x,z)??0);
   }
 
   /** Ground height including cobblestone plaza / asphalt road surface offset (+0.15m). */

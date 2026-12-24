@@ -333,8 +333,36 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
       // and stage fly-tower cube rises above the flat roof deck.
       const stucco = mats.churchWhite;
       const roof = mats.roofFlatWhite;
-      addBox(dk, stucco, 4.25, 5.5, 3.85, 63.1, 11.0, 53.7);
-      addBox(dk, roof, 4.25, 11.12, 3.85, 63.4, .24, 54);
+      // Grey felt, colour from the 2024 orthophoto.
+      const felt = roof.clone();
+      felt.color.multiplyScalar(.3);
+      // Volumes from DMP 1.0 in this frame, outline of the roofs from the
+      // 2024 orthophoto: four wings around an open atrium, the north hall,
+      // the auditorium and the stage tower. [u0,u1,v0,v1,roof,parapet,key]
+      const masses=[
+        [-27.3,-14.9,-23.0,30.7,10.35,11.0,roof],
+        [22,35.8,-23.0,30.7,10.75,11.0,felt],
+        [-14.9,22,-26.9,-10.7,13.15,13.8,roof],
+        [-14.9,22,.2,6.8,10.35,10.9,felt],
+        [-14.9,22,25.6,30.7,10.35,11.0,felt],
+        [.6,22,6.8,25.6,12.15,12.35,felt],
+        [-14.9,-2.4,-10.7,.2,9.4,9.6,felt],
+        [-14.6,.6,7.0,25.4,19.55,20.25,felt],
+      ];
+      for(const [u0,u1,v0,v1,top,rim,key] of masses){
+        const w=u1-u0,d=v1-v0,u=(u0+u1)/2,v=(v0+v1)/2;
+        addBox(dk,stucco,u,top/2,v,w,top,d);
+        addBox(dk,key,u,top+.03,v,w-.5,.06,d-.5);
+        const h=rim-top;
+        for(const e of [-1,1]){
+          addBox(dk,stucco,u,top+h/2,v+e*(d/2-.15),w,h,.3);
+          addBox(dk,stucco,u+e*(w/2-.15),top+h/2,v,.3,h,d-.6);
+        }
+      }
+      // Stair turret at the north-west corner of the hall.
+      addBox(dk,stucco,-16.7,7.4,-26.4,3.6,14.8,3.6);
+      const turret=new THREE.Mesh(new THREE.CylinderGeometry(1.8,1.8,14.8,20),stucco);
+      turret.position.set(-18.5,7.4,-26.4);turret.castShadow=turret.receiveShadow=true;dk.add(turret);
 
       facadeDetails(dk, wall => {
         // Glazing sits behind projecting concrete spandrels. A separate
@@ -350,14 +378,6 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
           for (const y of [bottom,rail,top]) face.box(metal, mid, y, .15, w+.08, .066, .13);
           face.box(mats.pavilionRoof, mid, bottom-.07, .16, w+.19, .10, .36);
         }
-        const lobby = wall(-23);
-        for (const x of [-10.2, 10.2]) ribbon(lobby,x-7.8,x+7.8,.16,3.06,10);
-        for (const x of [-1.2, 1.2]) lobby.doors(x);
-        lobby.glazing(0, 2.76, 4.8, 0.6, 4);
-        ribbon(lobby,-18,18,3.2,7.44,24);
-        lobby.box(mats.pavilionRoof, 0, 3.12, 0.33, 6.4, 0.15, 0.7);
-        for (const x of [-18.22, -12, -6, 6, 12, 18.22]) lobby.box(stucco, x, 3.82, 0.21, 0.42, 7.64, 0.44);
-
         // A break in the low west ribbon at -13..-4 marks the recessed entrance.
         const west = wall(-27.3, true);
         ribbon(west,-22.85,-13.1,1.91,4.35,7);
@@ -395,21 +415,10 @@ export function createCivicBuilding(id,dem,mats,height=civicTops[id],colliders=[
           east.box(stucco, z, 5.5, 0.42, 0.72, 11.0, 0.84);
         }
       });
-      // The two SRF1 copies of the fly tower are offset by ~4.7 m
-      // vertically and ~1 m along V. The face at V=24.9 reaches 20.25 m,
-      // consistent with the lower hall and BU. Do not mix it with V=25.9.
-      addBox(dk, stucco, 11.55, 13.6, 14.5, 19.7, 5.0, 17.5);
-      addBox(dk, roof, 11.55, 16.22, 14.5, 19.96, .26, 17.76);
-      addBox(dk, stucco, -6.6, 15.555, 15.10, 16.0, 8.91, 19.6);
-      addBox(dk, mats.roofBitumen, -6.6, 20.13, 15.10, 16.34, .24, 19.94);
-      const sign = makeSignboard('DOM KULTÚRY', 'Rimavská Sobota', '#0f172a', '#f8fafc', 9.0, 1.4);
-      sign.position.set(0, 8.2, -23.3);
-      sign.rotation.y = Math.PI;
-      dk.add(sign);
-
       building=dk;
       const c=Math.cos(dkRotY),s=Math.sin(dkRotY);
       colliders.push({ type: 'obox', cx: dx+4.25*c+4.04*s, cz: dz-4.25*s+4.04*c, hw: 31.78, hd: 27.23, rotY: dkRotY });
+      colliders.push({ type: 'obox', cx: dx+3.55*c-25*s, cz: dz-3.55*s-25*c, hw: 18.45, hd: 1.95, rotY: dkRotY });
       break;
     }
     case 2168: { // Sklenený pavilón
