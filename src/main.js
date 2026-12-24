@@ -24,6 +24,8 @@ import { applyPhotoBuildings } from './engine/photoBuildings.js';
  */
 import * as THREE from 'three';
 import { DemField } from './engine/dem.js';
+import { useAerialGround } from './engine/aerialGround.js';
+import { useAerialBuildings } from './engine/aerialBuildings.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
@@ -166,12 +168,14 @@ async function boot() {
   const towers = Object.entries(churchTips).map(([id,h])=>({i:Number(id),h}));
   const civic = Object.entries(civicTops).map(([id,h])=>({i:Number(id),h}));
   applyHeights([teatrium,hekschov,orol,...towers,...civic]);
-  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   addOutbuildings(buildings3d,osm.buildings,dem);
   useMeasuredHeights(buildings3d,survey,scanFacades?.facades,estimates);
   const numberOfWalls=Object.keys(scanFacades?.facades || {}).length;
   document.getElementById('rs-facade-count').textContent=numberOfWalls.toLocaleString('sk-SK')+' stien';
   applyHeights(buildings3d);
+  useAerialGround(dem,buildings3d);
+  useAerialBuildings(buildings3d);
+  const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i));
   const fencesGroup = buildCityFences90(fencesData, dem, mats);

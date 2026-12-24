@@ -61,8 +61,8 @@ export function westMap(osm){
       ctx.stroke();
     }
   }
-  // Red RS–Kurinec cycleway
-  ctx.strokeStyle='#c9443e';ctx.lineWidth=5;
+  // RS–Kurinec cycleway
+  ctx.strokeStyle='#8b9096';ctx.lineWidth=5;
   for(const cw of kurinec.cycleways||[]){
     ctx.beginPath();
     for(const [x,z] of cw.p)ctx.lineTo(x,z);

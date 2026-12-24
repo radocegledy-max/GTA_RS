@@ -1,3 +1,5 @@
+import canopy from '../data/kurinec-canopy.json' with { type: 'json' };
+import { addAerialTrees, treeCells } from './aerialTrees.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import kurinec from '../data/kurinec-osm.json' with { type: 'json' };
@@ -14,7 +16,7 @@ import { orthoSouth, world } from './worldBounds.js';
 //   windows with sills & mullions, timber doors with entrance canopies/steps/walkways,
 //   overhanging tiled gable/hip roofs with brick chimneys)
 // - 720+ photorealistic multi-card foliage trees (reusing mats.treeLeafCard + mats.treeBark)
-//   across Kurinský les, lakeside willows, and the red RS–Kurinec cycleway avenue.
+//   across Kurinský les, lakeside willows, and the RS–Kurinec cycleway.
 
 const UP = [0, 1, 0];
 const rgb = (hex) => new THREE.Color(hex).toArray();
@@ -570,11 +572,10 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
 
   const lakePoly = kurinec.lake || [];
   const lakeBox = lakePoly.length >= 3 ? polyBBox(lakePoly) : [0, 0, 0, 0];
-  const beachPolys = kurinec.beaches || [];
   const forestPolys = kurinec.forests || [];
 
   // 1. KURINEC SOUTH VALLEY TERRAIN STRIP (z = orthoSouth .. world.south)
-  // Higher vertex density & organic meadow/forest/shoreline tonal blending
+  // Colours come from the 2024 orthophoto mosaic (GKÚ, NLC, CC BY 4.0).
   {
     const xMin = -1800, xMax = 1800;
     const zMin = orthoSouth, zMax = world.south;
@@ -583,13 +584,7 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
     const rows = Math.round((zMax - zMin) / step) + 1;
     const pos = new Float32Array(cols * rows * 3);
     const uv = new Float32Array(cols * rows * 2);
-    const col = new Float32Array(cols * rows * 3);
     const idx = [];
-
-    const cForest = rgb('#446632');
-    const cMeadow = rgb('#668c44');
-    const cParkLawn = rgb('#7aa152');
-    const cShore = rgb('#9ea66e');
 
     for (let r = 0; r < rows; r++) {
       const z = zMin + (r / (rows - 1)) * (zMax - zMin);
@@ -600,17 +595,8 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
         pos[k * 3] = x;
         pos[k * 3 + 1] = y;
         pos[k * 3 + 2] = z;
-        uv[k * 2] = x / 22;
-        uv[k * 2 + 1] = z / 22;
-
-        const nVal = Math.sin(x * 0.017) * Math.cos(z * 0.019) * 0.06;
-        const nearPools = x >= -380 && x <= -110 && z >= 3940 && z <= 4150;
-        const nearLake = x >= lakeBox[0] - 55 && x <= lakeBox[1] + 55 && z >= lakeBox[2] - 55 && z <= lakeBox[3] + 55;
-        const isForest = (z > 3450 && (x < -580 || x > 230)) || forestPolys.some(fp => pointInPoly(x, z, fp));
-        const baseC = isForest ? cForest : nearPools ? cParkLawn : nearLake ? cShore : cMeadow;
-        col[k * 3] = Math.max(0.05, baseC[0] + nVal);
-        col[k * 3 + 1] = Math.max(0.05, baseC[1] + nVal);
-        col[k * 3 + 2] = Math.max(0.05, baseC[2] + nVal * 0.6);
+        uv[k * 2] = c / (cols - 1);
+        uv[k * 2 + 1] = 1 - r / (rows - 1);
       }
     }
     for (let r = 0; r < rows - 1; r++) {
@@ -625,23 +611,15 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     geo.setIndex(idx);
     geo.computeVertexNormals();
-    const terMat = new THREE.MeshStandardMaterial({
-      color: 0xffffff,
-      vertexColors: true,
-      map: mats.grass?.map ?? null,
-      normalMap: mats.grass?.normalMap ?? null,
-      roughness: 0.94,
-      metalness: 0.0,
-    });
+    const terMat = mats.kurinecOrtho;
     const terMesh = new THREE.Mesh(geo, terMat);
     terMesh.receiveShadow = true;
     group.add(terMesh);
   }
 
-  // 2. CONTINUOUS RED CYCLEWAY, ASPHALT ROADS, PARKING LOTS & RESORT PROMENADE
+  // 2. CYCLEWAY, ASPHALT ROADS, PARKING LOTS & RESORT PROMENADE
   const roadBuf = new SimpleBuf();
   const cycleBuf = new SimpleBuf();
   const stripeBuf = new SimpleBuf();
@@ -649,7 +627,7 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
   const laneColor = rgb('#5d616a');
   const trackColor = rgb('#9c8d74');
   const parkColor = rgb('#555a63');
-  const cycleRed = rgb('#b83c32');
+  const cycleGrey = rgb('#a9adb1'), cycleDark = rgb('#6d7073');
   const stripeWhite = rgb('#e5e7eb');
 
   for (const r of kurinec.roads || []) {
@@ -693,9 +671,7 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
     group.add(new THREE.Mesh(stripeBuf.toGeometry(true), new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.8 })));
   }
 
-  for (const cw of kurinec.cycleways || []) {
-    addRibbon(cycleBuf, dem, cw.p, 1.55, 0.19, cycleRed, 10, 2005);
-  }
+  (kurinec.cycleways || []).forEach((cw, i) => addRibbon(cycleBuf, dem, cw.p, 1.45, 0.19, i === 0 ? cycleDark : cycleGrey, 10, 2005));
   if (cycleBuf.idx.length) {
     const cwMesh = new THREE.Mesh(
       cycleBuf.toGeometry(true),
@@ -714,29 +690,7 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
   // 3. VODNÁ NÁDRŽ KURINEC (ZELENÁ VODA) — PHYSICAL WATER + REAL OSM BEACHES + PIERS + REEDS + BOATS
   const rippleTex = makeWaterRippleTexture();
   const waterBuf = new SimpleBuf();
-  const beachBuf = new SimpleBuf();
   const lakeY = dem.heightAt(-350, 4280) + 0.22;
-
-  // Render real OSM grassy sunbathing beach lawns along the resort shore
-  const lawnColor = rgb('#7aa64e');
-  for (const b of beachPolys) {
-    addFlatPoly(beachBuf, dem, b.p, 0.13, lawnColor, null, 18);
-  }
-  if (beachBuf.idx.length) {
-    const beachMesh = new THREE.Mesh(
-      beachBuf.toGeometry(true),
-      new THREE.MeshStandardMaterial({
-        color: 0xffffff,
-        vertexColors: true,
-        map: mats.grass?.map ?? null,
-        normalMap: mats.grass?.normalMap ?? null,
-        roughness: 0.93,
-        side: THREE.DoubleSide,
-      })
-    );
-    beachMesh.receiveShadow = true;
-    group.add(beachMesh);
-  }
 
   if (lakePoly.length >= 3) {
     addFlatPoly(waterBuf, dem, lakePoly, 0, rgb('#116d64'), lakeY, 22);
@@ -1320,100 +1274,19 @@ export function buildKurinec90(cityRoot, dem, mats, colliderGrid) {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     return seed / 4294967296;
   };
-  const treeList = [];
-
-  // A) Scenic sunlit tree avenue along the red cycleway from Včelinec to Kurinec
-  for (const cw of kurinec.cycleways || []) {
-    let distAcc = 0;
-    for (let i = 0; i < cw.p.length - 1; i++) {
-      const [ax, az] = cw.p[i], [bx, bz] = cw.p[i + 1];
-      if (Math.max(az, bz) < 2220) continue;
-      const dx = bx - ax, dz = bz - az, L = Math.hypot(dx, dz);
-      if (L < 1) continue;
-      const nx = -dz / L, nz = dx / L;
-      for (let d = 0; d < L; d += 24) {
-        distAcc += 24;
-        const t = d / L;
-        const side = (Math.floor(distAcc / 24) % 2 === 0) ? 1 : -1;
-        const tx = ax + dx * t + nx * side * (8.5 + rand() * 3.5);
-        const tz = az + dz * t + nz * side * (8.5 + rand() * 3.5);
-        if (isClearForTree(tx, tz)) treeList.push([tx, tz, 8.2 + rand() * 4.2, 0.9 + rand() * 0.28]);
-      }
-    }
+  // One tree per 8 m cell that is under a canopy on the 2024 orthophoto.
+  // Places are real; the height is an estimate, the scan ends further north.
+  const flat = [];
+  const mask = atob(canopy.bits);
+  for (let k = 0; k < canopy.cols * canopy.rows; k++) {
+    if (!(mask.charCodeAt(k >> 3) & (128 >> (k & 7)))) continue;
+    const x = canopy.x0 + (k % canopy.cols + .15 + rand() * .7) * canopy.cell;
+    const z = canopy.z0 + (Math.floor(k / canopy.cols) + .15 + rand() * .7) * canopy.cell;
+    if (z < 2414 || !isClearForTree(x, z)) continue;
+    const h = forestPolys.some(fp => pointInPoly(x, z, fp)) ? 10.5 + rand() * 5 : 7.5 + rand() * 4.8;
+    flat.push(Math.round(x * 10), Math.round(z * 10), Math.round(h * 10), Math.round(20 * (.95 + rand() * .3)));
   }
-
-  // B) Lakeside groves, cottage-area shade trees & Kurinský les
-  for (let k = 0; k < 2400; k++) {
-    const x = -1150 + rand() * 1750;
-    const z = 3450 + rand() * 1280;
-    if (treeList.length >= 1150) break;
-    if (isClearForTree(x, z)) {
-      const tall = forestPolys.some(fp => pointInPoly(x, z, fp)) ? 10.5 + rand() * 5.0 : 7.5 + rand() * 4.8;
-      treeList.push([x, z, tall, 0.85 + rand() * 0.35]);
-    }
-  }
-
-  if (treeList.length) {
-    const CARDS_PER_TREE = 8;
-    const trunkGeo = new THREE.CylinderGeometry(0.16, 0.30, 1.0, 7);
-    trunkGeo.translate(0, 0.5, 0);
-    const trunkMat = mats.treeBark ?? new THREE.MeshStandardMaterial({ color: 0x6b533e, roughness: 0.94 });
-    const trunkInst = new THREE.InstancedMesh(trunkGeo, trunkMat, treeList.length);
-    trunkInst.castShadow = true;
-    trunkInst.receiveShadow = true;
-
-    const cardGeo = new THREE.PlaneGeometry(1.0, 1.0);
-    const leafMat = mats.treeLeafCard ?? new THREE.MeshStandardMaterial({ color: 0x4b7a3d, side: THREE.DoubleSide, roughness: 0.78 });
-    const leafInst = new THREE.InstancedMesh(cardGeo, leafMat, treeList.length * CARDS_PER_TREE);
-    leafInst.castShadow = true;
-    leafInst.receiveShadow = true;
-
-    const dummy = new THREE.Object3D();
-    const leafColor = new THREE.Color();
-    const leafPalette = [0xe7eece, 0xd4e1ce, 0xf2ecc4, 0xc8d8b6, 0xd4e2c2];
-
-    let cardIdx = 0;
-    for (let i = 0; i < treeList.length; i++) {
-      const [tx, tz, th, width] = treeList[i];
-      const ty = dem.heightAt(tx, tz) - 0.15;
-      const trunkH = th * 0.46;
-
-      dummy.position.set(tx, ty, tz);
-      dummy.rotation.set((rand() - 0.5) * 0.06, rand() * Math.PI * 2, (rand() - 0.5) * 0.06);
-      dummy.scale.set(th / 9.5, trunkH, th / 9.5);
-      dummy.updateMatrix();
-      trunkInst.setMatrixAt(i, dummy.matrix);
-
-      const crownY = ty + trunkH + th * 0.24;
-      const crownR = th * 0.38 * width;
-      for (let c = 0; c < CARDS_PER_TREE; c++) {
-        const layer = c < 4 ? 0 : c < 7 ? 1 : 2;
-        const ang = (c / (layer === 0 ? 4 : 3)) * Math.PI * 2 + layer * 0.72 + (rand() - 0.5) * 0.35;
-        const rad = layer === 2 ? crownR * 0.14 : crownR * (layer === 0 ? 0.44 : 0.30);
-        const dy = layer === 0 ? -crownR * 0.12 : layer === 1 ? crownR * 0.24 : crownR * 0.52;
-        const cardScale = crownR * (layer === 2 ? 1.65 : 1.82) * (0.90 + rand() * 0.20);
-
-        dummy.position.set(tx + Math.cos(ang) * rad, crownY + dy, tz + Math.sin(ang) * rad);
-        dummy.rotation.set(
-          (layer === 2 ? 0.85 : layer === 1 ? 0.46 : 0.32) + (rand() - 0.5) * 0.22,
-          ang + Math.PI * 0.5 + (rand() - 0.5) * 0.35,
-          (rand() - 0.5) * 0.28
-        );
-        dummy.scale.set(cardScale, cardScale, 1);
-        dummy.updateMatrix();
-        leafInst.setMatrixAt(cardIdx, dummy.matrix);
-        leafColor.setHex(leafPalette[(i + c) % leafPalette.length]);
-        if (layer === 2) leafColor.multiplyScalar(1.14);
-        else if (layer === 0) leafColor.multiplyScalar(0.86);
-        leafInst.setColorAt(cardIdx, leafColor);
-        cardIdx++;
-      }
-    }
-    trunkInst.instanceMatrix.needsUpdate = true;
-    leafInst.instanceMatrix.needsUpdate = true;
-    if (leafInst.instanceColor) leafInst.instanceColor.needsUpdate = true;
-    group.add(trunkInst, leafInst);
-  }
+  addAerialTrees(group, dem, mats, treeCells(flat), 'KurinecTrees');
 
   cityRoot.add(group);
   return group;

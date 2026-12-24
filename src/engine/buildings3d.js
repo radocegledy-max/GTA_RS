@@ -1,3 +1,4 @@
+import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
 import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
@@ -292,7 +293,7 @@ import {renderRoof4516} from './roof4516.js';
 import {renderAirborneRoof} from './airborneRoofs.js';
 import {renderTatraRoof} from './tatraRoof.js';
 import {renderRybarskaShop} from './rybarskaShop.js';
-import {renderHouseSection} from './houseSections.js';
+import {renderHouseSection,closeGables} from './houseSections.js';
 import {renderHouseGable,renderGable} from './houseGables.js';
 import {renderMeasuredFront} from './measuredFronts.js';
 import measuredGates from '../data/west-gates.json' with {type:'json'};
@@ -339,6 +340,7 @@ import {civicPassage56} from './civicPassage56.js';
 import {renderCivicEnd56,renderCivicHip56} from './civicEnds56.js';
 import {blockInfo,blockEntrance} from './blockLayout.js';
 import {houseEntry} from './houseSurvey.js';
+import {renderAerialRoof,renderOpenShell} from './aerialBuildings.js';
 import {retailLayout,retailDoor,retailPaint,retailTrim} from './retailSurvey.js';
 import {tomasikovaFacade,renderTomasikovaTrim} from './tomasikova.js';
 import {fucikova67} from './fucikova67.js';
@@ -629,13 +631,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const EXPLICIT_PORTAL_BLOCKS = new Set([2193, 2467, 4527, 2225, 2192]);
 
   for (const model of buildings3d) for (const part of model.surveyWings ?? [model]) {
-    const source=part.i===2753?yardShell63(part):part;
+    if(renderOpenShell(part,bldBuilder,part.yg+.14,dem,colliderGrid))continue;
+    // Parts measured from the air already carry their final plan.
+    const source=part.i===2753&&!part.aerial?yardShell63(part):part;
     // Družstevná keeps distinct eaves on a single editable footprint.
     const delta=source.sectionDatum==null?0:model.h-source.sectionDatum;
     const slab=svoboduShell153(svoboduShell72(novomeskehoShell71(rimavaShell(delta?{...source,h:source.h+delta}:source))));
     const shell=shell90(dobsShell88(roznavskaShell83(westShell75(courtyardShell74(approachShell73(slab))))));
     const core=pairShell148(towerWall144(mlynskaShell55(shell4704(workshopShell55(courtShell130(hatvanihoShell45(shell)))))));
-    const b=sedliackaShell151(novomeskehoShell150(kraskovaShell149(core)));
+    const b=part.aerial?part:sedliackaShell151(novomeskehoShell150(kraskovaShell149(core)));
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
@@ -758,7 +762,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const entry = idx===5138 ? 0 : b.garageEntry ?? b.houseEntry ?? wallDetails.entrances[idx];
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
     const finish = b.hallFinish53 ?? b.roofFinish44;
-    let roofRgb = finish?.key===b.r ? finish.rgb : roofTint(b);
+    let roofRgb = b.photoRoof ?? (finish?.key===b.r ? finish.rgb : roofTint(b.partOf?{...b,i:b.partOf}:b));
     if(idx===2605&&mats.roofTerra){
       const adjusted=mladezeTiles89(b,roofRgb);
       if(adjusted){roofKey='roofTerra';roofRgb=adjusted;}
@@ -862,7 +866,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(b.court90&&renderCourt90(b,bldBuilder,yStreet,dem,roofKey,roofRgb,colliderGrid))continue;
     if(renderCukrovarska59(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
     const sectionWalls=b.sectionEave ? [] : null;
-    const measuredTones=pts.map((_,edge)=>measuredPaint(idx,edge)).filter(Boolean);
+    const measuredTones=(b.partOf?model.p:pts).map((_,edge)=>measuredPaint(b.partOf??idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
@@ -879,7 +883,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const [x1, z1] = pts[(i + 1) % pts.length];
       const seg = Math.hypot(x1 - x0, z1 - z0);
       if (seg < 0.05) { edgeClear[i] = 0; continue; }
-      edgeClear[i] = edgeClearance(idx, (x0 + x1) * 0.5, (z0 + z1) * 0.5, -(z1 - z0) / seg, (x1 - x0) / seg);
+      edgeClear[i] = edgeClearance(b.partOf??idx, (x0 + x1) * 0.5, (z0 + z1) * 0.5, -(z1 - z0) / seg, (x1 - x0) / seg);
     }
     for (let pass = 0; pass < 2 && primaryStreetEdge === -1; pass++) {
       const minClear = pass === 0 ? 2.6 : 0.8;
@@ -998,7 +1002,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         continue;
       }
 
-      const key=idx+'_'+i;
+      const key=b.partOf?b.partOf+'_'+b.edgeFull[i]:idx+'_'+i;
       const atlas=scanFacades?.facades?.[key];
       if(renderCentreFace57(b,i,bldBuilder,yStreet,dem,mats)) continue;
       if ((idx===3086||idx===3127)&&!isParty&&dobsinskeho119(b,i,bldBuilder,yStreet,sectionWalls))continue;
@@ -1091,7 +1095,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
       // A narrow return between profiled bays is a pilaster or reveal of
       // the same building. A neighbouring photo sample can darken it badly.
-      const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(idx,i)||b.sectionPaint?.[i]||wallDetails.colors[idx+'_'+i];
+      const tone = b.square && seg<1.6 ? b.square.trim : measuredPaint(b.partOf??idx,b.edgeOf?.[i]??i)||b.sectionPaint?.[i]||wallDetails.colors[(b.partOf??idx)+'_'+(b.edgeOf?.[i]??i)];
       const tint=retailPaint(b,i) ?? (tone ? tmpColor.set(tone).toArray() : wallRgb);
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
@@ -1108,7 +1112,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const entryClearOk = !Array.isArray(entry) && entry != null && !closed(entry) && (edgeClear[entry] ?? 99) >= 2.2;
       const effEntry = (entryClearOk && !(cat === 'house' && houseEntry(b, entry) === null))
         ? entry : primaryStreetEdge;
-      const access=checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
+      const access=!b.noEntry && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
@@ -1141,7 +1145,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         // Only the likely access edge gets a gate. Party walls and tight neighbor slots stay clear.
         const effGarageEntry = entryClearOk ? entry : primaryStreetEdge;
         const garageAccess = b.garageEntries?.length ? b.garageEntries.includes(i) : (i === effGarageEntry);
-        if (garageAccess && seg>=2.15 && b.h>=1.8) {
+        if (garageAccess && !b.noEntry && seg>=2.15 && b.h>=1.8) {
           const n=b.gateCounts?.[i] ?? Math.max(1,Math.min(16,Math.round(seg/3.45)));
           const defaultWidth=Math.min(3.15,seg/n-.34);
           const angle=Math.atan2(nx,nz);
@@ -1459,6 +1463,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
+    roofs: {
+    if(b.aerial)break roofs;
     if(b.series?.rimava96&&rimavaRoof96(b,bldBuilder,yTop))continue;
     if(b.skultetyho72&&skultetyho72Roof(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(idx===2652&&novaRoof87(b,bldBuilder,yStreet,pitchTriangle))continue;
@@ -1521,9 +1528,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderYardSections54(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderGarageSurvey(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(idx===2924){tompovaRoof(b,bldBuilder,pitchTriangle);continue;}
+    }
     if (b.airborneRoof) {
       renderAirborneRoof(b,bldBuilder,yTop,roofKey,roofRgb,wallRgb);
-    } else if (gymnasiumRoof58(b,bldBuilder,yTop,roofKey,roofRgb) ||
+    } else if (!b.aerial && (gymnasiumRoof58(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderIndustrialRoof58(b,bldBuilder,yTop,pitchTriangle) ||
                renderPublicRoof46(b,bldBuilder,yTop,pitchTriangle) ||
                renderPublicRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
@@ -1546,9 +1554,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
                renderRetailRoof47(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderSurveyRoof46(b,bldBuilder,yTop,roofKey,roofRgb) ||
                renderCommercialRoof45(b,bldBuilder,yTop,roofKey,roofRgb) ||
-               industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb,fullHeightNova63(b))) {
+               industrialRoof(b,bldBuilder,yTop,roofKey,roofRgb,fullHeightNova63(b)))) {
       // The measured section replaces the roof only. Keep the apron below.
-    } else if (rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
+    } else if (!b.aerial && rowRoof(bldBuilder,b,yTop,roofKey,roofRgb)) continue;
     else if (rf.m === 'hip') {
       if(b.garageGable && renderGable(b.garageGable,b,yTop,bldBuilder,pitchTriangle,wallRgb))continue;
       if(renderHouseGable(b,yTop,bldBuilder,pitchTriangle,wallRgb))continue;
@@ -1758,6 +1766,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
     }
   }
+
+  if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
 
   // Build batched GPU InstancedMeshes (10 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
   const unitBox = new THREE.BoxGeometry(1, 1, 1);

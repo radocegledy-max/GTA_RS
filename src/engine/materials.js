@@ -354,13 +354,16 @@ export function createMaterialLibrary(renderer) {
   spruceBranchTex.wrapS = THREE.ClampToEdgeWrapping;
   spruceBranchTex.wrapT = THREE.ClampToEdgeWrapping;
 
-  const southOrtho = loadTex('RS_South_Ortho.jpg', true, 1, 1);
+  const southOrtho = loadTex('rs-ortho2024-south.webp', true, 1, 1);
   southOrtho.wrapS = southOrtho.wrapT = THREE.ClampToEdgeWrapping;
-  const westOrtho = loadTex('RS_Sobotka_Ortho.jpg', true, 1, 1);
+  const westOrtho = loadTex('rs-ortho2024-west.webp', true, 1, 1);
   westOrtho.wrapS = westOrtho.wrapT = THREE.ClampToEdgeWrapping;
-  const orthoTex = loadTex('RS_Orthophoto_2048.jpg', true, 1, 1);
+  const orthoTex = loadTex('rs-ortho2024.webp', true, 1, 1);
   orthoTex.wrapS = THREE.ClampToEdgeWrapping;
   orthoTex.wrapT = THREE.ClampToEdgeWrapping;
+
+  const kurinecOrtho = loadTex('rs-ortho2024-kurinec.webp', true, 1, 1);
+  kurinecOrtho.wrapS = kurinecOrtho.wrapT = THREE.ClampToEdgeWrapping;
 
   // Authentic Rimavská Sobota Hlavné námestie Paving Textures (directly matched to drone photo!)
   // 1) Perimeter street: dark-grey granite cobbles with crisp light-grey transverse stone bands every ~5m
@@ -431,6 +434,7 @@ export function createMaterialLibrary(renderer) {
   };
 
   const mats = {
+    kurinecOrtho: new THREE.MeshStandardMaterial({map:kurinecOrtho,color:0xe2e8dc,roughness:.94,metalness:0}),
     terrainOrtho: (() => {
       const detailColorTex = loadTex('T_HF_Grass_Meadow.jpg', true, 1, 1);
       const detailNormalTex = loadTex('T_HF_Grass_Meadow_N.jpg', false, 300, 300);
@@ -454,24 +458,23 @@ export function createMaterialLibrary(renderer) {
           // maps continuous while sampling the separate western orthophoto.
           vec2 uvWest=vec2(1.0+vMapUv.x*(4032.0/1260.0),vMapUv.y);
           vec4 westSample=texture2D(uWestOrtho,uvWest);
-          // scripts/roofs_survey.py aligns the 2048 px image to 3996 m.
-          // Terrain spans 4032 m. The fitted vertical offset is -1 image px.
-          vec2 uvCentre=(vMapUv-.5)*(4032.0/3996.0)+vec2(.5,.5+1.0/2048.0);
-          vec4 mainSample=mix(westSample,texture2D(map,uvCentre),smoothstep(-.0005,.0005,vMapUv.x));
+          // Orthophoto mosaic 2024 (GKÚ, NLC, CC BY 4.0), cut to the terrain
+          // by scripts/aerial/: 4032 m in 4096 px.
+          vec4 mainSample=mix(westSample,texture2D(map,vMapUv),smoothstep(-.0005,.0005,vMapUv.x));
           vec2 uvSouth=vec2((vMapUv.x*4032.0+1260.0)/5292.0,1.0+vMapUv.y*4032.0/189.0);
           diffuseColor*=mix(texture2D(uSouthOrtho,uvSouth),mainSample,smoothstep(-.0005,.0005,vMapUv.y));
           vec4 ground = texture2D(uSurvey, vSurvey)*step(0.,vSurvey.x)*step(0.,vMapUv.y);
           vec3 surveyBase = mix(diffuseColor.rgb,ground.rgb,0.84 * ground.a);
           float groundLum = dot(surveyBase, vec3(0.299,0.587,0.114));
           float leaf = (surveyBase.g - dot(surveyBase.rb,vec2(.55,.45))) / (groundLum+.03);
-          float vegetation = smoothstep(.015,.18,leaf);
+          float vegetation = smoothstep(.05,.16,leaf);
           vec3 meadow = texture2D(uDetailMap, vMapUv * 540.0).rgb;
           vec3 turf = mix(surveyBase, meadow * 1.65, .64);
           vec3 stone = clamp(surveyBase,vec3(.11),vec3(.57));
           diffuseColor.rgb = mix(stone, turf, vegetation);
           `);
       };
-      m.customProgramCacheKey = () => 'terrainOrthoDetailV6';
+      m.customProgramCacheKey = () => 'terrainOrthoDetailV7';
       return m;
     })(),
     parkingLot: (() => {
@@ -534,8 +537,8 @@ export function createMaterialLibrary(renderer) {
     sidewalk: makeStd('T_HF_Sidewalk_Paver.jpg', 'T_HF_Sidewalk_Paver_N.jpg', { roughness: 0.84, color: 0xcfd0d2, nScale: 0.74, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
     curbConcrete: makeStd('T_HF_Concrete_Curb.jpg', 'T_HF_Concrete_Curb_N.jpg', { roughness: 0.86, color: 0xd0d2d0, nScale: 0.52 }),
     cobble: makeStd('T_HF_Square_Granite.jpg', 'T_HF_Square_Granite_N.jpg', { roughness: 0.76, color: 0xc0c2c6, nScale: 0.84, mirrored: true, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
-    cycleway: makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.78, color: 0xb54b3a, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }),
-    railBallast: makeStd('T_HF_Rail_Ballast.jpg', 'T_HF_Rail_Ballast_N.jpg', { roughness: 0.94, color: 0xc8c4be, nScale: 0.95 }),
+    cycleway: Object.assign(makeStd('T_HF_Asphalt_Road.jpg', 'T_HF_Asphalt_Road_N.jpg', { roughness: 0.84, color: 0xd4d8dc, nScale: 0.55, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), { vertexColors: true }),
+    railBallast: makeStd('T_HF_Rail_Ballast.jpg', 'T_HF_Rail_Ballast_N.jpg', { roughness: 0.94, color: new THREE.Color(3.4, 3.15, 2.8), nScale: 0.95 }),
 
     // Dedicated smooth Baroque Church Plaster — authentic Rimavská Sobota warm peach-cream & crisp white trim!
     churchPlaster: makeStd('T_HF_Plaster_Stucco.jpg', 'T_HF_Plaster_Stucco_N.jpg', { roughness: 0.82, color: 0xf4e4cb, nScale: 0.45 }),

@@ -23,7 +23,14 @@ dk.traverse(o=>{
 assert.ok(details>300);
 assert.equal(civicTops[2166],20.25);
 assert.ok(Math.abs(box.max.y-dk.position.y-20.25)<.01);
-assert.equal(colliders.filter(c=>c.type==='obox').length,1);
+// Main volume and the north hall that steps 4 m out of it.
+assert.equal(colliders.filter(c=>c.type==='obox').length,2);
+// The atrium between the wings is open to the sky.
+{
+  dk.updateMatrixWorld(true);
+  const from=dk.localToWorld(new THREE.Vector3(10,60,-5)),hit=new THREE.Raycaster(from,new THREE.Vector3(0,-1,0)).intersectObject(dk,true);
+  assert.equal(hit.length,0);
+}
 
 const data = read('rs-buildings-3d'), scan = read('rs-scan-facades');
 useMeasuredHeights(data,read('rs-bu'),scan.facades,read('rs-height-estimates'));

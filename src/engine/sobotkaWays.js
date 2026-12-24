@@ -1,3 +1,4 @@
+import {deckLevel} from './aerialGround.js';
 import {driveway138} from './sobotkaDrive138.js';
 import {MeshStandardMaterial} from 'three';
 
@@ -35,7 +36,10 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
     const field=!bridge&&earth.has(surface);
     const key=field?'westTrail':surface==='asphalt'?'roadPlain':'sidewalk';
     const rise=field ? .085 : .126;
+    let dir=null;
     const at=(x,z,lift=0)=>{
+      const deck=dir&&deckLevel(dem,x,z,10,dir);
+      if(deck&&deck.w>.3)return [x,deck.y+.2,z];
       let y=grade(x,z)+rise+(.24-rise)*lift;
       if(!bridge&&lift<.05&&roadAt){
         const ry=roadAt(x,z);
@@ -49,6 +53,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
     for(let i=1;i<p.length;i++){
       const [x,z]=p[i-1],[a,b]=p[i],dx=a-x,dz=b-z,L=Math.hypot(dx,dz);
       if(L<.01)continue;
+      dir=[dx/L,dz/L];
       const nx=-dz*width/(2*L),nz=dx*width/(2*L),steps=Math.ceil(L/(field ? 1.4 : 1.4));
       const start=decks.get(p[i-1].join()),end=decks.get(p[i].join());
       // Crown long spans over the river. Keep both approaches flush and

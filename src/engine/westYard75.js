@@ -11,7 +11,7 @@ function matches(b){
     b.rf?.m==='flat'&&!b.calibrated&&!b.zbgis&&!b.airborneRoof&&!b.square&&
     !b.ho?.length&&!b.f?.some(Boolean)&&b.p?.length===4&&
     ring.every(([x,z],i)=>b.p[i]?.[0]===x&&b.p[i][1]===z)&&
-    Math.abs(b.yg+.14-6.153)<.01;
+    Math.abs(b.yg-(b.groundShift||0)+.14-6.153)<.01;
 }
 
 export function prepareWestYard75(models){
