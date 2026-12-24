@@ -717,7 +717,8 @@ def town_job(job):
         z.writestr('result.json', json.dumps(result))
         z.writestr('plan.json', json.dumps(rows))
         z.writestr('lost.json', json.dumps(lost))
-    if len(lost) < 5:
+    # A few damaged pictures only thin out the views. Without the Drive all fail.
+    if len(lost) < max(5, .3*len(files)):
         tmp = out/f'.{n}.tmp'
         tmp.write_bytes(buf.getvalue())
         tmp.replace(out/f'{n}.zip')
