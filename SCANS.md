@@ -238,3 +238,10 @@ Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 3
   `scripts/photo-walls-review.json` sú steny vyradené (`skip`) a výrezy s ľuďmi a autami
   (`hide`), ktoré `pack` nahradí omietkou tej istej steny.
 - Modrá obloha popri kraji steny sa odstraňuje (`sky_of`).
+
+### Dokončené mesto v48
+
+- Všetkých 36 častí `part_` a 26 častí `more_` z notebooku.
+- `drop` v `scripts/photo-walls-review.json`: obrázok nie je stena (obloha, zeleň, auto), nepoužije
+  sa ani jeho farba.
+- Čierny držiak kamery na strmých záberoch vysokých domov sa odstraňuje (`mount_of`).
