@@ -567,6 +567,20 @@ def sky_of(img):
     return cv2.dilate(np.uint8(out), np.ones((9, 9), 'u1')) > 0
 
 
+def mount_of(img):
+    """The black camera mount that hangs into steep views of tall houses."""
+    h, w = img.shape[:2]
+    dark = np.uint8(cv2.GaussianBlur(img.max(2), (9, 9), 0) < 62)
+    dark = cv2.morphologyEx(dark, cv2.MORPH_OPEN, np.ones((max(5, w//14),)*2, 'u1'))
+    _, tags, stats, _ = cv2.connectedComponentsWithStats(dark)
+    out = np.zeros((h, w), 'u1')
+    for t in range(1, len(stats)):
+        m = tags == t
+        if stats[t][4] > .006*h*w and stats[t][3] > .05*h and m[:3].any(0).mean() > .12:
+            out |= np.uint8(m)
+    return cv2.dilate(out, np.ones((max(9, w//18),)*2, 'u1')) > 0
+
+
 def finish(rgba, w):
     """Complete a baked wall. Returns the picture, its paint and its windows."""
     scale = rgba.shape[1]/w['seg']
@@ -574,6 +588,8 @@ def finish(rgba, w):
     img = no_surveyor(rgba[..., :3].copy(), scale).astype('f')
     valid = rgba[..., 3] > 127 if rgba.shape[2] == 4 else np.ones(img.shape[:2], bool)
     valid &= ~sky_of(rgba[..., :3])
+    if w['h'] > 15:
+        valid &= ~mount_of(rgba[..., :3])
     H, W = valid.shape
     img, valid, seen = complete(img, valid, scale)
     if not valid.all():
@@ -647,7 +663,7 @@ def pack(works, size=2048, gap=4):
         plan = {r['key']: r for r in json.loads((work/'plan.json').read_text())}
         for key, share in json.loads((work/'result.json').read_text()).items():
             r = plan[key]
-            if key not in walls or r['solid'] < .75 and key not in review['keep']:
+            if key not in walls or key in review['drop'] or r['solid'] < .75 and key not in review['keep']:
                 continue
             if share > best.get(key, (0,))[0]:
                 best[key] = share, next((work/'walls').glob(key+'.*')), key not in review['skip'] and (approved(r, share) or key in review['keep'])
