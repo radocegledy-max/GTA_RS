@@ -544,12 +544,36 @@ def no_surveyor(img, scale):
     return out.astype('u1')
 
 
+def sky_of(img):
+    """Blue sky beside a wall drawn a little too wide or too high."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    blue = (hsv[..., 0] > 96) & (hsv[..., 0] < 122) & (hsv[..., 1] > 70) & (hsv[..., 2] > 125)
+    calm = cv2.blur(abs(cv2.Laplacian(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), cv2.CV_32F)), (9, 9)) < 9
+    H, W = blue.shape
+    out = np.zeros((H, W), bool)
+    _, tags, stats, _ = cv2.connectedComponentsWithStats(cv2.morphologyEx(np.uint8(blue & calm), cv2.MORPH_CLOSE, np.ones((5, 5), 'u1')))
+    for t in range(1, len(stats)):
+        area = stats[t][4]
+        if area < .004*H*W:
+            continue
+        m = tags == t
+        sides = [m[:3].any(0).mean(), m[:, :3].any(1).mean()*.6, m[:, -3:].any(1).mean()*.6]
+        # A bluish wall resembles the rest of its picture.
+        if np.abs(np.median(img[m], 0)-np.median(img[~m], 0)).max() < 45 or np.median(hsv[..., 1][m]) < 85:
+            continue
+        # A blue house is blue in its middle as well.
+        if max(sides) > .1 and m[H//3:2*H//3, W//3:2*W//3].mean() < .1:
+            out |= m
+    return cv2.dilate(np.uint8(out), np.ones((9, 9), 'u1')) > 0
+
+
 def finish(rgba, w):
     """Complete a baked wall. Returns the picture, its paint and its windows."""
     scale = rgba.shape[1]/w['seg']
     # Fully seen pictures and those of the first run carry no mask.
     img = no_surveyor(rgba[..., :3].copy(), scale).astype('f')
     valid = rgba[..., 3] > 127 if rgba.shape[2] == 4 else np.ones(img.shape[:2], bool)
+    valid &= ~sky_of(rgba[..., :3])
     H, W = valid.shape
     img, valid, seen = complete(img, valid, scale)
     if not valid.all():
@@ -595,6 +619,20 @@ def finish(rgba, w):
     return img.astype('u1'), paint, seen
 
 
+def finish_job(job):
+    key, file, w, hide = job
+    cv2.setNumThreads(1)
+    img = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
+    if hide:
+        # People and vehicles are nobody's façade: the wall goes on behind them.
+        if img.shape[2] == 3:
+            img = np.dstack([img, np.full(img.shape[:2], 255, 'u1')])
+        H, W = img.shape[:2]
+        for a, b, c, d in hide:
+            img[round(b*H):round(d*H), round(a*W):round(c*W), 3] = 0
+    return key, finish(img, w)
+
+
 def approved(r, share):
     return share >= .65 and r['relief'] <= .12 and r['solid'] >= .75
 
@@ -615,9 +653,11 @@ def pack(works, size=2048, gap=4):
                 best[key] = share, next((work/'walls').glob(key+'.*')), key not in review['skip'] and (approved(r, share) or key in review['keep'])
     looks = defaultdict(list)
     ready = {}
+    with Pool(4) as pool:
+        done = dict(pool.imap_unordered(finish_job, ((k, b[1], walls[k], review['hide'].get(k)) for k, b in best.items()), 8))
     for key, (share, file, shown) in best.items():
         w = walls[key]
-        img, paint, seen = finish(cv2.imread(str(file), cv2.IMREAD_UNCHANGED), w)
+        img, paint, seen = done[key]
         scale = img.shape[1]/w['seg']
         look = dict(n=[round(w['nx'], 3), round(w['nz'], 3)], a=round(w['seg']*w['h']*share), c='#%02x%02x%02x' % tuple(int(v) for v in paint[::-1]), w=[])
         looks[key.split('_')[0]].append(look)
