@@ -230,3 +230,11 @@ Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 3
 - Balkónové priečelia ostávajú modelované, z fotky majú farbu a okná.
 - `RS_fasady.ipynb` nadväzuje na hotové časti `part_NNN.zip` z v45 a dorobí `more_NNN.zip`
   s čiastočne viditeľnými stenami. Tie nesú priehľadnosť, doplnenie prebieha až v `pack`.
+
+### Celé mesto v47
+
+- Prvých 32 z 36 častí notebooku: 1 265 stien na 1 041 budovách.
+- Všetky obrázky boli prezreté a prešli detektorom ľudí a vozidiel. V
+  `scripts/photo-walls-review.json` sú steny vyradené (`skip`) a výrezy s ľuďmi a autami
+  (`hide`), ktoré `pack` nahradí omietkou tej istej steny.
+- Modrá obloha popri kraji steny sa odstraňuje (`sky_of`).
