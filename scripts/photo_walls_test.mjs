@@ -48,3 +48,33 @@ test('sharp pages load near the camera, stay within the limit and are released',
   photos.update(1000,1000);await settle();
   assert.equal(sharp().length,0);
 });
+
+test('a side nobody photographed borrows paint and windows of its own house only',()=>{
+  const photos=createPhotoWalls({...data,looks:{
+    7:[{n:[0,1],a:40,c:'#a08060',w:[[0,0,0,64,96,1,1.5]]}],
+    1000702:[{n:[1,0],a:90,c:'#305070',w:[]}],
+  }},{},()=>new Promise(()=>{}));
+  assert.equal(photos.look(8,0,1),null);
+  // The opposite side first, whatever the size of the gable picture.
+  const back=photos.look(7,0,-1);
+  assert.ok(back.parallel&&back.tint[0]>back.tint[2]);
+  // Parts of one house share their looks, a gable borrows the windows.
+  const gable=photos.look(1000701,-1,0);
+  assert.ok(gable.tint[2]>gable.tint[0]);
+  assert.equal(gable.windows.length,1);
+  const pane=photos.pane(back,1.1,1.4,3);
+  assert.equal(pane.mat,'photoWall_0');
+  assert.ok(pane.w>=1.1&&pane.h>=1.4);
+  // A wide shop front never becomes a stretched window.
+  assert.equal(photos.pane(back,4,2.5,3),null);
+});
+
+test('borrowed windows lie on their page',()=>{
+  for(const list of Object.values(data.looks))for(const q of list){
+    assert.match(q.c,/^#[0-9a-f]{6}$/);
+    for(const [p,x0,y0,x1,y1,w,h] of q.w){
+      assert.ok(p<data.pages.length&&x0>=0&&y0>=0&&x1<=data.size&&y1<=data.size&&x0<x1&&y0<y1);
+      assert.ok(w>.4&&w<3.6&&h>.4&&h<3);
+    }
+  }
+});

@@ -407,7 +407,7 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
     valid = cv2.morphologyEx(valid, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
     valid = valid[size:-size, size:-size] > 0
     share = valid.mean()
-    if share < .3:
+    if share < .2:
         return None, float(share)
     # The shaded side of a street was exposed for the sunny one and lit by the
     # sky. Remove the blue cast of a grey wall, a coloured one keeps its hue.
@@ -417,6 +417,141 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
         img = img*(mid.mean()/np.maximum(mid, 1))**grey
     level = np.percentile(img[valid].mean(1), 65)
     img = np.clip(img*np.clip(160/max(level, 1), .75, 1.9), 0, 255)
+    return np.dstack([img, np.where(valid, 255, 0)]).astype('u1'), float(share)
+
+
+def paint_of(img, valid):
+    """The render: brighter than glass and joints, darker than highlights."""
+    near = img[valid]
+    lum = near.mean(1)
+    return np.median(near[(lum >= np.percentile(lum, 40)) & (lum <= np.percentile(lum, 85))], 0)
+
+
+def windows(img, valid, scale):
+    """Whole windows in view as pixel boxes x0, y0, x1, y1, with their surround."""
+    H, W = valid.shape
+    lab = cv2.cvtColor(img.astype('u1'), cv2.COLOR_BGR2LAB).astype('f')
+    # Paint of the neighbourhood, elevations may have several colours.
+    base = cv2.cvtColor(np.uint8(paint_of(img, valid))[None, None], cv2.COLOR_BGR2LAB)[0, 0].astype('f')
+    d = lab-base
+    far = np.hypot(np.hypot(d[..., 0]*.7, d[..., 1]*1.6), d[..., 2]*1.6)
+    mask, plain = valid & (far > 26), far < 34
+    k = max(3, round(.12*scale)) | 1
+    mask = cv2.morphologyEx(np.uint8(mask), cv2.MORPH_CLOSE, np.ones((k, k), 'u1'))
+    k = max(3, round(.3*scale)) | 1
+    mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, np.ones((k, k), 'u1'))
+    out = []
+    _, tags, stats, _ = cv2.connectedComponentsWithStats(mask)
+    for t in range(1, len(stats)):
+        x, y, w, h, area = stats[t]
+        if not (.55 < w/scale < 3.2 and .55 < h/scale < 2.5 and area > .8*w*h):
+            continue
+        if x < 4 or y < 4 or x+w > W-4 or y+h > H-.45*scale:
+            continue
+        g = max(2, round(.05*scale))
+        box = x-g, y-g, x+w+g, y+h+g
+        around = np.s_[max(0, y-2*g):y+h+2*g, max(0, x-2*g):x+w+2*g]
+        inner = lab[y:y+h, x:x+w, 0]
+        # Plain wall all around, else it is a piece of a glazed band or balcony.
+        ring = np.r_[plain[max(0, y-3*g):max(1, y-g), x:x+w].ravel(), plain[y+h+g:y+h+3*g, x:x+w].ravel()]
+        side = np.r_[plain[y:y+h, max(0, x-3*g):max(1, x-g)].ravel(), plain[y:y+h, x+w+g:x+w+3*g].ravel()]
+        if min(ring.mean(), side.mean()) < .85:
+            continue
+        # Burnt out reflections, wider than any frame, look wrong repeated.
+        e = max(3, round(.2*scale))
+        if cv2.erode(np.uint8(inner > 205), np.ones((e, e), 'u1')).mean() > .01:
+            continue
+        # Glass is dark and varied, a sign, a patch or a shadow is even.
+        if valid[around].mean() > .985 and np.percentile(inner, 30) < base[0]-22 and inner.std() > 17:
+            out.append(tuple(int(max(0, v)) for v in box))
+    return out
+
+
+def complete(img, valid, scale):
+    """Hidden windows after the storeys and columns seen on the same wall."""
+    seen = windows(img, valid, scale)
+    img, valid = img.copy(), valid.copy()
+    if len(seen) < 2:
+        return img, valid, seen
+
+    def lines(i, size):
+        groups = []
+        for b in sorted(seen, key=lambda b: b[i]+b[i+2]):
+            c = (b[i]+b[i+2])/2
+            if groups and c-np.mean(groups[-1]) < .35*size:
+                groups[-1].append(c)
+            else:
+                groups.append([c])
+        return [float(np.mean(g)) for g in groups]
+    cols, rows = lines(0, scale*1.6), lines(1, scale*1.6)
+    # Storeys repeat at an even height.
+    if len(rows) > 1:
+        gap = np.diff(rows)
+        step = float(np.median(gap))
+        if 2.4*scale < step < 3.8*scale and np.ptp(gap) < .25*scale:
+            while rows[-1]+step+.9*scale < len(img):
+                rows.append(rows[-1]+step)
+    H, W = valid.shape
+    done = [b for b in seen]
+    for cy in rows:
+        for cx in cols:
+            if any(abs((b[0]+b[2])/2-cx) < .9*scale and abs((b[1]+b[3])/2-cy) < .9*scale for b in done):
+                continue
+            # The same column first, then the same storey.
+            src = min(seen, key=lambda b: (abs((b[0]+b[2])/2-cx) > .5*scale, abs((b[1]+b[3])/2-cy)))
+            w, h = src[2]-src[0], src[3]-src[1]
+            x, y = round(cx-w/2), round(cy-h/2)
+            if x < 0 or y < 0 or x+w > W or y+h > H or valid[y:y+h, x:x+w].mean() > .6:
+                continue
+            img[y:y+h, x:x+w] = img[src[1]:src[3], src[0]:src[2]]
+            valid[y:y+h, x:x+w] = True
+            done.append((x, y, x+w, y+h))
+    return img, valid, seen
+
+
+def no_surveyor(img, scale):
+    """The rider with the scanner mirrors in the glass, in a bright vest."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    tone = (hsv[..., 0] > 25) & (hsv[..., 0] < 62)
+    sure = tone & (hsv[..., 1] > 120) & (hsv[..., 2] > 110)
+    if not sure.any():
+        return img
+    vest = np.uint8(tone & (hsv[..., 1] > 75) & (hsv[..., 2] > 60))
+    k = max(3, round(.06*scale)) | 1
+    vest = cv2.morphologyEx(vest, cv2.MORPH_CLOSE, np.ones((k, k), 'u1'))
+    out = img.astype('f')
+    _, tags, stats, _ = cv2.connectedComponentsWithStats(vest)
+    for t in np.unique(tags[sure & (vest > 0)]):
+        x, y, w, h, area = stats[t]
+        m = round(.25*scale)
+        box = np.s_[max(0, y-m):y+h+m, max(0, x-m):x+w+m]
+        lum = hsv[..., 2][box]
+        if not .004 < area/scale**2 < .6 or np.median(lum) > 130:
+            continue
+        # The whole figure in the colour of the dark glass around it.
+        fig = np.zeros(lum.shape, 'f')
+        part = tags[box] == t
+        k = round(.12*scale) | 1
+        fig[cv2.dilate(np.uint8(part), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))) > 0] = 1
+        plain = (fig == 0) & (lum < 130)
+        if plain.sum() < 20:
+            continue
+        glass = np.median(out[box][plain], 0)
+        soft = cv2.GaussianBlur(fig, (0, 0), max(1, .02*scale))[..., None]
+        # Frames in front of the glass stay.
+        soft = soft*((lum < 200) | part)[..., None]
+        out[box] = out[box]*(1-soft)+glass*soft
+    return out.astype('u1')
+
+
+def finish(rgba, w):
+    """Complete a baked wall. Returns the picture, its paint and its windows."""
+    scale = rgba.shape[1]/w['seg']
+    # Fully seen pictures and those of the first run carry no mask.
+    img = no_surveyor(rgba[..., :3].copy(), scale).astype('f')
+    valid = rgba[..., 3] > 127 if rgba.shape[2] == 4 else np.ones(img.shape[:2], bool)
+    H, W = valid.shape
+    img, valid, seen = complete(img, valid, scale)
     if not valid.all():
         # Behind cars and shrubs only the plain render found around them.
         fill = np.zeros_like(img)
@@ -452,12 +587,16 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
                 fill = np.where(foot[..., None], paint[None], fill)
         soft = cv2.GaussianBlur(cv2.erode(valid.astype('f'), np.ones((5, 5))), (0, 0), 2)[..., None]
         img = np.where(valid[..., None], img*soft+cv2.dilate(fill, np.ones((21, 21)))*(1-soft), fill)
-    img = img.astype('u1')
-    return img, float(share)
+    paint = paint_of(img, valid)
+    # Sky light on a grey side is not its paint, see bake().
+    if paint[0] > paint[2]:
+        grey = np.clip(1.6-4*np.ptp(paint)/max(paint.max(), 1), .25, 1)
+        paint = paint*(paint.mean()/np.maximum(paint, 1))**grey
+    return img.astype('u1'), paint, seen
 
 
 def approved(r, share):
-    return share >= .75 and r['relief'] <= .12 and r['solid'] >= .75
+    return share >= .65 and r['relief'] <= .12 and r['solid'] >= .75
 
 
 def pack(works, size=2048, gap=4):
@@ -470,21 +609,39 @@ def pack(works, size=2048, gap=4):
         plan = {r['key']: r for r in json.loads((work/'plan.json').read_text())}
         for key, share in json.loads((work/'result.json').read_text()).items():
             r = plan[key]
-            if key in review['skip'] or key not in walls or not (approved(r, share) or key in review['keep']):
+            if key not in walls or r['solid'] < .75 and key not in review['keep']:
                 continue
             if share > best.get(key, (0,))[0]:
-                best[key] = share, next((work/'walls').glob(key+'.*'))
+                best[key] = share, next((work/'walls').glob(key+'.*')), key not in review['skip'] and (approved(r, share) or key in review['keep'])
+    looks = defaultdict(list)
+    ready = {}
+    for key, (share, file, shown) in best.items():
+        w = walls[key]
+        img, paint, seen = finish(cv2.imread(str(file), cv2.IMREAD_UNCHANGED), w)
+        scale = img.shape[1]/w['seg']
+        look = dict(n=[round(w['nx'], 3), round(w['nz'], 3)], a=round(w['seg']*w['h']*share), c='#%02x%02x%02x' % tuple(int(v) for v in paint[::-1]), w=[])
+        looks[key.split('_')[0]].append(look)
+        if shown:
+            ready[key] = img, look, seen, scale
+            continue
+        # Remains of cars, trees or neighbours: only the paint is of use.
+        if key in review['skip']:
+            continue
+        # A balconied front stays modelled. It still lends two windows.
+        for n, (a, b, c, d) in enumerate(sorted(seen, key=lambda b: -(b[2]-b[0])*(b[3]-b[1]))[:2]):
+            walls[f'{key}:{n}'] = dict(w, h=(d-b)/scale)
+            ready[f'{key}:{n}'] = img[b:d, a:c], look, [(0, 0, c-a, d-b)], scale
 
     def order(key):
         w = walls[key]
         i, j = int((w['x0']+4000)//100), int((w['z0']+4000)//100)
         return sum(((i >> b & 1) << 2*b) | ((j >> b & 1) << 2*b+1) for b in range(8)), key
     pages, out, shelf = [], {}, None
-    pending = sorted(best, key=order)
+    pending = sorted(ready, key=order)
     for lo in range(0, len(pending), 40):
         # Shelves waste little when neighbours of similar height follow each other.
         for key in sorted(pending[lo:lo+40], key=lambda k: -walls[k]['h']):
-            img = cv2.imread(str(best[key][1]))
+            img, look, seen, scale = ready[key]
             img = cv2.copyMakeBorder(img, gap, gap, gap, gap, cv2.BORDER_REPLICATE)
             h, w = img.shape[:2]
             if shelf and shelf[0]+w > size:
@@ -495,7 +652,10 @@ def pack(works, size=2048, gap=4):
             x, y = shelf[:2]
             pages[-1]['img'][y:y+h, x:x+w] = img
             pages[-1]['keys'].append(key)
-            out[key] = [len(pages)-1, x+gap, y+gap, x+w-gap, y+h-gap]
+            if ':' not in key:
+                out[key] = [len(pages)-1, x+gap, y+gap, x+w-gap, y+h-gap]
+            for a, b, c, d in seen[:6]:
+                look['w'].append([len(pages)-1, x+gap+a, y+gap+b, x+gap+c, y+gap+d, round((c-a)/scale, 2), round((d-b)/scale, 2)])
             shelf = [x+w, y, max(shelf[2], h)]
     folder = ROOT/'public/textures/photo-walls'
     folder.mkdir(parents=True, exist_ok=True)
@@ -515,8 +675,8 @@ def pack(works, size=2048, gap=4):
         xs, zs = [v for w in q for v in (w['x0'], w['x1'])], [v for w in q for v in (w['z0'], w['z1'])]
         meta.append([round(v) for v in (min(xs), min(zs), max(xs), max(zs))])
     (ROOT/'public/data/rs-photo-walls.json').write_text(json.dumps(
-        {'v': mark.hexdigest()[:8], 'size': size, 'pages': meta, 'walls': out}, separators=(',', ':')))
-    print('walls', len(out), 'pages', len(pages))
+        {'v': mark.hexdigest()[:8], 'size': size, 'pages': meta, 'walls': out, 'looks': looks}, separators=(',', ':')))
+    print('walls', len(out), 'pages', len(pages), 'buildings', len(looks), 'windows', sum(len(k['w']) for v in looks.values() for k in v))
 
 
 PART = 60
@@ -550,7 +710,7 @@ def town_job(job):
         for rec in rows:
             img, share = bake(walls[rec['key']], rec, poses, lift, ground, images)
             result[rec['key']] = round(share, 3)
-            if img is not None and approved(rec, share):
+            if img is not None:
                 z.writestr(f"walls/{rec['key']}.webp", cv2.imencode('.webp', img, [cv2.IMWRITE_WEBP_QUALITY, 88])[1].tobytes())
             else:
                 result.pop(rec['key'])
@@ -558,9 +718,9 @@ def town_job(job):
         z.writestr('plan.json', json.dumps(rows))
         z.writestr('lost.json', json.dumps(lost))
     if len(lost) < 5:
-        tmp = out/f'.part_{n:03d}.tmp'
+        tmp = out/f'.{n}.tmp'
         tmp.write_bytes(buf.getvalue())
-        tmp.replace(out/f'part_{n:03d}.zip')
+        tmp.replace(out/f'{n}.zip')
     return n, len(result), lost
 
 
@@ -588,31 +748,37 @@ def town(source, out, lift=1.9):
     print('Panorámy s polohou', len(poses), flush=True)
     if not poses:
         return
-    plan = out/'plan.json'
-    if plan.exists():
-        rows = json.loads(plan.read_text())
-    else:
+    # The first run (v45) planned only the clean walls. Its parts are kept.
+    first, plan = out/'plan.json', out/'plan_more.json'
+    rows = json.loads(first.read_text()) if first.exists() else []
+    if not plan.exists():
+        print('Plánujem steny, niekoľko minút', flush=True)
+        old = {r['key'] for r in rows}
         jobs = sorted(candidates(load_walls(), poses, lift, ground), key=lambda j: (j[0]['x0']//80, j[0]['z0']//80))
         with Pool() as pool:
-            rows = [r for r in pool.imap(study, jobs, 16) if r and r['views'] and r['full'] > .7 and approved(r, 1)]
+            more = [r for r in pool.imap(study, (j for j in jobs if j[0]['key'] not in old), 16)
+                    if r and r['views'] and r['full'] > .2 and r['solid'] >= .75]
         # Hlavne namestie first, then outwards in cells of 100 m.
         at = {w['key']: w for w in load_walls()}
-        rows.sort(key=lambda r: (round(np.hypot(at[r['key']]['x0']+337, at[r['key']]['z0']+68)/120),
+        more.sort(key=lambda r: (round(np.hypot(at[r['key']]['x0']+337, at[r['key']]['z0']+68)/120),
                                  round(np.arctan2(at[r['key']]['z0']+68, at[r['key']]['x0']+337), 1), r['key']))
-        plan.write_text(json.dumps(rows))
-    parts = [rows[i:i+PART] for i in range(0, len(rows), PART)]
+        plan.write_text(json.dumps(more))
+    more = json.loads(plan.read_text())
+    parts = [(f'{kind}_{i//PART:03d}', q[i:i+PART]) for kind, q in (('part', rows), ('more', more)) for i in range(0, len(q), PART)]
+    rows = rows+more
     print('Steny', len(rows), 'snímky', len({v[0] for r in rows for v in r['views']}), 'časti', len(parts), flush=True)
     todo = []
-    for n, part in enumerate(parts):
-        if not (out/f'part_{n:03d}.zip').exists():
+    for n, part in parts:
+        if not (out/f'{n}.zip').exists():
             use = {v[0] for r in part for v in r['views']}
             todo.append((n, part, {k: files[k] for k in use if k in files}, out, lift, ground, {k: poses[k] for k in use if k in poses}))
     done = len(parts)-len(todo)
+    print('Hotové časti', done, flush=True)
     with Pool(2) as pool:
         for n, count, lost in pool.imap_unordered(town_job, todo):
             done += 1
-            print(f'{done}/{len(parts)} · časť {n}: {count} stien' + (f' · nečitateľné {len(lost)}' if lost else ''), flush=True)
-    left = [n for n in range(len(parts)) if not (out/f'part_{n:03d}.zip').exists()]
+            print(f'{done}/{len(parts)} · {n}: {count} stien' + (f' · nečitateľné {len(lost)}' if lost else ''), flush=True)
+    left = [n for n, _ in parts if not (out/f'{n}.zip').exists()]
     print('HOTOVO' if not left else f'Chýbajú časti {left}, spusti znova', flush=True)
 
 
@@ -668,7 +834,7 @@ def main():
     result = {}
     for rec in json.loads((o.work/'plan.json').read_text()):
         img, share = bake(walls[rec['key']], rec, poses, o.lift, ground, images)
-        if img is not None and share > .3:
+        if img is not None:
             cv2.imwrite(str(out/(rec['key']+'.png')), img)
             result[rec['key']] = round(share, 3)
     (o.work/'result.json').write_text(json.dumps(result))
