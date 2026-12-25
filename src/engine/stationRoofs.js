@@ -4,10 +4,9 @@
 import {Color} from 'three';
 import {roofBox} from './rimava.js';
 import wash60 from '../data/carwash60.json' with {type:'json'};
+import {carwash61,washWall61,washPost61,washKiosk61,washDetails61} from './carwash61.js';
 
 const carbaxYellow=new Color('#e59f0d').toArray();
-const carbaxWall=new Color('#69582d').toArray();
-const carbaxRoom=new Color('#7b7778').toArray();
 const carbaxVacuum=new Color('#4b473e').toArray();
 const carbaxKiosk=new Color('#6e6a70').toArray();
 
@@ -80,9 +79,11 @@ function renderCarBax4270(b,builder,dem,grid){
   // Five wash-bay partition walls (V=4.25, 9.25, 14.25, 27.25, 32.25) with yellow steel posts
   for(const v of [4.25,9.25,14.25,27.25,32.25]){
     const fl=floorAt(eu,v);
-    box(eu,v,fl,2.92,6.15,.22,'plasterClean',carbaxWall);
-    box(eu,v,2.92,3.04,6.20,.26,'anthraciteMetal');
-    for(const pu of [22.75,28.90])box(pu,v,fl,3.22,.26,.28,'plasterClean',carbaxYellow);
+    // v61: yellow walls to 2.8 m between grey steel posts (carwash61.json).
+    const wt=carwash61.east.partitions.top;
+    box(eu,v,fl,wt,6.15,.22,'plasterClean',washWall61);
+    box(eu,v,wt,wt+.1,6.20,.26,'anthraciteMetal');
+    for(const pu of [22.75,28.90])box(pu,v,fl,3.22,.26,.28,'plasterClean',washPost61);
     collider(eu,v,6.28,.34);
   }
   // v60: no roof beyond the last partition. A steel mast stands 4 m north
@@ -97,9 +98,10 @@ function renderCarBax4270(b,builder,dem,grid){
   // Central closed technical container (SRF1 U=22.70..28.95, V=19.25..22.25)
   {
     const fl=floorAt(eu,20.75);
-    box(eu,20.75,fl,3.22,6.25,3.00,'plasterClean',carbaxRoom);
+    box(eu,20.75,fl,3.22,6.25,3.00,'plasterClean',washKiosk61);
     box(eu,20.75,3.04,3.22,6.32,3.08,'anthraciteMetal');
-    for(const pu of [22.75,28.90])box(pu,20.75,fl,3.22,.16,3.06,'plasterClean',carbaxYellow);
+    for(const pu of [22.75,28.90])for(const pv of [19.25,22.25])box(pu,pv,fl,3.22,.26,.28,'plasterClean',washPost61);
+    washDetails61(builder,{point,box,floorAt});
     collider(eu,20.75,6.32,3.08);
   }
 
@@ -112,12 +114,17 @@ function renderCarBax4270(b,builder,dem,grid){
   // v60: the rear fascia is grey in the scan, only the drive side is yellow.
   box(9.19,wv,3.08,3.74,.03,wl,'plasterClean',new Color().setRGB(...wash60.west.back.map(c=>c/255),'srgb').toArray());
 
-  // Six vacuum bay divider screens/posts (SRF1 V=9.85, 14.65, 19.25, 23.85, 28.50, 33.15)
-  for(const v of [9.85,14.65,19.25,23.85,28.50,33.15]){
-    const fl=floorAt(wu,v);
-    box(wu,v,fl,2.82,4.30,.18,'plasterClean',carbaxVacuum);
-    for(const pu of [9.50,13.95])box(pu,v,fl,3.02,.22,.24,'plasterClean',carbaxYellow);
-    collider(wu,v,4.45,.28);
+  // v61: the scan has a row of columns at the back and only three low
+  // screens; the six full dividers of the former model are not in it.
+  for(const v of carwash61.west.columns.v){
+    const pu=carwash61.west.columns.u,fl=floorAt(pu,v);
+    box(pu,v,fl,3.02,.22,.24,'plasterClean',washPost61);
+    collider(pu,v,.3,.3);
+  }
+  for(const {v,u:[a,c]} of carwash61.west.screens){
+    const fl=floorAt((a+c)/2,v);
+    box((a+c)/2,v,fl,carwash61.west.screenTop,c-a,.18,'plasterClean',carbaxVacuum);
+    collider((a+c)/2,v,c-a+.1,.28);
   }
   // North utility kiosk under west canopy (SRF1 U=9.30..14.60, V=38.65..41.25)
   {

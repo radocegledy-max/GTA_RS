@@ -40,7 +40,7 @@ test('4801: the gym is its own low body on the unchanged ring',()=>{
   assert.equal(b.p.length,100);
   assert.equal(b.h,h);
   assert.ok(gym.gym.hall.wall<h-8,'gym eave far below the school eave');
-  assert.deepEqual([gym.gym.hall.wall,gym.gym.hall.ridge,gym.gym.annex.h,gym.gym.link.h],[7.2,12.45,3.3,4.6]);
+  assert.deepEqual([gym.gym.hall.wall,gym.gym.hall.ridge,gym.gym.link.h],[7.2,12.45,4.6]);
   assert.equal(b.rf.e.length,gym.roof.e.length);
   assert.deepEqual(b.ringHeights,gym.roof.rise);
   assert.equal(b.surveyRidge,gym.roof.ridge);
@@ -48,7 +48,8 @@ test('4801: the gym is its own low body on the unchanged ring',()=>{
   for(let i=gym.gym.first;i<=gym.gym.last;i++)assert.equal(renderGymnasium60(b,i,r.builder,base,dem,r.grid),true,'edge '+i);
   const tris=[];
   gymRoof60(b,base,(a,c,e)=>tris.push(a,c,e));
-  assert.equal(tris.length,12);
+  // v61: two roof planes of three triangles and the hip (buildings61_test.mjs).
+  assert.equal(tris.length,21);
   assert.ok(near(Math.max(...tris.map(p=>p[1]-base)),12.45,.01));
   // Only the two end walls of the school reach above the gym ridge.
   const {o,u,v}=gym.frame,T=p=>(p[0]-o[0])*u[0]+(p[2]-o[1])*u[1];
@@ -124,24 +125,9 @@ test('1635: the house is drawn as the scan has it',()=>{
     assert.ok(S(q.p)>-.45&&S(q.p)<14.4&&T(q.p)>-4.6&&T(q.p)<9.3,`${q.key} at s ${S(q.p).toFixed(2)} t ${T(q.p).toFixed(2)}`);
     if(S(q.p)>west.eave[1]+.01)assert.ok(q.p[1]-house.zero<=house.annex.top+.001,'only the annex south of the house');
   }
-  // Openings: inside their wall, under its top; none on the walls the cloud does not show.
-  const span={wingS:[west.t,roofAt60(west,west.s[1])],mainS:[east.t,roofAt60(east,east.s[1])],annexS:[house.annex.t,house.annex.top],annexW:[house.annex.s,house.annex.top]};
-  let cells=0;
-  for(const [key,[[a,c],top]] of Object.entries(span))for(const [l,rr,lo,hi] of house.walls[key].openings){
-    cells++;
-    assert.ok(l>a+.2&&rr<c-.2&&lo>.5&&hi<top-.4&&rr-l>=.6&&hi-lo>=.6,key);
-    assert.ok(hi<=house.brickTop||lo>=house.brickTop||key!=='wingS');
-  }
-  assert.equal(cells,12);
-  for(const key of ['east','west','north']){
-    assert.equal(house.walls[key].openings.length,0);
-    assert.match(house.walls[key].note,/neoveren|bez otvorov/);
-  }
+  // Openings, colours and gables: superseded by the photo crops of v61, see buildings61_test.mjs.
   assert.ok(house.unverified.length>=5);
   assert.match(house.openingNote,/neoveren/);
-  // Raw brick only where the cloud has it.
-  assert.ok(r.pts.some(q=>same(q.rgb,house.colors.brick.hex)&&q.p[1]-house.zero<=house.brickTop+.001));
-  assert.ok(!r.pts.some(q=>same(q.rgb,house.colors.brick.hex)&&(q.p[1]-house.zero>house.brickTop+.001||T(q.p)>west.t[1]+.4)));
 });
 
 test('v60 detail list: same format as v58, outward walls, notebook can run both',()=>{

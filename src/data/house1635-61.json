@@ -1,0 +1,45 @@
+{
+  "id": 1635,
+  "source": "Výrezy stien 1635_wingS, 1635_mainS, 1635_east, 1635_wingE, 1635_annexS, 1635_annexE z doplnkového behu v60 (panorámy skenera 2026, 10–30 m od domu). Polohy a výšky ostávajú z pozemného skenu (house1635-60.json); fotky dávajú materiál, farbu, šírky otvorov a to, čo sken nerozlíšil.",
+  "note": "Fotky sú zvislo posunuté voči skenu o 0,9–1,3 m (rímsa na fotke 8,0–8,2 m, v skene 9,3–9,5 m; hrana tehly na fotke 3,45 m, v skene 4,35 m), preto sa výšky berú zo skenu. Vodorovne sedia na ±0,3 m.",
+  "brickTop": 4.35,
+  "brickScan": "farba bodov južnej steny západného bloku po riadkoch 0,22 m: tehlová (198,105,76) po 4,34 m, od 4,34 m svetlá; pri 2,8–3,0 m sivý preklad",
+  "colors": {
+    "block": {"hex": "#cdc5c7", "rgb": [205, 197, 199], "photo": "biele pórobetónové tvárnice bez omietky: 181,175,175 / 192,186,191 (juh, podvečer) a 206,195,199 / 209,197,200 (východ)"},
+    "brick": {"hex": "#b4644e", "rgb": [180, 100, 78], "photo": "pálená tehla bez omietky: 179,102,81 (juh), 181,95,73 (dvorová strana západného bloku)"},
+    "roof": {"hex": "#525156", "rgb": [82, 81, 86], "photo": "tmavá profilovaná krytina 82,81,86 a 83,81,86; typ (škridla alebo plech) z výrezu neurčený"},
+    "annex": {"hex": "#989594", "rgb": [152, 149, 148], "photo": "sivé betónové tvárnice 152,149,152 (juh), 189,178,176 (východ, na slnku)"},
+    "annexLow": {"hex": "#75706d", "rgb": [117, 112, 109], "photo": "tmavšie tvárnice dolných radov 110,105,103 a 141,127,122", "top": 2.9},
+    "annexBand": {"hex": "#c4c3af", "rgb": [196, 195, 175], "photo": "svetlý veniec na korune stien prístavby 196,195,175", "h": 0.4},
+    "timber": {"hex": "#aa836f", "rgb": [170, 131, 111], "photo": "drevo pomúrnice a krovu 170,131,111"}
+  },
+  "walls": {
+    "wingS": {"openings": [[-2.7, -0.65, 0.7, 2.92], [-2.8, -0.75, 4.95, 6.2], [-2.8, -0.75, 7.75, 8.6]],
+      "photo": "tri otvory nad sebou, široké 2,05–2,15 m; spodný je vjazd alebo dvere po zem (spodok zakrytý). Sken dával šírku 1,1–1,75 m, lebo rez zahŕňal ostenia."},
+    "mainS": {"openings": [[2.5, 3.5, 0.8, 2.8], [1.5, 2.55, 4.8, 6.0], [3.5, 4.4, 4.8, 6.0], [6.7, 8.05, 4.8, 6.1],
+      [1.65, 2.6, 7.65, 8.6], [3.6, 4.4, 7.65, 8.6], [6.7, 8.05, 7.65, 8.6]],
+      "photo": "horný a stredný rad po tri otvory, šírky 1,05 / 0,7–0,85 / 1,4 m; spodok stredného radu a prízemie zakrýva prístavba a predmety pred domom – dvere prízemia ostávajú zo skenu"},
+    "east": {"openings": [[0.95, 1.35, 7.7, 8.6]],
+      "photo": "nad 5 m plná stena z bielych tvárnic, jediný úzky otvor pri severnom rohu; pod 5 m zakryté"},
+    "annexS": {"openings": [[5.9, 7.75, 1.7, 3.05]],
+      "photo": "otvor široký asi 1,9 m; cez neho vidno šikmú betónovú dosku (schodisko). Či siaha po zem, sa nedá určiť – spodok zo skenu."}
+  },
+  "gables": {
+    "open": ["east", "wingE", "west"],
+    "plate": 9.3,
+    "posts": {"east": [1.2, 3.25, 4.9], "size": 0.16},
+    "photo": "východný štít (1635_east) a dvorová strana západného bloku nad východnou strechou (1635_wingE) sú nad pomúrnicou otvorené – vidno krov a stĺpiky, murovaný štít nie je. Sken to potvrdzuje: v štíte má len obrys strechy.",
+    "unverified": "západný štít nie je na žiadnom výreze; kreslí sa rovnako otvorený podľa skenu (len obrys strechy a riedke body)"
+  },
+  "joists": {"h": 6.95, "step": 0.62, "size": [0.14, 0.2], "walls": ["east", "wingE"],
+    "photo": "rad čiel stropných trámov vo východnej stene (10 na 6 m) a v dvorovej stene západného bloku (5 na 3,5 m); v skene pás bez bodov 6,9–7,1 m"},
+  "unverified": [
+    "typ krytiny (škridla alebo profilovaný plech)",
+    "západný štít a otvory západnej steny (bez výrezu)",
+    "severná stena: výrez 1635_north je zo 105–138 m a ukazuje inú, omietnutú budovu v popredí – nepoužitý",
+    "východná stena pod 5 m",
+    "či otvory prízemia siahajú po zem",
+    "strecha prístavby (zo zeme ani z fotiek ju nevidno)",
+    "zasklenie: na výrezoch sú otvory prázdne (bez okien) – tak sú aj v modeli"
+  ]
+}

@@ -18,6 +18,7 @@
 //     those of the surveyed side walls; the axes are the ones the model had.
 import {Color} from 'three';
 import data from '../data/gymnasium60.json' with {type:'json'};
+import {hall61,annexH61,hip61,gableTop61,gableWindow61} from './gymnasium61.js';
 import {daxnerovaRows} from './civicSurvey.js';
 import {schoolFace} from './schoolFronts.js';
 import {perforatedWall} from './facadePlan.js';
@@ -89,6 +90,7 @@ function drawGym(b,builder,base){
   // Walls on the outline, piers included. A pier stands under the eaves, so
   // its top follows the underside of the roof.
   const top=(q,low)=>low??Math.min(g.hall.wall,roofAt(S(q))-.04);
+  const annexH=annexH61;
   for(let i=g.first;i<=g.last;i++){
     const a=p[i],c=p[i+1],L=Math.hypot(c[0]-a[0],c[1]-a[1]);
     if(L<.02)continue;
@@ -99,27 +101,31 @@ function drawGym(b,builder,base){
       const ta=T(a),tc=T(c);
       if((ta-cut)*(tc-cut)<0){
         const f=(cut-ta)/(tc-ta),m=[a[0]+(c[0]-a[0])*f,a[1]+(c[1]-a[1])*f];
-        pieces.push([a,m,ta>cut?g.annex.h:null],[m,c,tc>cut?g.annex.h:null]);
-      }else pieces.push([a,c,(ta+tc)/2>cut?g.annex.h:null]);
+        pieces.push([a,m,ta>cut?annexH:null],[m,c,tc>cut?annexH:null]);
+      }else pieces.push([a,c,(ta+tc)/2>cut?annexH:null]);
     }
     for(const [q,r,low] of pieces){
       const l=Math.hypot(r[0]-q[0],r[1]-q[1])/4.2,hq=top(q,low),hr=top(r,low);
       builder.addQuad('plasterClean',[q[0],base-3,q[1]],[r[0],base-3,r[1]],[r[0],base+hr,r[1]],[q[0],base+hq,q[1]],
-        [0,0],[l,0],[l,(hr+3)/4.2],[0,(hq+3)/4.2],n,stone);
+        [0,0],[l,0],[l,(hr+3)/4.2],[0,(hq+3)/4.2],n,low==null?hall61:stone);
     }
   }
   // Gable above the annex and the strip of gable above the link.
   const far=[u[0],0,u[1]],near=[-u[0],0,-u[1]];
-  quad(at(cut,0,g.annex.h),at(cut,width,g.annex.h),at(cut,width,g.hall.wall),at(cut,0,g.hall.wall),far);
-  builder.addTri('plasterClean',at(cut,0,g.hall.wall),at(cut,width,g.hall.wall),at(cut,g.hall.ridgeS,g.hall.ridge),
-    [0,0],[1,0],[.5,1],far,stone);
+  quad(at(cut,0,annexH),at(cut,width,annexH),at(cut,width,g.hall.wall),at(cut,0,g.hall.wall),far,hall61);
+  // v61: the gable ends under a small hip (gymnasium61.json).
+  const crest=gableTop61(roofAt,g.hall.ridgeS,slope);
+  for(let i=0;i+1<crest.length;i++)builder.addTri('plasterClean',at(cut,0,g.hall.wall),at(cut,crest[i][0],crest[i][1]),at(cut,crest[i+1][0],crest[i+1][1]),
+    [0,0],[.5,1],[1,0],far,hall61);
+  builder.addTri('plasterClean',at(cut,0,g.hall.wall),at(cut,crest.at(-1)[0],crest.at(-1)[1]),at(cut,width,g.hall.wall),[0,0],[.5,1],[1,0],far,hall61);
+  gableWindow61(builder,(s,y,d=0)=>at(cut+d,s,y),far);
   const s0=g.link.s[0];
   quad(at(0,s0,g.link.h),at(0,width,g.link.h),at(0,width,g.hall.wall),at(0,s0,roofAt(s0)),near);
   // Flat roofs of the annex and of the link.
   const annex=g.annex.rgb.map(c=>new Color().setRGB(c/255,c/255,c/255,'srgb').r);
   const up=[0,1,0],lid=(pts,h)=>quad(...pts.map(([x,z])=>[x,base+h,z]),up,annex);
   const m0=at(cut,0,0),m1=at(cut,width,0);
-  lid([[m0[0],m0[2]],p[49],p[50],[m1[0],m1[2]]],g.annex.h);
+  lid([[m0[0],m0[2]],p[49],p[50],[m1[0],m1[2]]],annexH);
   lid([joint,p[84],p[83],p[82]],g.link.h);
   // The school's end walls stand above both.
   plainWall(builder,base,p[g.first],joint,b.h);
@@ -156,10 +162,14 @@ export function gymRoof60(b,base,pitchTriangle){
   if(!b.gym60)return false;
   const at=(t,s)=>[o[0]+u[0]*t+v[0]*s,base+roofAt(s),o[1]+u[1]*t+v[1]*s];
   const t0=g.hall.t[0],t1=g.hall.t[1]+.3,d=g.hall.overhang,r=g.hall.ridgeS;
-  for(const s of [-d,width+d]){
-    const a=at(t0,s),c=at(t1,s),e=at(t1,r),f=at(t0,r);
+  // v61: the ridge stops at hip61.t; a small hip closes the roof over the gable.
+  const th=hip61.t,k=(g.hall.ridge-hip61.h)/(g.hall.t[1]-th),he=g.hall.ridge-k*(t1-th),ds=(g.hall.ridge-he)/slope;
+  for(const [s,se] of [[-d,r-ds],[width+d,r+ds]]){
+    const a=at(t0,s),c=at(t1,s),e=at(t1,se),f=at(th,r),h=at(t0,r);
     pitchTriangle(a,c,e);
     pitchTriangle(a,e,f);
+    pitchTriangle(a,f,h);
   }
+  pitchTriangle(at(t1,r-ds),at(t1,r+ds),at(th,r));
   return true;
 }
