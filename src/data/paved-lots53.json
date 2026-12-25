@@ -1,0 +1,83 @@
+{
+ "source": "Ortofotomozaika SR 2024 (GKÚ Bratislava, NLC), DMP/DMR ÚGKK SR; CC BY 4.0",
+ "note": "Spevnené plochy viditeľné na ortofote, ktoré v modeli chýbali. Obdĺžnik = najmenší opísaný obdĺžnik sivej plochy bez zelene (nDSM < 0,35 m), každý ručne skontrolovaný na výreze. bright = medián jasu (≥180 betón/dlažba, inak asfalt).",
+ "lots": [
+  {
+   "x": -1807.7,
+   "z": -1444.8,
+   "w": 56.3,
+   "d": 23.6,
+   "rot": 1.4831,
+   "surface": "concrete",
+   "area": 1061,
+   "bright": 224,
+   "note": "betónová plocha"
+  },
+  {
+   "x": -897.4,
+   "z": -502.9,
+   "w": 62.5,
+   "d": 15.2,
+   "rot": 0.9625,
+   "surface": "concrete",
+   "area": 800,
+   "bright": 212,
+   "note": "betónová plocha pri hale"
+  },
+  {
+   "x": 556.7,
+   "z": 968.5,
+   "w": 42.4,
+   "d": 17.4,
+   "rot": 0.7685,
+   "surface": "asphalt",
+   "area": 639,
+   "bright": 146,
+   "note": "asfaltové parkovisko so žltými čiarami"
+  },
+  {
+   "x": -1517.6,
+   "z": 443.7,
+   "w": 10.1,
+   "d": 68.0,
+   "rot": 0.7438,
+   "surface": "concrete",
+   "area": 624,
+   "bright": 208,
+   "note": "betónový pás pred radovými garážami"
+  },
+  {
+   "x": -1314.8,
+   "z": -992.8,
+   "w": 32.9,
+   "d": 15.9,
+   "rot": 1.5708,
+   "surface": "concrete",
+   "area": 478,
+   "bright": 209,
+   "note": "betónový dvor"
+  },
+  {
+   "x": -704.5,
+   "z": 1319.7,
+   "w": 27.0,
+   "d": 17.3,
+   "rot": 0.5586,
+   "surface": "concrete",
+   "area": 478,
+   "bright": 215,
+   "note": "betónový dvor"
+  },
+  {
+   "x": -893.3,
+   "z": -1019.1,
+   "w": 12.2,
+   "d": 34.3,
+   "rot": 1.4659,
+   "surface": "asphalt",
+   "area": 362,
+   "bright": 173,
+   "note": "dvor pred halou"
+  }
+ ]
+}

@@ -10,6 +10,7 @@ import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {loadingSign} from './loadingWall.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
+import {lots53} from './roadAreas53.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -1338,7 +1339,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (!pavePovstania(roadBuilder,dem,rd,cityRoot,colliderGrid,mats)) {
       // Daxnera crosses several streets. Its paving sits below asphalt,
       // so let it run under the junction instead of cutting 5 m at a time.
-      addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
+      if(!rd.area53)addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
       if(rd.apron||rd.turningArea)addTurningSurface(roadBuilder,dem,rd,triangulatePolyXZ);
     }
 
@@ -1617,6 +1618,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [851.1, 931.0, 42.0, 11.5, -0.7690, 'sidewalk', 6.5, false],    // STK u Myšiaka (Školská 38/A) paved apron only — preserves E grass bank!
       [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5, false],    // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
       [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0, true], // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
+      ...lots53,
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM, allowUnderCanopy] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
