@@ -1,0 +1,45 @@
+{
+  "id": 1635,
+  "address": "Tehlová 1500/12",
+  "source": "Pozemný laserový sken 2026 (public/scan-tiles, SRF1), 36 251 bodov v okolí domu; ortofoto 2024 (GKÚ, NLC) má na mieste len základy, letecký lidar 2019–2020 nič. Majiteľ potvrdil, že dom dnes stojí.",
+  "note": "Výšky h sú nad úrovňou zero (medián DMR 5.0 pri dome, y modelu 1,68). s beží od vrcholu 1 katastrálneho obrysu pozdĺž jeho hrany 1→2 (na juh k ulici), t kolmo na východ. Zvislý krok mračna je 0,22 m, poloha stien ±0,1 m.",
+  "zero": 1.68,
+  "frame": {"o": [-1424.3, 793.4], "d": [0.34284393, 0.93939238], "n": [0.93939238, -0.34284393]},
+  "was": {"h": 7.65, "roof": "valbová (mansard) na katastrálnom obryse 13,7 × 8,6 m", "outline": "katastrálny obrys nezodpovedá stavbe: dom siaha 4 m západne od neho"},
+  "blocks": [
+    {"name": "západný", "t": [-4.05, 0.3], "s": [0.55, 10.35], "ridge": [4.3, 11.9], "north": 0.531, "south": 0.407,
+     "eave": [-0.4, 10.95], "over": [-4.58, 0.3], "fit": "obálka štítu t=−4,05: 0,531·s+9,62 a −0,407·s+13,66, odchýlka do 0,14 m"},
+    {"name": "východný", "t": [0.3, 8.75], "s": [0.55, 6.85], "ridge": [3.7, 11.24], "north": 0.525, "south": 0.537,
+     "eave": [-0.4, 7.6], "over": [0.3, 9.27], "fit": "obálka štítu t=8,75: 0,525·s+9,30 a −0,537·s+13,22, odchýlka do 0,12 m"}
+  ],
+  "roofGap": 0.2,
+  "annex": {"t": [4.65, 9.25], "s": [6.85, 14.35], "top": 3.85,
+    "note": "steny po 3,8 m; strecha prístavby zo zeme nevidno – plochá vo výške koruny stien je neoverená. Západná stena je v mračne len od s=9,6."},
+  "walls": {
+    "wingS": {"peak": "s=10,35", "openings": [[-2.5, -0.75, 1.93, 2.92], [-2.1, -1.0, 5.0, 6.15], [-2.5, -0.75, 7.87, 8.53]]},
+    "mainS": {"peak": "s=6,85", "openings": [[2.5, 3.5, 0.8, 2.8], [1.75, 2.5, 4.8, 5.9], [3.75, 4.5, 4.8, 5.9], [6.75, 8.0, 4.8, 6.1],
+      [1.75, 2.4, 7.9, 8.55], [3.75, 4.5, 7.7, 8.55], [7.0, 8.0, 7.7, 8.55]]},
+    "annexS": {"peak": "s=14,35", "openings": [[6.0, 7.75, 1.7, 3.0]]},
+    "annexW": {"peak": "t=4,65", "openings": [[11.25, 12.0, 1.5, 3.0]]},
+    "east": {"peak": "t=8,75", "openings": [], "note": "nad 5 m plná stena bez otvorov; pod 4,5 m mračno stenu nevidí – neoverené"},
+    "west": {"peak": "t=−4,05", "openings": [], "note": "riedke a zašumené body (lešenie alebo stromy) – otvory neoverené"},
+    "north": {"peak": "s=0,55", "openings": [], "note": "vidno len pás 5,1–6,7 m a korunu – otvory neoverené"}
+  },
+  "openingNote": "Otvor = obdĺžnik bez bodov v stene [od, do, spodok, vrch]. Mračno nerozlíši sklo od prázdneho otvoru: zasklenie a rámy sú neoverené, v modeli je tmavá nika.",
+  "brickTop": 4.7,
+  "colors": {
+    "brick": {"hex": "#c77b65", "rgb": [199, 123, 101], "where": "južná stena krídla pod 4,6 m (382 bodov, medián 188,107,80; najsvetlejších 30 %: 199,123,101) – nezaomietnutá tehla; západná stena pod 4,5 m je v tieni (122,95,74), farba prevzatá"},
+    "light": {"hex": "#c6baba", "rgb": [198, 186, 186], "where": "južné steny nad 4,9 m (198,186,186), východná 5–9 m (217,206,208), prístavba (199,186,178) – svetlé murivo alebo omietka, materiál neoverený"},
+    "roof": {"hex": "#57555a", "rgb": [87, 85, 89], "where": "body strechy na oboch južných rovinách (83–95 sivá); krytina neoverená"},
+    "void": {"hex": "#2a2a2e"}
+  },
+  "unverified": [
+    "omietka a konečná farba fasády (mračno ukazuje hrubú stavbu: tehla dole, svetlé murivo hore)",
+    "zasklenie a rámy otvorov",
+    "otvory severnej, západnej a spodku východnej steny",
+    "strecha prístavby a jej západná stena medzi s=6,85 a 9,6",
+    "riedka konštrukcia do 3,7 m v kúte medzi krídlom a prístavbou (s≈10, t 0,3–4,65; lešenie alebo pergola) – nemodelovaná",
+    "krytina strechy"
+  ],
+  "counts": {"points": 36251, "panoramasWithin60m": 59, "panoramasWithin40m": 30, "nearestPanorama": 30.0}
+}

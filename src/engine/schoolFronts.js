@@ -9,6 +9,7 @@ import {courtyard4501,gardenAxes45} from './publicRoofs45.js';
 import {perforatedWall} from './facadePlan.js';
 import {buildElevation} from './squareMasonry.js';
 import {roofBox} from './rimava.js';
+import gym60 from '../data/gymnasium60.json' with {type:'json'};
 
 // U goes from p[edge] to p[edge+1], Y from the building street datum.
 // Each entry matches the SRF1 cross-section of that wall, plus the same
@@ -121,6 +122,21 @@ for(const i of [24,26])wall('2910_'+i,'ede3c9',[],
   band('dac69d',[.05,5.14,2.57,2.78],[.05,5.14,6.76,6.94],[.05,5.14,11.25,11.48]));
 for(const i of [88,94])wall('4801_'+i,'dfd1bb',[],
   band('b6aa98',[0,8.03,.01,5.98],[0,8.03,10.48,10.78]));
+// v60: the south-east side (94, 96, 98) is white render in the street crops
+// (gymnasium60.json, east); openings and courses stay as surveyed.
+for(const i of gym60.east.edges){
+  const q=plans.get('4801_'+i),{color,ground,trim}=gym60.east;
+  if(q.classic){
+    Object.assign(q.classic,{color,ground,trim});
+    // Square heads on the middle row in the same crops.
+    if(gym60.east.squareMiddle.includes(i))for(const o of q.classic.floors[1].openings)delete o.type;
+  }
+  else{
+    q.color=tone(color.slice(1));
+    q.bands[0].color=tone(ground.slice(1));
+    q.bands[1].color=tone(trim.slice(1));
+  }
+}
 
 // K. Mikszátha 269/1. This long front has two omitted axes, not a row
 // of equal spacing across the whole site. The gym has no middle storey
