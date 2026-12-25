@@ -1,9 +1,15 @@
 """City-wide photographic elevations from the posed survey pictures.
 
     python scripts/photo_facades.py plan POSES WORK [--rec 14,15] [--box x0,x1,z0,z1]
-    python scripts/photo_facades.py bake POSES WORK IMAGES [--lift 1.9]
-    python scripts/photo_facades.py pack WORK [WORK ...]
+    python scripts/photo_facades.py bake POSES WORK IMAGES [--lift 1.9] [--tone true]
+    python scripts/photo_facades.py pack WORK [WORK ...] [--tone true]
     python scripts/photo_facades.py town SOURCE OUTPUT   (survey ZIPs, resumable)
+    python scripts/photo_facades.py colours SOURCE PLAN_DIR OUTPUT
+    python scripts/photo_facades.py detail SOURCE LIST OUTPUT [--ppm 48] [--skip-bad]
+
+`detail` (v58) cuts the walls of LIST (scripts/detail-walls58.json) out of the
+panoramas at a resolution that shows windows and doors, untouched, in small
+resumable parts. See detail() below.
 
 POSES holds the panoramicPoses CSV tables. IMAGES holds the originals, either
 equirectangular panoramas (TIMESTAMP.jpg) or the undistorted 90 degree views
@@ -23,6 +29,7 @@ import json
 import struct
 import sys
 import tempfile
+import time
 from collections import defaultdict
 from multiprocessing import Pool
 from pathlib import Path
@@ -190,7 +197,7 @@ def datum(poses):
     return out
 
 
-def occlusion(w, pl, p, eye):
+def occlusion(w, pl, p, eye, skin=.4):
     """True where a laser return stands between the eye and the wall raster."""
     nu, nv = max(2, round(w['seg']/GRID)), max(2, round(w['h']/GRID))
     k, m = pl[:2]
@@ -199,7 +206,7 @@ def occlusion(w, pl, p, eye):
     d = d-(k*u+m)
     dist = eye[1]-(k*eye[0]+m)
     # Balconies, canopies and gutters are parts of the elevation itself.
-    front = (d > .4) & (d < dist-.8) & ((y < 2.4) | (d > 1.5)) & (y > .25)
+    front = (d > skin) & (d < dist-.8) & ((y < 2.4) | (d > 1.5)) & (y > .25)
     u, d, y = u[front], d[front], y[front]
     f = dist/(dist-d)
     a, b = eye[0]+(u-eye[0])*f, eye[2]+(y-eye[2])*f
@@ -218,13 +225,23 @@ def occlusion(w, pl, p, eye):
     return mask
 
 
-def study(job):
+# v58, for evidence instead of a texture: farther and more oblique positions,
+# a wall the laser did not measure stands where the game draws it.
+LOOSE = dict(near=1.5, far=45, cos=.2, keep=3, tried=24, seen=.01, least=.0004, flat=True)
+
+
+def study(job, near=2.5, far=28, cos=.45, keep=4, tried=14, seen=.04, least=.0025, flat=False):
     """Best camera positions of one wall. eye = (along, out, height over base)."""
     w, cams = job
     p = points(w, [e for _, e in cams])
     pl = plane(w, p)
-    if pl is None:
+    drawn = pl is None
+    if drawn and not flat:
         return None
+    if drawn:
+        pl = 0., 0., float(w['h']), 0., float(w['seg'])
+    # The outline of an unmeasured wall is up to a metre off its own returns.
+    skin = 1.2 if drawn else .4
     k, m, top = pl[:3]
     nu, nv = max(2, round(w['seg']/GRID)), max(2, round(w['h']/GRID))
     U, V = np.meshgrid((np.arange(nu)+.5)*w['seg']/nu, (np.arange(nv)+.5)*w['h']/nv)
@@ -232,24 +249,23 @@ def study(job):
     order = sorted(cams, key=lambda c: abs(c[1][1]-9)+.8*abs(np.clip(c[1][0], 0, w['seg'])-c[1][0]))
     for name, eye in order:
         dist = eye[1]-(k*eye[0]+m)
-        if not 2.5 < dist < 28 or any(np.hypot(eye[0]-a, eye[1]-b) < 1.3 for a, b in last):
+        if not near < dist < far or any(np.hypot(eye[0]-a, eye[1]-b) < 1.3 for a, b in last):
             continue
         last.append(eye[:2])
         ray = np.sqrt((U-eye[0])**2+(V-eye[2])**2+dist**2)
-        cos = dist/ray
         # Pixels per metre fall with distance and obliquity.
-        q = np.where(cos > .45, cos**1.5/np.maximum(ray, 6), 0)*glare(w, eye, U, V, dist, name)
-        q = q*~occlusion(w, pl, p, eye)
-        if (q > 0).mean() > .04:
+        q = np.where(dist/ray > cos, (dist/ray)**1.5/np.maximum(ray, 6), 0)*glare(w, eye, U, V, dist, name)
+        q = q*~occlusion(w, pl, p, eye, skin)
+        if (q > 0).mean() > seen:
             views.append((name, eye, q.astype('f')))
-        if len(last) >= 14:
+        if len(last) >= tried:
             break
     # Greedy set. A second look at each part lets the median reject people.
     chosen, best = [], np.zeros_like(U)
-    while views and len(chosen) < 4:
+    while views and len(chosen) < keep:
         gain = [np.maximum(q-best, 0).sum()/q.size for _, _, q in views]
         i = int(np.argmax(gain))
-        if gain[i] < .0025:
+        if gain[i] < least:
             break
         name, eye, q = views.pop(i)
         chosen.append((name, eye))
@@ -268,10 +284,58 @@ def study(job):
         np.add.at(kind, ((y[sel]/w['h']*nv/2).astype(int), (u[sel]/w['seg']*nu/2).astype(int)), 1)
     solid = float((half[:max(1, nv//2), :max(1, nu//2)] > 0).mean())
     share = float((best > 0)[V < max(1.5, top)].mean())
-    return dict(key=w['key'], plane=pl, eave=gutter(w, pl, p), views=chosen, share=share, full=float((best > 0).mean()), relief=float(grid.mean()), solid=solid)
+    out = dict(key=w['key'], plane=pl, eave=gutter(w, pl, p), views=chosen, share=share, full=float((best > 0).mean()), relief=float(grid.mean()), solid=solid)
+    if drawn:
+        out['flat'] = 1
+    return out
 
 
-def candidates(walls, poses, lift, ground):
+# Beyond the laser, for the buildings nobody drove past: whatever a panorama
+# shows of them over the roofs and yards, at the few pixels it has.
+FAR = dict(near=1.5, far=160, cos=.2, keep=3, tried=30, seen=.01, least=.00015, flat=True)
+
+
+def study_loose(job):
+    return study(job, **LOOSE)
+
+
+def study_far(job):
+    return study(job, **FAR)
+
+
+def sightlines(w, cams, edges, keep=60):
+    """The nearest positions with no building outline between them and the wall.
+
+    edges = x0, z0, x1, z1, top of the outlines of all buildings. The line runs
+    to the wall at four fifths of its height: a block of flats shows over the
+    houses before it. The laser tells what stands before a wall only near the
+    route.
+    """
+    cams = sorted(cams, key=lambda c: np.hypot(c[1][0]-w['seg']/2, c[1][1]))[:500]
+    if not cams:
+        return []
+    eye = np.array([e for _, e in cams])
+    c = np.c_[w['x0']+eye[:, 0]*w['tx']+eye[:, 1]*w['nx'], w['z0']+eye[:, 0]*w['tz']+eye[:, 1]*w['nz']]
+    ends = np.r_[c, [[w['x0'], w['z0']], [w['x1'], w['z1']]]]
+    lo, hi = ends.min(0)-1, ends.max(0)+1
+    e = edges[(edges[:, [0, 2]].max(1) > lo[0]) & (edges[:, [0, 2]].min(1) < hi[0]) & (edges[:, [1, 3]].max(1) > lo[1]) & (edges[:, [1, 3]].min(1) < hi[1])]
+    a, d, top = e[:, :2], e[:, 2:4]-e[:, :2], e[:, 4]-w['y0']
+    free = np.zeros(len(c), int)
+    for f in (.15, .5, .85):
+        t = np.array([w['x0']+f*w['seg']*w['tx']+.4*w['nx'], w['z0']+f*w['seg']*w['tz']+.4*w['nz']])
+        r = t-c                                                    # camera -> wall
+        den = r[:, None, 0]*d[None, :, 1]-r[:, None, 1]*d[None, :, 0]
+        q = a[None]-c[:, None]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            i = (q[..., 0]*d[None, :, 1]-q[..., 1]*d[None, :, 0])/den
+            j = (q[..., 0]*r[:, None, 1]-q[..., 1]*r[:, None, 0])/den
+        line = eye[:, None, 2]+i*(.8*w['h']-eye[:, None, 2])
+        free += ~((i > 0) & (i < 1) & (j > 0) & (j < 1) & (top[None] > line)).any(1)
+    order = [k for k in np.argsort(np.hypot(eye[:, 0]-w['seg']/2, eye[:, 1])) if free[k] >= 2]
+    return [cams[k] for k in order[:keep]]
+
+
+def candidates(walls, poses, lift, ground, near=2.5, far=28, slope=.7, short=2.2):
     names = [n for n in poses if ground.get(poses[n][2]) is not None]
     C = np.array([poses[n][0] for n in names])
     C[:, 1] += lift-np.array([ground[poses[n][2]] for n in names])
@@ -279,17 +343,17 @@ def candidates(walls, poses, lift, ground):
     for i, c in enumerate(C):
         cell[int(c[0]//30), int(c[2]//30)].append(i)
     for w in walls:
-        if w['seg'] < 2.2 or w['h'] < 2.2:
+        if w['seg'] < short or w['h'] < 2.2:
             continue
         mx, mz = (w['x0']+w['x1'])/2, (w['z0']+w['z1'])/2
-        r = int((w['seg']/2+28)//30)+1
+        r = int((w['seg']/2+far)//30)+1
         idx = [i for a in range(int(mx//30)-r, int(mx//30)+r+1)
                for b in range(int(mz//30)-r, int(mz//30)+r+1) for i in cell.get((a, b), ())]
         if not idx:
             continue
         d = C[idx]-[w['x0'], w['y0'], w['z0']]
         u, n = d[:, 0]*w['tx']+d[:, 2]*w['tz'], d[:, 0]*w['nx']+d[:, 2]*w['nz']
-        ok = (n > 2.5) & (n < 28) & (u > -.7*n) & (u < w['seg']+.7*n)
+        ok = (n > near) & (n < far) & (u > -slope*n) & (u < w['seg']+slope*n)
         if ok.any():
             yield w, [(names[idx[i]], (float(u[i]), float(n[i]), float(d[i, 1]))) for i in np.flatnonzero(ok)]
 
@@ -360,36 +424,8 @@ def reference(images, name, R, w, pl, eye, rgb, q):
     return note
 
 
-def bake(w, rec, poses, lift, ground, images, ppm=64, raw=False):
-    """Composite of one wall: BGR picture (0..h over base) and the valid share."""
-    pl = rec['plane']
-    scale = min(ppm, 2032/max(w['seg'], w['h']))
-    W, H = max(8, round(w['seg']*scale)), max(8, round(w['h']*scale))
-    u, v = np.meshgrid((np.arange(W)+.5)/scale, w['h']-(np.arange(H)+.5)/scale)
-    # Measured ends and eaves meet the ends and eaves of the model.
-    u = pl[3]+u*(pl[4]-pl[3])/w['seg']
-    eave = rec['eave'] if rec['eave'] else pl[2]
-    if .64 < eave/w['h'] < 1:
-        v = v*eave/w['h']
-    p = points(w, [e for _, e in rec['views']])
-    layers, notes = [], []
-    for name, _ in rec['views']:
-        c, R, r = poses[name]
-        d = c-[w['x0'], 0, w['z0']]
-        eye = (d[0]*w['tx']+d[2]*w['tz'], d[0]*w['nx']+d[2]*w['nz'], c[1]-ground[r]+lift-w['y0'])
-        rgb, ok = sample(images, name, R, w, pl, eye, u, v)
-        if not ok.any():
-            continue
-        occ = cv2.GaussianBlur(occlusion(w, pl, p, eye)[::-1].astype('f'), (0, 0), .8)
-        ok &= cv2.resize(occ, (W, H), interpolation=cv2.INTER_LINEAR) < .35
-        dist = eye[1]-(pl[0]*eye[0]+pl[1])
-        ray = np.sqrt((u-eye[0])**2+(v-eye[2])**2+dist**2)
-        q = np.where(ok, (dist/ray)**2/np.maximum(ray, 5), 0)*glare(w, eye, u, v, dist, name)
-        layers.append((rgb, q))
-        if raw:
-            notes.append(reference(images, name, R, w, pl, eye, rgb, q))
-    if not layers:
-        return (None, 0, None) if raw else (None, 0)
+def blend(layers, scale):
+    """Colours of several positions as one picture: (BGR, weight sum, reference position)."""
     rgb = np.stack([a for a, _ in layers])
     q = np.stack([b for _, b in layers])
     # Match exposure between positions on the pixels they share.
@@ -409,8 +445,90 @@ def bake(w, rec, poses, lift, ground, images, ppm=64, raw=False):
     smooth = np.stack([cv2.GaussianBlur(a.astype('f'), (0, 0), .25*scale) for a in q])
     weight = np.where(q > 0, (smooth/np.maximum(smooth.max(0), 1e-9))**10+1e-6, 0)
     total = weight.sum(0)
+    return (rgb*weight[..., None]).sum(0)/np.maximum(total, 1e-9)[..., None], total, ref
+
+
+def true_tone(img, valid, scale, lit=0., paint=None):
+    """Gains (B, G, R) from an untouched composite to the paint of its render.
+
+    The crop is as the camera exposed it: sun, shade and exposure move it more
+    than the paint does, and sky light turns it blue. v57 measured what a crop
+    says about the paint (scripts/colors57/measure57.py, SCANS.md). The same
+    rule here, so a baked picture agrees with the painted walls beside it.
+    None where the crop holds too little plain render to tell. paint (B, G, R)
+    is the answer when the wall has been measured already.
+    """
+    from colors57 import measure57 as m
+    k = min(1., 16/scale)
+    size = max(4, round(img.shape[1]*k)), max(4, round(img.shape[0]*k))
+    a = cv2.resize(valid.astype('f'), size, interpolation=cv2.INTER_AREA)
+    small = cv2.resize(img.astype('f')*valid[..., None], size, interpolation=cv2.INTER_AREA)/np.maximum(a, 1e-6)[..., None]
+    c, share, px = m.render(np.dstack([small, np.where(a > .5, 255, 0)]).astype('f'))
+    if c is None or px < 600 or share < .25:
+        return None
+    if paint is not None:
+        return np.array(paint, float)/np.maximum(c, 2)
+    dev = float(np.log(max(c.max(), 2))-np.log(USUAL57))
+    if px < 4000 and dev < -.2:
+        return None
+    deep = share >= .45 and px >= 3000
+    light = np.log(m.LEVEL)+(m.GENTLE*dev if dev > m.KNEE or not deep else m.GENTLE*m.KNEE+m.STEEP*(dev-m.KNEE))
+    if not deep:
+        light = max(light, np.log(m.LEVEL)+m.GENTLE*m.KNEE)
+    r = np.log(np.maximum(c, 2))[::-1]
+    rb = m.HUE[0]+m.HUE[1]*(r[0]-r[2])+m.HUE[2]*lit
+    gm = m.HUE[3]+m.HUE[4]*(r[1]-(r[0]+r[2])/2)
+    hue = np.array([rb/2, gm, -rb/2])
+    paint = np.exp(light+hue-hue.max())
+    paint *= min(1, 250/paint.max())
+    return paint[::-1]/np.maximum(c, 2)
+
+
+# Brightest channel of the usual render in the untouched crops (measure57.json, usualRaw).
+USUAL57 = 136.
+
+
+def bake(w, rec, poses, lift, ground, images, ppm=64, raw=False, tone='level'):
+    """Composite of one wall: BGR picture (0..h over base) and the valid share.
+
+    tone: 'level' is the bake of v45, every wall brought to one brightness and
+          a bluish one to grey (kept for the pictures already shown);
+          'true' brings the render to its paint as measured in v57 and leaves
+          the picture as shot where that cannot be told;
+          'raw' leaves the camera's colours; three numbers B, G, R are the
+          paint the render should have.
+    """
+    pl = rec['plane']
+    scale = min(ppm, 2032/max(w['seg'], w['h']))
+    W, H = max(8, round(w['seg']*scale)), max(8, round(w['h']*scale))
+    u, v = np.meshgrid((np.arange(W)+.5)/scale, w['h']-(np.arange(H)+.5)/scale)
+    # Measured ends and eaves meet the ends and eaves of the model.
+    u = pl[3]+u*(pl[4]-pl[3])/w['seg']
+    eave = rec['eave'] if rec['eave'] else pl[2]
+    if .64 < eave/w['h'] < 1:
+        v = v*eave/w['h']
+    p = points(w, [e for _, e in rec['views']])
+    layers, notes, seen = [], [], []
+    for name, _ in rec['views']:
+        c, R, r = poses[name]
+        d = c-[w['x0'], 0, w['z0']]
+        eye = (d[0]*w['tx']+d[2]*w['tz'], d[0]*w['nx']+d[2]*w['nz'], c[1]-ground[r]+lift-w['y0'])
+        rgb, ok = sample(images, name, R, w, pl, eye, u, v)
+        if not ok.any():
+            continue
+        occ = cv2.GaussianBlur(occlusion(w, pl, p, eye)[::-1].astype('f'), (0, 0), .8)
+        ok &= cv2.resize(occ, (W, H), interpolation=cv2.INTER_LINEAR) < .35
+        dist = eye[1]-(pl[0]*eye[0]+pl[1])
+        ray = np.sqrt((u-eye[0])**2+(v-eye[2])**2+dist**2)
+        q = np.where(ok, (dist/ray)**2/np.maximum(ray, 5), 0)*glare(w, eye, u, v, dist, name)
+        layers.append((rgb, q))
+        seen.append(((q > 0).mean(), max(0., float(w['nx']*sun(name)[0]+w['nz']*sun(name)[2]))))
+        if raw:
+            notes.append(reference(images, name, R, w, pl, eye, rgb, q))
+    if not layers:
+        return (None, 0, None) if raw else (None, 0)
+    img, total, ref = blend(layers, scale)
     valid_px = total > 0
-    img = (rgb*weight[..., None]).sum(0)/np.maximum(total, 1e-9)[..., None]
     # Sky and greenery past the ends and the eaves, reached from the border.
     b, g, r = np.moveaxis(img, -1, 0)
     beyond = valid_px & (((b > 1.3*r) & (b > 1.1*g) & (b > 95)) | ((g > 1.12*r) & (g > 1.2*b)))
@@ -438,15 +556,23 @@ def bake(w, rec, poses, lift, ground, images, ppm=64, raw=False):
         note = dict(views=notes, ref=ref, share=round(float(share), 3), mid=np.median(img[valid], 0).round(1).tolist(),
                     lum=np.percentile(lum, [5, 25, 50, 65, 85, 98]).round(1).tolist())
         return np.dstack([np.clip(img, 0, 255), np.where(valid, 255, 0)]).astype('u1'), float(share), note
-    # The shaded side of a street was exposed for the sunny one and lit by the
-    # sky. Remove the blue cast of a grey wall, a coloured one keeps its hue.
-    mid = np.median(img[valid], 0)
-    if mid[0] > mid[2]:
-        grey = np.clip(1.6-4*(mid.max()-mid.min())/max(mid.max(), 1), .25, 1)
-        img = img*(mid.mean()/np.maximum(mid, 1))**grey
-    level = np.percentile(img[valid].mean(1), 65)
-    img = np.clip(img*np.clip(160/max(level, 1), .75, 1.9), 0, 255)
-    return np.dstack([img, np.where(valid, 255, 0)]).astype('u1'), float(share)
+    if not isinstance(tone, str) or tone == 'true':
+        # v58: no common level. That made every pictured wall darker and greyer
+        # than the painted ones around it (SCANS.md, colours v57).
+        lit = sum(a*b for a, b in seen)/max(sum(a for a, _ in seen), 1e-6)
+        gain = true_tone(np.clip(img, 0, 255), valid, scale, lit, None if tone == 'true' else tone)
+        if gain is not None:
+            img = img*np.clip(gain, .4, 2.6)
+    elif tone == 'level':
+        # The shaded side of a street was exposed for the sunny one and lit by the
+        # sky. Remove the blue cast of a grey wall, a coloured one keeps its hue.
+        mid = np.median(img[valid], 0)
+        if mid[0] > mid[2]:
+            grey = np.clip(1.6-4*(mid.max()-mid.min())/max(mid.max(), 1), .25, 1)
+            img = img*(mid.mean()/np.maximum(mid, 1))**grey
+        level = np.percentile(img[valid].mean(1), 65)
+        img = img*np.clip(160/max(level, 1), .75, 1.9)
+    return np.dstack([np.clip(img, 0, 255), np.where(valid, 255, 0)]).astype('u1'), float(share)
 
 
 def paint_of(img, valid):
@@ -610,8 +736,12 @@ def mount_of(img):
     return cv2.dilate(out, np.ones((max(9, w//18),)*2, 'u1')) > 0
 
 
-def finish(rgba, w):
-    """Complete a baked wall. Returns the picture, its paint and its windows."""
+def finish(rgba, w, tone='level'):
+    """Complete a baked wall. Returns the picture, its paint and its windows.
+
+    tone as in bake(): only a picture baked with 'level' has its sky light
+    taken out of the paint here, the others were baked in their paint.
+    """
     scale = rgba.shape[1]/w['seg']
     # Fully seen pictures and those of the first run carry no mask.
     img = no_surveyor(rgba[..., :3].copy(), scale).astype('f')
@@ -658,14 +788,14 @@ def finish(rgba, w):
         img = np.where(valid[..., None], img*soft+cv2.dilate(fill, np.ones((21, 21)))*(1-soft), fill)
     paint = paint_of(img, valid)
     # Sky light on a grey side is not its paint, see bake().
-    if paint[0] > paint[2]:
+    if tone == 'level' and paint[0] > paint[2]:
         grey = np.clip(1.6-4*np.ptp(paint)/max(paint.max(), 1), .25, 1)
         paint = paint*(paint.mean()/np.maximum(paint, 1))**grey
     return img.astype('u1'), paint, seen
 
 
 def finish_job(job):
-    key, file, w, hide = job
+    key, file, w, hide, *tone = job
     cv2.setNumThreads(1)
     img = cv2.imread(str(file), cv2.IMREAD_UNCHANGED)
     if hide:
@@ -675,15 +805,18 @@ def finish_job(job):
         H, W = img.shape[:2]
         for a, b, c, d in hide:
             img[round(b*H):round(d*H), round(a*W):round(c*W), 3] = 0
-    return key, finish(img, w)
+    return key, finish(img, w, *tone)
 
 
 def approved(r, share):
     return share >= .65 and r['relief'] <= .12 and r['solid'] >= .75
 
 
-def pack(works, size=2048, gap=4):
-    """Approved walls of all work folders to atlases by neighbourhood."""
+def pack(works, size=2048, gap=4, tone='level'):
+    """Approved walls of all work folders to atlases by neighbourhood.
+
+    tone: how the pictures were baked, see bake() and finish().
+    """
     walls = {w['key']: w for w in load_walls()}
     # Decisions after looking at every picture.
     review = json.loads((ROOT/'scripts/photo-walls-review.json').read_text())
@@ -701,7 +834,7 @@ def pack(works, size=2048, gap=4):
     looks = defaultdict(list)
     ready = {}
     with Pool(4) as pool:
-        done = dict(pool.imap_unordered(finish_job, ((k, b[1], walls[k], review['hide'].get(k)) for k, b in best.items()), 8))
+        done = dict(pool.imap_unordered(finish_job, ((k, b[1], walls[k], review['hide'].get(k), tone) for k, b in best.items()), 8))
     for key, (share, file, shown) in best.items():
         w = walls[key]
         img, paint, seen = done[key]
@@ -846,21 +979,30 @@ def town_job(job):
     return n, len(result), lost
 
 
-def town(source, out, lift=1.9, job=None):
-    """All walls from the survey ZIPs. Reads only the selected panoramas."""
-    out.mkdir(parents=True, exist_ok=True)
-    files, tables = {}, Path(tempfile.mkdtemp())
+def archives(source, tries=1):
+    """Panoramas of the survey ZIPs: name -> (archive, member), poses, datum, unread archives."""
+    files, tables, bad = {}, Path(tempfile.mkdtemp()), []
     for f in sorted(source.glob('*.zip')):
-        try:
-            with ZipFile(f) as z:
-                names = z.namelist()
-                jpg = {n for n in names if n.lower().endswith('.jpg') and Path(n).parent.name.lower() in ('pano', 'panoramicimage')}
-                for n in names:
-                    if Path(n).name.lower() == 'panoramicposes.csv':
-                        (tables/f'{f.stem}_{len(list(tables.iterdir())):03d}.csv').write_bytes(z.read(n))
-        except (OSError, BadZipFile) as e:
-            print('Preskakujem', f.name, e, flush=True)
+        for attempt in range(tries):
+            try:
+                found = []
+                with ZipFile(f) as z:
+                    names = z.namelist()
+                    jpg = {n for n in names if n.lower().endswith('.jpg') and Path(n).parent.name.lower() in ('pano', 'panoramicimage')}
+                    for n in names:
+                        if Path(n).name.lower() == 'panoramicposes.csv':
+                            found.append(z.read(n))
+                break
+            except (OSError, BadZipFile) as e:
+                jpg = None
+                print('Preskakujem' if attempt == tries-1 else 'Skúšam znova', f.name, e, flush=True)
+                if attempt < tries-1:
+                    time.sleep(20)
+        if jpg is None:
+            bad.append(f.name)
             continue
+        for table in found:
+            (tables/f'{f.stem}_{len(list(tables.iterdir())):03d}.csv').write_bytes(table)
         for n in jpg:
             files.setdefault(Path(n).name, (str(f), n))
         print(f.name, len(jpg), 'panorám', flush=True)
@@ -868,6 +1010,13 @@ def town(source, out, lift=1.9, job=None):
     ground = datum(poses)
     poses = {k: v for k, v in poses.items() if k in files}
     print('Panorámy s polohou', len(poses), flush=True)
+    return files, poses, ground, bad
+
+
+def town(source, out, lift=1.9, job=None):
+    """All walls from the survey ZIPs. Reads only the selected panoramas."""
+    out.mkdir(parents=True, exist_ok=True)
+    files, poses, ground, _ = archives(source)
     if not poses:
         return
     # The first run (v45) planned only the clean walls. Its parts are kept.
@@ -903,14 +1052,332 @@ def town(source, out, lift=1.9, job=None):
     left = [n for n, _ in parts if not (out/f'{n}.zip').exists()]
     print('HOTOVO' if not left else f'Chýbajú časti {left}, spusti znova', flush=True)
 
+# ---- v58: detail for evidence -------------------------------------------------
+PANO = 10600         # pixels around the panoramas of this scanner
+BUDGET = 9e6         # pixels of one part, its ZIP stays within a few MB
+
+
+def wall_of(row):
+    """A wall of the detail list in the form of load_walls()."""
+    x0, z0, x1, z1, y0, y1 = row['g']
+    seg = float(np.hypot(x1-x0, z1-z0))
+    tx, tz = (x1-x0)/seg, (z1-z0)/seg
+    return dict(key=row['key'], x0=x0, z0=z0, x1=x1, z1=z1, tx=tx, tz=tz, nx=-tz, nz=tx, seg=seg, y0=y0, h=y1-y0)
+
+
+def detail_scale(w, rec, ppm=48, limit=4096, pad=(.5, 1., .3)):
+    """Pixels per metre of a cut-out: no more than the nearest position holds."""
+    near = min(eye[1]-(rec['plane'][0]*eye[0]+rec['plane'][1]) for _, eye in rec['views'])
+    return min(ppm, limit/max(w['seg']+2*pad[0], w['h']+pad[1]+pad[2]), max(8., 1.2*PANO/(2*np.pi*max(near, 1))))
+
+
+def detail_wall(w, rec, poses, lift, ground, images, ppm=48, limit=4096, pad=(.5, 1., .3), singles=0):
+    """Untouched metric cut-out of one wall, to measure windows and doors on.
+
+    Unlike bake() nothing is stretched to the model, levelled or trimmed, and
+    the picture has a margin: pad = metres beside the ends, over the top and
+    under the base. Returns BGRA, the note and the single positions as BGRA.
+    Alpha 255 = the wall by the laser, 90 = something stands before it (a car,
+    a hedge, another house), shown from the best position, 0 = no picture.
+    """
+    pl = rec['plane']
+    skin = 1.2 if rec.get('flat') else .4
+    u0, u1, v0, v1 = -pad[0], w['seg']+pad[0], -pad[2], w['h']+pad[1]
+    views = [(name, eye) for name, eye in rec['views'] if name in poses]
+    if not views:
+        return None, None, []
+    scale = detail_scale(w, dict(rec, views=views), ppm, limit, pad)
+    W, H = max(8, round((u1-u0)*scale)), max(8, round((v1-v0)*scale))
+    u, v = np.meshgrid(u0+(np.arange(W)+.5)/scale, v1-(np.arange(H)+.5)/scale)
+    p = points(w, [e for _, e in views])
+    nu, nv = max(2, round(w['seg']/GRID)), max(2, round(w['h']/GRID))
+    mu, mv = (u/w['seg']*nu-.5).astype('f'), (v/w['h']*nv-.5).astype('f')
+    layers, notes, alone = [], [], []
+    for name, _ in views:
+        c, R, r = poses[name]
+        d = c-[w['x0'], 0, w['z0']]
+        eye = (d[0]*w['tx']+d[2]*w['tz'], d[0]*w['nx']+d[2]*w['nz'], c[1]-ground[r]+lift-w['y0'])
+        rgb, ok = sample(images, name, R, w, pl, eye, u, v)
+        if not ok.any():
+            continue
+        occ = cv2.GaussianBlur(occlusion(w, pl, p, eye, skin).astype('f'), (0, 0), .8)
+        free = ok & (cv2.remap(occ, mu, mv, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REPLICATE) < .35)
+        dist = eye[1]-(pl[0]*eye[0]+pl[1])
+        ray = np.sqrt((u-eye[0])**2+(v-eye[2])**2+dist**2)
+        q = (np.where(free, (dist/ray)**2/np.maximum(ray, 5), 0)*glare(w, eye, u, v, dist, name)).astype('f')
+        if not (q > 0).any():
+            continue
+        layers.append((rgb, q))
+        notes.append(reference(images, name, R, w, pl, eye, rgb, q))
+        if singles and len(alone) < singles:
+            # Two thirds of the size: the composite holds the sharpest of each part.
+            one = np.dstack([np.clip(rgb, 0, 255), np.where(q > 0, 255, np.where(ok, 90, 0))]).astype('u1')
+            alone.append(cv2.resize(one, (max(8, round(W/1.5)), max(8, round(H/1.5))), interpolation=cv2.INTER_AREA))
+    if not layers:
+        return None, None, []
+    img, total, ref = blend(layers, scale)
+    valid = total > 0
+    # Behind a car or a hedge the best position still shows what stands there.
+    img = np.where(valid[..., None], img, layers[ref][0])
+    inside = (u > 0) & (u < w['seg']) & (v > 0) & (v < w['h'])
+    lum = img[valid].mean(1)
+    note = dict(views=notes, ref=ref, share=round(float(valid[inside].mean()), 3), mid=np.median(img[valid], 0).round(1).tolist(),
+                lum=np.percentile(lum, [5, 25, 50, 65, 85, 98]).round(1).tolist(),
+                box=[round(float(x), 3) for x in (u0, u1, v0, v1)], ppm=round(float(scale), 2), size=[W, H])
+    return np.dstack([np.clip(img, 0, 255), np.where(valid, 255, 90)]).astype('u1'), note, alone if len(layers) > 1 else []
+
+
+def detail_plan(spec, poses, ground, lift=1.9, ppm=48, fit=64, workers=None):
+    """Views and parts for the walls of the list. poses: only panoramas at hand.
+
+    A wall baked in v45 keeps the views of that plan (`rec`): mode 'fit' is a
+    shown picture, cut as bake() cuts it so that it can replace the texture,
+    'plan' a metric cut-out. Every other wall is looked for again with LOOSE
+    ('loose', also the single positions are stored), and the walls of the
+    buildings named in the list that are still unseen with FAR ('far').
+    """
+    rows, rest = [], []
+    for row in spec['walls']:
+        rec = row.get('rec')
+        views = [v for v in rec['views'] if v[0] in poses] if rec else []
+        if views:
+            rows.append(dict(key=row['key'], g=row['g'], why=row['why'], mode='fit' if 'shown' in row['why'] else 'plan',
+                             plane=rec['plane'], eave=rec['eave'], views=views))
+        else:
+            rest.append(row)
+    at = {row['key']: row for row in rest}
+    jobs = sorted(candidates([wall_of(r) for r in rest], poses, lift, ground, near=LOOSE['near'], far=LOOSE['far'], slope=2., short=1.5),
+                  key=lambda j: (j[0]['x0']//80, j[0]['z0']//80))
+    print('Hľadám pohľady na', len(jobs), 'stien mimo plánu, niekoľko minút', flush=True)
+    with Pool(workers) as pool:
+        for r in pool.imap(study_loose, jobs, 8):
+            if r and r['views']:
+                row = at[r['key']]
+                rows.append(dict(key=row['key'], g=row['g'], why=row['why'], mode='loose', plane=r['plane'], eave=r['eave'], views=r['views'],
+                                 full=round(r['full'], 3), solid=round(r['solid'], 3), **({'flat': 1} if r.get('flat') else {})))
+    seen = {r['key'] for r in rows}
+    # The buildings asked for by name and still unseen: any free line of sight.
+    wanted = [r for r in rest if r['key'] not in seen and {x.split(':')[0] for x in r['why']} & {'reported', 'block', 'court2230'}]
+    if wanted:
+        edges = np.array([[*a, *b, q.get('yg', q.get('y0', 1e6))+q['h']] for q in json.loads((ROOT/'public/data/rs-buildings-3d.json').read_text())
+                          for a, b in zip(q['p'], q['p'][1:]+q['p'][:1])])
+        jobs = [(w, sightlines(w, cams, edges)) for w, cams in
+                candidates([wall_of(r) for r in wanted], poses, lift, ground, near=FAR['near'], far=FAR['far'], slope=2., short=1.5)]
+        print('Vzdialené pohľady na', len(jobs), 'stien menovaných budov', flush=True)
+        with Pool(workers) as pool:
+            for r in pool.imap(study_far, [j for j in jobs if j[1]], 4):
+                if r and r['views']:
+                    row = at[r['key']]
+                    rows.append(dict(key=row['key'], g=row['g'], why=row['why'], mode='far', plane=r['plane'], eave=r['eave'], views=r['views'],
+                                     full=round(r['full'], 3), solid=round(r['solid'], 3), **({'flat': 1} if r.get('flat') else {})))
+    seen = {r['key'] for r in rows}
+    rows.sort(key=lambda r: (r['g'][0]//80, r['g'][1]//80, r['key']))
+    parts, size = [[]], 0
+    for r in rows:
+        w = wall_of(r)
+        scale = min(fit, 2032/max(w['seg'], w['h'])) if r['mode'] == 'fit' else detail_scale(w, r, ppm)
+        px = (w['seg']+1)*(w['h']+1.3)*scale**2*(1+.45*min(3, len(r['views']))*(r['mode'] in ('loose', 'far') and len(r['views']) > 1))
+        if parts[-1] and (size+px > BUDGET or len(parts[-1]) >= 40):
+            parts.append([])
+            size = 0
+        parts[-1].append(r)
+        size += px
+    return dict(ppm=ppm, fit=fit, parts=[[f'detail_{i:03d}', q] for i, q in enumerate(parts) if q],
+                unseen=[row['key'] for row in spec['walls'] if row['key'] not in seen])
+
+
+def detail_job(job):
+    """One part of the detail run to a ZIP: pictures, notes and its plan."""
+    n, rows, files, out, lift, ground, poses, ppm, fit = job
+    handles, lost, held, gone = {}, [], {}, set()
+    # Half size holds 843 px/m at one metre. A far wall needs the whole picture.
+    whole = set()
+    for rec in rows:
+        for name, eye in rec['views']:
+            if PANO/2/(2*np.pi*max(eye[1]-rec['plane'][1], 1)) < (fit if rec['mode'] == 'fit' else ppm):
+                whole.add(name)
+
+    def images(name):
+        if name not in files or name in gone:
+            return None
+        if name in held:
+            held[name] = held.pop(name)
+            return held[name]
+        archive, member = files[name]
+        img = None
+        for attempt in range(3):
+            try:
+                if archive not in handles:
+                    handles[archive] = ZipFile(archive)
+                raw = np.frombuffer(handles[archive].read(member), np.uint8)
+                img = cv2.imdecode(raw, cv2.IMREAD_COLOR if name in whole else cv2.IMREAD_REDUCED_COLOR_2)
+                break
+            except (OSError, BadZipFile) as e:
+                handles.pop(archive, None)
+                if attempt == 2:
+                    lost.append(f'{name}: {e}')
+                else:
+                    time.sleep(5)
+        if img is None:
+            gone.add(name)
+            if not any(x.startswith(name) for x in lost):
+                lost.append(f'{name}: nečitateľný obrázok')
+            return None
+        # About 700 MB of pictures per worker, the latest ones.
+        held[name] = img
+        while sum(a.nbytes for a in held.values()) > 7e8 and len(held) > 1:
+            held.pop(next(iter(held)))
+        return img
+    try:
+        result, buf = {}, io.BytesIO()
+        with ZipFile(buf, 'w') as z:
+            for rec in rows:
+                if len(lost) >= max(5, .3*len(files)):
+                    break       # the Drive is gone, the next run does this part
+                w = wall_of(rec)
+                if rec['mode'] == 'fit':
+                    use = dict(rec, views=[v for v in rec['views'] if v[0] in poses])
+                    img, _, note = bake(w, use, poses, lift, ground, images, ppm=fit, raw=True)
+                    alone = []
+                    if img is not None:
+                        note.update(fit=1, ppm=round(img.shape[1]/w['seg'], 2), size=[img.shape[1], img.shape[0]])
+                else:
+                    img, note, alone = detail_wall(w, rec, poses, lift, ground, images, ppm=ppm, singles=3 if rec['mode'] in ('loose', 'far') else 0)
+                if img is None:
+                    continue
+                note.update(mode=rec['mode'], why=rec['why'], g=rec['g'], plane=[round(float(x), 4) for x in rec['plane']], eave=rec['eave'])
+                if rec.get('flat'):
+                    note['flat'] = 1
+                result[rec['key']] = note
+                # A picture that may become a texture is stored without loss.
+                if rec['mode'] == 'fit':
+                    z.writestr(f"walls/{rec['key']}.png", cv2.imencode('.png', img)[1].tobytes())
+                else:
+                    z.writestr(f"walls/{rec['key']}.webp", cv2.imencode('.webp', img, [cv2.IMWRITE_WEBP_QUALITY, 90])[1].tobytes())
+                for i, one in enumerate(alone):
+                    z.writestr(f"views/{rec['key']}_{i}.webp", cv2.imencode('.webp', one, [cv2.IMWRITE_WEBP_QUALITY, 86])[1].tobytes())
+            z.writestr('result.json', json.dumps(result))
+            z.writestr('plan.json', json.dumps(rows))
+            z.writestr('lost.json', json.dumps(lost))
+        # A damaged picture only thins out the views: its archive opens and the
+        # picture fails again. Anything else was the Drive, and the part waits.
+        def damaged(name):
+            try:
+                with ZipFile(files[name][0]) as z:
+                    try:
+                        return cv2.imdecode(np.frombuffer(z.read(files[name][1]), np.uint8), cv2.IMREAD_REDUCED_COLOR_8) is None
+                    except BadZipFile:
+                        return True
+            except (OSError, BadZipFile):
+                return False
+        if len(lost) < max(5, .3*len(files)) and all(damaged(name) for name in gone):
+            for attempt in range(4):
+                try:
+                    tmp = out/f'.{n}.tmp'
+                    tmp.write_bytes(buf.getvalue())
+                    tmp.replace(out/f'{n}.zip')
+                    break
+                except OSError as e:
+                    lost.append(f'zápis {n}: {e}')
+                    time.sleep(15)
+        elif not lost:
+            lost.append('časť počká na ďalší beh')
+        return n, len(result), lost
+    except Exception as e:      # one bad part must not stop the others
+        return n, -1, lost+[f'{type(e).__name__}: {e}']
+
+
+def detail(source, listing, out, ppm=48, fit=64, lift=1.9, skip_bad=False):
+    """Detail cut-outs of the listed walls from the survey ZIPs, in resumable parts.
+
+    Writes detail_NNN.zip (walls/KEY.webp metric cut-outs, walls/KEY.png shown
+    pictures as bake() cuts them, views/KEY_i.webp single positions of walls
+    outside the old plan, result.json notes, plan.json, lost.json), the plan
+    and at the end HOTOVO.json. A part exists only when it is complete, a
+    second run does the missing ones. Pictures show the plane of a wall only.
+
+    Reading a cut-out: result.json holds per wall `box` = metres along the wall
+    and over its base at the left, right, bottom and top edge, `ppm`, the mode
+    and, per position, the sun and the pavement as in `colours`. Alpha 255 is
+    the wall, 90 something before it, 0 nothing (a wholly seen picture decodes
+    without alpha). `flat` = the laser did not measure the wall, the picture
+    lies on the drawn outline and may be shifted by parallax.
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    text = listing.read_bytes()
+    spec = json.loads(text)
+    plan = out/f'plan_{hashlib.sha256(text).hexdigest()[:8]}_{ppm}.json'
+    files, poses, ground, bad = archives(source, tries=3)
+    if not poses:
+        print('Žiadne panorámy s polohou. Je pripojený Disk a priečinok správny? Spusti znova.', flush=True)
+        return False
+    if bad and not plan.exists() and not skip_bad:
+        print('Nečitateľné archívy:', ', '.join(bad), flush=True)
+        print('Plán z neúplných dát nerobím. Spusti znova; ak je archív naozaj poškodený, pridaj --skip-bad.', flush=True)
+        return False
+    if not plan.exists():
+        made = detail_plan(spec, poses, ground, lift, ppm, fit)
+        tmp = out/'.plan.tmp'
+        tmp.write_text(json.dumps(made))
+        tmp.replace(plan)
+    made = json.loads(plan.read_text())
+    parts = made['parts']
+    rows = [r for _, q in parts for r in q]
+    print('Steny v zozname', len(spec['walls']), 's pohľadom', len(rows), 'bez pohľadu', len(made['unseen']),
+          'snímky', len({v[0] for r in rows for v in r['views']}), 'časti', len(parts), flush=True)
+    todo = []
+    for n, part in parts:
+        if not (out/f'{n}.zip').exists():
+            use = {v[0] for r in part for v in r['views']}
+            todo.append((n, part, {k: files[k] for k in use if k in files}, out, lift, ground, {k: poses[k] for k in use if k in poses}, made['ppm'], made['fit']))
+    done = len(parts)-len(todo)
+    print('Hotové časti', done, flush=True)
+    with Pool(2) as pool:
+        for n, count, lost in pool.imap_unordered(detail_job, todo):
+            done += 1
+            print(f'{done}/{len(parts)} · {n}: ' + (f'{count} stien' if count >= 0 else 'CHYBA') + (f' · problémy {len(lost)}: {lost[0]}' if lost else ''), flush=True)
+    left = [n for n, _ in parts if not (out/f'{n}.zip').exists()]
+    if left:
+        print(f'Chýbajú časti {left}, spusti znova', flush=True)
+        return False
+    # What the run brought, by the reason a wall was asked for.
+    got, modes = {}, defaultdict(int)
+    for n, _ in parts:
+        with ZipFile(out/f'{n}.zip') as z:
+            got.update(json.loads(z.read('result.json')))
+    tally = defaultdict(lambda: [0, 0])
+    for row in spec['walls']:
+        for reason in row['why']:
+            tally[reason.split(':')[0]][0] += 1
+            tally[reason.split(':')[0]][1] += row['key'] in got
+    for note in got.values():
+        modes[note['mode']] += 1
+    (out/'HOTOVO.json').write_text(json.dumps(dict(walls=len(spec['walls']), pictures=len(got), modes=modes, byReason=tally,
+                                                  planned=len(rows), unseen=len(made['unseen']), parts=len(parts))))
+    for reason, (asked, have) in sorted(tally.items()):
+        print(f'{reason}: {have} z {asked} stien má výrez', flush=True)
+    print('HOTOVO', flush=True)
+    return True
+
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'pack':
         a = argparse.ArgumentParser()
         a.add_argument('works', nargs='+', type=Path)
-        return pack(a.parse_args(sys.argv[2:]).works)
+        a.add_argument('--tone', default='level', choices=['level', 'true', 'raw'])
+        o = a.parse_args(sys.argv[2:])
+        return pack(o.works, tone=o.tone)
     if len(sys.argv) > 1 and sys.argv[1] == 'town':
         return town(Path(sys.argv[2]), Path(sys.argv[3]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'detail':
+        a = argparse.ArgumentParser()
+        a.add_argument('source', type=Path)
+        a.add_argument('list', type=Path)
+        a.add_argument('out', type=Path)
+        a.add_argument('--ppm', type=int, default=48)
+        a.add_argument('--skip-bad', action='store_true')
+        o = a.parse_args(sys.argv[2:])
+        return sys.exit(0 if detail(o.source, o.list, o.out, ppm=o.ppm, skip_bad=o.skip_bad) else 3)
     if len(sys.argv) > 1 and sys.argv[1] == 'colours':
         # Reads the plan of the finished run, writes only small untouched pictures.
         plan, out = Path(sys.argv[3]), Path(sys.argv[4])
@@ -927,6 +1394,7 @@ def main():
     a.add_argument('--rec')
     a.add_argument('--box')
     a.add_argument('--lift', type=float, default=1.9)
+    a.add_argument('--tone', default='level', choices=['level', 'true', 'raw'])
     o = a.parse_args()
     o.work.mkdir(parents=True, exist_ok=True)
     poses = read_poses(o.poses)
@@ -963,7 +1431,7 @@ def main():
     out.mkdir(exist_ok=True)
     result = {}
     for rec in json.loads((o.work/'plan.json').read_text()):
-        img, share = bake(walls[rec['key']], rec, poses, o.lift, ground, images)
+        img, share = bake(walls[rec['key']], rec, poses, o.lift, ground, images, tone=o.tone)
         if img is not None:
             cv2.imwrite(str(out/(rec['key']+'.png')), img)
             result[rec['key']] = round(share, 3)
