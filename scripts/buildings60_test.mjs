@@ -149,7 +149,8 @@ test('v60 detail list: same format as v58, outward walls, notebook can run both'
   }
   assert.deepEqual(list.reported,[4270,1635,4801]);
   const nb=text('./RS_detail.ipynb');
-  assert.match(nb,/VERSION = '60'  #@param \['58', '60'\]/);
+  // v66 added the street views as a third choice (and made it the default); 58 and 60 stay.
+  assert.match(nb,/VERSION = '6[06]'  #@param \['58', '60'(, '66')?\]/);
   assert.match(nb,/GTA_RS_detail_v\{VERSION\}/);
   assert.match(nb,/detail-walls\{VERSION\}\.json/);
   assert.ok(!/detail-walls58\.json', str\(out\)/.test(nb));
