@@ -4,6 +4,7 @@
 // that is metres off. The grid below stores the difference on the nodes of
 // the rendered terrain. Regenerate with scripts/aerial/.
 import grade from '../data/aerial-ground.json' with {type:'json'};
+import levels53 from '../data/road-levels53.json' with {type:'json'};
 
 const {x0,z0,step,cols,rows,deltaCm:cm}=grade;
 // Cells where a plane between the four nodes misses the scan by more than
@@ -36,7 +37,9 @@ export function aerialFineCell(x,z){
 // Decks of six bridges with 36 m of the approaches. The terrain below them
 // is the river, the railway or the road underneath, so the street cannot
 // follow it. Fades into the ground at both ends.
-const decks=grade.decks.map(({road,p})=>{
+// v53: stretches of street and cycle path on narrow embankments, levelled
+// to the same scan (scripts/roads53/road_levels53.py).
+const decks=[...grade.decks,...levels53.levels].map(({road,p})=>{
   const s=[0];
   for(let i=1;i<p.length;i++)s.push(s[i-1]+Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1]));
   const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]);
@@ -45,17 +48,19 @@ const decks=grade.decks.map(({road,p})=>{
 // Footpaths beside a bridge pass their own direction and a wider reach.
 export function deckLevel(dem,x,z,reach=1.6,dir=null){
   if(!dem.aerialGround)return null;
-  let best=null,near=reach;
+  let best=null,near=reach,bestW=-1;
   for(const {p,s,box} of decks){
     if(x<box[0]-reach||z<box[1]-reach||x>box[2]+reach||z>box[3]+reach)continue;
     for(let i=1;i<p.length;i++){
       const [ax,az,ay]=p[i-1],[bx,bz,by]=p[i],dx=bx-ax,dz=bz-az;
       const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)));
       const d=Math.hypot(x-ax-t*dx,z-az-t*dz);
-      if(d>=near)continue;
+      if(d>=reach)continue;
       if(dir&&Math.abs(dx*dir[0]+dz*dir[1])<.85*Math.hypot(dx,dz))continue;
-      near=d;
       const at=s[i-1]+t*(s[i]-s[i-1]),w=Math.min(1,at/14,(s.at(-1)-at)/14);
+      // Overlapping profiles hand over where the stronger one takes hold.
+      if(best&&(w<bestW-1e-6||(w<=bestW+1e-6&&d>=near)))continue;
+      near=d;bestW=w;
       best=[ay+(by-ay)*t,w*w*(3-2*w)];
     }
   }
