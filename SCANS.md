@@ -428,3 +428,10 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - **4270**: pozemný sken 2026 potvrdil dva prístrešky; východný skrátený o 4,1 m, pridaný stĺp s ramenom, zadné čelo západného sivé. Sklon striech zdola nevidno, ostali ploché.
 - **1635**: dom podľa pozemného skenu 2026 (hrubá stavba v tvare L, sedlové strechy, hrebene 11,9 a 11,24 m, prízemná prístavba). Omietka, zasklenie, otvory severnej a západnej steny a krytina sú neoverené (`src/data/house1635-60.json`). Súhrnné číslo `highCells` v `return-counts.json` tu ukazovalo 0, hoci mračno dom obsahuje – pred záverom „nestojí“ treba pozrieť samotné body.
 - `scripts/detail-walls60.json` (26 stien) a voľba `VERSION` v `scripts/RS_detail.ipynb` pre doplnkový beh výrezov.
+
+## v61 – 4801, 1635 a 4270 podľa výrezov z panorám (beh `detail-walls60.json`)
+
+- Výšky sú zo skenov; z fotiek len materiál, farba, šírky a existencia prvkov (fotky sú zvislo posunuté o 0,4–1,3 m).
+- **4801**: štít telocvične s polkruhovým oknom (šírka 2,8 m, vrchol 8,35 m ± 0,5 m), valba nad štítom podľa lidaru, sivá omietka meraná na štíte a prenesená na dlhé steny (neoverené), prístavok 3,75 m.
+- **1635**: biele tvárnice bez omietky, 13 otvorov bez okien, otvorené štíty s krovom. Západná a severná stena bez výrezu.
+- **4270**: sivé oceľové stĺpy s pruhmi a značkami, žlté steny boxov, kontajner s terminálom; západný prístrešok prekreslený podľa skenu (tri nízke objekty namiesto šiestich stien).

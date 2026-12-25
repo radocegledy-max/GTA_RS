@@ -1,0 +1,16 @@
+{
+  "id": 4801,
+  "source": "Výrez steny 4801_gymEnd z doplnkového behu v60 (panorámy skenera 2026, pohľad zo 69 m kolmo na koniec krídla, mierka 29,4 px/m); letecký lidar DMP 1.0 2019–2020 (ÚGKK SR, CC BY 4.0). Výšky nad úrovňou ulice budovy (yg + 0,14).",
+  "hip": {"t": 29.7, "h": 11.3,
+    "lidar": "hrebeň 12,4–12,5 po T = 29,5, potom 12,0 (T 30), 11,6 (30,5), 11,4 (31,0); štít pri T = 31,5",
+    "photo": "nad štítom malá valba s červenou škridlou, vrchol v osi krídla"},
+  "window": {"s": 6.9, "w": 2.8, "sill": 5.1, "spring": 6.95, "crown": 8.35, "frame": "#d9d6d0", "glass": "#3a4450",
+    "photo": "veľké okno s polkruhovým záklenkom v osi štítu, šírka 2,8 m (5,5–8,3 m od rohu). Fotka je z diaľky a zdola: výšky sú posunuté tak, aby vrchol valby sedel s lidarom (+0,85 m), presnosť asi ±0,5 m.",
+    "unverified": "spodok okna zakrývajú stromy – parapet 5,1 m je len spodok viditeľnej časti; členenie okna"},
+  "wall": {"hex": "#9fa2a8", "photo": "sivá omietka štítu, meraná v tieni (133,138,145 a 81,84,106 pod odkvapom); odtieň na slnku neoverený",
+    "applies": "štít a obe dlhé steny haly; dlhé steny na výrezoch 4801_gymNW (zakrytý značkou) a 4801_gymSE (rozmazaný, vidno 13 %) nie sú čitateľné – farba na nich je prevzatá zo štítu"},
+  "tile": {"photo": "červená škridla 177,117,114 – zhodná s krytinou školy, bez zmeny"},
+  "annex": {"h": 3.75, "was": 3.3,
+    "lidar": "strecha prístavku 3,67–3,81 m nad úrovňou ulice budovy (medián 3,74). Hodnota 3,3 z v60 bola výška nad terénom pri prístavku, nie nad úrovňou ulice – oprava vlastnej chyby."},
+  "unverified": ["okná dlhých stien telocvične (výrezy nečitateľné)", "parapet a členenie štítového okna", "stena štítu pod 5 m a prístavok (za stromami)", "farba prístavku a krčka"]
+}
