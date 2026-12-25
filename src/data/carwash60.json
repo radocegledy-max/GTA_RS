@@ -1,0 +1,114 @@
+{
+ "source": "Pozemný sken 2026 (public/scan-tiles, SRF1), rezy v ráme stationRoofs.js: U od rohu (-1546.1,-554.0) pozdĺž južnej hrany parcely, V na sever, výšky nad vozovkou medzi prístreškami (sken y = -0.89). Ortofotomozaika SR 2024 (GKÚ, NLC): základy šiestich boxov. Výpoveď majiteľa 2026: žltá umyvárka.",
+ "id": 4270,
+ "frame": {
+  "o": [
+   -1546.1,
+   -554.0
+  ],
+  "to": [
+   -1514.6,
+   -552.2
+  ],
+  "ground": -0.89
+ },
+ "east": {
+  "u": [
+   22.35,
+   29.3
+  ],
+  "v": [
+   3.9,
+   32.75
+  ],
+  "fascia": [
+   3.28,
+   4.18
+  ],
+  "was": {
+   "v": [
+    3.9,
+    36.85
+   ]
+  },
+  "rgb": [
+   241,
+   163,
+   10
+  ],
+  "scan": "čelá u = 22.36 a 29.28 (2 204 bodov v páse 3.3–4.2 m); južné čelo v = 3.94–4.16, severné čelo v = 32.57–32.74 (174 bodov); medzi v = 32.9 a 37.6 nie je na čelách ani jeden bod (pred tým 112 a 99 na posledných 5 m) – strecha tam nepokračuje; žltá: medián najjasnejších 30 % bodov čela 241,163,10",
+  "partitions": [
+   9,
+   14,
+   27
+  ],
+  "partitionsNote": "priečky medzi boxami podľa bodov skenu pri v ≈ 9, 14 a 27 (zhodné s modelom); pri v 19–22 stojí kontajner"
+ },
+ "mast": {
+  "u": [
+   25.4,
+   26.07
+  ],
+  "v": [
+   36.77,
+   37.69
+  ],
+  "h": 4.18,
+  "rgb": [
+   133,
+   116,
+   111
+  ],
+  "arm": {
+   "u": [
+    25.5,
+    26.08
+   ],
+   "v": [
+    32.75,
+    37.47
+   ],
+   "h": [
+    4.4,
+    4.84
+   ],
+   "rgb": [
+    118,
+    124,
+    138
+   ]
+  },
+  "scan": "155 bodov stĺpa do 4.18 m, 111 bodov ramena vo výške 4.40–4.84 m od v = 33.05 po 37.47; účel (výložník, tabuľa) z mračna neurčený"
+ },
+ "west": {
+  "u": [
+   9.2,
+   14.25
+  ],
+  "v": [
+   9.7,
+   41.15
+  ],
+  "fascia": [
+   3.08,
+   3.74
+  ],
+  "front": [
+   212,
+   142,
+   1
+  ],
+  "back": [
+   128,
+   125,
+   122
+  ],
+  "scan": "čelo k vozovke (u ≈ 14) žlté 212,142,1 (93 % žltých bodov vo výške 3.3–3.5 m); zadné čelo (u ≈ 9.3) sivé 128,125,122, žltých 7 %, body len do 3.5 m"
+ },
+ "unverified": "presný odtieň žltej (farba bodov skenu, nie fotka), sklon striech (sken zdola strechu nevidí, modelované ploché), nízky objekt 1.3–2.0 m pri u = 20.7–21.9, v = 37.2–38.6 (119 bodov) nie je modelovaný",
+ "counts": {
+  "plan": 32721,
+  "eastAbove2_4": 4332,
+  "westAbove2_4": 2907
+ }
+}

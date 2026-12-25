@@ -3,6 +3,7 @@
 // Support columns are inside the slab, not at the perimeter vertices.
 import {Color} from 'three';
 import {roofBox} from './rimava.js';
+import wash60 from '../data/carwash60.json' with {type:'json'};
 
 const carbaxYellow=new Color('#e59f0d').toArray();
 const carbaxWall=new Color('#69582d').toArray();
@@ -68,11 +69,13 @@ function renderCarBax4270(b,builder,dem,grid){
   };
 
   // 1. East main self-service wash bay canopy (SRF1 U=22.35..29.30, V=3.90..36.85, H=3.28..4.18)
-  const eu=25.825, ew=6.95, ev=20.375, el=32.95;
+  // v60: the fascias end at V=32.75 in the 2026 scan (carwash60.json), not 36.85.
+  const [ev0,ev1]=wash60.east.v;
+  const eu=25.825, ew=6.95, ev=(ev0+ev1)/2, el=ev1-ev0;
   box(eu,ev,3.28,4.18,ew,el,'plasterClean',carbaxYellow);
   box(eu,ev,4.18,4.24,ew+.08,el+.08,'roofFlatWhite');
   box(eu,ev,3.20,3.28,ew-.06,el-.06,'anthraciteMetal');
-  ceiling(22.35,29.30,3.90,36.85,3.20);
+  ceiling(22.35,29.30,ev0,ev1,3.20);
 
   // Five wash-bay partition walls (V=4.25, 9.25, 14.25, 27.25, 32.25) with yellow steel posts
   for(const v of [4.25,9.25,14.25,27.25,32.25]){
@@ -82,11 +85,14 @@ function renderCarBax4270(b,builder,dem,grid){
     for(const pu of [22.75,28.90])box(pu,v,fl,3.22,.26,.28,'plasterClean',carbaxYellow);
     collider(eu,v,6.28,.34);
   }
-  // Open high-clearance bay end columns (V=36.60)
-  for(const pu of [22.75,28.90]){
-    const fl=floorAt(pu,36.60);
-    box(pu,36.60,fl,3.22,.28,.28,'plasterClean',carbaxYellow);
-    collider(pu,36.60,.34,.34);
+  // v60: no roof beyond the last partition. A steel mast stands 4 m north
+  // of it and carries an arm back to the canopy (carwash60.json, mast).
+  {
+    const m=wash60.mast,a=m.arm,grey=q=>new Color().setRGB(...q.rgb.map(c=>c/255),'srgb').toArray();
+    const mu=(m.u[0]+m.u[1])/2,mv=(m.v[0]+m.v[1])/2;
+    box(mu,mv,floorAt(mu,mv),m.h,m.u[1]-m.u[0],m.v[1]-m.v[0],'plasterClean',grey(m));
+    box((a.u[0]+a.u[1])/2,(a.v[0]+a.v[1])/2,a.h[0],a.h[1],a.u[1]-a.u[0],a.v[1]-a.v[0],'plasterClean',grey(a));
+    collider(mu,mv,m.u[1]-m.u[0]+.06,m.v[1]-m.v[0]+.06);
   }
   // Central closed technical container (SRF1 U=22.70..28.95, V=19.25..22.25)
   {
@@ -103,6 +109,8 @@ function renderCarBax4270(b,builder,dem,grid){
   box(wu,wv,3.74,3.80,ww+.08,wl+.08,'roofFlatWhite');
   box(wu,wv,3.00,3.08,ww-.06,wl-.06,'anthraciteMetal');
   ceiling(9.20,14.25,9.70,41.15,3.00);
+  // v60: the rear fascia is grey in the scan, only the drive side is yellow.
+  box(9.19,wv,3.08,3.74,.03,wl,'plasterClean',new Color().setRGB(...wash60.west.back.map(c=>c/255),'srgb').toArray());
 
   // Six vacuum bay divider screens/posts (SRF1 V=9.85, 14.65, 19.25, 23.85, 28.50, 33.15)
   for(const v of [9.85,14.65,19.25,23.85,28.50,33.15]){

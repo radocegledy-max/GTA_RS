@@ -421,3 +421,10 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - **Detailné výrezy stien** (`photo_facades.py detail`, `RS_detail.ipynb`,
   `detail-walls58.json`): 2 775 stien, ku ktorým chýba dôkaz, vo výrezoch
   48–64 px/m bez úpravy jasu. 1 173 z nich nevidí žiadna panoráma.
+
+## v60 – telocvičňa gymnázia 4801, umyváreň 4270, dom 1635
+
+- **4801**: telocvičňa je samostatná nízka hmota podľa leteckého lidaru (rímsa 7,2 m, hrebeň 12,45 m, prístavok 3,3 m, krčok 4,6 m). Dvorové steny školy sú v štýle uličnej fasády podľa výpovede majiteľa, bez fotky; osi okien ostali z modelu. Okná telocvične nie sú doložené a nie sú nakreslené. Rímsa školy ostala 17,07 m, hoci lidar dáva 15,9–16,0 m – patrí k ručne zameranej uličnej fasáde.
+- **4270**: pozemný sken 2026 potvrdil dva prístrešky; východný skrátený o 4,1 m, pridaný stĺp s ramenom, zadné čelo západného sivé. Sklon striech zdola nevidno, ostali ploché.
+- **1635**: dom podľa pozemného skenu 2026 (hrubá stavba v tvare L, sedlové strechy, hrebene 11,9 a 11,24 m, prízemná prístavba). Omietka, zasklenie, otvory severnej a západnej steny a krytina sú neoverené (`src/data/house1635-60.json`). Súhrnné číslo `highCells` v `return-counts.json` tu ukazovalo 0, hoci mračno dom obsahuje – pred záverom „nestojí“ treba pozrieť samotné body.
+- `scripts/detail-walls60.json` (26 stien) a voľba `VERSION` v `scripts/RS_detail.ipynb` pre doplnkový beh výrezov.

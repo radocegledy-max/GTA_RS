@@ -369,6 +369,8 @@ import {renderRoof53} from './roofFixes53.js';
 import {renderTerraceRail54} from './roofFixes54.js';
 import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
 import {apronFirst58} from './roofFixes58.js';
+import {renderGymnasium60,gymRoof60} from './gymnasium60.js';
+import {renderHouse1635} from './house1635_60.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -658,6 +660,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if (!pts || pts.length < 3) continue;
     wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,addDoor);
 
+    if(b.house60&&renderHouse1635(b,bldBuilder,colliderGrid))continue;
     if(b.manor65){renderManor65(b,bldBuilder,dem,colliderGrid);continue;}
     if((idx===5759||idx===5718)&&renderWestDoors86(b,bldBuilder,colliderGrid))continue;
     if(renderGarageEnds86(b,bldBuilder,dem,colliderGrid))continue;
@@ -963,6 +966,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(b.gym60&&renderGymnasium60(b,i,bldBuilder,yStreet,dem,colliderGrid))continue;
       if(idx===2058&&yardFace2058(b,i,bldBuilder,yStreet))continue;
       if(idx===4733&&renderOsvetaWall62(b,i,bldBuilder,yStreet,dem,mats))continue;
       if(idx===2605&&mladezeWall89(b,i,bldBuilder,yStreet))continue;
@@ -1509,6 +1513,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {
     if(b.aerial)break roofs;
+    if(b.gym60)gymRoof60(b,yStreet,pitchTriangle);
     if(b.series?.rimava96&&rimavaRoof96(b,bldBuilder,yTop))continue;
     if(b.skultetyho72&&skultetyho72Roof(b,bldBuilder,yTop,pitchTriangle,wallRgb))continue;
     if(idx===2652&&novaRoof87(b,bldBuilder,yStreet,pitchTriangle))continue;
