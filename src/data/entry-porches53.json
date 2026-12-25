@@ -1,0 +1,5 @@
+{
+ "2234":{"edge":7,"L":24.3,"u":13.4,"w":3.6,"d":5.8,"h":2.8,"evidence":"lidar 2024 nDSM: 2.7-2.9 m plateau, 11.7-15.2 m along edge 7, 0-5.8 m out; orthophoto 2024 shows the dark flat roof and the path to it"},
+ "2236":{"edge":7,"L":24.4,"u":13.3,"w":3.7,"d":5.9,"h":2.8,"evidence":"lidar 2024 nDSM: 2.8 m plateau, 11.4-15.2 m along edge 7, 0-5.9 m out"},
+ "2311":{"edge":8,"L":12.1,"u":7.8,"w":3.1,"d":4.3,"h":2.25,"evidence":"lidar 2024 nDSM: 2.0-2.1 m plateau, 6.2-9.3 m along edge 8, 0-4.3 m out (roof drawn 0.15 m higher so that a door fits)"}
+}
