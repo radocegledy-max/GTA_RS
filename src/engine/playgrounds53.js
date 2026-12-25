@@ -25,7 +25,7 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const len=a=>Math.hypot(a[0],a[1],a[2]);
 const unit=a=>{const l=len(a)||1;return [a[0]/l,a[1]/l,a[2]/l];};
 
-export function addPlaygrounds53(builder,dem,grid){
+export function addPlaygrounds53(builder,dem,grid,source=data){
   const quad=(a,b,c,d,n,rgb)=>builder.addQuad(K,a,b,c,d,[0,0],[1,0],[1,1],[0,1],n,rgb);
   const tri=(a,b,c,n,rgb)=>builder.addTri(K,a,b,c,[0,0],[1,0],[.5,1],n,rgb);
   const ground=(x,z)=>dem.heightAt(x,z);
@@ -353,7 +353,7 @@ export function addPlaygrounds53(builder,dem,grid){
   };
 
   // ---------- data ----------
-  for(const site of data.sites){
+  for(const site of source.sites){
     for(const s of site.surfaces||[]){
       const pts=s.poly||(s.rect?rectPts(...s.rect):discPts(...s.disc));
       poly(pts,s.c,s.lift??.1);
