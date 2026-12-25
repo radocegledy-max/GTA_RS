@@ -52,7 +52,7 @@ function inset(f,{l,r,b,t,count,entry}){
       f.face(x+.05,y-.05,b+.07,t-.07,d+.012,timber);
       const u=n===0?y-.11:x+.11;
       f.box(u-.019,u+.019,b+.84,b+1.15,d+.012,d+.1,steel);
-    }else f.face(x+.045,y-.045,b+.052,t-.06,d+.015,undefined,'shopGlass');
+    }else f.face(x+.045,y-.045,b+.052,t-.06,d+.015,undefined,'winGlassModern');
   }
   if(!entry)f.box(l,r,b-.037,b,-.04,.07,steel);
 }

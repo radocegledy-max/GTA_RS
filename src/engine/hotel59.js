@@ -74,7 +74,7 @@ export function hotel59Link(b,builder,base,grid){
       box(l,r,v-.054,v+.054,4.35,6.54);
       if(i===4)break;
       const s=dir<0?v:v+1.02,t=dir<0?v+1.02:v;
-      builder.addQuad('shopGlass',point(s,4.35),point(t,4.35),point(t,6.54),point(s,6.54),
+      builder.addQuad('winGlassModern',point(s,4.35),point(t,4.35),point(t,6.54),point(s,6.54),
         [0,0],[1,0],[1,1],[0,1],normal);
     }
   }

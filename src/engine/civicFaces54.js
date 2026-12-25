@@ -186,7 +186,7 @@ export function renderCivicFace54(b,i,builder,base,dem,grid){
     [0,0],[1,0],[1,1],[0,1],[-dz,0,dx],col);
   const glazing=(l,r,s,t,count)=>{
     face('trimWhite',l-.08,r+.08,s-.08,t+.08,.042);
-    face('shopGlass',l,r,s,t,.054);
+    face('winGlassModern',l,r,s,t,.054);
     for(let j=1;j<count;j++){
       const u=l+(r-l)*j/count;
       face('trimWhite',u-.032,u+.032,s,t,.069);

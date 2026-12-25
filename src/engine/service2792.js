@@ -31,7 +31,7 @@ function glazing(f,q,posts=0){
   const {l,r,b,t,d}=q;
   recess(f,l,r,b,t,d);
   f.face(l,r,b,t,d,metal);
-  f.face(l+.052,r-.052,b+.052,t-.052,d+.006,undefined,'shopGlass');
+  f.face(l+.052,r-.052,b+.052,t-.052,d+.006,undefined,'winGlassModern');
   for(let i=1;i<=posts;i++){
     const x=l+i*(r-l)/(posts+1);
     f.box(x-.034,x+.034,b+.04,t-.04,d+.01,d+.05,metal);

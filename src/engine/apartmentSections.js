@@ -86,7 +86,7 @@ export function prepareApartmentSections(models) {
       case 3128:
         // The end-wall pass repeats both street and coping ~4.5 m
         // higher. Only two stair housings cast shadows in GKÚ 2024.
-        plate(b,12.62,4,3.06,1.15);
+        plate(b,12.62,4,3.21,1.26);
         rooms(b,.49101,-.87115,[[2.55,7.88,4.88,7.54,16.5],
           [26.11,7.93,5.14,7.62,16.5,20.92]]);
         break;

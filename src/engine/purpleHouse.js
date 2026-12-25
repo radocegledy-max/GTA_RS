@@ -67,7 +67,7 @@ export function renderPurpleHouse(b,builder){
       face(previous,l,base,top,0,color);
       face(l,r,base,bot,0,color);
       face(l,r,head,top,0,color);
-      face(l,r,bot,head,-.14,null,'shopGlass');
+      face(l,r,bot,head,-.14,null,'winGlassModern');
       for(const u of [l,r]){
         const sign=u===l?1:-1;
         quad(plaster,[point(u,bot),point(u,bot,-.15),point(u,head,-.15),point(u,head)],normal(sign*ux,sign*uz),white);
@@ -104,7 +104,7 @@ export function renderPurpleHouse(b,builder){
       [crown-w,d+sign*depth,bot],[crown+w,d+sign*depth,bot],
       [crown+w,d+sign*depth,top],[crown-w,d+sign*depth,top]],n,tint);
     pane(.64,4.52,5.96,.025,white,plaster);
-    pane(.55,4.62,5.86,.041,null,'shopGlass');
+    pane(.55,4.62,5.86,.041,null,'winGlassModern');
     pane(.026,4.62,5.86,.048,white,plaster);
   }
   function sky(u,v,along,slope){

@@ -96,7 +96,8 @@ export function rimavaRoof96(b,builder,top){
     [0,0],[1,0],[1,1],[0,1],n,color);
   function slope(p,q,r){
     const uv=([x,y,z])=>[x/3.3,z/3.3];
-    builder.addTri(tile,p,q,r,uv(p),uv(q),uv(r),[0,1,0],undefined,true);
+    // Pale blue sheeting on the upper planes in the 2024 aerial photo.
+    builder.addTri('roofSlate',p,q,r,uv(p),uv(q),uv(r),[0,1,0],[.74,.84,.93],true);
   }
   slope(hi(A),hi(B),peak(right));
   slope(hi(A),peak(right),peak(junction));

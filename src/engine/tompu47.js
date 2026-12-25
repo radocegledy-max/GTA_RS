@@ -212,7 +212,7 @@ function roofDetails(b,builder,mesh,yTop){
       q('plasterClean',[rim[i],rim[j],base[j],base[i]],normals[i],sheet);
     }
     q('plasterClean',rim,up,[.61,.62,.6]);
-    q('shopGlass',rect(.063,.082),up);
+    q('winGlassModern',rect(.063,.082),up);
   }
   for(const u of [4.58,9.05,13,16.58,24.8,25.81,27.29,28.20,33.67,36.64,40.31,44.22,48.55])
     light(u,1.88);

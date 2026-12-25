@@ -40,7 +40,7 @@ function window(f,{l,r,b,t,n=1,shop,white,solid}){
   if(solid)return;
   for(let i=0;i<n;i++){
     const a=l+.046+(r-l)*i/n,d=l-.046+(r-l)*(i+1)/n;
-    f.face(a,d,b+.082,t-.082,-.149,undefined,shop?'shopGlass':'shopGlass');
+    f.face(a,d,b+.082,t-.082,-.149,undefined,shop?'shopGlass':'winGlassModern');
   }
 }
 function wall(f,base,height,cells,col){
@@ -173,7 +173,7 @@ function blueFront(f,base,b,dem){
   cells.push({...box(5.54,6.48,lower(f,dem,base,6),2.41),solid:true});
   wall(f,base,b.h,cells.map(o=>({...o,white:true})),azure);
   for(const o of cells)if(!o.solid)f.box(o.l-.05,o.r+.05,o.b-.058,o.b,-.135,.071,iron);
-  f.face(5.66,6.36,1.54,2.32,-.13,undefined,'shopGlass');
+  f.face(5.66,6.36,1.54,2.32,-.13,undefined,'winGlassModern');
   f.box(4.62,8.03,2.65,2.78,-.01,1.56,lead);
   for(const x of [4.72,7.88])f.box(x,x+.074,2.49,2.66,-.02,1.56,black);
 }
@@ -274,7 +274,7 @@ function studioRoof(b,builder,base,pitch){
     // Dormers are narrower and set farther back than the shop below.
     street.box(u-1.1,u+1.1,4.18,6.45,-2.83,-1.03,lead);
     street.box(u-1.22,u+1.22,6.45,6.55,-2.93,-.9,black);
-    street.face(u-1.01,u+1.01,5.63,6.38,-1.014,undefined,'shopGlass');
+    street.face(u-1.01,u+1.01,5.63,6.38,-1.014,undefined,'winGlassModern');
   }
 }
 export function renderPlantRoof62(b,builder,top,pitch,key=b.r,rgb){

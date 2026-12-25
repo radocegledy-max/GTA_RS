@@ -35,7 +35,7 @@ function windowFrame(f,{l,r,b,t,n,m,gate}){
   const a=(r-l-.045)/n,c=(t-b-.045)/m;
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
     const x=l+.045+a*i,y=b+.045+c*j;
-    f.face(x,x+a-.045,y,y+c-.045,d+.02,gate?blue:undefined,gate?'plasterClean':'shopGlass');
+    f.face(x,x+a-.045,y,y+c-.045,d+.02,gate?blue:undefined,gate?'plasterClean':'winGlassModern');
   }
   if(!gate)f.box(l-.026,r+.026,b-.048,b,-.007,.091,ash);
 }

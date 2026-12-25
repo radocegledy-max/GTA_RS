@@ -41,7 +41,7 @@ function elevation(f,start,end,bands,cells,finish=black){
       const across=cut?[l+.055,cut-.034,cut+.034,r-.055]:[l+.055,r-.055];
       const levels=bar?[b+.055,bar-.03,bar+.03,t-.055]:[b+.055,t-.055];
       for(let j=0;j<across.length;j+=2)for(let k=0;k<levels.length;k+=2){
-        f.face(across[j],across[j+1],levels[k],levels[k+1],d+.012,undefined,'shopGlass');
+        f.face(across[j],across[j+1],levels[k],levels[k+1],d+.012,undefined,'winGlassModern');
       }
     }
   }

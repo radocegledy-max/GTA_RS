@@ -109,7 +109,7 @@ test('The gables enclose the rear wing and meet the street roof without gaps',()
     const recorder={
       addTri(k,a,c,d){
         points.push(a,c,d);
-        if(k!=='roofBrownTile')return;
+        if(k!=='roofBrownTile'&&k!=='roofSlate')return;
         const tri=area([a,c,d].map(([x,,z])=>[x,z]));
         assert.ok(tri>.1);
         sum+=tri;
@@ -138,7 +138,7 @@ test('The live builder retains the parcel ring and glass at attic level',()=>{
       addQuad(k,a,c,d,e){
         if(k==='winGlassModern'&&[a,c,d,e].every(p=>p[1]>roofBase))lights.push([a,c,d,e]);
       },
-      addTri(k){if(k==='roofBrownTile')roof++;}
+      addTri(k){if(k==='roofSlate')roof++;}
     },{addPolygon(p){rings.push(p);},addOrientedBox(){}},atlas);
     assert.deepEqual(rings,[b.p]);
     assert.equal(roof,10);
