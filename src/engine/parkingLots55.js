@@ -45,7 +45,7 @@ export function addParkingLots55(builder,dem,topAt,blocked,roadY,triangulate){
     const ry=roadY?.(x,z);
     if(ry!=null){
       if(lift<.12)y=Math.min(y,ry-.03);
-      else y=Math.max(y,ry+.012+(lift-.15));
+      else y=Math.max(y,ry+.06+(lift-.15));
     }
     return [x,y,z];
   };
@@ -84,22 +84,22 @@ export function addParkingLots55(builder,dem,topAt,blocked,roadY,triangulate){
   };
   let stalls=0;
   for(const lot of data.lots){
-    fill(KEY[lot.surface]||'roadPlain',lot.outline,.10,4,true,null);
-    for(const p of lot.patches||[])fill(KEY[p.surface]||'sidewalk',p.poly,.15,3,true,null);
+    fill(KEY[lot.surface]||'roadPlain',lot.outline,.10,5,true,null);
+    for(const p of lot.patches||[])fill(KEY[p.surface]||'sidewalk',p.poly,.2,5,false,null);
     for(const row of lot.rows){
       const [x1,z1]=row.a,[x2,z2]=row.b,[nx,nz]=row.n,L=Math.hypot(x2-x1,z2-z1);
       const dx=(x2-x1)/L,dz=(z2-z1)/L,d=row.depth;
-      if(row.surface)fill(KEY[row.surface],[[x1,z1],[x2,z2],[x2+nx*d,z2+nz*d],[x1+nx*d,z1+nz*d]],.15,3,true,null);
+      if(row.surface)fill(KEY[row.surface],[[x1,z1],[x2,z2],[x2+nx*d,z2+nz*d],[x1+nx*d,z1+nz*d]],.2,5,false,null);
       if(!row.lines)continue;
       const mark='bayMark',w=.06;
       // skew: how far the back end of a line is shifted along the row (angled stalls)
       const sk=row.skew||0;
       for(let k=0;k<=row.stalls;k++){
         const s=row.start+k*row.pitch;
-        strip(mark,x1+dx*s+nx*.1,z1+dz*s+nz*.1,x1+dx*(s+sk)+nx*(d-.1),z1+dz*(s+sk)+nz*(d-.1),w,.165);
+        strip(mark,x1+dx*s+nx*.1,z1+dz*s+nz*.1,x1+dx*(s+sk)+nx*(d-.1),z1+dz*(s+sk)+nz*(d-.1),w,.225);
       }
       if(row.back)strip(mark,x1+dx*(row.start+sk)+nx*d,z1+dz*(row.start+sk)+nz*d,
-        x1+dx*(row.start+sk+row.stalls*row.pitch)+nx*d,z1+dz*(row.start+sk+row.stalls*row.pitch)+nz*d,w,.165);
+        x1+dx*(row.start+sk+row.stalls*row.pitch)+nx*d,z1+dz*(row.start+sk+row.stalls*row.pitch)+nz*d,w,.225);
       stalls+=row.stalls;
     }
     for(const isl of lot.islands||[]){

@@ -355,3 +355,21 @@ lampy sa rozmiestňujú pravidlom a nie sú overené.
 Známe nedostatky: 341 budov má chybu strechy nad 2,5 m, ručné modely 2469, 3071,
 1724, 2564, 6069, 2562 nesedia s lidarom, 53 obslužných ciest má os posunutú
 o 2–7 m, veľké parkoviská nemajú státia.
+
+### Tretie kolo po oblastiach v56
+
+- **Parkoviská:** `parking-lots55.json` a `parkingLots55.js`, 19 parkovísk nad
+  800 m² ako súvislá plocha s obrysom z ortofota 2024 (52 934 m², 1 522 státí,
+  z toho 918 so zmeraným rozstupom čiar). Z radov v `parking54.json` ostalo 9,
+  päť falošných a jedenásť nahradených je v `removed55`.
+- **Ručné modely:** `hand-models56.json` a `handModels56.js`; hmota a strecha
+  podľa lidaru pri 2469, 3071, 6069, 1724, 2564, 2562 a 522. Nové časti stien sú
+  slepé, kým ich nedoloží pozemná fotka. 3042 ostáva múr (pozemný sken 2026
+  ukazuje prázdny pozemok), 5847 nezmenená (odhady výšky sa nezhodli).
+- **Okná a dvere:** `wall-openings55.json`, 129 stien na 66 budovách (9
+  zameraných z výrezov, 120 odvodených z rytmu tej istej budovy a potvrdených
+  lidarom, že za stenou stojí teleso), dvere 2784 a 5080.
+
+Známe nedostatky: 2561 a 2428 potrebujú nový plán strechy, 4171, 5439, 2565,
+4391, 4132, 6561, 5798 a 2468 sú mimo o 2–3 m, 555 otvorených holých stien,
+asi 217 rodinných domov bez nakresleného vchodu, bytovka 1145 bez dverí.
