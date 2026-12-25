@@ -47,6 +47,7 @@ import {deckLevel} from './aerialGround.js';
 import {addCycleBridges,addCycleLine,cycleStyle} from './cyclePath.js';
 import {addRailways} from './railway.js';
 import {addAerialTrees,scannedHeight} from './aerialTrees.js';
+import {treeFix53} from './greenery53.js';
 import { addSidewalk, frontageWidths } from './sidewalks.js';
 
 // Soffits and surveyed sheet roofs share one untextured material.
@@ -1761,8 +1762,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // the random sequence and card positions of all other blocks.
       const link1282=ox===-705.5&&oz===347.5 ? [-725.50,375.83,15.76,.55] : null;
       const moved=yard2775??pitchTree124(ox,oz);
-      const [tx, tz, th0, width = 1] = moved??link1282??treePts[i];
-      const th = moved||link1282||i>=firstGarage ? th0 : scannedHeight(tx,tz,th0);
+      // v53: lidar and orthophoto check of the older lists, one entry per tree.
+      const fix53=moved||link1282||i>=firstGarage ? null : treeFix53(ox,oz);
+      const [tx, tz, th0, width = 1] = fix53??moved??link1282??treePts[i];
+      const th = fix53||moved||link1282||i>=firstGarage ? th0 : scannedHeight(tx,tz,th0);
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 
