@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {world} from './worldBounds.js';
 import levels from '../data/rimava-levels53.json' with {type:'json'};
+import slopes from '../data/rimava-slopes53.json' with {type:'json'};
 
 // Distance downstream from OSM's first Rimava point (-3026.4,-3930.8),
 // then signed offsets to the two visible banks, in metres. Cross sections
@@ -142,11 +143,18 @@ const RIVER_BED_DEPTH = -2.55;
 const RIVER_WATER_DY = -2.15;
 // v53: 9 m fits the mean of 154 scanned cross sections without bias (6.5 m left the banks 0.5 to 1 m too high 4 to 8 m from the water).
 const RIVER_SLOPE_W = 9;
-const BANK_SCALE = RIVER_SLOPE_W / 6.5;
 // v53: the water level of every 12.5 m section from the airborne scan,
 // as a depth below the bank level of the model at the centre line. The
 // weir at 4 040 m drops 2.5 m; below it the water lies 2.5 to 4.4 m deep.
 const RIVER_BED_BELOW_WATER = RIVER_WATER_DY - RIVER_BED_DEPTH;
+// v53: where the scanned crest lies nearer to the water than 9 m, the slope
+// of that section and side is as narrow as the scan shows it (3 to 9 m).
+export function rimavaSlopeWidth(s, right) {
+  const d = right ? slopes.rightDm : slopes.leftDm, u = (s - slopes.s0) / slopes.step;
+  if (u <= 0 || u >= d.length - 1) return RIVER_SLOPE_W;
+  const i = Math.floor(u), t = u - i;
+  return (d[i] * (1 - t) + d[i + 1] * t) / 10;
+}
 export function rimavaWaterDepth(s) {
   const {s0, step, depthCm: d} = levels, u = (s - s0) / step;
   if (u <= 0 || u >= d.length - 1) {
@@ -255,10 +263,12 @@ export function createRimavaChannel(points) {
     // Signed transverse offset u across river (negative = left/lo bank, positive = right/hi bank)
     const u = ((x - c.px) * nx + (z - c.pz) * nz) / nLen;
     const margin = u < lo ? lo - u : u > hi ? u - hi : 0;
-    const bed = -(rimavaWaterDepth(A.s + (B.s - A.s) * t) + RIVER_BED_BELOW_WATER);
+    const along = A.s + (B.s - A.s) * t;
+    const bed = -(rimavaWaterDepth(along) + RIVER_BED_BELOW_WATER);
     if (margin <= 0) return bed;
-    if (margin >= RIVER_SLOPE_W) return 0;
-    const f = margin / RIVER_SLOPE_W;
+    const slopeW = rimavaSlopeWidth(along, u > hi);
+    if (margin >= slopeW) return 0;
+    const f = margin / slopeW;
     const s = f * f * (3 - 2 * f);
     return bed * (1 - s);
   }
@@ -305,7 +315,7 @@ export function buildRimava(points,dem,mats,builder){
     for(let i=0;i<=6;i++)row.push(at(lo+(hi-bar-lo)*i/6,waterDy));
     // Sloped cobble-to-grass embankment climbing smoothly from sunken water (-2.15 m) to meadow crest (+0.05 m)
     const banksAt=[-1,1].map(sign=>{
-      const edge=sign<0?lo:hi,exposed=sign<0?0:bar;
+      const edge=sign<0?lo:hi,exposed=sign<0?0:bar,BANK_SCALE=rimavaSlopeWidth(s,sign>0)/6.5;
       return [
         [sign<0?row[0]:row[6],[0,-exposed]],
         [at(edge+sign*.65,waterDy+.22),[.65+exposed,.65]],
