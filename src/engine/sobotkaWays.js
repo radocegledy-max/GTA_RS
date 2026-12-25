@@ -6,7 +6,7 @@ import {MeshStandardMaterial} from 'three';
 // nodes. Seat them a little below the asphalt so a crossing never creates
 // a 3D kerb in a travel lane. Keep mapped traffic islands between crossings.
 const up=[0,1,0];
-export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarBridge=null){
+export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarBridge=null,topAt=null){
   if (!walks?.length) return;
   if (!mats.westTrail) mats.westTrail=new MeshStandardMaterial({
     color:0xc6bfa9,roughness:0.98,map:mats.roadPlain?.map??null,normalMap:mats.roadPlain?.normalMap??null
@@ -21,6 +21,13 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
     return (1-Math.max(u,v))*dem.heightAt(a,b)+Math.min(u,v)*dem.heightAt(a+step,b+step)
       +Math.abs(u-v)*mid;
   }
+  // v54: that match holds only on coarse quads. Where the ground is drawn
+  // in 3.94 m patches or was cut for a street, ask the mesh itself. In the
+  // river channel the path keeps the bank level, as before.
+  const ground=(x,z)=>{
+    const y=topAt&&!((dem.channelDepth?.(x,z)??0)<-.02)?topAt(x,z):null;
+    return y??grade(x,z);
+  };
   // Explicit OSM footbridges rise above the water surface. Share the
   // transverse cut and the height with the matching approach endpoints.
   const decks=new Map();
@@ -40,7 +47,7 @@ export function addMappedWalks(builder,dem,mats,walks,zebra,roadAt=null,nearCarB
     const at=(x,z,lift=0)=>{
       const deck=dir&&deckLevel(dem,x,z,10,dir);
       if(deck&&deck.w>.3)return [x,deck.y+.2,z];
-      let y=grade(x,z)+rise+(.24-rise)*lift;
+      let y=(bridge?grade(x,z):ground(x,z))+rise+(.24-rise)*lift;
       if(!bridge&&lift<.05&&roadAt){
         const ry=roadAt(x,z);
         if(ry!==null&&y>ry-.035)y=ry-.035;
