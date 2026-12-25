@@ -1,3 +1,4 @@
+import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
@@ -1456,6 +1457,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       renderSlabDetails(b,bldBuilder,yStreet);
       renderBodona(b,bldBuilder,yStreet,entries);
     }
+    // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls (v53: before the roofs, see apron53.js)
+    const paveApron53 = () => buildingApron53(b, idx, cat, pts, flags, portal, dem, bldBuilder, narcisovaApron);
+    if (apronFirst53(idx)) paveApron53();
     // 4. Watertight Shapely + Mapbox Earcut 3D Roofs with Real Overhangs & True Slope Normals!
     const rf = b.rf || { m: 'flat' };
     const eavePts = rf.e || pts;
@@ -1752,39 +1756,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (idx === 4215 || idx === 4214) renderRisoSolarRoof161(b, bldBuilder, yTop);
     }
 
-    // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls
-    const wantsApron = ((cat === 'tower' || cat === 'cinziak') && b.h >= 10.5)
-      || cat === 'commercial' || cat === 'supermarket' || cat === 'industrial';
-    if (wantsApron) {
-      const apronW = (cat === 'commercial' || cat === 'supermarket' || cat === 'industrial') ? 4.2 : 2.4;
-      const apronMat = (cat === 'industrial' || cat === 'supermarket') ? 'parkingLot' : 'sidewalk';
-      for (let i = 0; i < pts.length; i++) {
-        const fl = flags[i] || 0;
-        if ((fl & 1) !== 0 || portal?.limits(i)) continue;
-        const [x0, z0] = pts[i];
-        const [x1, z1] = pts[(i + 1) % pts.length];
-        const seg = Math.hypot(x1 - x0, z1 - z0);
-        if (seg < 0.8) continue;
-        const nx = -(z1 - z0) / seg;
-        const nz = (x1 - x0) / seg;
-        const ox0 = x0 + nx * apronW, oz0 = z0 + nz * apronW;
-        const ox1 = x1 + nx * apronW, oz1 = z1 + nz * apronW;
-        if(dem.narcisovaGround&&[5260,5267,5273].includes(idx)){
-          narcisovaApron(bldBuilder,dem,idx,i,apronMat,[x0,z0],[x1,z1],nx,nz,seg);
-          continue;
-        }
-        const ya0 = dem.heightAt(x0, z0) + 0.125;
-        const ya1 = dem.heightAt(x1, z1) + 0.125;
-        const yo0 = dem.heightAt(ox0, oz0) + 0.112;
-        const yo1 = dem.heightAt(ox1, oz1) + 0.112;
-        bldBuilder.addQuad(
-          apronMat,
-          [x0, ya0, z0], [x1, ya1, z1], [ox1, yo1, oz1], [ox0, yo0, oz0],
-          [0, 0], [seg / 5, 0], [seg / 5, apronW / 5], [0, apronW / 5],
-          [0, 1, 0]
-        );
-      }
-    }
+    if (!apronFirst53(idx)) paveApron53();
   }
 
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
