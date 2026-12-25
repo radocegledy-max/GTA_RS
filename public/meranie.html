@@ -162,7 +162,7 @@
         if (data.protected) $('token-wrap').hidden = false;
         if (data.configured === false) return status('Cloudové úložisko nie je v projekte nastavené, takže sa meranie neukladá.', true);
         rows = data.rows || [];
-        status(rows.length ? '' : 'V tomto období zatiaľ nie je nič namerané. Meria sa od verzie 66 a len plochy, na ktorých je reklama.');
+        status(rows.length ? '' : 'V tomto období zatiaľ nie je nič namerané. Meria sa od verzie 67 a len plochy, na ktorých je reklama.');
         render();
       } catch {
         status('Výsledky sa nepodarilo načítať. Skús to znova.', true);

@@ -463,16 +463,16 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Strecha: valba podľa lidaru (odkvap 10,56 m, hrebeň 14,35 m). Farba krytiny je sporná: ortofoto 2024 takmer biela, sken 2026 (179,167,157), výrez z ulice (182,143,125); majiteľ uvádza hnedú škridlu. Komíny: lidar štyri telesá, majiteľ dva.
 - Neoverené: dvorová stena a stena k susedovi, dolné okno dlhej steny na osi 14,8 m, zubovie rímsy nemodelované.
 
-## v66 – meranie reklám
+## v67 – meranie reklám a billboardy pri cestách
 
 - Hra počíta, koľko návštev mohlo reklamnú plochu naozaj vidieť: zobrazenia, čas viditeľnosti, návštevy (dosah) a kliknutia na odkaz. Výsledky sú na [/meranie.html](http://127.0.0.1:8080/meranie.html), v hre cez **Viac → Meranie reklám**; dajú sa stiahnuť ako CSV.
 - Zobrazenie = plocha aspoň 1 s bez prerušenia do 160 m, najviac 55° od kolmice, aspoň z polovice na obrazovke a aspoň 1,5 % obrazovky, bez budovy v ceste. Jeden prejazd je jedno zobrazenie. Počas úprav plôch a pri otvorenej mape sa nepočíta nič; prázdne plochy sa nemerajú.
 - Merajú sa obe sady plôch: 3D nápisy (B) aj reklamné plochy (K). Kde plocha z K prekrýva pevný nápis, počíta sa miesto raz.
 - Údaje sa ukladajú do toho istého cloudového úložiska ako stav reklám (`/api/ads-metrics`), netreba nič nastavovať. Ak sa v projekte nastaví `ADS_ADMIN_TOKEN`, výsledky sú chránené kódom.
-- Vlastné jazdy sa dajú vyradiť: raz otvoriť hru s `?nemerat=1` (späť `?nemerat=0`). Prečo sa konkrétna plocha nepočíta, ukáže v konzole `console.table(__adMetrics66.inspect())`.
+- Vlastné jazdy sa dajú vyradiť: raz otvoriť hru s `?nemerat=1` (späť `?nemerat=0`). Prečo sa konkrétna plocha nepočíta, ukáže v konzole `console.table(__adMetrics67.inspect())`.
 - **Billboardy pri cestách nesú vizuál na skutočných tabuliach.** Reklamné plochy (K) vešali priradený vizuál na jednu rovinu v strede konštrukcie: pri V-megaboarde na P. Hostinského mieril medzi obe tabule, pri totemoch a paneloch (Košická, Cukrovarská, Šibeničný vrch, Školská) ostal schovaný vnútri skrine, takže tabule vyzerali prázdne. Teraz sa montuje na každú potlačenú stranu modelu (`roadsidePanels` v `roadsideBoards.js`), týka sa všetkých 9 modelovaných billboardov.
 - V režime Admin plochy klik na strom, plot alebo existujúci billboard už nevytvorí novú plochu vo vzduchu.
 - Overené v hre so živým stavom reklám: vizuál na tabuli V-megaboardu, započítané zobrazenie odoslané na server.
-- Test: `node scripts/adMetrics66_test.mjs`.
+- Test: `node scripts/adMetrics67_test.mjs`.
 - Neoverené a limity: čísla hlási prehliadač návštevníka, server ich len orezáva; kontrola zakrytia je pôdorysná (plochu nad nízkou strechou radšej nezapočíta); odosielanie dávok nie je chránené proti zámernému zahlteniu.
 

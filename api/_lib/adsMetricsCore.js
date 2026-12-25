@@ -1,4 +1,4 @@
-// Ad measurement core (v66): validation and daily aggregation, independent of where the data is kept.
+// Ad measurement core (v67): validation and daily aggregation, independent of where the data is kept.
 //
 // A browser reports, about once a minute, what its visitor could actually see:
 //   { session, events: [{ slot, campaign, label, impressions, seconds, clicks }] }

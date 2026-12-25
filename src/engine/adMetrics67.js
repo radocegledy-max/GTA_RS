@@ -1,4 +1,4 @@
-// Ad measurement (v66): counts what a visitor could really see, not what merely exists in the scene.
+// Ad measurement (v67): counts what a visitor could really see, not what merely exists in the scene.
 //
 // An ad surface counts as seen when, for at least one second without a break, it is
 //   - within 160 m and facing the camera (no more than 55° off its normal),
@@ -100,7 +100,7 @@ function optedOut() {
  *          isActive?:()=>boolean, endpoint?:string, flushSeconds?:number}} o
  *   clearDistance: free distance from `from` towards `to` before a wall is hit (2D); omit to skip the wall test
  */
-export function createAdMetrics66({ scene, camera, clearDistance = null, isActive = () => true, endpoint = '/api/ads-metrics', flushSeconds = 60 }) {
+export function createAdMetrics67({ scene, camera, clearDistance = null, isActive = () => true, endpoint = '/api/ads-metrics', flushSeconds = 60 }) {
   const off = optedOut();
   const session = uuid();
   const roots = new Map();
@@ -266,7 +266,7 @@ export function createAdMetrics66({ scene, camera, clearDistance = null, isActiv
     debug: () => ({ faces: faces().length, pending: [...pending.values()] }),
     /**
      * Why each surface counts or not at this moment, nearest first. In the browser console:
-     * console.table(__adMetrics66.inspect()). reason: far | angle | behind | off-screen | small | wall | '' (counts)
+     * console.table(__adMetrics67.inspect()). reason: far | angle | behind | off-screen | small | wall | '' (counts)
      */
     inspect: () => faces().map((f) => {
       const v = verdict(f, { clearAt: 0, clear: false });

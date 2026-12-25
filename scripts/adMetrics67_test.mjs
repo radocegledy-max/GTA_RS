@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { RULES, screenCoverage, createExposure, createAdMetrics66 } from '../src/engine/adMetrics66.js';
+import { RULES, screenCoverage, createExposure, createAdMetrics67 } from '../src/engine/adMetrics67.js';
 import { BadRequest, LIMITS, validateBatch, recordBatch, readStats, dayOf, RAW_PREFIX, DAY_PREFIX } from '../api/_lib/adsMetricsCore.js';
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${b}`);
@@ -69,7 +69,7 @@ const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${
   let active = true;
   const sent = [];
   globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return { ok: true }; };
-  const m = createAdMetrics66({
+  const m = createAdMetrics67({
     scene, camera, flushSeconds: 3, isActive: () => active,
     clearDistance: (from, to) => (from.x < -5 && from.x > -11 ? 1 : Math.hypot(to.x - from.x, to.z - from.z)),
   });
@@ -154,4 +154,4 @@ const S1 = '3f2b8c1e-7a44-4d0b-9c55-0a1b2c3d4e5f', S2 = '9a1b2c3d-4e5f-4a6b-8c7d
   await assert.rejects(readStats(store, { from: '2026-01-01', to: '2026-12-31' }), BadRequest);
   await assert.rejects(readStats(store, { from: 'x', to: d1 }), BadRequest);
 }
-console.log('adMetrics66: ok');
+console.log('adMetrics67: ok');

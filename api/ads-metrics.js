@@ -1,4 +1,4 @@
-// Ad measurement for GTA: Rimavská Sobota (v66).
+// Ad measurement for GTA: Rimavská Sobota (v67).
 //   POST /api/ads-metrics                    a batch of what one visit could see (sent by the game)
 //   GET  /api/ads-metrics?from=&to=          daily totals per ad surface (for the report at /meranie)
 // Data lives in the same Vercel Blob store as the ad state. If ADS_ADMIN_TOKEN is set in the

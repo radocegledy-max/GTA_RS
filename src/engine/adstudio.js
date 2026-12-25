@@ -708,7 +708,7 @@ function createAdLayer({scene, dem, billing, artwork, repaint = () => {}}) {
     faceMesh.position.z = board || film ? 0 : 0.035;
     faceMesh.userData.vacant = vacant;
     faceMesh.userData.adSlotId = slot.id;
-    faceMesh.userData.adLabel = slot.label || ''; // v66 measurement
+    faceMesh.userData.adLabel = slot.label || ''; // v67 measurement
     grp.add(faceMesh);
 
     adGroup.add(grp);
@@ -779,7 +779,7 @@ export function createAdStudio({ scene, camera, canvas, dem, raycastRoots, onTel
   const offerLinkEl = document.getElementById('ad-offer-link');
   const offerEditBtn = document.getElementById('ad-offer-edit');
   let activeOfferSlotId = null;
-  // v66 measurement: a visitor following an ad's link counts as a click on that surface
+  // v67 measurement: a visitor following an ad's link counts as a click on that surface
   offerLinkEl?.addEventListener('click', () => {
     if (activeOfferSlotId) window.dispatchEvent(new CustomEvent('gta-rs-ad-click', { detail: { slotId: activeOfferSlotId } }));
   });

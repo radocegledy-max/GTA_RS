@@ -38,7 +38,7 @@ import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/la
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import {driveManual,parkVehicle,cityLimitKmh} from './engine/traction.js';
 import {vehicleHull,constrainChase,safePlacement,exitSpot,armLength} from './engine/drivingCollision.js';
-import { createAdMetrics66 } from './engine/adMetrics66.js';
+import { createAdMetrics67 } from './engine/adMetrics67.js';
 import { VEHICLE_SPECS, loadAllAAAModels, loadBayCars, parkedCar, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
@@ -890,9 +890,9 @@ async function boot() {
     },
     onToast: showToast,
   });
-  // Ad measurement (v66): what visitors could really see. Nothing is counted while the owner
+  // Ad measurement (v67): what visitors could really see. Nothing is counted while the owner
   // is editing surfaces or looking at the map. Report: /meranie.html
-  const adMetrics = createAdMetrics66({
+  const adMetrics = createAdMetrics67({
     scene,
     camera,
     clearDistance: (from, to) => armLength(city.colliderGrid, from, to, 0.05),
@@ -900,7 +900,7 @@ async function boot() {
       !campaignStudio.isOpen() && !campaignStudio.isAdminMode() && document.visibilityState === 'visible',
   });
   addEventListener('gta-rs-ad-click', (e) => adMetrics.click(e.detail?.slotId));
-  window.__adMetrics66 = adMetrics; // console check: __adMetrics66.debug()
+  window.__adMetrics67 = adMetrics; // console check: __adMetrics67.debug()
   document.getElementById('tb-admin-ads')?.addEventListener('click', () => {
     picker.close();
     if (mapOpen) setMapOpen(false);
