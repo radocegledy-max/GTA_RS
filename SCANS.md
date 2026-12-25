@@ -373,3 +373,33 @@ o 2–7 m, veľké parkoviská nemajú státia.
 Známe nedostatky: 2561 a 2428 potrebujú nový plán strechy, 4171, 5439, 2565,
 4391, 4132, 6561, 5798 a 2468 sú mimo o 2–3 m, 555 otvorených holých stien,
 asi 217 rodinných domov bez nakresleného vchodu, bytovka 1145 bez dverí.
+
+### Farby fotených stien z pôvodných panorám v57
+
+Pečenie v45 nastavilo každú fotenú stenu na jednu úroveň jasu a slabo farebnú
+stenu zmenilo na sivú. v54 to vedelo opraviť len tam, kde bol vo výreze biely
+rám okna (724 vzoriek). Zvyšných 1 640 vzoriek ostalo tmavších a sivších než
+domy.
+
+`scripts/RS_farby.ipynb` (Colab, `photo_facades.py colours`) uložil pre 3 570
+stien neupravený výrez 16 px/m priamo z panorám a ku každému pohľadu slnko na
+stene a pás dlažby pod ňou. `scripts/colors57/measure57.py` z nich meria
+omietku, `build57.py` zapisuje `src/data/wall-colors57.json`,
+`src/engine/wallColors57.js` ju použije po `wallColors54`.
+
+Čo meranie unesie a čo nie (overené, nie odhadnuté):
+
+- Kontrola sú steny v54 s bielou referenciou. Jas výrezu vysvetľuje ich farbu
+  len slabo (sklon 0,13): slnko, tieň a expozícia menia výrez viac než náter.
+  Preto svetlá stena ostáva blízko bežnej úrovne (polovica kontrolných stien
+  do 6 %, 90 % do 15 %) a z výrezu sa berie hlavne odtieň (zhoda s referenciou
+  0,86).
+- Tmavá stena sa kreslí tmavá, len keď je dobre viditeľná (aspoň 45 % výrezu,
+  3 000 px). Na 30 najtmavších výrezoch to boli skutočne tmavé nátery.
+- Malé tmavé priečelie je väčšinou garážová brána, nie omietka: 160 vzoriek.
+  Obloha nad štítom a dvere, ktoré nesiahajú pod rímsu, sa preskakujú.
+- 962 vzoriek má zmeranú farbu, 630 bez použiteľného výrezu má opravenú len
+  úroveň (o známych 0,235 v logaritme), 44 na domoch s ukázanou fotkou a 724
+  z v54 ostáva.
+
+Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
