@@ -31,7 +31,10 @@ const roofs={
   1277:[25.22,1.16,3.9,2.1,"a6c8e8",[-673.624,228.42,0.8239199,0.5667063],[[9.38,2.63],[27.44,2.52],[41.79,2.6]]],
   2358:[13.56,1.98,4.05,4,"b4b4ac",[-578.4,409.9,0.8970733,0.4418818],[[9.77,2.41],[27.96,2.41]]],
   2361:[13.32,1.9,4.05,4,"d7b49b",[-481.0,457.3,0.9002268,0.4354213],[[10.05,2.45],[27.96,2.45]]],
-  2374:[18.82,2.81,4.1,4.1,"bbc5d4",[-75.913,342.494,0.4190582,-0.9079594],[[6.97,5.88]]],
+  // v54: 18.82 was the height above the street, not the datum Y, so the
+  // block stood 22.5 m high. Airborne scan: deck 18.8 m, parapet 19.0–19.2 m
+  // above the street (lift room 21.3–22.7 m); the stored street base is -4.09.
+  2374:[15.13,2.81,4.1,4.1,"bbc5d4",[-75.913,342.494,0.4190582,-0.9079594],[[6.97,5.88]]],
   // Dobšinského 44/46: eight rows, rim 26.41 m above base plus
   // 2.30 m of plant to the BU maximum 28.71 m. The sparse second
   // east-wall pass is displaced upwards by another 3.33 m.

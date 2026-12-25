@@ -51,7 +51,11 @@ const frames={
 const rims={
   2383:8.48,
   2203:18.54,4885:17.65,1593:4.05,4926:10.4,5266:13.12,
-  2414:9.78,3665:9.38,4053:7.13,1220:5.34,1229:4.68
+  2414:9.78,3665:9.38,4053:7.13,1220:5.34,1229:4.68,
+  // v54, airborne scan 2019–2020 on the street base lowered to the ground
+  // (roofFixes54 levels: 2.45 m instead of 4.50 m, terrain 1.5–2.8 m):
+  // eave of the long wing 7.5–7.6 m above datum = 4.95 m above the base.
+  3667:5.37
 };
 
 // [left, right, near, far, top, upper window rows, optional bottom].
@@ -68,7 +72,8 @@ const rooms={
   2596:[[26.4,62.63,6.31,20.83,6.95,1],[73.95,92.34,6.33,20.88,6.86,1]],
   3118:[[9.72,14.54,.21,16.08,12.76,1],[38.61,54.44,2.61,14.44,12.96,1],
         [52.01,54.4,14.44,22.49,13.19]],
-  3667:[[.21,14.65,.22,17.19,18.09,3],[2.98,9.12,6.75,12.08,25.17,0,18.04]],
+  // v54: plate 21.5–22.7 m and lift room 28.1–28.2 m above datum in the airborne scan, base 2.59 m.
+  3667:[[.21,14.65,.22,17.19,20.14,3],[2.98,9.12,6.75,12.08,25.56,0,20.09]],
   5560:[[7.23,22.09,6.41,15.77,8.65,1]],
   1593:[[3.26,10.78,4.87,6.59,5.06]],
   4926:[[25.61,35.42,.27,12.39,15.45,1],[35.42,42.71,.25,11.44,12.37]],
@@ -79,13 +84,18 @@ const antennas={4885:[[25.7,7.53,23.7],[45.11,6.94,22.15]],1409:[[7.48,4.38,18.0
 
 // Partial roof sections distinct from the main plan. The Billa roof
 // changes at the services core. Only the western half has two pitches.
-// [span start/end, transverse profile [run, elevation], material, swap axes]
+// [span start/end, transverse profile [run, elevation], material, swap axes, tint of the sheet]
 const sections={
   1145:[35.92,45.36,[[.74,9.43],[5.66,10.76],[10.78,9.43]],'roofSlate'],
   1220:[.21,30.92,[[.17,5.41],[8.66,7.54]],'roofFlatWhite'],
   1229:[.33,10.48,[[2.54,5.36],[9.54,7.31],[11.03,5.97]],'roofTerra',true],
   4053:[8.54,25.94,[[.56,7.36],[5.39,9.27]],'roofSlate'],
-  3667:[14.65,48.33,[[.29,6.8],[9.47,10.88],[17.04,6.72]],'roofFlatWhite']
+  // v54, airborne scan above datum: middle hall 7.9 / ridge 14.25 / 9.9 m,
+  // long wing eaves 7.55 m and ridge 8.6 m; base 2.59 m.
+  3667:[[14.65,48.33,[[.29,5.31],[9.47,11.66],[17.04,7.31]],'roofFlatWhite'],
+        // 2024 aerial photo: rusty brown sheet (rgb 127,110,100) up to 100 m, pale blue-grey sheet (190,212,216) beyond; tints through roof-albedo.json.
+        [48.33,100,[[3.5,5],[9.65,6.01],[15.8,5]],'rs_roofFlatWhite',false,[.209,.155,.135]],
+        [100,141.3,[[3.5,5],[9.65,6.01],[15.8,5]],'rs_roofFlatWhite',false,[.507,.656,.728]]]
 };
 
 export function prepareReviewedRoofs(models){
@@ -137,7 +147,7 @@ export function prepareReviewedRoofs(models){
 
 // Close both gable ends and side returns down to the lower roof.
 // The two directions in the survey frame are (dx,dz) and (dz,-dx).
-function pitched(builder,frame,base,bottom,[start,end,profile,key,swap]){
+function pitched(builder,frame,base,bottom,[start,end,profile,key,swap,sheet]){
   const {x,z,dx,dz}=frame;
   const point=(along,v,h)=>{
     const u=swap?v:along, w=swap?along:v;
@@ -154,7 +164,7 @@ function pitched(builder,frame,base,bottom,[start,end,profile,key,swap]){
     const [u,h]=profile[i-1],[v,t]=profile[i];
     const p=point(start,u,h),q=point(end,u,h),r=point(end,v,t),s=point(start,v,t);
     const w=(end-start)/3.6,d=Math.hypot(v-u,t-h)/3.6;
-    builder.addQuad(key,p,q,r,s,[0,0],[w,0],[w,d],[0,d],[0,1,0],undefined,true);
+    builder.addQuad(key,p,q,r,s,[0,0],[w,0],[w,d],[0,d],[0,1,0],sheet,true);
     const ax=swap?dz:dx,az=swap?-dx:dz;
     wall(p,s,[-ax,0,-az]);
     wall(q,r,[ax,0,az]);
@@ -173,7 +183,8 @@ export function renderReviewedRoofs(b,builder,base){
   const box=(u,v,lo,hi,w,d,key,color)=>
     roofBox(builder,frame,u,-v,base+lo,base+hi,w,d,key,color);
   if(b.i===1145)frame.tint=[.32,.52,.24];
-  if(sections[b.i])pitched(builder,frame,base,deck,sections[b.i]);
+  for(const part of sections[b.i]?(Array.isArray(sections[b.i][0])?sections[b.i]:[sections[b.i]]):[])
+    pitched(builder,frame,base,deck,part);
   for(const [l,r,n,f,top,rows=0,lo=deck] of rooms[b.i]||[]){
     if(b.i===2198&&rows){postUpperWing(box,lo,[l,r,n,f,top]);continue;}
     const u=(l+r)/2,v=(n+f)/2,w=r-l,d=f-n;

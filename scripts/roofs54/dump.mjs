@@ -1,0 +1,13 @@
+import {readFileSync as file} from 'node:fs';
+const R=process.argv[2],imp=p=>import(R+'/src/engine/'+p);
+const get=k=>JSON.parse(file(R+'/public/data/'+k+'.json'));
+const {DemField}=await imp('dem.js'),{useMeasuredHeights}=await imp('surveyHeights.js'),{addOutbuildings}=await imp('outbuildings.js');
+const models=get('rs-buildings-3d'),atlas=get('rs-scan-facades'),dem=new DemField(get('rimavska-sobota-dem'));
+addOutbuildings(models,get('rimavska-sobota-osm').buildings,dem);
+useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
+(await imp('aerialGround.js')).useAerialGround(dem,models);(await imp('aerialBuildings.js')).useAerialBuildings(models);
+(await imp("roofFixes53.js")).useRoofFixes53(models);
+const id=+process.argv[3];const show=b=>{const o={};for(const k in b){const v=JSON.stringify(b[k]);o[k]=v&&v.length>90?v.slice(0,90)+'…':v}return o};
+console.log('BEFORE',show(models.find(b=>b.i===id)));
+(await imp("roofFixes54.js")).useRoofFixes54(models);
+for(const b of models.filter(b=>b.i===id))for(const w of b.surveyWings||[b])console.log('AFTER',show(w));
