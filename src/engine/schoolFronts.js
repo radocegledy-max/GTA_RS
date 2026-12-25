@@ -1,5 +1,6 @@
 import {okruznaStair} from './okruznaStair.js';
 import {okruzna5,okruznaEnd,daxnerovaRows,daxnerovaSides,mikszath13,mikszathWings,ribbons1287,south3111} from './civicSurvey.js';
+import {topBrick53} from './facades53.js';
 import {galleries1724,end1724} from './galleries1724.js';
 import {renderCivicDetail55} from './civicDetails55.js';
 import {schoolGables68} from './schoolGables68.js';
@@ -756,6 +757,10 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     if(b.i===4801){
       bar('plasterClean',0,len,10.38,10.54,.07,.19,sand);
       bar('plasterClean',0,len,14.74,14.88,.085,.23,sand);
+      // v53: brick fields of the top storey (facades53.json, topBrick).
+      for(const [l,r,s,t] of topBrick53(key,plan.classic,len)?.rects??[])
+        builder.addQuad('brick53',point(l,s,.014),point(r,s,.014),point(r,t,.014),point(l,t,.014),
+          [l/2,s/1.2],[r/2,s/1.2],[r/2,t/1.2],[l/2,t/1.2],n,topBrick53(key,plan.classic,len).rgb);
     }
     return true;
   }

@@ -2,6 +2,7 @@
 // Each wall repeats the rows, sizes and spacing found on the measured
 // walls of the same building; `scripts/wall_infill.py` writes the list.
 import infill from '../data/wall-infill.json' with {type:'json'};
+import {noInfill53} from './facades53.js';
 
 export const hasInfill=b=>infill[b.i]!=null;
 
@@ -10,6 +11,8 @@ export function wallInfill(b,dem,glass,frame,sill,wide=false) {
   if(!walls)return 0;
   let made=0;
   for(const [x0,z0,tx,tz,nx,nz,cells] of walls){
+    // v53: this wall is pictured without windows (facades53.json).
+    if(noInfill53(b.i,x0,z0))continue;
     const rot=Math.atan2(nx,nz);
     for(const [u,y,w,h] of cells){
       const x=x0+tx*u,z=z0+tz*u,cy=b.yg+y;
