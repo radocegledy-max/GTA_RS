@@ -1,0 +1,31 @@
+// Windows for walls that no survey reached and that were left bare.
+// Each wall repeats the rows, sizes and spacing found on the measured
+// walls of the same building; `scripts/wall_infill.py` writes the list.
+import infill from '../data/wall-infill.json' with {type:'json'};
+
+export const hasInfill=b=>infill[b.i]!=null;
+
+export function wallInfill(b,dem,glass,frame,sill,wide=false) {
+  const walls=infill[b.i];
+  if(!walls)return 0;
+  let made=0;
+  for(const [x0,z0,tx,tz,nx,nz,cells] of walls){
+    const rot=Math.atan2(nx,nz);
+    for(const [u,y,w,h] of cells){
+      const x=x0+tx*u,z=z0+tz*u,cy=b.yg+y;
+      // A window never sinks into a bank and stays under the eaves.
+      if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.35||y+h/2>b.h-.2)continue;
+      const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);
+      const fw=Math.min(wide?.1:.06,w*.09,h*.09);
+      at(glass,0,0,.022,w-.02,h-.02,.03);
+      for(const s of [-1,1]){
+        at(frame,s*(w-fw)/2,0,.03,fw,h,.07);
+        at(frame,0,s*(h-fw)/2,.03,w,fw,.07);
+      }
+      if(w>1.2)at(frame,0,0,.03,.045,h-.02,.06);
+      at(sill,0,-h/2-.03,.05,w+.12,.05,.14);
+      made++;
+    }
+  }
+  return made;
+}
