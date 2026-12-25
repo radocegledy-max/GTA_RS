@@ -24,6 +24,7 @@ import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
 import {pitchTree124} from './schoolPitches124.js';
+import {addPlaygrounds53} from './playgrounds53.js';
 import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
@@ -1575,6 +1576,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c],0);
   }
 
+  addPlaygrounds53(roadBuilder, dem, colliderGrid);
   (osm.cycleways || []).forEach((cw, i) => addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, false, false, cycleStyle(i)));
   addCycleBridges(roadBuilder, dem);
   addRailways(osm.railways || [], roadBuilder, dem, inWorld, {crossing: (x, z) => {
