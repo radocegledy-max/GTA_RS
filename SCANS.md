@@ -435,3 +435,10 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - **4801**: štít telocvične s polkruhovým oknom (šírka 2,8 m, vrchol 8,35 m ± 0,5 m), valba nad štítom podľa lidaru, sivá omietka meraná na štíte a prenesená na dlhé steny (neoverené), prístavok 3,75 m.
 - **1635**: biele tvárnice bez omietky, 13 otvorov bez okien, otvorené štíty s krovom. Západná a severná stena bez výrezu.
 - **4270**: sivé oceľové stĺpy s pruhmi a značkami, žlté steny boxov, kontajner s terminálom; západný prístrešok prekreslený podľa skenu (tri nízke objekty namiesto šiestich stien).
+
+## v62 – okná a dvere z detailných výrezov (beh `detail-walls58.json`)
+
+- Z 2 775 stien má výrez 1 303. Pridaných 58 okien na 14 stenách (`src/data/wall-openings60.json`). Päť dverí zameraných na bytovkách 854 a 4055 nie je nakreslených: strážne testy tam držia zameraný počet vchodov (5 a 6), zadné dvere treba rozhodnúť zvlášť; 86 stien je overených ako slepé a 155 ako bez vchodu, tie ostávajú bez kreslenia oprávnene.
+- Väčšina zameraných dverí bola po renderi vrátená: model tam vchod alebo bránu už má z ručne modelovaných prvkov, ktoré zoznam „bez dverí“ nevidí.
+- Otvorené: model kreslí okno tam, kde sú dvere (922, 3044, 3101, 5082, 5083, 2990 a ďalšie); 3126 má 4 garážové brány namiesto 3 okien; 3263 je na výrezoch parkovisko; farby 4050 a 5809 nesedia; 6535 je v modeli nižšia než v skutočnosti.
+- Dvor 2230: výrez ukazuje pod strieškami dvoje malé zadné dvere, čo je v rozpore s výpoveďou majiteľa; nemenené, čaká na rozhodnutie.

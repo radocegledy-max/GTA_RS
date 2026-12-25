@@ -6,6 +6,7 @@ import {renderCommercialFront160} from './commercialFronts160.js';
 import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
 import {infillGlass53} from './infillGlass53.js';
 import {wallOpenings55} from './wallOpenings55.js';
+import {wallOpenings60} from './wallOpenings60.js';
 import {renderEntryPorch53} from './entryPorches53.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
@@ -659,6 +660,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
     wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,addDoor);
+    wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
 
     if(b.house60&&renderHouse1635(b,bldBuilder,colliderGrid))continue;
     if(b.manor65){renderManor65(b,bldBuilder,dem,colliderGrid);continue;}
