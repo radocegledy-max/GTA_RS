@@ -13,14 +13,16 @@ export function prepareRimava96(models){
     const rimava=b.i===2022;
     const [x,z]=b.p[0];
     if(Math.hypot(x+(rimava?421.3:396.7),z-(rimava?492.9:508.2))>.05)continue;
-    // 2355_4 shows the two residential rows. The roof starts above them,
-    // with an upper break at ~14 m and a raised gable above the rear wing.
+    // 2355_4 shows the two residential rows. The roof starts above them.
+    // Airborne scan (DMP 1.0, 2019–2020): the low sheet roof above the
+    // steep skirt has its eave at 7.2–7.3 m and its ridges at 8.3–8.4 m
+    // above datum, i.e. 12.5 m and 13.6 m above the street base of -5.26 m.
     if(!rimava){
       b.h=9.55;
       b.estimate={source:'scan',h:b.h};
       b.calibrated=false;
-      b.surveyRidge=15.55;
-      b.rise=6;
+      b.surveyRidge=13.6;
+      b.rise=4.05;
       b.rf={m:'mansard',e:b.p};
     }
     const edges=rimava?{
@@ -88,7 +90,7 @@ export function rimavaRoof96(b,builder,top){
   const G=mix(B,C,length(A,F)/length(B,C));
   const left=mix(A,F),right=mix(B,G),rear=mix(C,D);
   const junction=mix(left,right,1-length(C,D)/(2*length(A,B)));
-  const rise=b.rise,brk=(rimava?16.12:14.05)-b.h;
+  const rise=b.rise,brk=(rimava?16.12:12.5)-b.h;
   const pt=([x,z],h)=>[x,top+h,z],hi=p=>pt(p,brk),peak=p=>pt(p,rise);
   const plaster=rimava?cream:honey;
   const tile='roofBrownTile';
@@ -96,8 +98,10 @@ export function rimavaRoof96(b,builder,top){
     [0,0],[1,0],[1,1],[0,1],n,color);
   function slope(p,q,r){
     const uv=([x,y,z])=>[x/3.3,z/3.3];
-    // Pale blue sheeting on the upper planes in the 2024 aerial photo.
-    builder.addTri('roofSlate',p,q,r,uv(p),uv(q),uv(r),[0,1,0],[.74,.84,.93],true);
+    // Pale blue sheeting on the upper planes in the 2024 aerial photo
+    // (median 194,227,236 on 2355 between the panel fields).
+    if(rimava)builder.addTri('roofSlate',p,q,r,uv(p),uv(q),uv(r),[0,1,0],[.74,.84,.93],true);
+    else builder.addTri('rs_roofFlatWhite',p,q,r,uv(p),uv(q),uv(r),[0,1,0],[.531,.765,.89],true);
   }
   slope(hi(A),hi(B),peak(right));
   slope(hi(A),peak(right),peak(junction));
@@ -153,5 +157,37 @@ export function rimavaRoof96(b,builder,top){
   panel(D,E,true,[]);
   panel(E,F,true,[]);
   panel(F,A,false,rimava?column([4.75,11.24],1.46):[]);
+  if(!rimava)solar2355(builder,A,B,F,top+brk,top+rise);
   return true;
+}
+
+// Photovoltaic fields of 2355 on the 2024 orthophoto, measured along the
+// street eave from its south-east end [from, to] and inwards from it
+// [from, to], with the 2.6 m lean of the photo at roof level taken off.
+// Fields on the south-east extension outside the cadastral ring are left out.
+const fields2355=[
+  [16.1,19.2,7.2,9.1,0],[1.7,10.7,8.1,9.9,0],[.5,4.8,10.3,12.1,0],
+  [14.9,18.4,11.4,17,1]
+];
+function solar2355(builder,A,B,F,eave,ridge){
+  const L=Math.hypot(B[0]-A[0],B[1]-A[1]),t=[(B[0]-A[0])/L,(B[1]-A[1])/L],n=[-t[1],t[0]];
+  let depth=(F[0]-A[0])*n[0]+(F[1]-A[1])*n[1];
+  if(depth<0){n[0]=-n[0];n[1]=-n[1];depth=-depth;}
+  // 0: south-west slope of the street wing, 1: north-west slope of the rear wing
+  const wingRidge=14.5,wingEave=20.15;
+  const y=(s,d,face)=>.06+(face?eave+(ridge-eave)*(wingEave-s)/(wingEave-wingRidge)
+    :eave+(ridge-eave)*(depth-d)/(depth/2));
+  for(const [s0,s1,d0,d1,face] of fields2355){
+    const cols=Math.max(1,Math.round((s1-s0)/1.05)),rows=Math.max(1,Math.round((d1-d0)/1.75));
+    for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
+      const a=s0+(s1-s0)*(i+.04)/cols,c=s0+(s1-s0)*(i+.96)/cols;
+      const e=d0+(d1-d0)*(j+.03)/rows,f=d0+(d1-d0)*(j+.97)/rows;
+      const p=(s,d)=>[A[0]+t[0]*s+n[0]*d,y(s,d,face),A[1]+t[1]*s+n[1]*d];
+      const q=[p(a,f),p(c,f),p(c,e),p(a,e)];
+      // Wind the quad so that it faces the sky.
+      const up=(q[1][2]-q[0][2])*(q[3][0]-q[0][0])-(q[1][0]-q[0][0])*(q[3][2]-q[0][2]);
+      if(up<0)q.reverse();
+      builder.addQuad('anthraciteMetal',...q,[0,0],[1,0],[1,1],[0,1],[0,1,0],[.42,.5,.78]);
+    }
+  }
 }

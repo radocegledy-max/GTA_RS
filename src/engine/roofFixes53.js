@@ -116,38 +116,43 @@ export function roofMesh53(parts,p){
 
 const flat=f=>f.q.length===1&&f.q[0].t==='f';
 
+// One entry on one body (a building or a part of one with its own ring).
+export function applyRoofFix53(b,f){
+  if(f.m){
+    b.r=b.originalRoof=f.m;
+    if(f.c)b.photoRoof=f.c.map(v=>v/1000);
+    delete b.roofFinish44;delete b.hallFinish53;
+  }
+  if(!f.q)return;
+  b.roofFix53=f;
+  b.calibrated=false;
+  for(const key of ['garageSlope','westRise','aerialShift'])delete b[key];
+  if(flat(f)){
+    b.h=f.q[0].y;b.rf={m:'flat'};
+    b.estimate={source:'aerial',h:b.h};
+    delete b.rise;delete b.surveyRidge;delete b.sectionEave;delete b.roofMesh53;
+    return;
+  }
+  const mesh=roofMesh53(f.q,b.p);
+  // Walls end at the lowest point of the roof; gables close the rest.
+  const low=+Math.min(...mesh.v.map(q=>q[2])).toFixed(3);
+  const top=Math.max(...mesh.v.map(q=>q[2]));
+  b.h=low;
+  b.estimate={source:'aerial',h:low};
+  b.rf={m:'hip',e:b.p};
+  b.roofMesh53=mesh;
+  b.sectionEave=low;
+  b.surveyRidge=top;
+  b.rise=top-low;
+}
+
 export function useRoofFixes53(models){
   let count=0;
   for(const b of models){
     const f=data.roofs[b.i];
     if(!f||b.aerial||b.surveyWings||b.partOf!=null||!b.p||b.p.length<3)continue;
     count++;
-    if(f.m){
-      b.r=b.originalRoof=f.m;
-      if(f.c)b.photoRoof=f.c.map(v=>v/1000);
-      delete b.roofFinish44;delete b.hallFinish53;
-    }
-    if(!f.q)continue;
-    b.roofFix53=f;
-    b.calibrated=false;
-    for(const key of ['garageSlope','westRise','aerialShift'])delete b[key];
-    if(flat(f)){
-      b.h=f.q[0].y;b.rf={m:'flat'};
-      b.estimate={source:'aerial',h:b.h};
-      delete b.rise;delete b.surveyRidge;delete b.sectionEave;
-      continue;
-    }
-    const mesh=roofMesh53(f.q,b.p);
-    // Walls end at the lowest point of the roof; gables close the rest.
-    const low=+Math.min(...mesh.v.map(q=>q[2])).toFixed(3);
-    const top=Math.max(...mesh.v.map(q=>q[2]));
-    b.h=low;
-    b.estimate={source:'aerial',h:low};
-    b.rf={m:'hip',e:b.p};
-    b.roofMesh53=mesh;
-    b.sectionEave=low;
-    b.surveyRidge=top;
-    b.rise=top-low;
+    applyRoofFix53(b,f);
   }
   return count;
 }

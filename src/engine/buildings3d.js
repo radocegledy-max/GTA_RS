@@ -365,6 +365,7 @@ import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isS
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
 import {renderRoof53} from './roofFixes53.js';
+import {renderTerraceRail54} from './roofFixes54.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -503,6 +504,8 @@ class InstancePool {
 export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderGrid, scanFacades = null, photoWalls = null) {
   const root = new THREE.Group();
   const tmpColor = new THREE.Color();
+  // v54: tinted sheet of the hand-modelled roofs 2355 and 3667 (same clone as the surveyed roofs below).
+  if(mats.roofFlatWhite?.isMaterial&&!mats.rs_roofFlatWhite){mats.rs_roofFlatWhite=mats.roofFlatWhite.clone();mats.rs_roofFlatWhite.vertexColors=true;}
 
   // Instanced pools for photorealistic multi-variety 3D architecture (10 GPU draw calls city-wide!)
   const trimPool = new InstancePool();
@@ -1494,6 +1497,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    renderTerraceRail54(b,yTop,bldBuilder);
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {

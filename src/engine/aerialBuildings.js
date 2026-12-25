@@ -57,6 +57,28 @@ function wing(b,part,k,entries){
   return o;
 }
 
+// Divide a building into parts with their own ring, eave and roof.
+// finish(part,q) may complete each part before the building is summed up.
+export function splitAerial(b,q,finish){
+  const known=b.garageEntries??[b.garageEntry??b.houseEntry].flat().filter(Number.isInteger);
+  const parts=q.map((part,k)=>wing(b,part,k,known));
+  if(finish)parts.forEach((part,k)=>finish(part,q[k]));
+  // One building keeps one front door: on the part that holds the known
+  // entrance, otherwise on the one with the longest street front.
+  const hasDoor=parts.some(p=>p.garageEntries||p.garageEntry!=null||p.houseEntry!=null);
+  const main=parts.reduce((a,p)=>p.length>a.length||(p.length===a.length&&p.h>a.h)?p:a);
+  for(const p of parts){
+    const own=p.garageEntries||p.garageEntry!=null||p.houseEntry!=null;
+    if(hasDoor?!own:p!==main)p.noEntry=true;
+    delete p.length;
+  }
+  for(const key of Object.keys(b))if(!keep.includes(key)&&!['p','f','ho','estimate'].includes(key))delete b[key];
+  const top=Math.max(...parts.map(p=>p.surveyRidge??p.h));
+  Object.assign(b,{h:main.h,surveyRidge:top,rise:Math.max(0,top-main.h),rf:main.rf,
+    estimate:{source:'aerial',h:main.h},surveyWings:parts});
+  return parts;
+}
+
 export function useAerialBuildings(models){
   for(let n=models.length-1;n>=0;n--){
     const b=models[n];
@@ -74,21 +96,7 @@ export function useAerialBuildings(models){
       b.aerialShift=fix.d;
       continue;
     }
-    const known=b.garageEntries??[b.garageEntry??b.houseEntry].flat().filter(Number.isInteger);
-    const parts=fix.q.map((q,k)=>wing(b,q,k,known));
-    // One building keeps one front door: on the part that holds the known
-    // entrance, otherwise on the one with the longest street front.
-    const hasDoor=parts.some(p=>p.garageEntries||p.garageEntry!=null||p.houseEntry!=null);
-    const main=parts.reduce((a,p)=>p.length>a.length||(p.length===a.length&&p.h>a.h)?p:a);
-    for(const p of parts){
-      const own=p.garageEntries||p.garageEntry!=null||p.houseEntry!=null;
-      if(hasDoor?!own:p!==main)p.noEntry=true;
-      delete p.length;
-    }
-    for(const key of Object.keys(b))if(!keep.includes(key)&&!['p','f','ho','estimate'].includes(key))delete b[key];
-    const top=Math.max(...parts.map(p=>p.surveyRidge??p.h));
-    Object.assign(b,{h:main.h,surveyRidge:top,rise:Math.max(0,top-main.h),rf:main.rf,
-      estimate:{source:'aerial',h:main.h},surveyWings:parts});
+    splitAerial(b,fix.q);
   }
   return models;
 }
