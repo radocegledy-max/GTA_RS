@@ -1,0 +1,30 @@
+{
+ "source": "Ortofotomozaika SR 2024 (GKÚ Bratislava, NLC), CC BY 4.0",
+ "note": "Uzavreté línie z OSM, ktoré sú v skutočnosti plochy, nie okružné cesty. Vykreslia sa ako vyplnená plocha.",
+ "areas": [
+  {
+   "id": 502,
+   "x": -171,
+   "z": 734,
+   "evidence": "asfaltový kruh s priemerom ~35 m, ortofoto 2024; v modeli bol len 5,4 m prstenec dlažby"
+  },
+  {
+   "id": 510,
+   "x": -233,
+   "z": 291,
+   "evidence": "asfaltové ihrisko 36 × 20 m medzi stromami; prstenec dlažby ležal z polovice na tráve"
+  },
+  {
+   "id": 511,
+   "x": -182,
+   "z": 360,
+   "evidence": "spevnená plocha 22 × 11 m; prstenec dlažby okolo nej na ortofote nie je"
+  },
+  {
+   "id": 590,
+   "x": 1428,
+   "z": -151,
+   "evidence": "betónová panelová plocha ~27 × 28 m; obvodová cesta na ortofote nie je"
+  }
+ ]
+}
