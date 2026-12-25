@@ -1,0 +1,125 @@
+{
+ "note": "v53 facade corrections, one entry per wall, each read from a picture of that wall. Keys are building_edge of public/data/rs-buildings-3d.json. src names the evidence: scan = crop of that key in public/data/rs-scan-facades.json, crop = verified local crop of the same wall (wall corner in dm).",
+ "paint": {
+  "4077": {
+   "hex": "#8a8a88",
+   "material": "sheet53",
+   "src": "scan 4077_1 4077_2 4077_6 4077_7 4077_8 4077_26, crops 1407700_-13521_-4207 1407700_-14200_-4549 1407701_-13696_-3823 1407702_-13830_-3454: grey profiled sheet on every pictured wall; hex is the median of the two surviving photo samples #8d8b8a #878885"
+  }
+ },
+ "brick": {
+  "4224_3": {
+   "origin": [
+    -888.9,
+    -203.8
+   ],
+   "hex": "#a0705f",
+   "panel": "#dccfce",
+   "piers": [
+    [
+     6.8,
+     7.6
+    ],
+    [
+     9.28,
+     10.2
+    ],
+    [
+     14.48,
+     15.4
+    ],
+    [
+     22.28,
+     23.2
+    ],
+    [
+     27.48,
+     28.4
+    ],
+    [
+     30.08,
+     31.5
+    ]
+   ],
+   "band": [
+    4.0,
+    4.75
+   ],
+   "from": 6.8,
+   "src": "scan 4224_3 (atlas 21): brick piers, plinth and lintel course, pale plaster fields between the windows and under the upper sills, bays of 1+2+3+2+1 windows; crop 1422401_-9004_-1968 for the sunlit plaster #dccfce. Piers stand in the gaps of the measured window row of measuredFronts.js (8.44 m + k x 2.6 m, 1.68 m wide) that bound those bays. Brick shade is approximate, the scan is in shadow; the upper storey repeats the pictured lower one."
+  }
+ },
+ "noInfill": {
+  "4077": {
+   "edges": [
+    6,
+    26,
+    30
+   ],
+   "at": [
+    [
+     -1430.6,
+     -433.8
+    ],
+    [
+     -1376.2,
+     -359.0
+    ],
+    [
+     -1369.6,
+     -382.3
+    ]
+   ],
+   "src": "scan 4077_6 (sign wall, no windows), scan 4077_26 (five doors, no windows), crop 1407701_-13696_-3823 (two gates, no windows)"
+  },
+  "4501": {
+   "edges": [
+    4
+   ],
+   "at": [
+    [
+     -610.7,
+     -250.7
+    ]
+   ],
+   "src": "scan 4501_4: painted squares on a blind wall"
+  },
+  "2393": {
+   "edges": [
+    9,
+    11
+   ],
+   "at": [
+    [
+     -330.7,
+     27.3
+    ],
+    [
+     -334.3,
+     60.1
+    ]
+   ],
+   "src": "scan 2393_9 and 2393_11: blind rendered walls"
+  }
+ },
+ "topBrick": {
+  "4801_89": {
+   "hex": "#92857a",
+   "frame": 0.32,
+   "end": 0.9,
+   "src": "scan 4801_89 (atlas crop): brick fields between the stone window frames of the top storey; the two lower storeys are stone"
+  },
+  "4801_91": {
+   "hex": "#92857a",
+   "frame": 0.32,
+   "end": 0.9,
+   "src": "scan 4801_91 (photo): brick beside and between the top-storey windows above the portal"
+  },
+  "4801_93": {
+   "hex": "#92857a",
+   "frame": 0.32,
+   "end": 0.9,
+   "src": "crop 1480108_-2337_-4704: brick field between the stone-framed bays; hex is the median of its brick pixels"
+  }
+ }
+}

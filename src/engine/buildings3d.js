@@ -1,8 +1,11 @@
+import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
 import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
+import {infillGlass53} from './infillGlass53.js';
+import {renderEntryPorch53} from './entryPorches53.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
 import {renderPumpShop} from './kosickaPump.js';
@@ -356,9 +359,12 @@ import { apartmentBalcony } from './apartmentBalcony.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
+import { photoPaint53 } from './photoPaint53.js';
+import { facadePaint53, facadeMaterial53 } from './facades53.js';
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
+import {renderRoof53} from './roofFixes53.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -870,6 +876,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const measuredTones=(b.partOf?model.p:pts).map((_,edge)=>measuredPaint(b.partOf??idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
+    photoPaint53(idx,b,wallRgb);
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
     // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls, then OSM street flags,
@@ -923,7 +930,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(block&&b.series?.approach147)rear147(b,bldBuilder,yStreet,colliderGrid);
     if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem,colliderGrid);
     if(b.c==='historic')wallInfill(b,dem,idx%2?glassHistBPool:glassHistPool,trimPool,trimPool,true);
-    else wallInfill(b,dem,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,framePool,ironPool);
+    else wallInfill(b,dem,infillGlass53(b,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,glassModPool),framePool,ironPool);
+    if(block)renderEntryPorch53(b,bldBuilder,dem,colliderGrid,addDoor);
     if(b.court130)renderCourt130(b,bldBuilder,yStreet,dem,colliderGrid,addDoor,trimPool,glassModPool,ironPool);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
@@ -1113,7 +1121,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // round; on larger ones a side measured on its own keeps its colour
       // when only the side across the corner was photographed.
       const look=photoWalls?.look(idx,nx,nz);
-      const tint=retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
+      const tint=facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
@@ -1141,7 +1149,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
       if(block)bays=paintEstateFacades50(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,side67?.tint??face69?.tint??tint,
-        'plasterClean',undefined,opening);
+        facadeMaterial53(b,i)??'plasterClean',undefined,opening);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
       if (isParty) continue;
 
@@ -1456,6 +1464,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       renderSlabDetails(b,bldBuilder,yStreet);
       renderBodona(b,bldBuilder,yStreet,entries);
     }
+    // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls (v53: before the roofs, see apron53.js)
+    const paveApron53 = () => buildingApron53(b, idx, cat, pts, flags, portal, dem, bldBuilder, narcisovaApron);
+    if (apronFirst53(idx)) paveApron53();
     // 4. Watertight Shapely + Mapbox Earcut 3D Roofs with Real Overhangs & True Slope Normals!
     const rf = b.rf || { m: 'flat' };
     const eavePts = rf.e || pts;
@@ -1483,6 +1494,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {
     if(b.aerial)break roofs;
@@ -1752,39 +1764,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (idx === 4215 || idx === 4214) renderRisoSolarRoof161(b, bldBuilder, yTop);
     }
 
-    // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls
-    const wantsApron = ((cat === 'tower' || cat === 'cinziak') && b.h >= 10.5)
-      || cat === 'commercial' || cat === 'supermarket' || cat === 'industrial';
-    if (wantsApron) {
-      const apronW = (cat === 'commercial' || cat === 'supermarket' || cat === 'industrial') ? 4.2 : 2.4;
-      const apronMat = (cat === 'industrial' || cat === 'supermarket') ? 'parkingLot' : 'sidewalk';
-      for (let i = 0; i < pts.length; i++) {
-        const fl = flags[i] || 0;
-        if ((fl & 1) !== 0 || portal?.limits(i)) continue;
-        const [x0, z0] = pts[i];
-        const [x1, z1] = pts[(i + 1) % pts.length];
-        const seg = Math.hypot(x1 - x0, z1 - z0);
-        if (seg < 0.8) continue;
-        const nx = -(z1 - z0) / seg;
-        const nz = (x1 - x0) / seg;
-        const ox0 = x0 + nx * apronW, oz0 = z0 + nz * apronW;
-        const ox1 = x1 + nx * apronW, oz1 = z1 + nz * apronW;
-        if(dem.narcisovaGround&&[5260,5267,5273].includes(idx)){
-          narcisovaApron(bldBuilder,dem,idx,i,apronMat,[x0,z0],[x1,z1],nx,nz,seg);
-          continue;
-        }
-        const ya0 = dem.heightAt(x0, z0) + 0.125;
-        const ya1 = dem.heightAt(x1, z1) + 0.125;
-        const yo0 = dem.heightAt(ox0, oz0) + 0.112;
-        const yo1 = dem.heightAt(ox1, oz1) + 0.112;
-        bldBuilder.addQuad(
-          apronMat,
-          [x0, ya0, z0], [x1, ya1, z1], [ox1, yo1, oz1], [ox0, yo0, oz0],
-          [0, 0], [seg / 5, 0], [seg / 5, apronW / 5], [0, apronW / 5],
-          [0, 1, 0]
-        );
-      }
-    }
+    if (!apronFirst53(idx)) paveApron53();
   }
 
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);

@@ -296,6 +296,9 @@ export function buildCityFences90(fencesData, dem, mats) {
 
   for (let idx = 0; idx < fencesData.length; idx++) {
     const [ax, az, bx, bz, style] = fencesData[idx];
+    // v53: voliteľný 6. prvok = výška z lidaru (m) pre plné typy 3/6/7; inak pevná výška typu.
+    const hLidar = fencesData[idx][5];
+    const hTop = (h0) => (typeof hLidar === 'number' && hLidar > 0.4 ? hLidar : h0);
     const totalLen = Math.hypot(bx - ax, bz - az);
     if (totalLen < 1.2) continue;
     const chunkStep = style === 7 ? 2.0 : (style === 3 ? 4.2 : (style === 1 || style === 4 || style === 8 ? 3.0 : 3.2));
@@ -305,8 +308,8 @@ export function buildCityFences90(fencesData, dem, mats) {
       const t0 = c / chunks, t1 = (c + 1) / chunks;
       const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0;
       const x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
-      const g0 = dem.heightAt(x0, z0);
-      const g1 = dem.heightAt(x1, z1);
+      const g0 = dem.heightAt(x0, z0) + (dem.channelDepth?.(x0, z0) ?? 0);
+      const g1 = dem.heightAt(x1, z1) + (dem.channelDepth?.(x1, z1) ?? 0);
 
       if (style === 2) {
         // Steel W-beam road/river guardrail sloped smoothly along road grade
@@ -315,7 +318,7 @@ export function buildCityFences90(fencesData, dem, mats) {
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.15, g1 + 0.80, 0.045, POST_DARK);
       } else if (style === 3) {
         // Real SRF1-measured 3D green living hedge (živý plot) with closed end-caps & Higgsfield PBR foliage
-        addBar('fenceHedge', x0, z0, x1, z1, g0 - 0.14, g0 + 1.52, g1 - 0.14, g1 + 1.52, 0.30, WHITE, 1.5, 1.5, c === 0, c === chunks - 1);
+        addBar('fenceHedge', x0, z0, x1, z1, g0 - 0.14, g0 + hTop(1.52), g1 - 0.14, g1 + hTop(1.52), 0.30, WHITE, 1.5, 1.5, c === 0, c === chunks - 1);
       } else if (style === 1) {
         // Street-facing see-through dark anthracite wrought-iron picket on concrete plinth
         addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.30, g1 - 0.18, g1 + 0.30, 0.085, PLINTH_COL);
@@ -330,9 +333,9 @@ export function buildCityFences90(fencesData, dem, mats) {
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.34, 0.048, POST_DARK);
       } else if (style === 7) {
         // Slovak prefab concrete panel fence (betónový plot, 2.0 m bay pitch matching Higgsfield PBR slabs!)
-        addBar(concreteMat, x0, z0, x1, z1, g0 - 0.16, g0 + 1.88, g1 - 0.16, g1 + 1.88, 0.075, WHITE, 2.0, 2.04);
-        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + 1.94, 0.095, PLINTH_COL);
-        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + 1.94, 0.095, PLINTH_COL);
+        addBar(concreteMat, x0, z0, x1, z1, g0 - 0.16, g0 + hTop(1.88), g1 - 0.16, g1 + hTop(1.88), 0.075, WHITE, 2.0, 2.04);
+        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + hTop(1.88) + 0.06, 0.095, PLINTH_COL);
+        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + hTop(1.88) + 0.06, 0.095, PLINTH_COL);
       } else if (style === 8) {
         // Modern anthracite horizontal metal slats with real daylight gaps on 3D plinth
         addBar('plasterClean', x0, z0, x1, z1, g0 - 0.18, g0 + 0.26, g1 - 0.18, g1 + 0.26, 0.08, PLINTH_COL);
@@ -341,10 +344,10 @@ export function buildCityFences90(fencesData, dem, mats) {
         if (c === chunks - 1) addPost('anthraciteMetal', x1, z1, g1 - 0.16, g1 + 1.40, 0.06, POST_DARK);
       } else if (style === 6) {
         // SRF1-measured solid pale plaster/concrete masonry wall
-        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.16, g0 + 1.46, g1 - 0.16, g1 + 1.46, 0.11, WALL_COL);
-        addBar('plasterClean', x0, z0, x1, z1, g0 + 1.46, g0 + 1.53, g1 + 1.46, g1 + 1.53, 0.14, PLINTH_COL);
-        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + 1.58, 0.13, PLINTH_COL);
-        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + 1.58, 0.13, PLINTH_COL);
+        addBar('plasterClean', x0, z0, x1, z1, g0 - 0.16, g0 + hTop(1.46), g1 - 0.16, g1 + hTop(1.46), 0.11, WALL_COL);
+        addBar('plasterClean', x0, z0, x1, z1, g0 + hTop(1.46), g0 + hTop(1.46) + 0.07, g1 + hTop(1.46), g1 + hTop(1.46) + 0.07, 0.14, PLINTH_COL);
+        addPost('plasterClean', x0, z0, g0 - 0.16, g0 + hTop(1.46) + 0.12, 0.13, PLINTH_COL);
+        if (c === chunks - 1) addPost('plasterClean', x1, z1, g1 - 0.16, g1 + hTop(1.46) + 0.12, 0.13, PLINTH_COL);
       } else if (style === 5) {
         // See-through galvanized silver wire mesh (pozinkované pletivo) grounded cleanly to g - 0.04
         addScreen('fenceMeshGalv', x0, z0, x1, z1, g0 - 0.04, g0 + 1.36, g1 - 0.04, g1 + 1.36, 0.95, 0.95);

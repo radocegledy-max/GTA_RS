@@ -492,6 +492,11 @@ export function renderCityBlockEntries90(b, info, entries, builder, dem, grid) {
       const [x0, z0] = pts[ei];
       tryAddSpan(x0, z0, e.tx, e.tz, -e.tz, e.tx, e.len, uPos, 4.5);
     }
+    // v53: since v43.02 this branch returned without drawing what it had planned,
+    // so these four blocks (14 addresses) stood without a single door.
+    for (const r of toRender) {
+      renderPortalAssembly(builder, dem, r.x0, r.z0, r.tx, r.tz, r.nx, r.nz, r.u);
+    }
     return;
   }
 

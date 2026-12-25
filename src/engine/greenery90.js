@@ -114,7 +114,8 @@ export function buildCityGreenery90(data, dem, mats) {
         }
 
         // Collect organic foliage sprig points along the top of the hedge so it breaks up hard geometric edges
-        sprigPts.push([0.5 * (x0 + x1), 0.5 * (h1A + h1B) - 0.25, 0.5 * (z0 + z1), Math.atan2(dx, dz)]);
+        const sprig = Math.min(1, hedgeH / 1.24); // v53: low measured hedges get proportionally small sprigs
+        sprigPts.push([0.5 * (x0 + x1), 0.5 * (h1A + h1B) - 0.25 * sprig, 0.5 * (z0 + z1), Math.atan2(dx, dz), sprig]);
       }
     }
     group.add(bld.buildMeshes(mats, false, true));
@@ -157,9 +158,12 @@ export function buildCityGreenery90(data, dem, mats) {
 
     let dIdx = 0, cfIdx = 0;
     for (let i = 0; i < trees.length; i++) {
-      const [tx, tz, th0, isConifer] = trees[i];
-      const th = scannedHeight(tx, tz, th0);
-      const ty = dem.heightAt(tx, tz) - 0.14;
+      // v53: a fifth value marks a tree re-measured on the airborne lidar:
+      // its height is final and the crown radius is scaled by that factor.
+      const [tx, tz, th0, isConifer, w53] = trees[i];
+      const th = w53 === undefined ? scannedHeight(tx, tz, th0) : th0;
+      const cw = w53 ?? 1;
+      const ty = dem.heightAt(tx, tz) + (dem.channelDepth?.(tx, tz) ?? 0) - 0.14;
       const trunkH = isConifer ? th * 0.28 : th * 0.44;
       const trunkR = Math.min(1.45, Math.max(0.55, th / 10.5));
 
@@ -171,7 +175,7 @@ export function buildCityGreenery90(data, dem, mats) {
 
       if (isConifer && coniferLeafInst) {
         // Multi-whorl organic spruce needle fronds (Higgsfield PBR T_RS_Spruce_Branch_Alpha.png!)
-        const baseR = Math.min(3.4, th * 0.24);
+        const baseR = Math.min(3.4, th * 0.24) * cw;
         for (let w = 0; w < CARDS_CONIF; w++) {
           const frac = w / (CARDS_CONIF - 1);
           const wy = ty + trunkH + frac * (th - trunkH) * 0.88;
@@ -191,7 +195,7 @@ export function buildCityGreenery90(data, dem, mats) {
         }
       } else if (decidLeafInst) {
         const crownY = ty + trunkH + th * 0.24;
-        const crownR = Math.min(4.8, th * 0.36);
+        const crownR = Math.min(4.8, th * 0.36) * cw;
         for (let c = 0; c < CARDS_DECID; c++) {
           const layer = c < 4 ? 0 : c < 7 ? 1 : 2;
           const ang = (c / (layer === 0 ? 4 : 3)) * Math.PI * 2 + layer * 0.72 + (rand() - 0.5) * 0.35;
@@ -238,7 +242,7 @@ export function buildCityGreenery90(data, dem, mats) {
 
     for (let i = 0; i < shrubs.length; i++) {
       const [sx, sz, sh] = shrubs[i];
-      const sy = dem.heightAt(sx, sz) - 0.04;
+      const sy = dem.heightAt(sx, sz) + (dem.channelDepth?.(sx, sz) ?? 0) - 0.04;
       const sc = Math.min(2.6, Math.max(0.95, sh * 1.18));
       const baseAng = rand() * Math.PI;
       for (let k = 0; k < SHRUB_CARDS; k++) {
@@ -258,11 +262,11 @@ export function buildCityGreenery90(data, dem, mats) {
 
     // Organic leafy crest sprigs breaking up the Malohontská living hedge top silhouette
     for (let i = 0; i < sprigPts.length; i++) {
-      const [hx, hy, hz, hRot] = sprigPts[i];
+      const [hx, hy, hz, hRot, sprig = 1] = sprigPts[i];
       for (let k = 0; k < 2; k++) {
-        dummy.position.set(hx + (rand() - 0.5) * 0.22, hy + (k === 0 ? 0.08 : 0.18), hz + (rand() - 0.5) * 0.22);
+        dummy.position.set(hx + (rand() - 0.5) * 0.22, hy + (k === 0 ? 0.08 : 0.18) * sprig, hz + (rand() - 0.5) * 0.22);
         dummy.rotation.set(k === 0 ? 0.35 : 0.95, hRot + k * 1.4 + (rand() - 0.5) * 0.4, (rand() - 0.5) * 0.2);
-        const sc = 1.18 + rand() * 0.28;
+        const sc = (1.18 + rand() * 0.28) * sprig;
         dummy.scale.set(sc, sc * 0.78, 1);
         dummy.updateMatrix();
         bushInst.setMatrixAt(bIdx, dummy.matrix);

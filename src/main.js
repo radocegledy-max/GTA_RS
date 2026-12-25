@@ -26,6 +26,7 @@ import * as THREE from 'three';
 import { DemField } from './engine/dem.js';
 import { useAerialGround } from './engine/aerialGround.js';
 import { useAerialBuildings } from './engine/aerialBuildings.js';
+import {useRoofFixes53} from './engine/roofFixes53.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
@@ -146,8 +147,8 @@ async function boot() {
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
-    fetch('/data/rs-fences90.json?v=48', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
-    fetch('/data/rs-greenery90.json?v=48', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    fetch('/data/rs-fences90.json?v=53', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('/data/rs-greenery90.json?v=53', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     fetch('/data/rs-ad-surfaces90.json?v=46', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     fetch('/data/rs-photo-walls.json?v=1', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     inspection ? (params.get('pohlad')==='potraviny' ? loadBayCars().catch(()=>null) : null) : loadAllAAAModels((done, total) => {
@@ -177,6 +178,7 @@ async function boot() {
   applyHeights(buildings3d);
   useAerialGround(dem,buildings3d);
   useAerialBuildings(buildings3d);
+  useRoofFixes53(buildings3d);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i), photoData&&createPhotoWalls(photoData,mats));

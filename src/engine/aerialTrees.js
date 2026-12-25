@@ -59,7 +59,7 @@ export function addAerialTrees(root,dem,mats,cells=treeCells(),name='AerialTrees
     return k;
   }
   const tone=([x,z])=>Math.abs(Math.round(x*7+z*13))%palette.length;
-  const baseY=([x,z])=>dem.heightAt(x,z)-.14;
+  const baseY=([x,z])=>dem.heightAt(x,z)+(dem.channelDepth?.(x,z)??0)-.14;
 
   for(const cell of cells){
     const far=cell.far=new THREE.InstancedMesh(plane,mats.treeLeafCard,cell.trees.length*FAR_CARDS);

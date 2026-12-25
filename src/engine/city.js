@@ -10,6 +10,7 @@ import {bartokCourtyardTrees} from './bartok64.js';
 import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {loadingSign} from './loadingWall.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
+import {lots53} from './roadAreas53.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -23,6 +24,7 @@ import {pavementJoins,uniqueLamps} from './sidewalks.js';
 import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
 import {pitchTree124} from './schoolPitches124.js';
+import {addPlaygrounds53} from './playgrounds53.js';
 import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
@@ -45,6 +47,7 @@ import {deckLevel} from './aerialGround.js';
 import {addCycleBridges,addCycleLine,cycleStyle} from './cyclePath.js';
 import {addRailways} from './railway.js';
 import {addAerialTrees,scannedHeight} from './aerialTrees.js';
+import {treeFix53} from './greenery53.js';
 import { addSidewalk, frontageWidths } from './sidewalks.js';
 
 // Soffits and surveyed sheet roofs share one untextured material.
@@ -580,6 +583,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
   const roadGround = (x, z) => deckLevel(dem, x, z)?.y ?? dem.heightAt(x, z);
   const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
+  // v53: lets trees, fences and furniture stand on the carved bank instead of the level above it.
+  dem.channelDepth = rimavaChannel.depthAt;
 
   let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null;
   {
@@ -1336,7 +1341,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (!pavePovstania(roadBuilder,dem,rd,cityRoot,colliderGrid,mats)) {
       // Daxnera crosses several streets. Its paving sits below asphalt,
       // so let it run under the junction instead of cutting 5 m at a time.
-      addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
+      if(!rd.area53)addStreet(pts, w, key, sw, uvLen, yOff, rIdx, !isCarRoad && !daxnera, isCarRoad && rt !== 'service', Boolean(rd.bridge));
       if(rd.apron||rd.turningArea)addTurningSurface(roadBuilder,dem,rd,triangulatePolyXZ);
     }
 
@@ -1572,6 +1577,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     for (const [a,b,c] of triangulatePolyXZ(pts)) lawn(pts[a],pts[b],pts[c],0);
   }
 
+  addPlaygrounds53(roadBuilder, dem, colliderGrid);
   (osm.cycleways || []).forEach((cw, i) => addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, false, false, cycleStyle(i)));
   addCycleBridges(roadBuilder, dem);
   addRailways(osm.railways || [], roadBuilder, dem, inWorld, {crossing: (x, z) => {
@@ -1615,6 +1621,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       [851.1, 931.0, 42.0, 11.5, -0.7690, 'sidewalk', 6.5, false],    // STK u Myšiaka (Školská 38/A) paved apron only — preserves E grass bank!
       [803.5, 673.5, 25.5, 16.0, -2.2250, 'sidewalk', 6.5, false],    // MIMESIS Nábytok & Studio (Školská 2418) concrete forecourt!
       [500.0, -112.0, 78.0, 48.0, -0.6100, 'parkingLot', 11.0, true], // Autobusová stanica Rimavská Sobota (#3114/#3115 canopies!) tarmac & bus bays!
+      ...lots53,
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM, allowUnderCanopy] of lots) {
       const c = Math.cos(rot), s = Math.sin(rot);
@@ -1755,8 +1762,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       // the random sequence and card positions of all other blocks.
       const link1282=ox===-705.5&&oz===347.5 ? [-725.50,375.83,15.76,.55] : null;
       const moved=yard2775??pitchTree124(ox,oz);
-      const [tx, tz, th0, width = 1] = moved??link1282??treePts[i];
-      const th = moved||link1282||i>=firstGarage ? th0 : scannedHeight(tx,tz,th0);
+      // v53: lidar and orthophoto check of the older lists, one entry per tree.
+      const fix53=moved||link1282||i>=firstGarage ? null : treeFix53(ox,oz);
+      const [tx, tz, th0, width = 1] = fix53??moved??link1282??treePts[i];
+      const th = fix53||moved||link1282||i>=firstGarage ? th0 : scannedHeight(tx,tz,th0);
       const ty = dem.heightAt(tx, tz) - 0.15;
       const trunkH = th * 0.48;
 

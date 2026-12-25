@@ -1,0 +1,481 @@
+{
+ "v": "53a",
+ "note": "v53 review of every shown photo wall (174 rendered from the street and compared with its own crop). removeWalls: the wall returns to its drawn face. housePaint: median render of the picture shown on that house, used for its other walls and gables. Neutral paint samples (r=g=b, made by photo_facades.py when it neutralises bluish shade) were tried as 'no data' and kept after all: without them 16 sampled houses fell back to bluish survey tones, which looked worse.",
+ "removeWalls": {
+  "1205_-7166_-1400": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "1206_-6714_-985": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "2199_-6104_-485": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "2200_-5736_-1211": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "2200_-5898_-1288": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "3818_5341_3998": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "856_-13796_1056": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "915_-16052_-1154": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "915_-16255_-939": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "915_-16495_-668": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-16739_-765": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-16824_-845": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-16927_-947": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-16964_-996": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-17052_-1080": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "916_-17287_-1304": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "918_-16361_-1478": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "918_-16465_-1579": "shade strip beside modelled bays of another colour (photo is blue/grey from shadow)",
+  "3081_-3320_6249": "loggias smeared flat, patchy against the modelled rest of the block",
+  "3081_-3320_6293": "loggias smeared flat, patchy against the modelled rest of the block",
+  "3081_-3321_6428": "loggias smeared flat, patchy against the modelled rest of the block",
+  "3081_-3321_6471": "loggias smeared flat, patchy against the modelled rest of the block",
+  "3081_-3322_6549": "loggias smeared flat, patchy against the modelled rest of the block",
+  "4713_1039_-3435": "trees and sky in the top band of the picture",
+  "4715_1014_-3461": "trees and sky in the top band of the picture"
+ },
+ "housePaint": {
+  "1034": [
+   {
+    "idx": 1034,
+    "n": [
+     0.617,
+     0.787
+    ],
+    "a": 23,
+    "c": "#ab989b",
+    "wall": "1034_-13591_3886"
+   }
+  ],
+  "1039": [
+   {
+    "idx": 1039,
+    "n": [
+     0.55,
+     0.835
+    ],
+    "a": 33,
+    "c": "#9f9e9e",
+    "wall": "1039_-13725_3973"
+   }
+  ],
+  "1146": [
+   {
+    "idx": 1146,
+    "n": [
+     0.742,
+     0.671
+    ],
+    "a": 24,
+    "c": "#b29e88",
+    "wall": "1146_-11539_5728"
+   }
+  ],
+  "1357": [
+   {
+    "idx": 1357,
+    "n": [
+     -0.781,
+     -0.625
+    ],
+    "a": 26,
+    "c": "#ac9c8f",
+    "wall": "1357_-10373_4606"
+   },
+   {
+    "idx": 1357,
+    "n": [
+     -0.806,
+     -0.592
+    ],
+    "a": 30,
+    "c": "#ab9f91",
+    "wall": "1357_-10408_4645"
+   }
+  ],
+  "1394": [
+   {
+    "idx": 1394,
+    "n": [
+     -0.602,
+     -0.799
+    ],
+    "a": 35,
+    "c": "#d48a77",
+    "wall": "1394_-9514_3941"
+   }
+  ],
+  "1398": [
+   {
+    "idx": 1398,
+    "n": [
+     -0.621,
+     -0.783
+    ],
+    "a": 46,
+    "c": "#a19e9b",
+    "wall": "1398_-9788_4145"
+   }
+  ],
+  "1435": [
+   {
+    "idx": 1435,
+    "n": [
+     -0.794,
+     -0.608
+    ],
+    "a": 23,
+    "c": "#a89186",
+    "wall": "1435_-11709_6372"
+   }
+  ],
+  "1436": [
+   {
+    "idx": 1436,
+    "n": [
+     -0.659,
+     0.752
+    ],
+    "a": 24,
+    "c": "#ee7479",
+    "wall": "1436_-12088_7207"
+   }
+  ],
+  "1438": [
+   {
+    "idx": 1438,
+    "n": [
+     -0.839,
+     -0.544
+    ],
+    "a": 17,
+    "c": "#c79e78",
+    "wall": "1438_-12176_7042"
+   },
+   {
+    "idx": 1438,
+    "n": [
+     -0.67,
+     0.742
+    ],
+    "a": 43,
+    "c": "#cd9d72",
+    "wall": "1438_-12211_7096"
+   }
+  ],
+  "1440": [
+   {
+    "idx": 1440,
+    "n": [
+     -0.857,
+     -0.514
+    ],
+    "a": 44,
+    "c": "#b09994",
+    "wall": "1440_-11622_6247"
+   }
+  ],
+  "1443": [
+   {
+    "idx": 1443,
+    "n": [
+     -0.806,
+     -0.591
+    ],
+    "a": 39,
+    "c": "#a09e9d",
+    "wall": "1443_-11875_6590"
+   }
+  ],
+  "1444": [
+   {
+    "idx": 1444,
+    "n": [
+     -0.835,
+     -0.551
+    ],
+    "a": 21,
+    "c": "#b0a18d",
+    "wall": "1444_-12107_6938"
+   }
+  ],
+  "1445": [
+   {
+    "idx": 1445,
+    "n": [
+     -0.79,
+     -0.613
+    ],
+    "a": 45,
+    "c": "#8b9bb6",
+    "wall": "1445_-11747_6426"
+   }
+  ],
+  "1454": [
+   {
+    "idx": 1454,
+    "n": [
+     -0.89,
+     -0.455
+    ],
+    "a": 34,
+    "c": "#ab9398",
+    "wall": "1454_-8778_5033"
+   },
+   {
+    "idx": 1454,
+    "n": [
+     -0.38,
+     0.925
+    ],
+    "a": 41,
+    "c": "#9e9e9f",
+    "wall": "1454_-8814_5136"
+   }
+  ],
+  "1502": [
+   {
+    "idx": 1502,
+    "n": [
+     -0.379,
+     0.925
+    ],
+    "a": 49,
+    "c": "#8a98bb",
+    "wall": "1502_-9015_6875"
+   }
+  ],
+  "1560": [
+   {
+    "idx": 1560,
+    "n": [
+     0.382,
+     -0.924
+    ],
+    "a": 40,
+    "c": "#a49a9e",
+    "wall": "1560_-9576_7695"
+   }
+  ],
+  "1569": [
+   {
+    "idx": 1569,
+    "n": [
+     0.923,
+     0.385
+    ],
+    "a": 24,
+    "c": "#b39792",
+    "wall": "1569_-8819_8537"
+   }
+  ],
+  "1574": [
+   {
+    "idx": 1574,
+    "n": [
+     0.929,
+     0.37
+    ],
+    "a": 30,
+    "c": "#b48f9a",
+    "wall": "1574_-8670_8158"
+   }
+  ],
+  "1703": [
+   {
+    "idx": 1703,
+    "n": [
+     0.699,
+     -0.716
+    ],
+    "a": 17,
+    "c": "#ba9b86",
+    "wall": "1703_-13010_6515"
+   }
+  ],
+  "1854": [
+   {
+    "idx": 1854,
+    "n": [
+     0.681,
+     -0.732
+    ],
+    "a": 39,
+    "c": "#949f92",
+    "wall": "1854_-15610_1424"
+   }
+  ],
+  "1873": [
+   {
+    "idx": 1873,
+    "n": [
+     -0.511,
+     -0.86
+    ],
+    "a": 36,
+    "c": "#ad9b91",
+    "wall": "1873_-13662_4097"
+   }
+  ],
+  "1934": [
+   {
+    "idx": 1934,
+    "n": [
+     -0.855,
+     -0.518
+    ],
+    "a": 15,
+    "c": "#ac988f",
+    "wall": "1934_-11667_6322"
+   }
+  ],
+  "2141": [
+   {
+    "idx": 2141,
+    "n": [
+     -0.585,
+     0.811
+    ],
+    "a": 80,
+    "c": "#cfa866",
+    "wall": "2141_1865_2855"
+   }
+  ],
+  "2539": [
+   {
+    "idx": 2539,
+    "n": [
+     -0.591,
+     0.807
+    ],
+    "a": 51,
+    "c": "#9d9ea1",
+    "wall": "2539_4525_-347"
+   }
+  ],
+  "2745": [
+   {
+    "idx": 2745,
+    "n": [
+     -0.876,
+     -0.481
+    ],
+    "a": 62,
+    "c": "#a89a99",
+    "wall": "2745_2192_5055"
+   }
+  ],
+  "2914": [
+   {
+    "idx": 2914,
+    "n": [
+     -0.802,
+     -0.597
+    ],
+    "a": 24,
+    "c": "#aa989c",
+    "wall": "2914_1683_1409"
+   },
+   {
+    "idx": 2914,
+    "n": [
+     -0.802,
+     -0.597
+    ],
+    "a": 26,
+    "c": "#a7969e",
+    "wall": "2914_1713_1364"
+   }
+  ],
+  "2935": [
+   {
+    "idx": 2935,
+    "n": [
+     0.808,
+     0.589
+    ],
+    "a": 23,
+    "c": "#aba3a9",
+    "wall": "2935_2101_645"
+   }
+  ],
+  "3021": [
+   {
+    "idx": 3021,
+    "n": [
+     -0.808,
+     -0.589
+    ],
+    "a": 23,
+    "c": "#9e9fa0",
+    "wall": "3021_3220_68"
+   }
+  ],
+  "3028": [
+   {
+    "idx": 3028,
+    "n": [
+     -0.6,
+     0.8
+    ],
+    "a": 58,
+    "c": "#9d9ea2",
+    "wall": "3028_3002_667"
+   }
+  ],
+  "4179": [
+   {
+    "idx": 4179,
+    "n": [
+     0.658,
+     0.753
+    ],
+    "a": 36,
+    "c": "#eb8071",
+    "wall": "4179_-6885_-3023"
+   }
+  ],
+  "4606": [
+   {
+    "idx": 4606,
+    "n": [
+     -0.609,
+     -0.793
+    ],
+    "a": 49,
+    "c": "#949da2",
+    "wall": "4606_-4618_-4555"
+   }
+  ],
+  "4614": [
+   {
+    "idx": 4614,
+    "n": [
+     0.634,
+     0.773
+    ],
+    "a": 23,
+    "c": "#aea28d",
+    "wall": "4614_-4085_-5173"
+   }
+  ],
+  "4616": [
+   {
+    "idx": 4616,
+    "n": [
+     0.612,
+     0.791
+    ],
+    "a": 43,
+    "c": "#c59089",
+    "wall": "4616_-4526_-4832"
+   }
+  ],
+  "4778": [
+   {
+    "idx": 4778,
+    "n": [
+     -0.656,
+     0.755
+    ],
+    "a": 83,
+    "c": "#9298b0",
+    "wall": "4778_-864_-3296"
+   }
+  ]
+ }
+}
