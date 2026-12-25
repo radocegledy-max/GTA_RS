@@ -3,6 +3,7 @@ import {renderStreetPhoto55} from './houseFronts55.js';
 import {Color} from 'three';
 import {returns116,fits116,finish116} from './returns116.js';
 import {measuredPaint,perforatedWall} from './facadePlan.js';
+import {rows63,leaf63,plainDoor63,glass63,canopies63} from './doorSwaps63.js';
 
 // Hand readings in metres on original oriented edges (rs-buildings-3d).
 // [sill, head, width, ...centres]. 0 marks a pedestrian threshold,
@@ -219,7 +220,7 @@ export function streetHouseOpenings(b,i,len,groundAt) {
   if(b.c!=='house'||!ids.has(b.i)||b.f?.[i]&1||b.sectionWindows?.[i]||b.homeDoors?.[i])return null;
   const profile=returns116[b.i+'_'+i];
   if(profile&&!fits116(b,i,profile))return null;
-  const face=rows[b.i+'_'+i];
+  const face=rows63(b,i,rows[b.i+'_'+i]);
   if(!face)return null;
   const result=[];
   // Preserve metric sill/head levels when the editor changes the roof.
@@ -279,11 +280,13 @@ export function renderStreetHouse(b,i,builder,base,dem){
     const frame=gate?grey:darkFrames.has(b.i)||door&&(b.i===5097||b.i===5101)?oak:chalk;
     for(const u of [l,r])quad(jamb,u===l?right:left,at(u,y,0),at(u,t,0),at(u,t,d),at(u,y,d));
     for(const h of [y,t])quad(jamb,h===y?up:down,at(l,h,0),at(r,h,0),at(r,h,d),at(l,h,d));
+    const leaf=leaf63(b,i,(l+r)/2);
+    if(leaf&&door){plainDoor63(face,leaf,l,r,y,t,d);continue;}
     if(gate){
-      face(linear(gates[b.i]||'#7b7874'),l,r,y,t,d);
+      face(leaf??linear(gates[b.i]||'#7b7874'),l,r,y,t,d);
       face(shade,(l+r)/2-.015,(l+r)/2+.015,y,t,d+.014);
     }else{
-      quad(glass,n,at(l,y,d),at(r,y,d),at(r,t,d),at(l,t,d),'sashPane',(b.i*7+j*3)%191+.001);
+      quad(glass,n,at(l,y,d),at(r,y,d),at(r,t,d),at(l,t,d),glass63(b,i),(b.i*7+j*3)%191+.001);
     }
     const bar=Math.min(.057,w*.094,(t-y)*.09);
     for(const u of [l,r-bar])face(frame,u,u+bar,y,t,d+.044);
@@ -303,6 +306,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
   }
   if(b.i===2623)renderTrzna58(b,i,builder,base,bays,ground);
   if((b.i===2042 && i===0) || (b.i===2990 && i===2))renderStreetPhoto55(b,i,builder,base,bays);
+  for(const [l,r,y,depth] of canopies63(b,i))strip(grey,l,r,y,y+.08,depth);
   const porch=porches[b.i+'_'+i];
   if(porch && porch[1]<=len && porch[3]+porch[4]<b.h && bays.some(q=>q.kind==='door')){
     entryRoof(porch,at,quad,n,left,right);

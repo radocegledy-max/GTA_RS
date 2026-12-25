@@ -1,0 +1,105 @@
+{
+ "note": "v63: steny, kde hra kreslila okno alebo presklenie a výrez steny (48–64 px/m) ukazuje dvere či garážovú bránu. Každý záznam je meranie tej jednej steny; miery v metroch od rohu `a` po hrane pôdorysu a nad úrovňou yg+0,14 (ako v streetHouses.js: [parapet, nadpražie, šírka, ...stredy]; parapet 0 = dvere, null = brána). `drop` vyraďuje otvor pôvodného radu podľa stredu, `rows` pridáva zamerané, `leaf` dáva plné krídlo namiesto skla, `canopy` striešku [l, r, výška, vyloženie]. Trafostanica 3044 tu nie je: dvere tam hra má na správnom mieste, len presklené, a street_houses_test.mjs stráži jednu sklenú tabuľu na každé jej dvere. `glass` je materiál skla okien na stene, ktorú streetHouses.js doteraz nekreslil (ostatné steny toho domu majú to isté sklo z bežnej cesty).",
+ "walls": {
+  "3126_2": {
+   "a": [
+    -283.7,
+    639.1
+   ],
+   "b": [
+    -296.2,
+    639.0
+   ],
+   "src": "výrez 3126_-2837_6391 (podiel 1,00): štyri tmavé sekčné garážové brány 0,9–3,2, 4,0–6,2, 7,1–9,4, 10,1–12,3, nadpražie 1,85; pozemný sken 2026: tmavé pásy 0,5–3,0, 4,0–6,0, 7,0–9,0, 10,8–12,2 medzi svetlými piliermi. Hra tu mala tri okná 1,63×1,35.",
+   "rows": [
+    [
+     null,
+     1.85,
+     2.2,
+     1.9,
+     5.05,
+     8.1,
+     11.3
+    ]
+   ]
+  },
+  "5083_0": {
+   "a": [
+    -184.0,
+    -969.2
+   ],
+   "b": [
+    -173.6,
+    -967.4
+   ],
+   "src": "výrez 5083_-1840_-9692 (podiel 0,77): hnedá doštená garážová brána 0,55–2,5, vrch 1,75 nad y0 18,39; hra tu mala presklené dvere 2,29×2,34. Farba: v tieni striešky (41,27,31), osvetlené dosky sú pod maskou – odhad.",
+   "drop": [
+    [
+     0,
+     1.87
+    ]
+   ],
+   "rows": [
+    [
+     null,
+     1.93,
+     1.96,
+     1.52
+    ]
+   ],
+   "leaf": [
+    {
+     "u": 1.52,
+     "hex": "#5e3b2d"
+    }
+   ]
+  },
+  "5082_2": {
+   "a": [
+    -347.9,
+    -999.2
+   ],
+   "b": [
+    -346.0,
+    -1008.9
+   ],
+   "src": "výrez 5082_-3479_-9992 (podiel 0,81): hnedé dvere v bielej zárubni 4,56–5,86, vrch 2,05, pod strieškou 3,36–7,07; tri malé okná hore 4,78–5,49, 6,79–7,44, 8,41–9,48 vo výške 3,78–4,73; inak plná stena (spodný meter zakrytý). Striešku potvrdzuje sken 2026 (u 3,3–7,0, y 2,9 nad 17,44). Hra tu mala dva rady okien 1,64×1,35.",
+   "rows": [
+    [
+     0,
+     2.1,
+     0.95,
+     5.2
+    ],
+    [
+     3.83,
+     4.78,
+     0.7,
+     5.13,
+     7.1
+    ],
+    [
+     3.83,
+     4.78,
+     1.07,
+     8.95
+    ]
+   ],
+   "leaf": [
+    {
+     "u": 5.2,
+     "hex": "#8f6f62"
+    }
+   ],
+   "canopy": [
+    [
+     3.35,
+     7.05,
+     2.7,
+     1.0
+    ]
+   ],
+   "glass": "winGlassModern"
+  }
+ }
+}

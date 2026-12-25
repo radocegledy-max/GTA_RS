@@ -1,0 +1,13 @@
+{
+  "note": "v63: obklad stien čítaný z výrezov tej steny a z pozemného skenu 2026. Jeden záznam = jedna budova, nič nie je pravidlo pre triedu budov. `edges` sú hrany pôdorysu, na ktorých je obklad doložený; ostatné steny ostávajú. `bands` sú biele rímsy [spodok, vrch, vyloženie] v metroch nad yg+0,14.",
+  "boards": {
+    "4050": {
+      "hex": "#a56f50",
+      "board": 0.3,
+      "edges": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+      "bands": [[4.35, 4.75, 0.08], [9.2, 10.0, 0.14]],
+      "p0": [-657.8, -327.5],
+      "src": "výrezy 4050_-6565_-3286, 4050_-6594_-3318, 4050_-6628_-3354 (uličná strana) a 4050_-6660_-3210 (SV strana): vodorovné hnedé dosky asi po 0,30 m (11 dosiek medzi 5,6 a 9,0 m), biela kordónová rímsa 4,35–4,75 a korunná rímsa 9,2–10,0. Farba: v tieni (162,105,74), na slnku (240,172,123), sken uličnej steny (147,111,98) a (103,81,74). Zadné steny (hrany 14, 15) nie sú na žiadnom výreze a sken ich nevidí."
+    }
+  }
+}

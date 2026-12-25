@@ -442,3 +442,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Väčšina zameraných dverí bola po renderi vrátená: model tam vchod alebo bránu už má z ručne modelovaných prvkov, ktoré zoznam „bez dverí“ nevidí.
 - Otvorené: model kreslí okno tam, kde sú dvere (922, 3044, 3101, 5082, 5083, 2990 a ďalšie); 3126 má 4 garážové brány namiesto 3 okien; 3263 je na výrezoch parkovisko; farby 4050 a 5809 nesedia; 6535 je v modeli nižšia než v skutočnosti.
 - Dvor 2230: výrez ukazuje pod strieškami dvoje malé zadné dvere, čo je v rozpore s výpoveďou majiteľa; nemenené, čaká na rozhodnutie.
+
+## v63 – nálezy z detailných výrezov: sklad 6535/5798/5809, dom 4050, brány
+
+- **Sklad pri moste (6535 + 5798 + 5809)**: antracit podľa pozemného skenu 2026 a výrezov; výšky vrátené na 6,03 / 6,37 / 8,23 m podľa mračna 2026 (`useDepot63`). Letecký lidar 2019–20 tu ukazuje stav pred prestavbou a neplatí. Hex steny je svetlejší než meraná farba, lebo hra tmavé tóny pri vykreslení stmavuje. Editor `useDepot63` nevolá.
+- **4050**: hnedý doskový obklad a dve biele rímsy na 26 doložených hranách. Otvorené: hra má tri rady okien, výrezy ukazujú dve podlažia; polohy sa z výrezov nedali spoľahlivo zamerať.
+- **Brány a dvere** (`doorSwaps63`): 3126 štyri sekčné brány namiesto troch okien, 5083 garážová brána, 5082 dvere pod strieškou.
+- Vynechané kvôli strážnym testom: 922 (počet vchodov), 3044 (trafostanica má na fotke sivé oceľové dvere, test vyžaduje sklo), 5348.
+- **3263** nestojí v žiadnom zdroji, hra ju už nekreslí (`openSites102`).

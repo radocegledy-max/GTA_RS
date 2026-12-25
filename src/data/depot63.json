@@ -1,0 +1,101 @@
+{
+ "note": "v63: sklad pri moste na Cukrovarskej (6535 s koncovými dielmi 5798 a 5809). Farba stien, otvory SZ štítu a výšky čítané z pozemného skenu 2026 (voxel 0,22 m) a z výrezov 1653500_-18433_-5967, 1653500_-18215_-5887, 1653501_-18134_-5869, 5809_-18193_-5935. JV štít (6535_8, 5798_1) je v skene svetlý (227,202,191) a ostáva.",
+ "levels": {
+  "src": "Absolútne výšky koruny steny a hrebeňa (y hry), tie isté, s ktorými budovu postavil yardDepot50.js. Pozemný sken 2026: koruna SV steny 6,37 (u 0–6, diel 5798), 6,59 (u 8–32), 6,81–7,03 (5809, presah strechy); vrchol SZ štítu 8,13–8,35 pri u 18; JZ roh 6,15; JV štít stúpa od 6,15–6,37 po 7,25 pri u 14. V hre však po oprave terénu (aerialGround, −0,33 až −0,49 m) ostali výšky nad terénom nezmenené, takže koruna haly bola na 5,70 a 5809 na 5,88; diel 5798 mal z leteckého skenu 2019–20 (stav pred prestavbou) výšku 3,72, t. j. korunu na 2,92.",
+  "6535": {
+   "eave": 6.03,
+   "ridge": 8.23
+  },
+  "5798": {
+   "eave": 6.37,
+   "ridge": 6.37
+  },
+  "5809": {
+   "eave": 6.37,
+   "ridge": 6.37
+  }
+ },
+ "wall": {
+  "hex": "#676b75",
+  "src": "mediány skenu: SV stena (54,57,65) n=4713, návrat e-d (45,51,71) n=1765, SZ štít (57,61,70), f-e (35,37,48) n=239, JZ (26,25,32) n=139; výrezy: (51,41,40), (76,62,58), (68,54,57). Cieľ na obrazovke je sken (55,60,70); hra tmavé tóny stmavuje (v rendri v tieni: hex 59→18, 106→58, 134→85, 202→172), preto je hex svetlejší než meraná farba.",
+  "edges": [
+   "6535_2",
+   "6535_5",
+   "6535_6",
+   "6535_7",
+   "5798_2",
+   "5809_2",
+   "5809_3"
+  ]
+ },
+ "faces": {
+  "6535_6": {
+   "src": "SZ štít d(-1834.03,-604.59)→c(-1860.65,-581.74), u od rohu d, y absolútne. Pás 8 tabúľ u 14,8–22,6, y 4,04–5,56; brána u 15,9–21,7 po 3,58; štvorica okien sklo u 7,8–11,25, y 2,9–4,3; trojica okien blok u 1,9–5,65, y 2,8–4,2 (menej isté). Pôvodné rady boli o 7,8 m inde.",
+   "rows": [
+    {
+     "xs": [
+      15.29,
+      16.26,
+      17.24,
+      18.21,
+      19.19,
+      20.16,
+      21.14,
+      22.11
+     ],
+     "w": 0.87,
+     "b": 4.04,
+     "t": 5.56
+    },
+    {
+     "xs": [
+      8.15,
+      9.18,
+      10.25,
+      11.34
+     ],
+     "w": 0.86,
+     "b": 2.9,
+     "t": 4.3
+    },
+    {
+     "xs": [
+      2.65,
+      3.78,
+      4.91
+     ],
+     "w": 0.86,
+     "b": 2.8,
+     "t": 4.2
+    }
+   ],
+   "gates": [
+    [
+     15.9,
+     21.7,
+     3.58
+    ]
+   ]
+  }
+ },
+ "panels": {
+  "6535_6": [
+   {
+    "l": 25.8,
+    "r": 34.3,
+    "b": 1.7,
+    "t": 6.5,
+    "hex": "#969aad",
+    "src": "sken: svetlý modrosivý panel (106,110,134) n=688; hex zosvetlený o to isté stmavenie rendra"
+   },
+   {
+    "l": 25.0,
+    "r": 34.3,
+    "b": -1.5,
+    "t": 1.7,
+    "hex": "#7c646b",
+    "src": "sken: hnedý sokel pod panelom (75,53,59) n=342 a pilier u 25,0–25,6 (62,45,52); hex zosvetlený o to isté stmavenie rendra"
+   }
+  ]
+ }
+}

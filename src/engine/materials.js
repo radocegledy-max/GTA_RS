@@ -1,6 +1,7 @@
 import {novomeskehoMaterial71} from './estateFacades71.js';
 import {sashGlass} from './sashGlass.js';
 import {facadeMaterials53} from './facades53.js';
+import {facadeMaterials63} from './facades63.js';
 import { lindenTexture } from './linden.js';
 import { garageDoors } from './garageDoors.js';
 import { installApartmentLights } from './apartmentLights.js';
@@ -1241,7 +1242,7 @@ export function createMaterialLibrary(renderer) {
   mats.balconyLeaf=new THREE.MeshStandardMaterial({color:0x446032,roughness:.92});
   mats.balconyClay=new THREE.MeshStandardMaterial({color:0xa84b32,roughness:.84});
   garageDoors(maxAniso).forEach((mat,i)=>{mats['gateSteel'+i]=mat;});
-  Object.assign(mats,facadeMaterials53(THREE,maxAniso));
+  Object.assign(mats,facadeMaterials53(THREE,maxAniso),facadeMaterials63(THREE,maxAniso));
   installApartmentLights(mats.winGlassModern);
   return mats;
 }
