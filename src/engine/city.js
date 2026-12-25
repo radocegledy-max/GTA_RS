@@ -580,6 +580,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   const rimavaWay = (osm.waterways || []).find(w => w.t === 'river' && w.n === 'Rimava');
   const roadGround = (x, z) => deckLevel(dem, x, z)?.y ?? dem.heightAt(x, z);
   const rimavaChannel = createRimavaChannel(rimavaWay?.p || null);
+  // v53: lets trees, fences and furniture stand on the carved bank instead of the level above it.
+  dem.channelDepth = rimavaChannel.depthAt;
 
   let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null;
   {
