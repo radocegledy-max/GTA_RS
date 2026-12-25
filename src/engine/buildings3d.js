@@ -359,6 +359,7 @@ import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
+import {renderRoof53} from './roofFixes53.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -1483,6 +1484,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bldBuilder.addTri(roofKey, a, b, c, uv0, uv1, uv2, [0,1,0], roofRgb, true);
     };
 
+    if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {
     if(b.aerial)break roofs;
