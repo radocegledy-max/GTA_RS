@@ -73,14 +73,18 @@ export function prepareFieldFixes90(models) {
 
       case 1213:
         // Športová (súp. č. 2032): previously defaulted to a 13.8 m 4-storey pink cinziak.
-        // Actually low single-storey workshops (dielne).
-        b.c = 'industrial';
-        b.h = 4.8;
+        // The 2024 aerial photo shows a row of lorry garages of the municipal
+        // depot: gates face the yard on the west, the side towards the flats is
+        // plain. No ground photo reaches it; DMP 1.0 puts the roof at 4.4 m.
+        b.c = 'garage';
+        b.h = 4.4;
         b.rf = { m: 'flat' };
         b.w = 'industrialWall';
         b.r = 'roofBitumen';
+        b.garageEntries = [0, 4];
+        b.gateCounts = { 0: 6, 4: 5 };
         b.calibrated = false;
-        b.estimate = { source: 'model', h: 4.8 };
+        b.estimate = { source: 'model', h: 4.4 };
         delete b.rise;
         delete b.surveyRidge;
         delete b.series;
