@@ -1,24 +1,4 @@
 {
- "note": "v64: okná budov, kde hra kreslila zlý počet podlaží. Jeden záznam = jedna budova. `rows` sú [parapet, nadpražie] v metroch nad yg+0,14; `edges` dáva pre hranu pôdorysu stredy okien od jej začiatku, zvlášť pre každý rad; hrana, ktorá tu nie je, nemá okná. Dvere a brány hry ostávajú.",
- "houses": {
-  "4050": {
-   "p0": [-657.8, -327.5],
-   "n": 28,
-   "w": 1.0,
-   "rows": {"lower": [2.2, 4.1], "upper": [6.2, 8.5]},
-   "src": "Majiteľ: dom má dve podlažia. Pozemný sken 2026 čítaný z mračna (podiel tmavých nehnedých bodov v rovine steny, krok 0,2 m): SV stena horný rad 6,2–8,6, JV stena horný 6,2–8,6 a dolný 2,2–4,2; kordónová rímsa 4,4–4,8 bez okien. Výrez 4050_-6594_-3318: horné okno sklo 2,35 m vysoké, dolné s nadpražím pri 3,8 (fotka je zvislo posunutá asi o 0,3 m, výšky sú zo skenu). Šírka: ostenie na výreze 1,32 m, otvor 1,0 m. Stredy pozdĺž steny zo skenu: SV stena (od rohu -656,5/-328,6) 3,2, 7,9, 10,8, 14,8 a neistý 17,6; JV stena (od rohu -666/-321) 4,3, 7,3, 10,2. Stena je v skene rovná, pôdorys hry je lomený (výstupky 0,36 m), preto je každé okno v strede najbližšieho výstupku: posun oproti skenu do 0,8 m.",
-   "edges": {
-    "3":  {"lower": [0.745], "upper": [0.745], "src": "sken 2,4–4,0 (stred 3,2), výrez 4050_-6565_-3286: ostenie od 2,95; v hre stred výstupku 3,72"},
-    "7":  {"lower": [0.745], "upper": [0.745], "src": "sken 7,0–8,8 (stred 7,9), výrez 4050_-6594_-3318; v hre 8,68"},
-    "9":  {"upper": [1.48], "src": "sken 10,0–11,6 (stred 10,8), výrez 4050_-6628_-3354; v hre 10,9 nad dverami, ktoré ostávajú"},
-    "11": {"lower": [0.675], "upper": [0.675], "src": "sken 13,8–15,8 (stred 14,8), výrez 4050_-6628_-3354; v hre 15,4"},
-    "13": {"lower": [1.16], "upper": [1.16], "unverified": true, "src": "NEOVERENÉ: os 17,24, ktorú hra mala; sken je tu tmavý v celej výške (tieň), výrez 4050_-6673_-3402 je zakrytý"},
-    "14": {"lower": [2.07, 6.2, 10.33], "upper": [2.07, 6.2, 10.33], "unverified": true, "src": "NEOVERENÉ: JZ stena nie je na žiadnom výreze ani v skene; osi, ktoré hra mala"},
-    "16": {"upper": [1.6], "unverified": true, "src": "NEOVERENÉ: os, ktorú hra mala; sken tu pre u<1,6 nemá body (susedný dom), 1,8–3,4 je plná stena"},
-    "18": {"lower": [0.6], "upper": [0.6], "src": "sken 3,6–5,0 (stred 4,3), výrez 4050_-6660_-3210: ostenie od 3,35; v hre 3,8"},
-    "22": {"lower": [0.71], "upper": [0.71], "src": "sken 6,6–8,0 (stred 7,3); v hre 6,81"},
-    "26": {"lower": [0.68], "upper": [0.68], "src": "sken 9,4–11,0 (stred 10,2); v hre 9,78"}
-   }
-  }
- }
+ "note": "v64: okná budov, kde hra kreslila zlý počet podlaží. Jeden záznam = jedna budova. `rows` sú [parapet, nadpražie] v metroch nad yg+0,14; `edges` dáva pre hranu pôdorysu stredy okien od jej začiatku, zvlášť pre každý rad; hrana, ktorá tu nie je, nemá okná. Dvere a brány hry ostávajú. v65: záznam 4050 zrušený – okná sú na osiach zo skenu na vyrovnanom pôdoryse v house4050_65.json.",
+ "houses": {}
 }
