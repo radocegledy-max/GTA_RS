@@ -3,6 +3,8 @@ import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
 import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
+import {infillGlass53} from './infillGlass53.js';
+import {renderEntryPorch53} from './entryPorches53.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
 import {renderPumpShop} from './kosickaPump.js';
@@ -923,7 +925,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(block&&b.series?.approach147)rear147(b,bldBuilder,yStreet,colliderGrid);
     if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem,colliderGrid);
     if(b.c==='historic')wallInfill(b,dem,idx%2?glassHistBPool:glassHistPool,trimPool,trimPool,true);
-    else wallInfill(b,dem,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,framePool,ironPool);
+    else wallInfill(b,dem,infillGlass53(b,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,glassModPool),framePool,ironPool);
+    if(block)renderEntryPorch53(b,bldBuilder,dem,colliderGrid,addDoor);
     if(b.court130)renderCourt130(b,bldBuilder,yStreet,dem,colliderGrid,addDoor,trimPool,glassModPool,ironPool);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies

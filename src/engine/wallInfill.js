@@ -17,7 +17,7 @@ export function wallInfill(b,dem,glass,frame,sill,wide=false) {
       if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.35||y+h/2>b.h-.2)continue;
       const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);
       const fw=Math.min(wide?.1:.06,w*.09,h*.09);
-      at(glass,0,0,.022,w-.02,h-.02,.03);
+      at(typeof glass==='function'?glass(y):glass,0,0,.022,w-.02,h-.02,.03);
       for(const s of [-1,1]){
         at(frame,s*(w-fw)/2,0,.03,fw,h,.07);
         at(frame,0,s*(h-fw)/2,.03,w,fw,.07);
