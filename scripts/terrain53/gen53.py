@@ -18,10 +18,10 @@ del dt
 E0=F-M
 # keep: outside the central DEM tile, missing scan, the Rimava corridor (the game carves that channel itself)
 osm=json.load(open(R+'public/data/rimavska-sobota-osm.json'))
-I=Image.new('L',(nx,nz));d=ImageDraw.Draw(I)
-for w in osm['waterways']:
-    if w['t']=='river':d.line([((x+3276)/S4,(z+2016)/S4) for x,z in w['p']],fill=1,width=int(round(2*27/S4)))
-keep=(np.array(I)>0)|bad|(np.abs(Xg)>2000)|(np.abs(Zg)>2000)
+# Inside the carved channel of the Rimava (node chan.mjs) the model keeps a level between the banks, which the scan
+# cannot give. The correction of both banks is carried across it, so that no step is left at the edge of the channel.
+chan=binary_dilation(np.fromfile('chan.f32',np.float32).reshape(nz,nx)<-.02,iterations=1)
+keep=bad|(np.abs(Xg)>2000)|(np.abs(Zg)>2000)
 # hand-surveyed insets: their platforms sit up to 0.5 m off the airborne datum; only replace what is clearly wrong
 ins=np.zeros((nz,nx),bool);rects=[]
 for f in('narcisova-ground','west-works-ground','kosicka-pump-ground'):
@@ -29,6 +29,8 @@ for f in('narcisova-ground','west-works-ground','kosicka-pump-ground'):
     ins|=(Xg>=q['x0'])&(Xg<=x1)&(Zg>=q['z0'])&(Zg<=z1)
 w=np.clip((np.abs(E0)-.5)/.5,0,1);w=w*w*(3-2*w)
 C=np.where(ins,E0*w,E0);C[keep]=0     # wanted change at each node
+ok=(~chan&~keep).astype(float);num=gaussian_filter(np.where(chan,0,C)*ok,2.5);den=gaussian_filter(ok,2.5)
+C=np.where(chan,np.where(den>.02,num/np.maximum(den,.02),0),C);C[keep]=0
 old=np.zeros((268,336),bool);old.ravel()[g['fine']['cells']]=1
 def cellmax(a):
     m=np.zeros((268,336))
@@ -38,7 +40,7 @@ def cellmax(a):
 kc=np.zeros((268,336),bool)
 for i in range(5):
     for j in range(5):kc|=keep[i:i+268*4:4,j:j+336*4:4][:268,:336]
-new=(cellmax(C)>THR)&~old&~kc
+new=(cellmax(C)>THR)&~kc
 # second pass: neighbours whose shared edge would otherwise stay linear over a remaining error
 hot=old|new
 D=A.copy()     # aerial delta at every fine node
