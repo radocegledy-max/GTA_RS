@@ -368,6 +368,7 @@ import {roofTint} from './roofTint.js';
 import {renderRoof53} from './roofFixes53.js';
 import {renderTerraceRail54} from './roofFixes54.js';
 import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
+import {apronFirst58} from './roofFixes58.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -1473,7 +1474,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     }
     // 5. Paved perimeter aprons around paneláky, supermarkets & industrial halls (v53: before the roofs, see apron53.js)
     const paveApron53 = () => buildingApron53(b, idx, cat, pts, flags, portal, dem, bldBuilder, narcisovaApron);
-    if (apronFirst53(idx)) paveApron53();
+    const apronFirst = apronFirst53(idx) || apronFirst58(b);
+    if (apronFirst) paveApron53();
     // 4. Watertight Shapely + Mapbox Earcut 3D Roofs with Real Overhangs & True Slope Normals!
     const rf = b.rf || { m: 'flat' };
     const eavePts = rf.e || pts;
@@ -1773,7 +1775,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (idx === 4215 || idx === 4214) renderRisoSolarRoof161(b, bldBuilder, yTop);
     }
 
-    if (!apronFirst53(idx)) paveApron53();
+    if (!apronFirst) paveApron53();
   }
 
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);

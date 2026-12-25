@@ -16,6 +16,7 @@ const roadCfg = {
 // Fitted access lanes use the same width for asphalt, junction pads
 // and sidewalk clearance. Retain the source highway type for navigation.
 import {applyRoadAreas53} from './roadAreas53.js';
+import {applyRoadFits58} from './roadFits58.js';
 
 export function streetProfile(road) {
   const cfg=roadCfg[road.t]??['roadPlain',4.6,false,.160,true];
@@ -154,6 +155,7 @@ export function applyRoadFits(osm) {
   fit(960,-509.8,-643.4,3.3);
   fit(493,-129.6,191.4,3.3);
   fit(501,299.6,-142.1,3.3);
+  applyRoadFits58(osm);
   applyRoadAreas53(osm);
 }
 
