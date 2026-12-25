@@ -1,0 +1,347 @@
+{
+ "4244": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4245": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4246": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4247": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4248": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4249": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4250": {
+  "mode": "h",
+  "pc": 10,
+  "blank": 0,
+  "ortho": "okrúhle oceľové silo s kužeľovou strechou (map4243.jpg)"
+ },
+ "4243": {
+  "mode": "h",
+  "pc": 50,
+  "blank": 0,
+  "ortho": "oceľová veža elevátora medzi štyrmi silami, lávky k ich vrcholom",
+  "note": "Veža je v skutočnosti priehradová konštrukcia; model má plný hranol v nameranej výške."
+ },
+ "4242": {
+  "mode": "h",
+  "pc": 50,
+  "blank": 0,
+  "ortho": "veža elevátora medzi západnou štvoricou síl"
+ },
+ "3666": {
+  "mode": "h",
+  "pc": 50,
+  "ortho": "tmavá valbová strecha (2024); sken 2019–2020 má ešte plochú strechu 3,0 m = koruna stien"
+ },
+ "2468": {
+  "mode": "h",
+  "pc": 50,
+  "ortho": "sivá plochá strecha"
+ },
+ "2558": {
+  "mode": "h",
+  "pc": 80,
+  "ortho": "otvorená nádrž s bielym vencom, vnútri dve kruhové zariadenia",
+  "note": "h = veniec (obvodová stena); vnútro nádrže je v skene na 5,5–6,0 m"
+ },
+ "5798": {
+  "mode": "h",
+  "pc": 50,
+  "ortho": "nízky plochý prístrešok"
+ },
+ "5439": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "úzky prístavok pod odkvapom haly"
+ },
+ "2029": {
+  "mode": "fit",
+  "ortho": "sivá plochá strecha v dvoch úrovniach",
+  "photo": 1
+ },
+ "5133": {
+  "mode": "fit",
+  "ortho": "dlhá hala, hrdzavá a sivá krytina",
+  "photo": 1
+ },
+ "3866": {
+  "mode": "fit",
+  "ortho": "sivá hala tvaru T, biele prístavby",
+  "photo": 1
+ },
+ "3848": {
+  "mode": "fit",
+  "ortho": "sivá hala s pultovými rovinami",
+  "photo": 1
+ },
+ "2196": {
+  "mode": "fit",
+  "ortho": "zelená plechová sedlová strecha",
+  "blank": 7.45,
+  "photo": 1
+ },
+ "2560": {
+  "mode": "fit",
+  "top": 9,
+  "ortho": "dve sivé plechové strechy; strom nad juhozápadným rohom",
+  "photo": 1
+ },
+ "3882": {
+  "mode": "one",
+  "types": "g",
+  "lo": 2,
+  "ortho": "sivá sedlová hala po celej šírke pôdorysu",
+  "note": "Západný pás pôdorysu je v skene 2019–2020 ešte bez strechy; na ortofote 2024 strecha siaha po okraj pôdorysu – rovina predĺžená.",
+  "photo": 1
+ },
+ "3625": {
+  "mode": "one",
+  "types": "g",
+  "ortho": "červená sedlová strecha",
+  "blank": 3.89,
+  "photo": 1
+ },
+ "1473": {
+  "mode": "fit",
+  "drop": [
+   "cloudRoof90",
+   "sectionEave"
+  ],
+  "ortho": "sedlová strecha s pultovou prístavbou",
+  "photo": 1
+ },
+ "2565": {
+  "mode": "one",
+  "types": "b",
+  "ortho": "tmavá oblúková strecha haly",
+  "photo": 1
+ },
+ "4096": {
+  "mode": "fit",
+  "ortho": "biela sedlová hala s nižším prístavkom",
+  "photo": 1
+ },
+ "5993": {
+  "mode": "fit",
+  "ortho": "dlhá svetlomodrá sedlová hala",
+  "photo": 1
+ },
+ "4114": {
+  "mode": "fit",
+  "ortho": "modrá sedlová hala",
+  "photo": 1
+ },
+ "5549": {
+  "mode": "fit",
+  "ortho": "červená sedlová strecha s vikierom",
+  "photo": 1
+ },
+ "4201": {
+  "mode": "fit",
+  "ortho": "sedlová hala so svetlíkom",
+  "photo": 1
+ },
+ "4848": {
+  "mode": "fit",
+  "ortho": "sivá plechová sedlová strecha",
+  "photo": 1
+ },
+ "2593": {
+  "mode": "fit",
+  "ortho": "oranžová sedlová strecha v dvoch častiach",
+  "photo": 1
+ },
+ "4527": {
+  "mode": "one",
+  "types": "gh",
+  "ortho": "tmavá sedlová strecha",
+  "photo": 1
+ },
+ "3335": {
+  "mode": "one",
+  "types": "gh",
+  "ortho": "červená sedlová strecha",
+  "photo": 1
+ },
+ "2350": {
+  "mode": "one",
+  "types": "gh",
+  "ortho": "tmavá nízka sedlová strecha na dlhom bytovom dome",
+  "photo": 1
+ },
+ "4678": {
+  "mode": "fit",
+  "ortho": "veľká červená strecha nad juhozápadnou časťou, nižšie krídla",
+  "blank": 6.2,
+  "photo": 1
+ },
+ "6561": {
+  "mode": "fit",
+  "drop": [
+   "outerHall"
+  ],
+  "ortho": "sivá sedlová hala s vežou v severnom rohu",
+  "photo": 1
+ },
+ "4171": {
+  "mode": "fit",
+  "drop": [
+   "industrialRoof"
+  ],
+  "ortho": "dlhý nízky pavilón a vyšší blok na západe",
+  "photo": 1
+ },
+ "2428": {
+  "mode": "fit",
+  "drop": [
+   "roof52",
+   "sectionEave"
+  ],
+  "ortho": "sivá a červená strecha v troch rovinách",
+  "photo": 1
+ },
+ "4391": {
+  "mode": "one",
+  "types": "b",
+  "top": 9,
+  "drop": [
+   "hviezda73"
+  ],
+  "ortho": "tmavá oblúková strecha haly; strom nad severným rohom",
+  "photo": 1
+ },
+ "4132": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "svetlá strecha haly"
+ },
+ "4229": {
+  "mode": "fit",
+  "ortho": "sivá sedlová hala s nižším prístavkom",
+  "photo": 1,
+  "drop": [
+   "outerHall"
+  ]
+ },
+ "1174": {
+  "mode": "fit",
+  "ortho": "tmavá sedlová strecha, pultová prístavba",
+  "photo": 1
+ },
+ "5245": {
+  "mode": "fit",
+  "ortho": "tmavá sedlová strecha",
+  "photo": 1
+ },
+ "5252": {
+  "mode": "fit",
+  "ortho": "sivá sedlová strecha",
+  "photo": 1
+ },
+ "5527": {
+  "mode": "fit",
+  "ortho": "hnedá pultová/sedlová strecha",
+  "photo": 1
+ },
+ "5853": {
+  "mode": "fit",
+  "ortho": "červená sedlová strecha",
+  "photo": 1
+ },
+ "1119": {
+  "mode": "fit",
+  "ortho": "sivá strecha v dvoch rovinách",
+  "photo": 1
+ },
+ "5769": {
+  "mode": "fit",
+  "ortho": "svetlá sedlová strecha s nižšou prístavbou",
+  "photo": 1
+ },
+ "3427": {
+  "mode": "fit",
+  "ortho": "sivá plechová sedlová strecha",
+  "photo": 1
+ },
+ "3454": {
+  "mode": "fit",
+  "ortho": "hnedá sedlová strecha",
+  "photo": 1
+ },
+ "5521": {
+  "mode": "fit",
+  "ortho": "sivá plechová sedlová strecha",
+  "photo": 1
+ },
+ "5227": {
+  "mode": "fit",
+  "ortho": "tmavá sedlová strecha",
+  "photo": 1
+ },
+ "5526": {
+  "mode": "fit",
+  "ortho": "oranžová sedlová strecha",
+  "photo": 1
+ },
+ "2309": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "panelový dom s plochou strechou a výťahovými nadstavbami"
+ },
+ "5872": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "panelový dom s plochou strechou"
+ },
+ "601": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "panelový dom s plochou strechou"
+ },
+ "4481": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "dlhá biela plochá strecha"
+ },
+ "5724": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "panelový dom s plochou strechou"
+ },
+ "2317": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "vežový dom s plochou strechou"
+ },
+ "1276": {
+  "mode": "h",
+  "shift": 1,
+  "ortho": "panelový dom s plochou strechou"
+ }
+}
