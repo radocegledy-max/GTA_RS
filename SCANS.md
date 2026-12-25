@@ -260,3 +260,14 @@ Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 3
   ďalších cestách (`decks` v `src/data/aerial-ground.json`).
 - `residentDoors` v `src/engine/blockStairs.js`: vchody potvrdené obyvateľom mesta.
 - Stánok so zmrzlinou stojí pri Jánošíkovej podľa ortofotomapy 2024.
+
+### Holé steny v50
+
+- `scripts/wall_probe.mjs` vypíše každý kus steny a každé okno mesta, `scripts/wall_infill.py`
+  z toho nájde voľne stojace steny dlhšie ako 4 m bez jediného otvoru a zapíše
+  `src/data/wall-infill.json`. Kreslí ich `src/engine/wallInfill.js`.
+- Stena preberá výšky radov, veľkosť a rozostup okien z ostatných stien tej istej budovy.
+  Budova bez jediného okna dostane bežné rady pre svoj druh, hala vyššia ako 4 m pás okien
+  pod strechou. To sú odhady, nie merania.
+- Bez zmeny zostávajú: štíty bytových domov, garáže, prístrešky, steny rodinných domov, ktoré
+  skener videl ako plné, celá Sobôtka, budovy 2058, 3086 a 3127 a steny s reklamnou plochou.

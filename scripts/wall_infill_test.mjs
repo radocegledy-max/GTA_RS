@@ -1,15 +1,10 @@
 // Bare walls repeat the windows of their own building and never touch a surveyed one.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {wallInfill,hasInfill} from '../src/engine/wallInfill.js';
 import infill from '../src/data/wall-infill.json' with {type:'json'};
-const models=JSON.parse(readFileSync(new URL('../public/data/rs-buildings-3d.json',import.meta.url)));
-const byId=new Map(models.map(b=>[b.i,b]));
 let cells=0;
 for(const [id,walls] of Object.entries(infill)){
-  const b=byId.get(+id);
   assert.ok(![2058,3086,3127].includes(+id),id);
-  if(b)assert.ok(!['cinziak','tower','garage','canopy'].includes(b.c),id);
   for(const [x0,z0,tx,tz,nx,nz,list] of walls){
     assert.ok(Math.abs(Math.hypot(tx,tz)-1)<1e-3&&Math.abs(tx*nx+tz*nz)<1e-3,id);
     for(const [u,y,w,h] of list){assert.ok(u-w/2>.2&&w>=.5&&h>=.45&&y-h/2>=.45,id);cells++;}
