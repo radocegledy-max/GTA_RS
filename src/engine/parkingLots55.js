@@ -12,7 +12,7 @@ const KEY={asphalt:'roadPlain',pavers:'sidewalk',concrete:'sidewalk'};
 // cars and all) wherever the map v coordinate is >= 0; the lot is drawn clean,
 // so its v is shifted below zero (the textures repeat).
 const V0=2000;
-const TILE={roadPlain:11,sidewalk:4.2,parkLawn:8,curbConcrete:2};
+const TILE={roadPlain:11,sidewalk:4.2,grass:8,curbConcrete:2};
 
 function inside(poly,x,z){
   let c=false;
@@ -105,7 +105,7 @@ export function addParkingLots55(builder,dem,topAt,blocked,roadY,triangulate){
     for(const isl of lot.islands||[]){
       // kerb 0.15 m wide around a planted (or paved) top
       const o=isl.poly,q=isl.inner,n=o.length;
-      fill(isl.top==='lawn'?'parkLawn':'sidewalk',q,.24,3,false);
+      fill(isl.top==='lawn'?'grass':'sidewalk',q,.24,3,false);
       for(let i=0;i<n;i++){
         const j=(i+1)%n,a=o[i],b=o[j];
         builder.addQuad('curbConcrete',at(a[0],a[1],.24),at(b[0],b[1],.24),at(q[j][0],q[j][1],.24),at(q[i][0],q[i][1],.24),

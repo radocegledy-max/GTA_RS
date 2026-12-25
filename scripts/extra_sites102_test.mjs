@@ -36,8 +36,7 @@ for(const [id,n] of [...ground.map(i=>[i,0]),[54,0],[525,0],[585,1],[2828,0],[28
     },
   },{addPolygon(p){rings.push(p);grid.addPolygon(p);}},scan);
   assert.deepEqual(b,before);
-  // v55: 5407 draws no patch; the orthophoto terrain shows its lawn.
-  if(id===5407)assert.equal(floor,0);else assert.ok(floor>=16);
+  assert.ok(floor>=16);
   assert.equal(rings.length,n);
   assert.ok(!grid.contains(row.x,row.z),id+' centre');
   if(ground.includes(id))assert.ok(site.evidence.length>32);

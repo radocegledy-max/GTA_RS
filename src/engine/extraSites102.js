@@ -159,9 +159,7 @@ function ground(b,builder,dem){
     case 1660:
       return strip(f,dem,'grass',0,5.86,-11.72,0,[1.09,.86,.61]);
     case 5407:
-      // v55: no patch. The terrain already carries the 2024 orthophoto of
-      // this lawn; the meadow quads laid over it showed as a dark rectangle.
-      return;
+      return strip(f,dem,'parkLawn',.1,f.L,-7.85,0,[1.02,.92,.79]);
     // GKÚ/NLC, three ortho cycles. At C 2399/20 there are loose
     // materials, at C 4151/50 changing groups of parked machinery.
     // Neither BU nor SRF1 identifies a fixed envelope at either site.
