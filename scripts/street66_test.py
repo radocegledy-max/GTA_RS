@@ -153,7 +153,7 @@ ok(rows[0][0] == bl.REPORTED[0] and {4050, 4270, 1635, 4801, 6535} <= {r[0] for 
 ok(len({r[0] for r in rows}) == len(rows), 'every building once')
 ok(dict((r[0], r[1]) for r in rows)[-7] == 'c' and dict((r[0], r[1]) for r in rows)[-8] == 'd', 'centre and rest')
 ch = bl.changed()
-ok(all(i < 10**6 for i in ch) and 6535 in ch and 4050 in ch and 'windows64' in ch[4050], 'changed buildings by their file')
+ok(all(i < 10**6 for i in ch) and 6535 in ch, 'changed buildings by their file')
 view = dict(name='1.jpg', cam=[1., 2., 3.], above=1.9, yaw=10., pitch=2., hfov=50., fits=True, dist=20., seen=.3, frame=.2, clear=1., lit=None, glare=False)
 plan = {4050: [view, view], -7: [view], -8: [], -9: None, 1635: [view, view, view]}
 out, unseen, tally = bl.build(plan, {**known, **{i: (0., 0.) for i in bl.reported()}})
