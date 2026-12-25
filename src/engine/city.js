@@ -25,6 +25,8 @@ import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
 import {pitchTree124} from './schoolPitches124.js';
 import {addPlaygrounds53} from './playgrounds53.js';
+import {streetLamps54} from './streetLamps54.js';
+import furniture54 from '../data/furnitureSites54.json' with {type:'json'};
 import {addSchoolTracks122} from './schoolTracks122.js';
 import {renderSportsPitch90} from './sportsCourts90.js';
 import {buildKurinec90} from './kurinec90.js';
@@ -1578,6 +1580,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
 
   addPlaygrounds53(roadBuilder, dem, colliderGrid);
+  addPlaygrounds53(roadBuilder, dem, colliderGrid, furniture54);
   (osm.cycleways || []).forEach((cw, i) => addStreet(cw.p || [], 2.8, 'cycleway', false, 6.0, 0.140, -1, true, false, false, cycleStyle(i)));
   addCycleBridges(roadBuilder, dem);
   addRailways(osm.railways || [], roadBuilder, dem, inWorld, {crossing: (x, z) => {
@@ -1847,12 +1850,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // =========================================================================
   {
     lampCandidates.sort((a, b) => ((a[0] + 430) ** 2 + (a[1] + 75) ** 2) - ((b[0] + 430) ** 2 + (b[1] + 75) ** 2));
-    const clear=lampCandidates.filter(([x,z])=>
+    const lampOpen=([x,z])=>
       !(pavilionLine&&nearPavilionPost(x,z))&&!(kupelnaLine&&nearKupelnaPost96(x,z))&&
       !(sedliackaLines&&nearSedliackaPost105(x,z))&&
       !(okruznaLine&&nearOkruznaPost126(x,z))&&
-      !(skolskaLines?.lamps&&nearSkolskaLamp99(x,z)));
-    const lamps = uniqueLamps(clear,840,osm.buildings);
+      !(skolskaLines?.lamps&&nearSkolskaLamp99(x,z));
+    const clear=lampCandidates.filter(lampOpen);
+    const lamps = streetLamps54(uniqueLamps(clear,840,osm.buildings)).filter(lampOpen);
     const poleGeo = new THREE.CylinderGeometry(0.06, 0.11, 7.6, 6);
     poleGeo.translate(0, 3.8, 0);
     const poleInst = new THREE.InstancedMesh(poleGeo, mats.streetPole, lamps.length);
@@ -1860,14 +1864,15 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const headInst = new THREE.InstancedMesh(headGeo, mats.streetLampBulb, lamps.length);
     const dummy = new THREE.Object3D();
     for (let i = 0; i < lamps.length; i++) {
-      const [lx, lz, rot] = lamps[i];
+      const [lx, lz, rot, lh] = lamps[i];
       const ly = dem.heightAt(lx, lz);
       dummy.position.set(lx, ly, lz);
       dummy.rotation.set(0, rot, 0);
-      dummy.scale.set(1, 1, 1);
+      dummy.scale.set(1, lh / 7.6, 1);
       dummy.updateMatrix();
       poleInst.setMatrixAt(i, dummy.matrix);
-      dummy.position.set(lx - Math.cos(rot) * 0.43, ly + 7.55, lz + Math.sin(rot) * 0.43);
+      dummy.scale.set(1, 1, 1);
+      dummy.position.set(lx - Math.cos(rot) * 0.43, ly + lh - 0.05, lz + Math.sin(rot) * 0.43);
       dummy.updateMatrix();
       headInst.setMatrixAt(i, dummy.matrix);
     }
