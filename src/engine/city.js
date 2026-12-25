@@ -12,6 +12,8 @@ import {loadingSign} from './loadingWall.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {lots53} from './roadAreas53.js';
 import {terrainFit54} from './terrainFit54.js';
+import {sidewalkCuts54} from './sidewalkCuts54.js';
+import {walkFits54} from './walkFits54.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -1110,6 +1112,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
 
     const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [], outNormals = [];
+    const cuts54 = withSidewalks && roadIdx >= 0 ? sidewalkCuts54(roadIdx, road, pts, vAccArr) : null;
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
       const hw = hwArr[i], px = pxArr[i], pz = pzArr[i], cy = cyArr[i];
@@ -1141,8 +1144,10 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       Lr.push(at(hw));
       Rr.push(at(-hw));
       if (withSidewalks) {
-        const width = sign => bridge ? swW :
-          pavementWidth(x+sign*px*hw,z+sign*pz*hw,sign*px,sign*pz,swW);
+        const width = sign => {
+          const w = bridge ? swW : pavementWidth(x+sign*px*hw,z+sign*pz*hw,sign*px,sign*pz,swW);
+          return cuts54 ? cuts54.width(sign > 0 ? 'L' : 'R', vHere, w) : w;
+        };
         const swOuter = (sign, wSide) => {
           const p = at(sign * (hw + wSide), 0.06);
           if (!bridge && blend > 0.1) {
@@ -1161,7 +1166,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (withSidewalks) {
       const baseBlocked = (x,z,pad = .15) => pointHitsCarRoad(x,z,roadIdx,pad) || isInsideHlavnePlaza(x,z)
         || (shop && road?.n==='Rybárska' && isShopForecourt(x,z));
-      const sideBlocked = (side) => {
+      const sideBlocked = (side) => cuts54 ? cuts54.blocked(side ? 'L' : 'R', sideBlocked90(side)) : sideBlocked90(side);
+      const sideBlocked90 = (side) => {
         const gPts = roadIdx >= 0 ? sidewalkGrass90[`${roadIdx}_${side}`] : null;
         if (!gPts) return baseBlocked;
         return (x, z, pad = .06) => {
@@ -1174,8 +1180,8 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         };
       };
       const swMask = roadIdx >= 0 ? sidewalkMask90[String(roadIdx)] : null;
-      const allowL = !swMask || swMask[1];
-      const allowR = !swMask || swMask[0];
+      const allowL = (!swMask || swMask[1]) && !cuts54?.none('L');
+      const allowR = (!swMask || swMask[0]) && !cuts54?.none('R');
       if (allowL) {
         addSidewalk(roadBuilder,dem,Lr,Lc,Ls,vs,onBridge,sideBlocked(1),joins.collect,
           allRoads[roadIdx]?.n?.match(/hlavné námestie/i)?null:lampCandidates,roadW*.5);
@@ -1453,7 +1459,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
       return false;
     };
-    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk,carRoadHeightAt,nearCarBridge,terFit?.topAt);
+    addMappedWalks(roadBuilder,dem,mats,walkFits54(osm.walks),addZebraCrosswalk,carRoadHeightAt,nearCarBridge,terFit?.topAt);
 
     for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
       const rd = allRoads[rIdx];
