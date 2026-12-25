@@ -146,7 +146,7 @@ async function boot() {
     fetchScanManifest('v28'),
     fetch('/data/rs-bu.json?v=37').then(r=>r.json()),
     fetch('/data/rs-height-estimates.json?v=32').then(r=>r.json()),
-    fetch('/data/rs-fences90.json?v=48', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    fetch('/data/rs-fences90.json?v=53', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     fetch('/data/rs-greenery90.json?v=48', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
     fetch('/data/rs-ad-surfaces90.json?v=46', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : [])).catch(() => []),
     fetch('/data/rs-photo-walls.json?v=1', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
