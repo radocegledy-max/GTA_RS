@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="sk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Meranie reklám · Rimavská Sobota</title>
+  <link rel="icon" href="/icons/icon.svg">
+  <style>
+    :root{color-scheme:light;--ink:#16262b;--muted:#5b6f76;--line:#d9e2e5;--bg:#f4f7f8;--card:#fff;--accent:#144f4c}
+    *{box-sizing:border-box}
+    body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--bg)}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line)}
+    header a{color:var(--accent);text-decoration:none;font-weight:600}
+    main{max-width:1100px;margin:0 auto;padding:20px}
+    h1{font-size:24px;margin:8px 0 4px}
+    p.lead{color:var(--muted);margin:0 0 18px;max-width:70ch}
+    form{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+    label{display:grid;gap:3px;font-size:13px;color:var(--muted)}
+    input,button,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}
+    button{cursor:pointer;font-weight:600}
+    button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+    .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+    .card b{display:block;font-size:26px;line-height:1.2;font-variant-numeric:tabular-nums}
+    .card span{color:var(--muted);font-size:13px}
+    .wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:12px}
+    table{border-collapse:collapse;width:100%;min-width:640px}
+    th,td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
+    th:first-child,td:first-child{text-align:left;white-space:normal}
+    th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#fafcfc}
+    tr:last-child td{border-bottom:0}
+    td small{display:block;color:var(--muted)}
+    #status{margin:14px 0;color:var(--muted)}
+    #status.warn{color:#8a4b00;background:#fff4df;border:1px solid #f1d7a3;padding:10px 12px;border-radius:8px}
+    details{margin-top:20px;color:var(--muted)}
+    details ul{margin:8px 0 0;padding-left:20px}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/">← Do mesta</a>
+    <span>Rimavská Sobota · reklamné plochy</span>
+  </header>
+  <main>
+    <h1>Meranie reklám</h1>
+    <p class="lead">Koľko návštev mohlo každú reklamnú plochu naozaj vidieť a ako dlho. Počíta sa len to, čo bolo na obrazovke čitateľné, nie všetko, čo v meste visí.</p>
+    <form id="range">
+      <label>Od <input type="date" id="from" required></label>
+      <label>Do <input type="date" id="to" required></label>
+      <label>Zobraziť <select id="view"><option value="slots">Po plochách</option><option value="days">Po dňoch</option></select></label>
+      <label id="token-wrap" hidden>Prístupový kód <input type="password" id="token" autocomplete="off"></label>
+      <button class="primary" type="submit">Zobraziť</button>
+      <button type="button" id="csv" disabled>Stiahnuť CSV</button>
+    </form>
+    <div id="status" role="status">Načítavam…</div>
+    <section id="result" hidden>
+      <div class="cards">
+        <div class="card"><b id="s-imp">0</b><span>zobrazení</span></div>
+        <div class="card"><b id="s-time">0:00</b><span>čas viditeľnosti</span></div>
+        <div class="card"><b id="s-reach">0</b><span>návštev, ktoré videli aspoň jednu plochu (súčet po dňoch a plochách)</span></div>
+        <div class="card"><b id="s-clicks">0</b><span>kliknutí na odkaz</span></div>
+      </div>
+      <div class="wrap"><table><thead id="head"></thead><tbody id="body"></tbody></table></div>
+    </section>
+    <details>
+      <summary>Čo sa počíta ako zobrazenie</summary>
+      <ul>
+        <li>Plocha je aspoň 1 sekundu bez prerušenia do 160 m od návštevníka, natočená k nemu (najviac 55° od kolmice), aspoň z polovice na obrazovke a zaberá aspoň 1,5 % obrazovky.</li>
+        <li>Nestojí pred ňou budova. Kontrola je pôdorysná, takže plocha vysoko nad nízkou strechou sa radšej nezapočíta, než by sa započítala neprávom.</li>
+        <li>Jeden prejazd okolo plochy je jedno zobrazenie. Ďalšie sa počíta až po 5 sekundách, keď plochu nebolo vidno.</li>
+        <li>Počas úprav plôch a pri otvorenej mape sa nepočíta nič. Prázdne plochy sa nemerajú.</li>
+        <li>Návšteva je náhodné číslo platné do zatvorenia karty prehliadača. Bez cookies a bez osobných údajov.</li>
+        <li>Čísla hlási prehliadač návštevníka. Server ich orezáva na rozumné hodnoty, ale nie je to auditované meranie.</li>
+      </ul>
+      <p>Vlastné jazdy z tohto zariadenia nepočítať: <a href="/?nemerat=1">vypnúť meranie na tomto zariadení</a> · <a href="/?nemerat=0">zapnúť späť</a></p>
+    </details>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const num = (n) => Number(n).toLocaleString('sk-SK');
+    const dur = (s) => {
+      s = Math.round(s);
+      const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+      return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`;
+    };
+    const skDay = (d) => d.split('-').reverse().map(Number).join('. ').replace(/ (\d+)$/, ' $1');
+    let rows = [];
+
+    const today = new Date(), start = new Date(today);
+    start.setDate(start.getDate() - 29);
+    $('from').value = iso(start);
+    $('to').value = iso(today);
+    $('token').value = sessionStorage.getItem('gta_rs_metrics_token') || '';
+
+    function status(text, warn = false) {
+      $('status').textContent = text;
+      $('status').className = warn ? 'warn' : '';
+      $('status').hidden = !text;
+    }
+
+    function cell(tr, text, small) {
+      const td = document.createElement('td');
+      td.textContent = text;
+      if (small) {
+        const s = document.createElement('small');
+        s.textContent = small;
+        td.append(s);
+      }
+      tr.append(td);
+    }
+
+    function render() {
+      const sum = (k) => rows.reduce((a, r) => a + r[k], 0);
+      $('s-imp').textContent = num(sum('impressions'));
+      $('s-time').textContent = dur(sum('seconds'));
+      $('s-reach').textContent = num(sum('reach'));
+      $('s-clicks').textContent = num(sum('clicks'));
+      const byDay = $('view').value === 'days';
+      const groups = new Map();
+      for (const r of rows) {
+        const key = byDay ? r.day : `${r.slot}|${r.campaign}`;
+        let g = groups.get(key);
+        if (!g) groups.set(key, (g = { day: r.day, slot: r.slot, campaign: r.campaign, label: r.label, impressions: 0, seconds: 0, clicks: 0, reach: 0, surfaces: new Set() }));
+        g.impressions += r.impressions; g.seconds += r.seconds; g.clicks += r.clicks; g.reach += r.reach;
+        g.surfaces.add(r.slot);
+        if (r.label) g.label = r.label;
+      }
+      const list = [...groups.values()].sort((a, b) => (byDay ? b.day.localeCompare(a.day) : b.impressions - a.impressions));
+      $('head').innerHTML = `<tr><th>${byDay ? 'Deň' : 'Plocha'}</th><th>Zobrazenia</th><th>Čas viditeľnosti</th><th>Priemer na zobrazenie</th><th>Návštevy</th><th>Kliknutia</th></tr>`;
+      const body = $('body');
+      body.textContent = '';
+      for (const g of list) {
+        const tr = document.createElement('tr');
+        if (byDay) cell(tr, skDay(g.day), `${g.surfaces.size} ${g.surfaces.size === 1 ? 'plocha' : g.surfaces.size < 5 ? 'plochy' : 'plôch'}`);
+        else cell(tr, g.label || g.slot, g.campaign ? `${g.slot} · vizuál ${g.campaign}` : g.slot);
+        cell(tr, num(g.impressions));
+        cell(tr, dur(g.seconds));
+        cell(tr, g.impressions ? `${(g.seconds / g.impressions).toFixed(1).replace('.', ',')} s` : '–');
+        cell(tr, num(g.reach));
+        cell(tr, num(g.clicks));
+        body.append(tr);
+      }
+      $('result').hidden = false;
+      $('csv').disabled = !rows.length;
+    }
+
+    async function load() {
+      status('Načítavam…');
+      $('result').hidden = true;
+      const token = $('token').value.trim();
+      sessionStorage.setItem('gta_rs_metrics_token', token);
+      try {
+        const res = await fetch(`/api/ads-metrics?from=${$('from').value}&to=${$('to').value}`, { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: 'no-store' });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 401) {
+          $('token-wrap').hidden = false;
+          return status(token ? 'Prístupový kód nesedí.' : 'Výsledky sú chránené. Zadaj prístupový kód.', true);
+        }
+        if (!res.ok) return status(data.error || 'Výsledky sa nepodarilo načítať.', true);
+        if (data.protected) $('token-wrap').hidden = false;
+        if (data.configured === false) return status('Cloudové úložisko nie je v projekte nastavené, takže sa meranie neukladá.', true);
+        rows = data.rows || [];
+        status(rows.length ? '' : 'V tomto období zatiaľ nie je nič namerané. Meria sa od verzie 66 a len plochy, na ktorých je reklama.');
+        render();
+      } catch {
+        status('Výsledky sa nepodarilo načítať. Skús to znova.', true);
+      }
+    }
+
+    $('range').addEventListener('submit', (e) => { e.preventDefault(); load(); });
+    $('view').addEventListener('change', () => rows.length && render());
+    $('csv').addEventListener('click', () => {
+      const q = (v) => `"${String(v).replace(/"/g, '""')}"`;
+      const lines = ['den;plocha;nazov;vizual;zobrazenia;sekundy;navstevy;kliknutia', ...rows.map((r) => [r.day, q(r.slot), q(r.label), q(r.campaign), r.impressions, String(r.seconds).replace('.', ','), r.reach, r.clicks].join(';'))];
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+      a.download = `meranie-reklam_${$('from').value}_${$('to').value}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+    load();
+  </script>
+</body>
+</html>

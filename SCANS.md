@@ -462,3 +462,14 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Majiteľ ukázal, že v63/v64 bolo zle: fasáda je omietka s vodorovnou pásovou rustikou (škáry po 0,31 m), nie dosky; farba okrová (meranie na slnku), nie hnedá (meranie v tieni); steny rovné; biele šambrány. Poučenie: šikmé výrezy jednej steny nestačia na určenie materiálu, treba pohľad na celý dom.
 - Strecha: valba podľa lidaru (odkvap 10,56 m, hrebeň 14,35 m). Farba krytiny je sporná: ortofoto 2024 takmer biela, sken 2026 (179,167,157), výrez z ulice (182,143,125); majiteľ uvádza hnedú škridlu. Komíny: lidar štyri telesá, majiteľ dva.
 - Neoverené: dvorová stena a stena k susedovi, dolné okno dlhej steny na osi 14,8 m, zubovie rímsy nemodelované.
+
+## v66 – meranie reklám
+
+- Hra počíta, koľko návštev mohlo reklamnú plochu naozaj vidieť: zobrazenia, čas viditeľnosti, návštevy (dosah) a kliknutia na odkaz. Výsledky sú na [/meranie.html](http://127.0.0.1:8080/meranie.html), v hre cez **Viac → Meranie reklám**; dajú sa stiahnuť ako CSV.
+- Zobrazenie = plocha aspoň 1 s bez prerušenia do 160 m, najviac 55° od kolmice, aspoň z polovice na obrazovke a aspoň 1,5 % obrazovky, bez budovy v ceste. Jeden prejazd je jedno zobrazenie. Počas úprav plôch a pri otvorenej mape sa nepočíta nič; prázdne plochy sa nemerajú.
+- Merajú sa obe sady plôch: 3D nápisy (B) aj reklamné plochy (K). Kde plocha z K prekrýva pevný nápis, počíta sa miesto raz.
+- Údaje sa ukladajú do toho istého cloudového úložiska ako stav reklám (`/api/ads-metrics`), netreba nič nastavovať. Ak sa v projekte nastaví `ADS_ADMIN_TOKEN`, výsledky sú chránené kódom.
+- Vlastné jazdy sa dajú vyradiť: raz otvoriť hru s `?nemerat=1` (späť `?nemerat=0`). Prečo sa konkrétna plocha nepočíta, ukáže v konzole `console.table(__adMetrics66.inspect())`.
+- Test: `node scripts/adMetrics66_test.mjs`.
+- Neoverené a limity: čísla hlási prehliadač návštevníka, server ich len orezáva; kontrola zakrytia je pôdorysná (plochu nad nízkou strechou radšej nezapočíta); odosielanie dávok nie je chránené proti zámernému zahlteniu.
+

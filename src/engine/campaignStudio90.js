@@ -1150,6 +1150,7 @@ export function createCampaignStudio90({
 
     const grp = new THREE.Group();
     grp.userData.slotId = slotId;
+    grp.userData.replacesSlotId = slot.existingSlotId || ''; // v66 measurement: this board stands in for that fixed slot
     const baseY = dem.heightAt(slot.x, slot.z);
     const cy = baseY + (slot.yOff || 6.0);
     const nx = Math.sin(slot.rotY || 0);
@@ -1176,6 +1177,8 @@ export function createCampaignStudio90({
     });
     const face = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), faceMat);
     face.position.z = 0.015;
+    // v66 measurement (adMetrics66.js) finds ad faces by these tags
+    Object.assign(face.userData, { adSlotId: slotId, adVisualId: visualId, adLabel: slot.label || '', adSource: 'campaign' });
     grp.add(face);
 
     // Freestanding roadside billboard steel support poles anchored cleanly into terrain
