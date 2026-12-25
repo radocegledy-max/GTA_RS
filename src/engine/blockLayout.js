@@ -1,4 +1,4 @@
-import {planStairs,stairGrid,landingSlot,surveyedEntries} from './blockStairs.js';
+import {planStairs,stairGrid,landingSlot,surveyedEntries,residentEntries} from './blockStairs.js';
 import {westBays} from './westBays.js';
 import {serviceWindows} from './westFloors.js';
 import {blindEdges,landingGrid} from './blockFootprint.js';
@@ -211,7 +211,18 @@ export function apartmentLayout(b,edge,groundAt) {
 // punching a hole in a lift core. Door locations without photos are estimates.
 export function blockEntrance(b,preferred,terrain,portal) {
   const info=model(b);
-  const located=surveyedEntries(b,info.edges)??b.series?.entrances??(b.series?.entrance?[b.series.entrance]:[]);
+  const known=surveyedEntries(b,info.edges)??b.series?.entrances??(b.series?.entrance?[b.series.entrance]:[]);
+  const free=(d,x)=>{
+    const e=info.edges[d.edge],[px,pz]=b.p[e.i],ground=u=>terrain(px+e.tx*u,pz+e.tz*u),y=ground(x);
+    return x>.8&&x<(d.span??e.len)-.8&&b.h-y>2.35&&
+      apartmentLayout(b,e.i,ground).every(c=>c.kind==='entrance'||c.b>=y+2.38||c.r<x-.9||c.l>x+.9);
+  };
+  // The drawn window grid can be half a bay off. Take the closest free pier.
+  const resident=residentEntries(b,info.edges).flatMap(d=>{
+    for(let s=0;s<4;s+=.1)for(const x of [d.x+s,d.x-s])if(free(d,x))return [{...d,x}];
+    return [];
+  });
+  const located=resident.length?[...known,...resident]:known;
   const valid=located.filter(d=>{
     const e=info.edges[d.edge];
     if(!e||e.party||portal?.limits(e.i)||d.x<.71||d.x>(d.span??e.len)-.71)return false;
