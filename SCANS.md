@@ -403,3 +403,21 @@ omietku, `build57.py` zapisuje `src/data/wall-colors57.json`,
   z v54 ostáva.
 
 Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
+
+### Štvrté kolo po oblastiach v58
+
+- **Strechy** (`roofFixes58.js`, `roof-fixes58.json`): 60 budov, každá s vlastným
+  meraním v leteckom skene a popisom z ortofota 2024. Silá a veže obilného
+  skladu 4242–4250 mali výšku domu (4,65 m), sken dáva 12–21 m. 19 hál má nový
+  tvar strechy, 19 domov a bytoviek sedlovú strechu podľa skenu, 13 budov len
+  výšku. Budov s chybou nad 2,5 m je 305 (bolo 334); zvyšok sú hlavne garáže
+  pod stromami a novostavby po skene. 2561 a 4078 ostávajú neopravené.
+- **Cesty** (`roadFits58.js`, `road-fits58.json`): osi ciest 133, 142, 479 a
+  šírky ulíc 834–837 podľa ortofota 2024. Väčšina z 53 „posunutých“ ciest
+  bol falošný nález starej metriky (rátala len asfalt).
+- **Stromy** (`treeDrops58.js`): 6 „stromov“ boli stĺpy osvetlenia.
+- **Otvorené pozemky** (`openGround58.js`): ploché záplaty 16 miest sa už
+  nekreslia, vidno fotopodklad (tmavé obdĺžniky).
+- **Detailné výrezy stien** (`photo_facades.py detail`, `RS_detail.ipynb`,
+  `detail-walls58.json`): 2 775 stien, ku ktorým chýba dôkaz, vo výrezoch
+  48–64 px/m bez úpravy jasu. 1 173 z nich nevidí žiadna panoráma.
