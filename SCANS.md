@@ -450,3 +450,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - **Brány a dvere** (`doorSwaps63`): 3126 štyri sekčné brány namiesto troch okien, 5083 garážová brána, 5082 dvere pod strieškou.
 - Vynechané kvôli strážnym testom: 922 (počet vchodov), 3044 (trafostanica má na fotke sivé oceľové dvere, test vyžaduje sklo), 5348.
 - **3263** nestojí v žiadnom zdroji, hra ju už nekreslí (`openSites102`).
+
+## v64 – dom 4050 má dve podlažia
+
+- Potvrdené majiteľom; výšky radov z pozemného skenu 2026: dolný 2,2–4,2 m, horný 6,2–8,6 m. Uličná stena má päť okien v rade (štyri doložené), JV stena tri.
+- Pôdorys v hre je lomený po 0,36 m, skutočná stena je rovná; okná sú preto posunuté o 0,3–0,8 m do stredov výstupkov. Vyrovnanie pôdorysu ostáva otvorené.
+- Neoverené: piate uličné okno, JZ a zadná stena, biele rámy s frontónom (hra má tmavé).
