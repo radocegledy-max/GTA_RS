@@ -3,10 +3,11 @@
 //   GET  /api/ads-metrics?from=&to=          daily totals per ad surface (for the report at /meranie)
 // Data lives in the same Vercel Blob store as the ad state. If ADS_ADMIN_TOKEN is set in the
 // project, reading the totals needs "Authorization: Bearer <token>"; sending batches never does.
+// The code is checked by the same helper as ad editing (v68, _lib/adsAuth.js).
 
-import crypto from 'node:crypto';
 import { put, list, del } from '@vercel/blob';
 import { BadRequest, recordBatch, readStats } from './_lib/adsMetricsCore.js';
+import { adminAccess, refuse } from './_lib/adsAuth.js';
 
 const blobStore = {
   async list(prefix) {
@@ -40,13 +41,6 @@ const blobStore = {
   },
 };
 
-function mayRead(req) {
-  const expected = process.env.ADS_ADMIN_TOKEN || '';
-  if (!expected) return true;
-  const got = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
-  return got.length === expected.length && crypto.timingSafeEqual(Buffer.from(got), Buffer.from(expected));
-}
-
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -63,11 +57,15 @@ export default async function handler(req, res) {
       return res.status(200).json(await recordBatch(blobStore, body));
     }
     if (req.method === 'GET') {
-      if (!mayRead(req)) return res.status(401).json({ error: 'treba prístupový kód', protected: true });
+      // Without the variable the report stays open, as before; once it is set, the same code
+      // that allows editing ads is needed to read the results.
+      const access = adminAccess(req);
+      if (access === 'denied') return res.status(401).json({ error: 'treba prístupový kód', protected: true, code: 'admin_code_required' });
+      if (access === 'weak') return refuse(res, access);
       if (!configured) return res.status(200).json({ configured: false, rows: [] });
       const url = new URL(req.url, 'http://x');
       const rows = await readStats(blobStore, { from: url.searchParams.get('from'), to: url.searchParams.get('to') });
-      return res.status(200).json({ configured: true, protected: !!process.env.ADS_ADMIN_TOKEN, rows });
+      return res.status(200).json({ configured: true, protected: access === 'ok', rows });
     }
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (err) {

@@ -25,6 +25,11 @@ import {
   uploadBillboardMediaToCloud,
   deleteCloudMediaUrls,
   isCloudSyncedVisual,
+  AdsAuthError,
+  getAdminToken,
+  setAdminToken,
+  clearAdminToken,
+  verifyAdminToken,
 } from './cloudAdsSync90.js';
 
 const LS_ASSIGNMENTS = 'gta_rs_surface_assignments_v3';
@@ -136,16 +141,17 @@ function injectStyles() {
   border-bottom: 1px solid rgba(255,255,255,0.08);
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
 }
-.rsa-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.rsa-title-wrap { display: flex; align-items: center; gap: 10px; min-width: 0; overflow: hidden; }
 .rsa-title { font-size: 16px; font-weight: 700; letter-spacing: -0.015em; color: #fff; white-space: nowrap; }
 .rsa-meta-pill {
   font-size: 12px; font-weight: 600; color: #a5b4fc;
   background: rgba(99, 102, 241, 0.14);
   border: 1px solid rgba(129, 140, 248, 0.25);
   border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+  min-width: 0; overflow: hidden; text-overflow: ellipsis;
 }
 .rsa-cloud-pill {
-  font-size: 11.5px; font-weight: 600;
+  font-size: 11.5px; font-weight: 600; flex-shrink: 0;
   border-radius: 999px; padding: 4px 10px; white-space: nowrap;
   display: inline-flex; align-items: center; gap: 6px;
   border: 1px solid rgba(255,255,255,0.14);
@@ -174,7 +180,7 @@ function injectStyles() {
   font-size: 12.5px; color: #fef3c7;
 }
 .rsa-cloud-banner.hidden { display: none; }
-.rsa-top-actions { display: flex; align-items: center; gap: 8px; }
+.rsa-top-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .rsa-btn {
   appearance: none; border: 1px solid rgba(255,255,255,0.12);
   background: rgba(255,255,255,0.06); color: #eef2f8;
@@ -464,6 +470,28 @@ function injectStyles() {
   color: #f8fafc; display: flex; flex-direction: column; gap: 10px;
 }
 #rsa-admin-pop.hidden { display: none !important; }
+
+/* ADMIN CODE DIALOG (v68) */
+#rsa-code-dialog {
+  position: fixed; inset: 0; z-index: 10090;
+  display: flex; align-items: center; justify-content: center; padding: 16px;
+  background: rgba(8, 12, 22, 0.66);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
+}
+#rsa-code-dialog.hidden { display: none !important; }
+.rsa-code-card {
+  width: min(400px, 100%); box-sizing: border-box;
+  background: rgba(18, 22, 31, 0.98);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 16px; padding: 18px;
+  box-shadow: 0 24px 64px rgba(0,0,0,0.68);
+  color: #f8fafc; display: flex; flex-direction: column; gap: 10px;
+}
+.rsa-code-title { font-size: 15px; font-weight: 700; }
+.rsa-code-text { margin: 0; font-size: 12.5px; line-height: 1.45; color: #cbd5e1; }
+.rsa-code-msg { min-height: 16px; font-size: 12px; font-weight: 600; color: #fde68a; }
+.rsa-code-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.rsa-code-note { font-size: 11px; color: #94a3b8; }
 .rsa-pop-title { font-size: 14px; font-weight: 700; display: flex; justify-content: space-between; align-items: center; }
 .rsa-pop-field { display: flex; flex-direction: column; gap: 4px; font-size: 11.5px; color: #94a3b8; font-weight: 600; }
 .rsa-pop-input {
@@ -543,6 +571,41 @@ export function createCampaignStudio90({
   let cloudSyncInFlight = false;
   let hasPendingLocalOnly = false;
   let pendingLocalSummary = '';
+
+  // Admin code (v68): only the holder of the code may change what all visitors see.
+  const LOCKED_TEXT = '🔒 Len na tomto zariadení';
+  let saveWaitingForCode = false; // an edit was made that the cloud has not received for lack of a code
+  let codePromptDismissed = false; // ask by ourselves once per page load, then only on request
+
+  function codeButtonLabel() {
+    return getAdminToken() ? '🔓 Správca' : '🔑 Kód správcu';
+  }
+
+  function refreshCodeButtons() {
+    document.querySelectorAll('[data-rsa-code-btn]').forEach((el) => { el.textContent = codeButtonLabel(); });
+  }
+
+  // Returns true when err was about the admin code and has been explained to the user.
+  function handleAuthError(err, { ask = true } = {}) {
+    if (!(err instanceof AdsAuthError)) return false;
+    if (err.reason === 'server') {
+      setCloudStatus('warn', '⚠️ Ukladanie pre všetkých je vypnuté');
+      onToast(err.message, 7);
+      return true;
+    }
+    if (err.reason === 'rejected') clearAdminToken();
+    saveWaitingForCode = true;
+    recomputePendingLocal();
+    setCloudStatus('warn', LOCKED_TEXT);
+    refreshCodeButtons();
+    if (err.reason === 'rejected') {
+      onToast(err.message, 6);
+      openCodeDialog('Kód správcu nesedí alebo sa zmenil. Zadaj ho znova.');
+    } else if (ask || !codePromptDismissed) {
+      openCodeDialog();
+    }
+    return true;
+  }
 
   function persistLocalCache() {
     saveJson(LS_ASSIGNMENTS, assignments);
@@ -652,6 +715,11 @@ export function createCampaignStudio90({
   function scheduleCloudSave(immediate = false) {
     if (!cloudConfigured) return;
     clearTimeout(cloudSaveTimer);
+    if (!getAdminToken()) {
+      // The edit stays on this device; nothing is sent, so the server is not asked in vain.
+      handleAuthError(new AdsAuthError('missing'), { ask: false });
+      return;
+    }
     setCloudStatus('saving', '⏳ Ukladám pre všetkých…');
     const run = () => {
       cloudSaveChain = cloudSaveChain.then(async () => {
@@ -665,6 +733,7 @@ export function createCampaignStudio90({
             media: visuals,
           });
           cloudSnapshot = saved;
+          saveWaitingForCode = false;
           try { localStorage.setItem(LS_CLOUD_MIGRATED, '1'); } catch {}
           recomputePendingLocal();
           setCloudStatus('live', '☁️ Live pre všetkých');
@@ -675,7 +744,7 @@ export function createCampaignStudio90({
         } catch (err) {
           console.warn('[campaignStudio90] Cloud save failed:', err);
           recomputePendingLocal();
-          setCloudStatus('warn', '⚠️ Neuložené do cloudu');
+          if (!handleAuthError(err)) setCloudStatus('warn', '⚠️ Neuložené do cloudu');
         } finally {
           cloudSyncInFlight = false;
         }
@@ -691,6 +760,10 @@ export function createCampaignStudio90({
 
   async function syncAllLocalToCloud({ silent = false } = {}) {
     if (cloudSyncInFlight) return;
+    if (!getAdminToken()) {
+      handleAuthError(new AdsAuthError('missing'), { ask: !silent });
+      return;
+    }
     cloudSyncInFlight = true;
     try {
       setCloudStatus('uploading', '☁️ Publikujem do cloudu…');
@@ -702,6 +775,7 @@ export function createCampaignStudio90({
         media: visuals,
       });
       cloudSnapshot = saved;
+      saveWaitingForCode = false;
       persistLocalCache();
       try { localStorage.setItem(LS_CLOUD_MIGRATED, '1'); } catch {}
       recomputePendingLocal();
@@ -713,8 +787,10 @@ export function createCampaignStudio90({
       }
       if (modalOpen) renderModal();
     } catch (err) {
-      setCloudStatus('warn', '⚠️ Chyba nahrávania');
-      if (!silent) onToast(`Chyba pri publikovaní do cloudu: ${err?.message || 'skús znova'}`);
+      if (!handleAuthError(err, { ask: !silent })) {
+        setCloudStatus('warn', '⚠️ Chyba nahrávania');
+        if (!silent) onToast(`Chyba pri publikovaní do cloudu: ${err?.message || 'skús znova'}`);
+      }
       if (modalOpen) renderModal();
     } finally {
       cloudSyncInFlight = false;
@@ -752,8 +828,13 @@ export function createCampaignStudio90({
         }
         recomputePendingLocal();
         if (modalOpen) renderModal();
-        onToast('☁️ Zistené tvoje lokálne reklamné plochy — automaticky publikujem do cloudu pre všetkých…');
-        await syncAllLocalToCloud({ silent: false });
+        if (getAdminToken()) {
+          onToast('☁️ Zistené tvoje lokálne reklamné plochy — automaticky publikujem do cloudu pre všetkých…');
+          await syncAllLocalToCloud({ silent: false });
+        } else {
+          // A visitor's own try-outs are never published by themselves; only the admin can do that.
+          setCloudStatus('warn', LOCKED_TEXT);
+        }
         return;
       }
 
@@ -797,6 +878,7 @@ export function createCampaignStudio90({
       await mountAllAssignments();
 
       recomputePendingLocal();
+      if (!hasPendingLocalOnly) saveWaitingForCode = false;
       setCloudStatus('live', hasPendingLocalOnly ? '⚠️ Čaká lokálna zmena' : '☁️ Live pre všetkých');
       if (!selectedVisualId && visuals.length) selectedVisualId = visuals[0].id;
       if (modalOpen) renderModal();
@@ -1378,6 +1460,7 @@ export function createCampaignStudio90({
       <span>Admin plochy · Klikni na stenu alebo krajnicu</span>
       <span style="color:#7dd3fc;">Vlastné: ${customSurfaces.length}</span>
       <span id="rsa-adm-sync" style="color:#86efac;font-size:11.5px;">${escHtml(cloudStatusText)}</span>
+      <button class="rsa-btn" id="rsa-adm-code" data-rsa-code-btn style="padding:4px 9px;font-size:11.5px;" title="Bez kódu správcu ostanú plochy len na tomto zariadení">${codeButtonLabel()}</button>
       <button class="rsa-btn rsa-btn-primary" id="rsa-adm-open-studio" style="padding:4px 10px;font-size:11.5px;">Štúdio</button>
       <button class="rsa-btn" id="rsa-adm-export" style="padding:4px 9px;font-size:11.5px;">Export JSON</button>
       <button class="rsa-btn rsa-btn-danger" id="rsa-adm-exit" style="padding:4px 10px;font-size:11.5px;">Ukončiť</button>
@@ -1386,6 +1469,7 @@ export function createCampaignStudio90({
       setAdminMode(false);
       open();
     });
+    adminHud.querySelector('#rsa-adm-code')?.addEventListener('click', () => openCodeDialog());
     adminHud.querySelector('#rsa-adm-export')?.addEventListener('click', exportCustomSurfacesJson);
     adminHud.querySelector('#rsa-adm-exit')?.addEventListener('click', () => setAdminMode(false));
   }
@@ -1662,6 +1746,8 @@ export function createCampaignStudio90({
         gl.addEventListener('pointerup', onCanvasPointerUp);
       }
       onToast('Admin režim zapnutý — jazdi po meste a klikni na ľubovoľnú stenu budovy alebo krajnicu.');
+      // Marking surfaces for the whole city needs the admin code; ask for it right at the start.
+      if (cloudConfigured && !getAdminToken() && !codePromptDismissed) openCodeDialog();
     } else {
       adminLockedHit = null;
       adminHoverHit = null;
@@ -1691,6 +1777,105 @@ export function createCampaignStudio90({
   lightboxEl.id = 'rsa-lightbox';
   lightboxEl.className = 'hidden';
   document.body.appendChild(lightboxEl);
+
+  // Admin code dialog (v68). The code is checked against the server before it is kept, and it is
+  // kept in sessionStorage only (cloudAdsSync90.js), so closing the tab forgets it.
+  const codeDialogEl = document.createElement('div');
+  codeDialogEl.id = 'rsa-code-dialog';
+  codeDialogEl.className = 'hidden';
+  codeDialogEl.setAttribute('role', 'dialog');
+  codeDialogEl.setAttribute('aria-modal', 'true');
+  codeDialogEl.setAttribute('aria-labelledby', 'rsa-code-title');
+  document.body.appendChild(codeDialogEl);
+  let codeDialogBusy = false;
+
+  function closeCodeDialog({ dismissed = false } = {}) {
+    if (codeDialogEl.classList.contains('hidden')) return;
+    codeDialogEl.classList.add('hidden');
+    codeDialogEl.innerHTML = '';
+    if (dismissed) {
+      codePromptDismissed = true;
+      if (!getAdminToken()) onToast('Bez kódu správcu platia úpravy len na tomto zariadení, nikto iný ich neuvidí.', 4.5);
+    }
+  }
+
+  function openCodeDialog(message = '') {
+    // Already open with nothing new to say: keep what the user is typing.
+    if (!codeDialogEl.classList.contains('hidden') && !message) return;
+    const hasCode = !!getAdminToken();
+    codeDialogBusy = false;
+    codeDialogEl.innerHTML = `
+      <form class="rsa-code-card" id="rsa-code-form" autocomplete="off">
+        <div class="rsa-code-title" id="rsa-code-title">🔑 Kód správcu reklám</div>
+        <p class="rsa-code-text">Reklamy, ktoré vidia všetci návštevníci, môže meniť len správca. Bez kódu si úpravy môžeš vyskúšať len u seba: nikto iný ich neuvidí a po obnovení stránky ich môže nahradiť zverejnený stav.</p>
+        <input class="rsa-pop-input" id="rsa-code-input" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${hasCode ? 'Kód je zadaný. Nový kód…' : 'Kód správcu'}" aria-label="Kód správcu" />
+        <div class="rsa-code-msg" id="rsa-code-msg" role="alert">${escHtml(message)}</div>
+        <div class="rsa-code-actions">
+          ${hasCode ? '<button type="button" class="rsa-btn rsa-btn-danger" id="rsa-code-forget">Zabudnúť kód</button>' : ''}
+          <button type="button" class="rsa-btn" id="rsa-code-cancel">Teraz nie</button>
+          <button type="submit" class="rsa-btn rsa-btn-primary" id="rsa-code-ok">Overiť kód</button>
+        </div>
+        <div class="rsa-code-note">Kód sa pamätá len do zatvorenia tejto karty prehliadača.</div>
+      </form>
+    `;
+    codeDialogEl.classList.remove('hidden');
+    const input = codeDialogEl.querySelector('#rsa-code-input');
+    const msg = codeDialogEl.querySelector('#rsa-code-msg');
+    const okBtn = codeDialogEl.querySelector('#rsa-code-ok');
+    setTimeout(() => input?.focus(), 30);
+
+    codeDialogEl.querySelector('#rsa-code-cancel')?.addEventListener('click', () => closeCodeDialog({ dismissed: true }));
+    codeDialogEl.querySelector('#rsa-code-forget')?.addEventListener('click', () => {
+      clearAdminToken();
+      refreshCodeButtons();
+      closeCodeDialog();
+      onToast('Kód správcu je zabudnutý. Úpravy odteraz ostávajú len na tomto zariadení.', 4.5);
+    });
+    codeDialogEl.querySelector('#rsa-code-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (codeDialogBusy) return;
+      const typed = (input?.value || '').trim();
+      if (!typed) {
+        msg.textContent = 'Zadaj kód správcu.';
+        return;
+      }
+      codeDialogBusy = true;
+      okBtn.disabled = true;
+      msg.textContent = 'Overujem…';
+      const verdict = await verifyAdminToken(typed);
+      codeDialogBusy = false;
+      if (codeDialogEl.classList.contains('hidden')) return; // closed while we waited
+      okBtn.disabled = false;
+      if (verdict === 'ok') {
+        setAdminToken(typed);
+        refreshCodeButtons();
+        closeCodeDialog();
+        if (saveWaitingForCode) {
+          onToast('Kód správcu sedí. Ukladám úpravy pre všetkých…', 4);
+          scheduleCloudSave(true);
+        } else {
+          onToast('Kód správcu sedí. Úpravy sa odteraz ukladajú pre všetkých.', 4);
+        }
+        return;
+      }
+      msg.textContent =
+        verdict === 'rejected'
+          ? 'Kód nesedí. Skontroluj ho a skús znova.'
+          : verdict === 'server'
+            ? 'Na serveri nie je nastavený ADS_ADMIN_TOKEN, takže kód zatiaľ nemá čo overiť. Treba ho nastaviť vo Verceli.'
+            : 'Server sa nepodarilo zastihnúť. Skús to o chvíľu znova.';
+      input?.select();
+    });
+  }
+
+  codeDialogEl.addEventListener('click', (e) => {
+    if (e.target === codeDialogEl) closeCodeDialog({ dismissed: true });
+  });
+  // Keys typed into the code must not drive the car or close the studio behind the dialog.
+  codeDialogEl.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Escape') closeCodeDialog({ dismissed: true });
+  });
 
   function openLightbox(item) {
     if (!item) return;
@@ -1753,6 +1938,7 @@ export function createCampaignStudio90({
     if (!files.length) return;
     let added = 0;
     let lastId = '';
+    let publishing = cloudConfigured && !!getAdminToken();
     for (let i = 0; i < files.length; i++) {
       const f = files[i];
       try {
@@ -1766,7 +1952,7 @@ export function createCampaignStudio90({
         if (modalOpen) renderModal();
 
         // Upload straight to Vercel Blob CDN so every visitor sees it immediately!
-        if (cloudConfigured) {
+        if (publishing) {
           setCloudStatus('uploading', `☁️ Nahrávam do cloudu (${i + 1}/${files.length})…`);
           try {
             const synced = await uploadBillboardMediaToCloud(item, (pct) => {
@@ -1777,7 +1963,11 @@ export function createCampaignStudio90({
             await saveRealBillboard(synced);
             item = synced;
           } catch (uploadErr) {
-            onToast(`Vizuál „${f.name}“ uložený lokálne, cloud upload zlyhal: ${uploadErr?.message || 'skús Publikovať'}`);
+            if (handleAuthError(uploadErr)) {
+              publishing = false; // the rest stays on this device until the code is right
+            } else {
+              onToast(`Vizuál „${f.name}“ uložený lokálne, cloud upload zlyhal: ${uploadErr?.message || 'skús Publikovať'}`);
+            }
           }
         }
       } catch (err) {
@@ -1788,7 +1978,13 @@ export function createCampaignStudio90({
       selectedVisualId = lastId;
       recomputePendingLocal();
       scheduleCloudSave(true);
-      onToast(`Nahraných ${added} ${added === 1 ? 'vizuál' : added < 5 ? 'vizuály' : 'vizuálov'} do cloudu pre všetkých (pomer 1:1).`);
+      const noun = added === 1 ? 'vizuál' : added < 5 ? 'vizuály' : 'vizuálov';
+      onToast(
+        publishing
+          ? `Nahraných ${added} ${noun} do cloudu pre všetkých (pomer 1:1).`
+          : `Nahraných ${added} ${noun} len na tomto zariadení. Pre všetkých ich uloží až kód správcu.`,
+        publishing ? undefined : 5
+      );
       renderModal();
     }
   }
@@ -1895,6 +2091,7 @@ export function createCampaignStudio90({
           </div>
           <div class="rsa-top-actions">
             <button class="rsa-btn" id="rsa-btn-refresh" title="Načítať aktuálny stav z cloudu">↻ Obnoviť</button>
+            <button class="rsa-btn" id="rsa-btn-code" data-rsa-code-btn title="Bez kódu správcu ostanú úpravy len na tomto zariadení">${codeButtonLabel()}</button>
             <button class="rsa-btn rsa-btn-primary" id="rsa-btn-admin-drive">📍 Admin režim: Označiť plochy z auta</button>
             <button class="rsa-btn rsa-btn-icon" id="rsa-btn-close" title="Zavrieť (Esc)">✕</button>
           </div>
@@ -2085,6 +2282,7 @@ export function createCampaignStudio90({
     modalEl.querySelector('#rsa-btn-refresh')?.addEventListener('click', () => {
       hydrateFromCloud({ initial: false, silent: false });
     });
+    modalEl.querySelector('#rsa-btn-code')?.addEventListener('click', () => openCodeDialog());
     modalEl.querySelector('#rsa-btn-publish-local')?.addEventListener('click', () => {
       syncAllLocalToCloud({ silent: false });
     });
@@ -2270,7 +2468,8 @@ export function createCampaignStudio90({
     modalOpen = true;
     modalEl.classList.remove('hidden');
     renderModal();
-    if (!cloudSyncInFlight) {
+    // Edits that still wait for the admin code are kept on screen; "Obnoviť" reloads on request.
+    if (!cloudSyncInFlight && !saveWaitingForCode) {
       await hydrateFromCloud({ initial: false, silent: true });
     }
     if (!selectedVisualId && visuals.length) selectedVisualId = visuals[0].id;
