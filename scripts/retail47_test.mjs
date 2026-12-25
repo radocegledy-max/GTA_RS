@@ -126,7 +126,8 @@ const along=p=>Math.hypot(p[0]-kaufland.p[6][0],p[2]-kaufland.p[6][1]);
 assert.ok(Math.abs(Math.min(...side[0].slice(4).map(along))-33.9)<.001);
 assert.ok(Math.abs(Math.max(...side[0].slice(4).map(along))-36.05)<.001);
 assert.equal(walls,retail47Faces.length);
-assert.equal(boards,29);
+// 30 since v53: the F&F board on 4077_2 (crop 1407700_-14200_-4549).
+assert.equal(boards,30);
 console.log({buildings:ids.length,walls,boards,roofs:Object.keys(tops).length,glazing,panels,bays:4});
 
 // Pass 7, original edges. At street height the long front has six

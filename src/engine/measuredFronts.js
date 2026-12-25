@@ -3,6 +3,7 @@ import {supplyHall69} from './supplyHall69.js';
 import {Color} from 'three';
 import {localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
+import {facadeBands53} from './facades53.js';
 
 // Hand readings of registered SRF1 vertical strips (abs(depth) < 0.95 m).
 // X is metres from p[edge] towards the next vertex; Y is relative to yg+.14.
@@ -170,6 +171,8 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
     openings.push({l,r,b:low,t:top,kind});
   }
   perforatedWall(builder,[x,z],[dx,dz],n,len,base,-3,b.h,openings,plan.paint);
+  // v53: brick piers and plaster fields pictured on this wall (facades53.json).
+  facadeBands53(builder,b,i,[x,z],[dx,dz],n,len,base,-3,openings);
   const quad=(key,P,Q,R,S,N=n,tint)=>builder.addQuad(key,P,Q,R,S,
     [0,0],[1,0],[1,1],[0,1],N,tint);
   const bronze=pool?new Color('#775143').toArray():null;

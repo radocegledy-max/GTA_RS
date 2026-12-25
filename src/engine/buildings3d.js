@@ -356,6 +356,8 @@ import { apartmentBalcony } from './apartmentBalcony.js';
 import * as THREE from 'three';
 import earcut from 'earcut';
 import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
+import { photoPaint53 } from './photoPaint53.js';
+import { facadePaint53, facadeMaterial53 } from './facades53.js';
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
@@ -871,6 +873,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const measuredTones=(b.partOf?model.p:pts).map((_,edge)=>measuredPaint(b.partOf??idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
+    photoPaint53(idx,b,wallRgb);
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
     // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls, then OSM street flags,
@@ -1114,7 +1117,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // round; on larger ones a side measured on its own keeps its colour
       // when only the side across the corner was photographed.
       const look=photoWalls?.look(idx,nx,nz);
-      const tint=retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
+      const tint=facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
@@ -1142,7 +1145,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
       if(block)bays=paintEstateFacades50(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,side67?.tint??face69?.tint??tint,
-        'plasterClean',undefined,opening);
+        facadeMaterial53(b,i)??'plasterClean',undefined,opening);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
       if (isParty) continue;
 

@@ -2,12 +2,15 @@ import {CanvasTexture, Color, MeshStandardMaterial, SRGBColorSpace} from 'three'
 import {perforatedWall} from './facadePlan.js';
 import {retailTrim} from './retailSurvey.js';
 import {drawSection} from './industrialRoofs.js';
+import {sheetRgb53} from './facades53.js';
 
 // U is measured from the first vertex of the wall in the source model.
 // Y is relative to b.yg + .14. All offsets are in metres, including signs.
 // Sources: local colour SRF1 returns and rectified frames by building_edge.
 const paint = hex=>new Color('#'+hex).toArray();
 const steel=paint('969ca1'),slate=paint('414951'),white=paint('edece7'),red=paint('c5342b');
+// v53: the profiled sheet pictured on 4077_26 and 4077_30 (facades53.json).
+const sheet53=sheetRgb53(4077);
 const yellow=paint('efe04f'),ash=paint('d5d4ce'),sand=paint('ddbd9a');
 const up=[0,1,0],down=[0,-1,0];
 function frame(b,i){
@@ -93,8 +96,8 @@ const walls={
   '4056_3':[ash,[...panes([1.25,2.24,3.22],.68,2.94,3.62),shop(4.21,5.07,3.47),shop(5.38,8.95,3.47),shop(9.08,12.62,3.47)]],
   '4165_2':[white,[shop(7.23,9.63,2.91),shop(10.24,12.51,2.91),shop(14.24,16.58,2.91),shop(19.52,21.32,2.91),
     shop(22.13,24.88,2.91),shop(25.71,27.56,2.91),shop(28.15,30.52,2.91),shop(31.37,33.48,2.91),shop(34.15,36.57,2.91)]],
-  '4077_26':[steel,[door(3.1,1.73,2.72),door(5.52,1.15,2.72),door(8.67,1.85,2.72),door(11.9,1.08,2.72),door(14.63,1.72,2.72)]],
-  '4077_30':[steel,[gate(5.13,7.8,4.05),gate(9.05,11.75,4.05)]],
+  '4077_26':[sheet53,[door(3.1,1.73,2.72),door(5.52,1.15,2.72),door(8.67,1.85,2.72),door(11.9,1.08,2.72),door(14.63,1.72,2.72)]],
+  '4077_30':[sheet53,[gate(5.13,7.8,4.05),gate(9.05,11.75,4.05)]],
   '4226_0':[yellow,[]],
   '4226_1':[yellow,[gate(1.17,6.05,2.55),gate(6.34,10.58,2.55)]],
   '4226_3':[yellow,[gate(.82,2.96,2.99),gate(3.21,5.63,2.99)]],
@@ -176,7 +179,10 @@ const signs={
   '3051_5':[[17.68,19.82,5.04,6.54,'21222b','Sinsay'],[56.34,58.2,5.04,6.54,'eeeaea','KiK','b31e2b'],
     [77.4,80.6,5.04,6.54,'eeeeee','ACTION','2a4788']],
   '4057_0':[[7.5,10.1,4.35,6.91,'1b488a','LIDL','ffdc37']],
-  '4235_0':[[5,8.64,3.9,4.94,'355882','Christ']]
+  '4235_0':[[5,8.64,3.9,4.94,'355882','Christ']],
+  // v53, crop 1407700_-14200_-4549: white F&F board on a dark panel that
+  // runs 3.0–6.8 m along the wall, above the glazing. Sizes at 64 px/m.
+  '4077_2':[[4.2,5.66,6.3,7.2,'f2f2f2','F&F','2b2b2e']]
 };
 export const fresh80Sign=[.07,1.61,3.31,3.82,'edcf7b','FRESH','841c1c'];
 const labels=[...Object.values(signs).flat(),fresh80Sign];
@@ -344,6 +350,9 @@ export function renderRetail47(b,i,builder,base,dem,mats){
   if(!boards&&!plan)return false;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
   if(b.i===934&&i!==20&&b.p.length===24&&b.h>7.55)return marketFront(f,i,base,b.h,dem);
+  // v53: the dark panel behind the F&F board, as far down as crop
+  // 1407700_-14200_-4549 shows it.
+  if(key==='4077_2')f.box(3,6.8,6.1,8.1,-.03,.06,paint('2f3136'));
   if(boards)for(const board of boards)drawSign(f,board,mats);
   // A sign above already surveyed glazing is additive, not a second wall.
   if(!plan)return false;
@@ -355,7 +364,7 @@ export function renderRetail47(b,i,builder,base,dem,mats){
       return {l,r,b:s??ground-.04,t,kind};
     });
   const recess=key==='934_20'&&b.h>dock.top&&L>dock.right+.1;
-  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,color,undefined,undefined,
+  perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,cells,color,color===sheet53?'sheet53':undefined,undefined,
     recess?[dock.left,dock.right,dock.top]:null);
   if(recess)drawDock(f);
   for(const cell of cells){
