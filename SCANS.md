@@ -456,3 +456,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Potvrdené majiteľom; výšky radov z pozemného skenu 2026: dolný 2,2–4,2 m, horný 6,2–8,6 m. Uličná stena má päť okien v rade (štyri doložené), JV stena tri.
 - Pôdorys v hre je lomený po 0,36 m, skutočná stena je rovná; okná sú preto posunuté o 0,3–0,8 m do stredov výstupkov. Vyrovnanie pôdorysu ostáva otvorené.
 - Neoverené: piate uličné okno, JZ a zadná stena, biele rámy s frontónom (hra má tmavé).
+
+## v65 – dom 4050 prekreslený
+
+- Majiteľ ukázal, že v63/v64 bolo zle: fasáda je omietka s vodorovnou pásovou rustikou (škáry po 0,31 m), nie dosky; farba okrová (meranie na slnku), nie hnedá (meranie v tieni); steny rovné; biele šambrány. Poučenie: šikmé výrezy jednej steny nestačia na určenie materiálu, treba pohľad na celý dom.
+- Strecha: valba podľa lidaru (odkvap 10,56 m, hrebeň 14,35 m). Farba krytiny je sporná: ortofoto 2024 takmer biela, sken 2026 (179,167,157), výrez z ulice (182,143,125); majiteľ uvádza hnedú škridlu. Komíny: lidar štyri telesá, majiteľ dva.
+- Neoverené: dvorová stena a stena k susedovi, dolné okno dlhej steny na osi 14,8 m, zubovie rímsy nemodelované.
