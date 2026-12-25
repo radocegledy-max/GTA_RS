@@ -18,6 +18,7 @@ import {roadSurface54} from './roadSurface54.js';
 import {openStream54,addCulverts54} from './streams54.js';
 import {addParking54} from './parking54.js';
 import {addParkingLots55,inLot55} from './parkingLots55.js';
+import {hideOpenGround58} from './openGround58.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -834,6 +835,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if(skolskaLines)addSkolskaLines99(bldBuilder,colliderGrid,dem,skolskaLines);
   }
   buildKosickaHalls90(bldBuilder, dem, colliderGrid);
+  hideOpenGround58(bldBuilder, buildings3d);
   cityRoot.add(bldBuilder.buildMeshes(mats, true, true));
 
   // Cut uphill hillside terrain vertices cleanly below leveled 0°-tilt paved road corridors

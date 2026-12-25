@@ -1,0 +1,96 @@
+{
+ "source": "ÚGKK SR letecký lidar 2019–2020; Ortofotomozaika SR 2024 © GKÚ, NLC",
+ "note": "v58: „stromy“ z leteckého skenu (aerial-trees.json), ktoré sú v skutočnosti stožiare verejného osvetlenia zo street-lamps54.json. Nekreslia sa. Každá položka overená na výreze ortofota.",
+ "trees": [
+  {
+   "x": -842.8,
+   "z": 1318.2,
+   "h": 7.2,
+   "lamp": [
+    -844.13,
+    1317.11
+   ],
+   "lidar": [
+    -843.0,
+    1317.5,
+    7.22
+   ],
+   "evidence": "vrchol v lidare (7.22 m) je stožiar osvetlenia 0.73 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  },
+  {
+   "x": -486.8,
+   "z": -819.8,
+   "h": 7.3,
+   "lamp": [
+    -488.11,
+    -819.95
+   ],
+   "lidar": [
+    -487.0,
+    -819.5,
+    7.3
+   ],
+   "evidence": "vrchol v lidare (7.3 m) je stožiar osvetlenia 0.36 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  },
+  {
+   "x": -312.2,
+   "z": 538.8,
+   "h": 9.8,
+   "lamp": [
+    -313.58,
+    538.65
+   ],
+   "lidar": [
+    -313.0,
+    538.5,
+    10.21
+   ],
+   "evidence": "vrchol v lidare (10.21 m) je stožiar osvetlenia 0.85 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  },
+  {
+   "x": -27.2,
+   "z": -971.2,
+   "h": 6.3,
+   "lamp": [
+    -25.82,
+    -971.29
+   ],
+   "lidar": [
+    -27.0,
+    -971.5,
+    9.38
+   ],
+   "evidence": "vrchol v lidare (9.38 m) je stožiar osvetlenia 0.36 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  },
+  {
+   "x": 546.8,
+   "z": -838.2,
+   "h": 6.5,
+   "lamp": [
+    546.52,
+    -839.79
+   ],
+   "lidar": [
+    546.0,
+    -839.5,
+    6.83
+   ],
+   "evidence": "vrchol v lidare (6.83 m) je stožiar osvetlenia 1.53 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  },
+  {
+   "x": 550.8,
+   "z": 552.2,
+   "h": 8.5,
+   "lamp": [
+    551.45,
+    550.76
+   ],
+   "lidar": [
+    550.5,
+    551.5,
+    9.01
+   ],
+   "evidence": "vrchol v lidare (9.01 m) je stožiar osvetlenia 0.76 m od tohto bodu; na ortofote 2024 je na mieste trávnik alebo dlažba a tenký tieň stožiara, žiadna koruna (výrez lt.jpg)"
+  }
+ ]
+}

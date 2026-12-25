@@ -1,0 +1,179 @@
+{
+ "source": "Ortofotomozaika SR 2024 (GKÚ Bratislava, NLC), CC BY 4.0",
+ "note": "v58: obslužné a obytné cesty, ktorých os alebo šírku bolo možné zmerať na ortofote 2024. id = index cesty (OSM + Sobôtka), x,z = pôvodný prvý bod (kontrola totožnosti), p = nová os, width = šírka vozovky v m. Každá položka je meranie danej cesty.",
+ "roads": [
+  {
+   "id": 133,
+   "p": [
+    [
+     -1280,
+     207.2
+    ],
+    [
+     -1262,
+     212.5
+    ],
+    [
+     -1241,
+     222.3
+    ],
+    [
+     -1218.5,
+     232.5
+    ]
+   ],
+   "evidence": "ortofoto 2024: asfaltový pruh pred budovou leží 3 m severovýchodne od pôvodnej osi; pôvodná os viedla cez rad stromov a stojace autá (výrez g133.jpg)",
+   "x": -1280,
+   "z": 207.2
+  },
+  {
+   "id": 142,
+   "p": [
+    [
+     -1589.9,
+     453
+    ],
+    [
+     -1593.3,
+     440.2
+    ],
+    [
+     -1597.0,
+     430.0
+    ],
+    [
+     -1599.7,
+     421.0
+    ],
+    [
+     -1603.3,
+     412.0
+    ],
+    [
+     -1606.5,
+     403.9
+    ],
+    [
+     -1609.4,
+     397.6
+    ],
+    [
+     -1609.9,
+     389.5
+    ],
+    [
+     -1608.7,
+     382.3
+    ],
+    [
+     -1604.6,
+     376.1
+    ],
+    [
+     -1598.6,
+     369.6
+    ]
+   ],
+   "evidence": "ortofoto 2024: príjazd vedie asfaltovým dvorom pred garážami; pôvodná os bola v strede úseku 3–6 m západne, v poraste (výrez g142.jpg)",
+   "x": -1589.9,
+   "z": 453
+  },
+  {
+   "id": 479,
+   "p": [
+    [
+     -367.7,
+     871.0
+    ],
+    [
+     -335.0,
+     879.3
+    ],
+    [
+     -314.2,
+     886.9
+    ],
+    [
+     -299.7,
+     890.5
+    ],
+    [
+     -293.8,
+     891.9
+    ]
+   ],
+   "surface": "light",
+   "evidence": "ortofoto 2024: cesta z betónových panelov široká asi 8–9 m; pôvodná os ležala na jej severnom okraji, o 3–4,5 m severnejšie (výrez g479.jpg). Východný koniec je mimo dostupného ortofota – ponechaný.",
+   "x": -367.7,
+   "z": 866.5
+  },
+  {
+   "id": 834,
+   "width": 4.0,
+   "evidence": "ortofoto 2024, narovnaný pás s834b.jpg: asfalt od −2,1 do +1,7 m od osi (šírka 3,8 m), po oboch stranách trávnik; v modeli 6 m",
+   "x": -107.4,
+   "z": -558.2
+  },
+  {
+   "id": 835,
+   "width": 4.6,
+   "evidence": "ortofoto 2024, narovnaný pás s834.jpg: asfalt od −1,9 do +2,7 m od osi (šírka 4,6 m); v modeli 6 m",
+   "x": -50.5,
+   "z": -653.8
+  },
+  {
+   "id": 836,
+   "width": 3.2,
+   "p": [
+    [
+     17.2,
+     -454.2
+    ],
+    [
+     23.7,
+     -466.64
+    ],
+    [
+     57.38,
+     -521.23
+    ],
+    [
+     81.73,
+     -562.1
+    ],
+    [
+     88.9,
+     -571.8
+    ]
+   ],
+   "evidence": "ortofoto 2024, narovnaný pás s834b.jpg: asfalt od −2,9 do +0,3 m od osi (šírka 3,2 m), napravo 2,5 m trávnika; v modeli 6 m v pôvodnej osi. Uzly križovatiek ponechané.",
+   "x": 17.2,
+   "z": -454.2
+  },
+  {
+   "id": 837,
+   "width": 4.4,
+   "p": [
+    [
+     -81.1,
+     -603.7
+    ],
+    [
+     -71.15,
+     -596.96
+    ],
+    [
+     47.73,
+     -526.14
+    ],
+    [
+     58.4,
+     -520.6
+    ]
+   ],
+   "evidence": "ortofoto 2024, narovnaný pás s834b.jpg: asfalt od −1,3 do +2,9 m od osi (šírka 4,2 m), naľavo trávnik a dláždené vjazdy; v modeli 6 m. Uzly križovatiek ponechané.",
+   "x": -81.1,
+   "z": -603.7
+  }
+ ]
+}
