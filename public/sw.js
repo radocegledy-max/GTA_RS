@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v63.00, sklad pri moste, doskový dom 4050, garážové brány)
-const CACHE_NAME = 'gta-rs-3d-v63.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v64.00, dom 4050 má dve podlažia)
+const CACHE_NAME = 'gta-rs-3d-v64.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
