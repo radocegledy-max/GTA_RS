@@ -11,6 +11,7 @@ import {isShopForecourt,addShopForecourt} from './rybarskaShop.js';
 import {loadingSign} from './loadingWall.js';
 import {streetProfile,streetWidthAt} from './roadFits.js';
 import {lots53} from './roadAreas53.js';
+import {terrainFit54} from './terrainFit54.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -586,7 +587,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   // v53: lets trees, fences and furniture stand on the carved bank instead of the level above it.
   dem.channelDepth = rimavaChannel.depthAt;
 
-  let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null;
+  let terGeo = null, terPos = null, terVertCount = 0, terSubStart = 0, terTotalVerts = 0, terLock = null, terSeamSnaps = null, terFit = null;
   {
     const res = (dem.res - 1) * 2 + 1;
     const span = dem.span;
@@ -683,11 +684,13 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
     }
     let first=cols*rows;
+    const quadPatch=Int32Array.from(isInsetQuad,v=>-1-v),insetRange=[idx.length,0];
     for(const inset of insets){
       inset.append(dem,pos,uv,idx,cols,rows,extra,first);
       first+=inset.vertices;
     }
     terSubStart = first;
+    insetRange[1]=idx.length;
     // Emit 4x4 (3.94 m spacing) subdivided terrain patches along River Rimava & ALL sloped roads.
     // Inset quads (kosickaPumpGround, narcisovaGround, westWorksGround) share the same 4x4 spacing,
     // so only lock boundary vertices touching UN-SUBDIVIDED coarse quads, and record seam snaps so
@@ -702,6 +705,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       const lockRight = !isFine(r, c + 1);
       const i00 = r * cols + c, i10 = i00 + 1, i01 = i00 + cols, i11 = i01 + 1;
       const p0 = first;
+      quadPatch[r * qCols + c] = p0;
       for (let sr = 0; sr <= SUB; sr++) {
         const fv = sr / SUB;
         const z = z0 + fv * step;
@@ -754,6 +758,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     terTotalVerts = first;
     terLock = lock;
     terSeamSnaps = seamSnaps;
+    terFit = terrainFit54({pos,idx,cols,qCols,qRows,extra,half,step,SUB,quadPatch,insetRange,lock,seamSnaps,count:first});
   }
 
   const pointHitsCarRoad = (px, pz, skipRoadIdx, extraPad = 0.45) => {
@@ -1448,7 +1453,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       }
       return false;
     };
-    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk,carRoadHeightAt,nearCarBridge);
+    addMappedWalks(roadBuilder,dem,mats,osm.walks,addZebraCrosswalk,carRoadHeightAt,nearCarBridge,terFit?.topAt);
 
     for (let rIdx = 0; rIdx < allRoads.length; rIdx++) {
       const rd = allRoads[rIdx];
@@ -1931,6 +1936,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
 
   // Rekreačná oblasť Kurinec – Zelená voda (lake, 6 thermal pools, 286 cottages, cycleway & roads)
   buildKurinec90(cityRoot, dem, mats, colliderGrid);
+  // v54: the ground goes below every paved surface that it would cover.
+  if (terFit?.fitUnder(cityRoot, mats, globalThis.__terrainFit54Log)) {
+    terGeo.attributes.position.needsUpdate = true;
+    terGeo.computeVertexNormals();
+  }
 
   scene.add(cityRoot);
 
