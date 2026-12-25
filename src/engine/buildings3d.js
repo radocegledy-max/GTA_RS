@@ -364,6 +364,7 @@ import wallDetails from '../data/rs-wall-details.json' with { type: 'json' };
 import { photoPaint53 } from './photoPaint53.js';
 import { facadePaint53, facadeMaterial53 } from './facades53.js';
 import { facadePaint63, facadeMaterial63, facadeBands63 } from './facades63.js';
+import { bays64 } from './windows64.js';
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
@@ -1156,6 +1157,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       let bays=isParty || closed(i) || cat==='garage' ? [] :
         checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(layoutModel56(b),i,seg,groundAt,street,access && !b.homeDoors?.[i]);
       bays=handBays56(b,bays);
+      bays=bays64(b,i,bays,seg);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
       if (b.i===6089) bays=westHomeBays(b,i,seg,groundAt,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
