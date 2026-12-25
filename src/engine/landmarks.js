@@ -2275,37 +2275,53 @@ export function buildRimavskaSobotaLandmarks(scene, dem, mats, scanCoverage = nu
     root.add(pg);
     colliders.push({ type: 'obox', cx: px, cz: pz, hw: 8.1, hd: 6.6, rotY: 0.62 });
 
-    // 2) Sídlisko Rimava Ice-Cream Stand ("ZMRZLINA", -377.5, 190.5)
-    //    Verified by SRF1 colorful canopy cluster on the footpath edge facing #2319 / #2229
-    const zx = -377.5, zz = 190.5;
-    const zy = dem.heightAt(zx, zz) + 0.10;
+    // 2) Ice-cream stand on Jánošíkova, next to garage row 2235. Place, size
+    //    and roof come from the 2024 orthophoto and the airborne scan: a pair
+    //    of white hipped roofs 9.2 x 5.0 m, 3.7 m high, and a paved terrace
+    //    with two dark parasols on the south-west side.
+    const zx = -589.1, zz = 86.4, zr = -0.764;
+    const zy = dem.heightAt(zx, zz) + 0.06;
     const zm = new THREE.Group();
+    zm.name = 'IceCreamStand';
     zm.position.set(zx, zy, zz);
-    zm.rotation.y = -0.62;
-    const zmWall = new THREE.MeshStandardMaterial({ color: 0xfaf6ee, roughness: 0.62 });
-    const zmBase = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.56 });
-    const zmRoof = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55, metalness: 0.25 });
-    const zmCounter = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.32, metalness: 0.45 });
-    // Timber deck apron + kiosk body + service window + red-and-white striped awning + ZMRZLINA fascia
-    addBox(zm, pgWood, 0, 0.06, 0.65, 5.2, 0.12, 4.2, false);
-    addBox(zm, zmBase, 0, 0.54, 0, 4.4, 1.04, 2.7);
-    addBox(zm, zmWall, 0, 1.82, 0, 4.4, 1.56, 2.7);
-    addBox(zm, zmRoof, 0, 2.72, 0, 4.75, 0.28, 3.1);
-    addBox(zm, mats.glassCurtain, 0, 1.66, 1.37, 3.1, 1.08, 0.06, false);
-    addBox(zm, zmCounter, 0, 1.08, 1.54, 3.3, 0.09, 0.42, false);
-    // Striped red & white café awning over the serving counter
-    for (let s = 0; s < 9; s++) {
-      const aw = new THREE.Mesh(new THREE.BoxGeometry(0.49, 0.06, 1.35), s % 2 === 0 ? zmBase : zmWall);
-      aw.position.set(-1.96 + s * 0.49, 2.34, 1.92);
-      aw.rotation.x = 0.30;
-      aw.castShadow = true;
-      zm.add(aw);
+    zm.rotation.y = zr;
+    const zmWall = new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.62 });
+    const zmRoof = new THREE.MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.5, side: THREE.DoubleSide, flatShading: true });
+    const zmDark = new THREE.MeshStandardMaterial({ color: 0x2b2830, roughness: 0.8, side: THREE.DoubleSide, flatShading: true });
+    const zmPave = new THREE.MeshStandardMaterial({ color: 0xb9b2a4, roughness: 0.9 });
+    const zmCounter = new THREE.MeshStandardMaterial({ color: 0xc9ced2, roughness: 0.32, metalness: 0.45 });
+    addBox(zm, zmPave, -0.6, -0.12, 2.6, 11.4, 0.30, 11.2, false);
+    addBox(zm, zmWall, 0, 1.30, -0.35, 8.4, 2.50, 3.5);
+    for (const sx of [-2.1, 2.1]) {
+      addBox(zm, mats.glassCurtain, sx, 1.72, 1.42, 3.2, 1.15, 0.06, false);
+      addBox(zm, zmCounter, sx, 1.08, 1.56, 3.4, 0.08, 0.40, false);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.05, 4, 1), zmRoof);
+      cap.rotation.y = Math.PI / 4;
+      cap.position.set(sx * 1.1, 3.17, 0);
+      cap.castShadow = true;
+      zm.add(cap);
     }
-    const zmSign = makeSignboard('ZMRZLINA', 'Čerstvá talianska zmrzlina • Sídlisko Rimava', '#e63946', '#ffffff', 4.3, 0.72, '#fde047');
-    zmSign.position.set(0, 3.16, 1.48);
+    addBox(zm, zmWall, 0, 2.62, 0, 9.3, 0.10, 4.8);
+    for (const ex of [-4.45, 0, 4.45]) addBox(zm, zmCounter, ex, 1.32, 2.25, 0.08, 2.55, 0.08, false);
+    addBox(zm, zmWall, 3.4, 1.05, -3.3, 2.2, 2.1, 1.9);
+    for (const [ux, uz] of [[-2.15, 5.9], [2.05, 5.85]]) {
+      addBox(zm, zmCounter, ux, 1.25, uz, 0.06, 2.5, 0.06, false);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(2.55, 0.62, 4, 1, true), zmDark);
+      shade.rotation.y = Math.PI / 4;
+      shade.position.set(ux, 2.66, uz);
+      shade.castShadow = true;
+      zm.add(shade);
+      for (const dx of [-0.95, 0.95]) {
+        addBox(zm, mats.benchWood, ux + dx, 0.74, uz, 0.75, 0.05, 1.3, false);
+        addBox(zm, zmCounter, ux + dx, 0.38, uz, 0.07, 0.70, 0.07, false);
+        for (const dz of [-0.95, 0.95]) addBox(zm, mats.benchWood, ux + dx, 0.45, uz + dz, 0.42, 0.06, 0.38, false);
+      }
+    }
+    const zmSign = makeSignboard('ZMRZLINA', '', '#ffffff', '#c62839', 4.0, 0.55, '#c62839');
+    zmSign.position.set(0, 2.62, 2.46);
     zm.add(zmSign);
     root.add(zm);
-    colliders.push({ type: 'obox', cx: zx, cz: zz, hw: 2.4, hd: 1.6, rotY: -0.62 });
+    colliders.push({ type: 'obox', cx: zx, cz: zz, hw: 4.5, hd: 2.2, rotY: zr });
   }
 
   // =========================================================================

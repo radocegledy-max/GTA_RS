@@ -658,6 +658,8 @@ def pack(works, size=2048, gap=4):
     walls = {w['key']: w for w in load_walls()}
     # Decisions after looking at every picture.
     review = json.loads((ROOT/'scripts/photo-walls-review.json').read_text())
+    # Only walls that are whole and clean when seen in the game's own shape.
+    only = set(review['only'])
     best = {}
     for work in works:
         plan = {r['key']: r for r in json.loads((work/'plan.json').read_text())}
@@ -666,7 +668,7 @@ def pack(works, size=2048, gap=4):
             if key not in walls or key in review['drop'] or r['solid'] < .75 and key not in review['keep']:
                 continue
             if share > best.get(key, (0,))[0]:
-                best[key] = share, next((work/'walls').glob(key+'.*')), key not in review['skip'] and (approved(r, share) or key in review['keep'])
+                best[key] = share, next((work/'walls').glob(key+'.*')), key in only
     looks = defaultdict(list)
     ready = {}
     with Pool(4) as pool:
@@ -675,18 +677,16 @@ def pack(works, size=2048, gap=4):
         w = walls[key]
         img, paint, seen = done[key]
         scale = img.shape[1]/w['seg']
+        # Shade turns white render blue or violet. That is light, not paint.
+        blue, green, red = (float(v) for v in paint)
+        if blue > red*1.02 or green < min(red, blue)*.985:
+            if shown:
+                ready[key] = img, scale
+            continue
         look = dict(n=[round(w['nx'], 3), round(w['nz'], 3)], a=round(w['seg']*w['h']*share), c='#%02x%02x%02x' % tuple(int(v) for v in paint[::-1]), w=[])
         looks[key.split('_')[0]].append(look)
         if shown:
-            ready[key] = img, look, seen, scale
-            continue
-        # Remains of cars, trees or neighbours: only the paint is of use.
-        if key in review['skip']:
-            continue
-        # A balconied front stays modelled. It still lends two windows.
-        for n, (a, b, c, d) in enumerate(sorted(seen, key=lambda b: -(b[2]-b[0])*(b[3]-b[1]))[:2]):
-            walls[f'{key}:{n}'] = dict(w, h=(d-b)/scale)
-            ready[f'{key}:{n}'] = img[b:d, a:c], look, [(0, 0, c-a, d-b)], scale
+            ready[key] = img, scale
 
     def order(key):
         w = walls[key]
@@ -697,7 +697,7 @@ def pack(works, size=2048, gap=4):
     for lo in range(0, len(pending), 40):
         # Shelves waste little when neighbours of similar height follow each other.
         for key in sorted(pending[lo:lo+40], key=lambda k: -walls[k]['h']):
-            img, look, seen, scale = ready[key]
+            img, scale = ready[key]
             img = cv2.copyMakeBorder(img, gap, gap, gap, gap, cv2.BORDER_REPLICATE)
             h, w = img.shape[:2]
             if shelf and shelf[0]+w > size:
@@ -708,10 +708,7 @@ def pack(works, size=2048, gap=4):
             x, y = shelf[:2]
             pages[-1]['img'][y:y+h, x:x+w] = img
             pages[-1]['keys'].append(key)
-            if ':' not in key:
-                out[key] = [len(pages)-1, x+gap, y+gap, x+w-gap, y+h-gap]
-            for a, b, c, d in seen[:6]:
-                look['w'].append([len(pages)-1, x+gap+a, y+gap+b, x+gap+c, y+gap+d, round((c-a)/scale, 2), round((d-b)/scale, 2)])
+            out[key] = [len(pages)-1, x+gap, y+gap, x+w-gap, y+h-gap]
             shelf = [x+w, y, max(shelf[2], h)]
     folder = ROOT/'public/textures/photo-walls'
     folder.mkdir(parents=True, exist_ok=True)

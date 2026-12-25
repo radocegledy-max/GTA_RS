@@ -107,6 +107,26 @@ export function landingSlot(id,edge,x){
   return landingAxes[id]?.[edge]?.some(c=>Math.abs(c-x)<.05);
 }
 
+// Entrances confirmed on site by a resident in December 2026. The position
+// follows the canopies and stairwell housings in the 2024 orthophoto. The
+// contour often breaks at the door, `join` then spans two edges.
+const residentDoors={
+  602:[{edge:3,x:1.88},{edge:7,x:1.9},{edge:11,join:true},{edge:16,x:1.9}],
+  605:[{edge:3,x:1.9},{edge:7,x:9.46}],
+  606:[{edge:4,join:true},{edge:0,x:5.94}],
+  2234:[{edge:7,x:12.15}],
+  2236:[{edge:7,x:12.2}],
+  2311:[{edge:8,join:true}]
+};
+export function residentEntries(b,edges){
+  return (residentDoors[b.i]??[]).flatMap(({edge,x,join})=>{
+    const e=edges[edge];
+    if(!e)return [];
+    const span=join?e.len+edges[(edge+1)%edges.length].len:undefined;
+    const at=x??span/2;
+    return at<(span??e.len)-.71?[{edge,x:at,...(span&&{span}),confirmed:true,resident:true}]:[];
+  });
+}
 export function surveyedEntries(b,edges){
   // Several original contours introduce a harmless extra vertex right
   // at the door centre. Keep the two edge IDs for paint and collision.

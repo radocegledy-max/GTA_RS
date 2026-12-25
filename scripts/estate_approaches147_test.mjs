@@ -644,7 +644,10 @@ test('Tomášová 833/70 · six rear recesses line up with the red returns in al
 
 test('Športová 1539 · four aligned stairs, eight residential levels and no landings on lift projections',()=>{
   const b=find(602),info=blockInfo(b),before=structuredClone(b);
-  const primary=blockEntrance(b,null,terrain(b));
+  const all=blockEntrance(b,null,terrain(b)),surveyed=d=>!d.resident;
+  // A resident confirmed the four park-side doors in December 2026.
+  assert.deepEqual(all.positions.filter(d=>d.resident).map(d=>d.edge),[3,7,11,16]);
+  const primary={positions:all.positions.filter(surveyed),stairs:all.stairs.filter((_,j)=>surveyed(all.positions[j]))};
   assert.equal(info.floors,8);near(info.pitch,2.85);
   assert.deepEqual(primary.positions.map(t=>t.edge),[20,20,21,22]);
   assert.deepEqual(primary.positions.map(t=>t.inferred),[false,true,true,true]);
@@ -663,8 +666,8 @@ test('Športová 1539 · four aligned stairs, eight residential levels and no la
   assert.equal(openings.filter(c=>c.row>=0&&!c.landing).length,120);
   renderCityBlockEntries90(b,info,primary.positions,{addQuad(){assert.fail('duplicate approach');}},dem);
   const solids=[],geom=buildLoD3Buildings([b],dem,mats,builder,{addPolygon(p){solids.push(p);}},atlas);
-  assert.equal(solids.length,5);
-  assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch')?.count,4);
+  assert.equal(solids.length,9);
+  assert.equal(geom.children.find(o=>o.material?.name==='shopDoorArch')?.count,8);
   assert.deepEqual(b,before);
 });
 

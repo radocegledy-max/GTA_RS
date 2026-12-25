@@ -245,3 +245,18 @@ Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 3
 - `drop` v `scripts/photo-walls-review.json`: obrázok nie je stena (obloha, zeleň, auto), nepoužije
   sa ani jeho farba.
 - Čierny držiak kamery na strmých záberoch vysokých domov sa odstraňuje (`mount_of`).
+
+### Oprava mesta v49
+
+- Okrem silových budov 4086, 4143 a 4157 zrušené delenie na krídla (`q` v `src/data/aerial-buildings.json`, zavedené vo v44).
+  Vyrábalo zvislé „čepele“ nad strechami, holé hranoly medzi krídlami a vyraďovalo ručné
+  modely (škola 4503, RS Clinic 2458, obchody na Hviezdoslavovej, čerpačka 5152).
+- Zvislé posuny `d` majú len budovy bez ručného modelu. Nové sú rozdielom mediánu DMP 1.0
+  a vykresleného modelu nad vnútrom pôdorysu, nahor najviac 1,2 m, aby nepribudlo podlažie.
+- Fotografie sú iba na 174 stenách zo zoznamu `only` v `scripts/photo-walls-review.json`:
+  celé, ostré, bez záplat. Požičané okná na nefotených stenách sú zrušené. Farba z fotografie
+  zostáva, okrem modrých a fialových odtieňov z tieňa.
+- Mostovky pribudli na Cukrovarskej, Žánovskej, Košickej, Kirejevskej, Tormáši a dvoch
+  ďalších cestách (`decks` v `src/data/aerial-ground.json`).
+- `residentDoors` v `src/engine/blockStairs.js`: vchody potvrdené obyvateľom mesta.
+- Stánok so zmrzlinou stojí pri Jánošíkovej podľa ortofotomapy 2024.
