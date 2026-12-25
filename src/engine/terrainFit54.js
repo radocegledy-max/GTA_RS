@@ -9,7 +9,7 @@
 // Flat surfaces a person walks or drives on. Lawns, ballast and water
 // belong to other parts of the model and keep their own rules.
 const PAVED=['sidewalk','roadPlain','roadMarked','parkingLot','westTrail','cycleway','cobble',
-  'hlavneRoadGranite','hlavnePlazaGranite','bayMark','roadGravel54','roadEarth54','roadSett54','lotAsphalt54','lotPavers54','bayLine54'];
+  'hlavneRoadGranite','hlavnePlazaGranite','bayMark','roadGravel54','roadEarth54','roadSett54','roadLight54','lotAsphalt54','lotPavers54','bayLine54'];
 const DETECT=.025;  // ground closer than this below a surface shows through
 const CLEAR=.05;    // where it does, it is taken this far below
 const DEEP=1.6;     // a surface this far under the ground is not a street on it

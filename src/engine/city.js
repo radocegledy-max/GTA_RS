@@ -14,6 +14,9 @@ import {lots53} from './roadAreas53.js';
 import {terrainFit54} from './terrainFit54.js';
 import {sidewalkCuts54} from './sidewalkCuts54.js';
 import {walkFits54} from './walkFits54.js';
+import {roadSurface54} from './roadSurface54.js';
+import {openStream54,addCulverts54} from './streams54.js';
+import {addParking54} from './parking54.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -1112,6 +1115,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     }
 
     const Lr = [], Rr = [], Lc = [], Rc = [], Ls = [], Rs = [], vs = [], onBridge = [], outNormals = [];
+    const surf54 = roadKey === 'roadPlain' && roadIdx >= 0 ? roadSurface54(mats, roadIdx, road) : null;
     const cuts54 = withSidewalks && roadIdx >= 0 ? sidewalkCuts54(roadIdx, road, pts, vAccArr) : null;
     for (let i = 0; i < pts.length; i++) {
       const [x, z] = pts[i];
@@ -1247,11 +1251,11 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
         for(let l=0;l<along;l++)for(let k=0;k<across;k++){
           const a=k/across,b=(k+1)/across,c=l/along,d=(l+1)/along;
           const s=v0+(v1-v0)*c,t=v0+(v1-v0)*d;
-          roadBuilder.addQuad(roadKey,point(a,c),point(a,d),point(b,d),point(b,c),
+          roadBuilder.addQuad(surf54?surf54(vAccArr[i]):roadKey,point(a,c),point(a,d),point(b,d),point(b,c),
             [a,s],[a,t],[b,t],[b,s],[0,1,0]);
         }
       }else {
-        roadBuilder.addQuad(roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0],cycle?.rgb);
+        roadBuilder.addQuad(surf54?surf54(vAccArr[i]):roadKey,Lr[i],Lr[i+1],Rr[i+1],Rr[i],[0,v0],[0,v1],[1,v1],[1,v0],[0,1,0],cycle?.rgb);
         if(cycle)addCycleLine(roadBuilder,[Lr[i],Lr[i+1]],[Rr[i],Rr[i+1]],cycle,vAccArr[i]);
       }
 
@@ -1596,14 +1600,16 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     const deck = deckLevel(dem, x, z, 7);
     return deck && deck.y - dem.heightAt(x, z) > 1.5 ? null : dem.heightAt(x, z) + 0.165;
   }});
-  for (const ww of (osm.waterways || [])) {
+  for (const [wi, ww] of (osm.waterways || []).entries()) {
     const isRiver = ww.t === 'river';
     if(isRiver && ww.n==='Rimava'){
       buildRimava(ww.p,dem,mats,roadBuilder);
       continue;
     }
-    addStreet(ww.p || [], isRiver ? 16.0 : 3.4, 'waterRimava', false, 12.0, isRiver ? 0.085 : 0.072);
+    for (const part of isRiver ? [ww.p || []] : openStream54(wi, ww)) addStreet(part, isRiver ? 16.0 : 3.4, 'waterRimava', false, 12.0, isRiver ? 0.085 : 0.072);
   }
+  addCulverts54(roadBuilder, dem, carRoadHeightAt);
+  addParking54(roadBuilder, dem, terFit?.topAt, (x, z) => colliderGrid.contains(x, z));
   for (const wa of (osm.waterAreas || [])) {
     let pts = wa.p || [];
     if (pts.length < 3) continue;
