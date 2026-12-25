@@ -1,0 +1,214 @@
+{
+ "source": "ÚGKK SR, DMP 1.0 a DMR 5.0 (letecké laserové skenovanie 2019–2020), CC BY 4.0; Ortofotomozaika SR 2024, GKÚ Bratislava a NLC; pozemný sken SRF1 (2026) v public/scan-tiles. Výšky v metroch nad uličnou základňou budovy (yg + 0,14).",
+ "models": {
+  "2469": {
+   "name": "VÚB, Francisciho 628/1 – juhovýchodná časť",
+   "h": 12.1,
+   "was": 4.45,
+   "evidence": {
+    "lidar": {
+     "n": 650,
+     "flat": 12.11,
+     "p2": 11.9,
+     "p98": 12.6,
+     "fit": 0.09
+    },
+    "ortho": "súvislá sivá plochá strecha s #2468, bez schodu",
+    "ground": "žiadne body pozemného skenu"
+   },
+   "note": "Okná horných podlaží nie sú doložené – stena nad prízemím ostáva slepá."
+  },
+  "3071": {
+   "name": "Mlynská, súp. č. 5046 – hala",
+   "drop": [
+    "civicFix90"
+   ],
+   "c": "industrial",
+   "was": 3.2,
+   "roof": {
+    "q": [
+     {
+      "t": "g",
+      "o": [
+       93.41,
+       744.15
+      ],
+      "y": 11.56,
+      "a": [
+       -0.8586,
+       -0.5127
+      ],
+      "s": [
+       0.277,
+       0.285
+      ]
+     }
+    ],
+    "m": "roofFlatWhite",
+    "c": [
+     159,
+     341,
+     253
+    ],
+    "rgb": [
+     112,
+     158,
+     134
+    ]
+   },
+   "blankAbove": 0,
+   "panels": {
+    "o": [
+     93.41,
+     744.15
+    ],
+    "a": [
+     -0.8586,
+     -0.5127
+    ],
+    "side": -1,
+    "s": 0.277,
+    "y": 11.56,
+    "d": [
+     1.0,
+     8.9
+    ],
+    "u": [
+     [
+      -19.4,
+      -11.3
+     ],
+     [
+      -10.0,
+      -0.1
+     ],
+     [
+      1.0,
+      9.0
+     ],
+     [
+      10.1,
+      19.9
+     ]
+    ],
+    "cols": [
+     5,
+     6,
+     5,
+     6
+    ],
+    "rows": 5
+   },
+   "evidence": {
+    "lidar": {
+     "n": 2827,
+     "eave": 9.0,
+     "ridge": 11.56,
+     "fit": 0.04
+    },
+    "ortho": "zelená sedlová strecha, na juhozápadnej rovine 4 polia fotovoltiky (ev/rect_3071.jpg)",
+    "ground": "81 bodov pozemného skenu, steny nevidno"
+   },
+   "note": "Bunker so šiestimi priečkami a kopami štrku bol vymyslený (civicFixes90). Okná, brány a farba stien nie sú doložené – steny sú slepé, sivé.",
+   "x": "#9d9f9b"
+  },
+  "6069": {
+   "name": "Sobôtka – dom so sedlovo-valbovou strechou",
+   "was": 2.85,
+   "layoutH": 2.85,
+   "blankAbove": 2.85,
+   "roof": {
+    "q": [
+     {
+      "t": "h",
+      "o": [
+       -2296.03,
+       -609.19
+      ],
+      "y": 10.5,
+      "a": [
+       0.1045,
+       0.9945
+      ],
+      "s": [
+       0.42,
+       0.42
+      ],
+      "hip": [
+       0.49,
+       20
+      ]
+     }
+    ]
+   },
+   "evidence": {
+    "lidar": {
+     "n": 696,
+     "eave": 7.8,
+     "ridge": 10.5,
+     "hipSouth": "8,2 m na okraji, 10,4 m o 4,5 m ďalej"
+    },
+    "ortho": "škridlová strecha s valbou na juhu, tieň na západ",
+    "bu": "ZBGIS BU 5,0 m (vedľajšia stavba) – nesedí s lidarom ani tieňom",
+    "ground": "žiadne body pozemného skenu"
+   },
+   "note": "Pôvodné otvory prízemia ostali; stena nad 2,85 m je slepá (okná poschodia nie sú doložené). Strecha na ortofote presahuje pôdorys o 1–1,5 m na oboch pozdĺžnych stranách – pôdorys je zrejme užší než dom."
+  },
+  "1724": {
+   "name": "Školská budova č. 3115",
+   "h": 17.05,
+   "was": 13.71,
+   "shiftBays": 1,
+   "evidence": {
+    "lidar": {
+     "eave": 17.05,
+     "ridge": 18.7,
+     "bay": 19.5,
+     "mast": 27.8
+    },
+    "ground": "steny 2 a 3 v pozemnom skene do 17,5–17,7 m",
+    "bu": "ZBGIS BU 19,0 m = hrebeň"
+   },
+   "note": "Galérie a čelo sú zamerané od rímsy nadol, posunuli sa s ňou. Pás pod nimi (prízemie za zeleňou) je slepý. Okná strán 0 a 1 sú generované, posunuté o rovnaký rozdiel."
+  },
+  "2564": {
+   "name": "B. Bartóka 1047/22",
+   "was": 12.48,
+   "roof": {
+    "q": [
+     {
+      "t": "h",
+      "o": [
+       -143.77,
+       196.73
+      ],
+      "y": 12.38,
+      "a": [
+       0.997,
+       0.0774
+      ],
+      "s": [
+       0.699,
+       0.657
+      ],
+      "hip": [
+       0.87,
+       2.49
+      ]
+     }
+    ]
+   },
+   "evidence": {
+    "lidar": {
+     "n": 559,
+     "eave": 8.2,
+     "ridge": 12.38,
+     "fit": 0.1
+    },
+    "ground": "rovina strechy v pozemnom skene od steny (ev/gx_2564_0.jpg, gx_2564_11.jpg), rímsa 7,6 m, hrebeň 12,2 m (ev/gw_2564.jpg)",
+    "bu": "ZBGIS BU 13,0 m = vrchol"
+   },
+   "note": "Tretí rad okien (10,24–11,97 m) ležal nad odkvapom – vypustený. Zamerané otvory prvých dvoch radov ostali; v skene sú asi o 1,1 m nižšie (základňa budovy sa po oprave terénu zdvihla o 1,10 m, otvory sa neposunuli) – neopravené, patrí oknám."
+  }
+ }
+}

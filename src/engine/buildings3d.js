@@ -366,6 +366,7 @@ import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
 import {renderRoof53} from './roofFixes53.js';
 import {renderTerraceRail54} from './roofFixes54.js';
+import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -1143,7 +1144,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const access=!b.noEntry && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
-        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(layoutModel56(b),i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+      bays=handBays56(b,bays);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
       if (b.i===6089) bays=westHomeBays(b,i,seg,groundAt,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
@@ -1498,6 +1500,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     };
 
     renderTerraceRail54(b,yTop,bldBuilder);
+    renderHand56(b,yTop,bldBuilder);
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {

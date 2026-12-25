@@ -637,7 +637,10 @@ export const schoolFrontKeys=Object.freeze([...plans.keys()]);
 const schools=new Set(schoolFrontKeys.map(key=>parseInt(key,10)));
 const burgundy=tone('973b3c'),sage=tone('6c8c89'),sand=tone('cdb083');
 export function renderSchoolFront(b,i,builder,base,dem,collision){
-  if(b.i===1724&&(i===2||i===3)&&b.p.length===4&&b.h>13.45&&b.h<14.25&&!(b.f?.[i]&1)){
+  // 13.71 m was the BU top less an assumed roof; the airborne scan puts
+  // the eave at 17.05 m (hand-models56.json). The galleries are measured
+  // down from the cornice, so they follow it; the wall below stays blank.
+  if(b.i===1724&&(i===2||i===3)&&b.p.length===4&&(b.h>13.45&&b.h<14.25||b.h===17.05)&&!(b.f?.[i]&1)){
     if(i===3)return end1724(b,builder,base,dem,schoolFace);
     galleries1724(b,builder,base,dem,schoolFace);
     return true;

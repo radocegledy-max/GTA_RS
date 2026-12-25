@@ -83,17 +83,20 @@ function upperLights(b,base,builder){
 
 // Street frames 2564_9 and 2564_11 show the entrance, small paired
 // windows, ochre courses and iron balcony. Full-height SRF1 returns give
-// two rows of taller lights above the cropping line.
-function bartok(f,edge,cells){
+// one row of taller lights above the cropping line. The returns once read
+// as a third row at 10.24–11.97 m are the roof: the airborne scan and the
+// roof plane of the SRF1 scan itself put the eave at 8 m and the ridge at
+// 12.4 m (hand-models56.json), so nothing is drawn above `top`.
+function bartok(f,edge,cells,top=Infinity){
   if(edge===0){
     cells.push([6.36,7.48,1.64,2.92]);
     return;
   }
   if(edge===11){
     cells.push([1.54,3.63,null,3.25,'door'],[5.13,6.06,1.57,2.84],[6.74,7.69,1.57,2.84]);
-    for(const s of [1.50,3.24,5.68,7.77])cells.push([s-.52,s+.52,5.68,7.55],[s-.52,s+.52,10.24,11.97]);
+    for(const s of [1.50,3.24,5.68,7.77])cells.push([s-.52,s+.52,5.68,7.55]);
   }else{
-    for(const s of [1.32,3.78])cells.push([s-.49,s+.49,1.57,2.84],[s-.51,s+.51,5.68,7.55],[s-.51,s+.51,10.24,11.97]);
+    for(const s of [1.32,3.78])cells.push([s-.49,s+.49,1.57,2.84],[s-.51,s+.51,5.68,7.55]);
   }
   const ochre=tone('b49870');
   if(edge===11){
@@ -106,6 +109,7 @@ function bartok(f,edge,cells){
     for(const u of [.51,4.21])f.box(u-.03,u+.03,6.25,6.31,0,.91,steel);
   }
   for(const y of [4.22,5.08,8.65,9.35,12.22]){
+    if(y+.23>top)continue;
     f.box(0,f.L,y,y+.14,-.02,.16,ochre);
     f.box(0,f.L,y+.14,y+.23,-.02,.205,chalk);
   }
@@ -180,7 +184,7 @@ export function renderCentreFace54(b,edge,builder,base,dem,grid){
   if(!clinic && !(b.i===2564 && [0,9,11].includes(edge)))return false;
   const f=localFacade47(b,edge,builder,base),raw=[];
   if(clinic)hospital(f,raw);
-  else bartok(f,edge,raw);
+  else bartok(f,edge,raw,b.h);
   const cells=raw.map(([l,r,bottom,t,kind='window'])=>({
     l,r,b:bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-base-.04,t,kind
   }));
