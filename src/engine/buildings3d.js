@@ -365,6 +365,7 @@ import { photoPaint53 } from './photoPaint53.js';
 import { facadePaint53, facadeMaterial53 } from './facades53.js';
 import { facadePaint63, facadeMaterial63, facadeBands63 } from './facades63.js';
 import { bays64 } from './windows64.js';
+import { renderHouse4050_65 } from './house4050_65.js';
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
@@ -664,6 +665,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,addDoor);
     wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
 
+    if(idx===4050&&renderHouse4050_65(b,bldBuilder,dem,colliderGrid,addDoor,mats))continue;
     if(b.house60&&renderHouse1635(b,bldBuilder,colliderGrid))continue;
     if(b.manor65){renderManor65(b,bldBuilder,dem,colliderGrid);continue;}
     if((idx===5759||idx===5718)&&renderWestDoors86(b,bldBuilder,colliderGrid))continue;

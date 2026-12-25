@@ -1,4 +1,4 @@
-// v63: the depot by the bridge (6535/5798/5809), the board cladding of 4050
+// v63: the depot by the bridge (6535/5798/5809), the withdrawn cladding of 4050
 // and the walls where a door or gate replaced a window (3126, 5082, 5083).
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -72,29 +72,21 @@ for(const key of ['6535_8','5798_1'])assert.equal(depotTint63(key),null);
 }
 
 // --- 4050 ----------------------------------------------------------------
+// v65: the board cladding read in v63 was wrong (the owner: rendered walls
+// with banded rustication). The entry is withdrawn; scripts/dom4050_65_test.mjs
+// covers the house as it is drawn now.
 {
-  const b=get(4050),q=clad.boards[4050];
+  const b=get(4050);
   assert.equal(b.p.length,28);
+  assert.equal(clad.boards[4050],undefined);
   for(let i=0;i<28;i++){
-    const on=q.edges.includes(i);
-    assert.equal(facadeMaterial63(b,i),on?'boards63':undefined);
-    assert.equal(!!facadePaint63(b,i),on);
-    assert.equal(facadeBands63(b,i).length,on?2:0);
+    assert.equal(facadeMaterial63(b,i),undefined);
+    assert.equal(facadePaint63(b,i),undefined);
+    assert.equal(facadeBands63(b,i).length,0);
   }
-  // The two long rear walls are on no picture.
-  assert.ok(!q.edges.includes(14)&&!q.edges.includes(15));
-  for(const [s,e,d] of q.bands)assert.ok(s<e&&e<b.h&&d>0&&d<.2);
-  // A plan that has moved drops the entry.
-  assert.equal(facadeMaterial63({...b,p:b.p.map(([x,z])=>[x+1,z])},1),undefined);
-  assert.equal(facadeMaterial63({...get(4190)},1),undefined);
-  let boards=0,plaster=0,bands=0;
-  buildLoD3Buildings([b],dem,mats,{
-    addQuad(k,a){if(k==='trimWhite')bands++;},addTri(){},
-    addPanel(k){if(k==='boards63')boards++;else if(k==='plasterClean')plaster++;}
-  },grid,scan);
-  assert.equal(boards,q.edges.length);
-  assert.ok(plaster>=1);
-  assert.ok(bands>=q.edges.length*q.bands.length*3);
+  let boards=0;
+  buildLoD3Buildings([b],dem,mats,{addQuad(){},addTri(){},addPanel(k){if(k==='boards63')boards++;}},grid,scan);
+  assert.equal(boards,0);
 }
 
 // --- doors and gates -------------------------------------------------------
