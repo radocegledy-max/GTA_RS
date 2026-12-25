@@ -22,10 +22,9 @@ export function prepareEstateFacades57(models){
     }
     if(b.i===4529&&n===38&&series.edges?.[4]){
       // Škultétyho 350. Four recessed rows above a commercial ground
-      // level. SRF1 4529_0 ends cleanly at 17.30 m (b.h = 16.88 m).
-      b.h=16.88;b.blockHeight=16.88;b.calibrated=false;b.estimate={source:'scan',h:16.88};
+      // level. The shop entrance aligns with the rightmost loggia.
       b.series={...series,floors:5,pitch:3.24,sill:1.83,
-        entrances:doors([4,9.44],[0,5.55],[30,5.75],[15,10.65]),edges:{...series.edges,4:{...series.edges[4],entryAxes:[3]}}};
+        entrances:doors([4,9.44]),edges:{...series.edges,4:{...series.edges[4],entryAxes:[3]}}};
     }
     if(b.i===853&&n===37){
       // Kirejevská 361. Photos 853_28 and _32. A tree masks part of the
@@ -80,7 +79,7 @@ export function paintEstateFacades57(b,i,bays,L,H,stripe,quad){
     }
     return {paint:[.925,.829,.792],bays};
   }
-  if(b.i!==4529||!shops[i]||b.series?.floors!==5||H<16.5)return;
+  if(b.i!==4529||!shops[i]||b.series?.floors!==5||H<16.9)return;
   // Do not touch the passage walls. All shop windows get simple glazing,
   // no invented signs or repeated interior prints.
   const upper=loggias57(bays);

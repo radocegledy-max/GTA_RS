@@ -22,7 +22,7 @@ function addLocalBox(builder, at, tx, tz, nx, nz, u0, u1, y0, y1, d0, d1, col) {
   builder.addQuad('plasterClean', p(u0, y0, d0), p(u1, y0, d0), p(u1, y0, d1), p(u0, y0, d1), [0, 0], [1, 0], [1, 1], [0, 1], [0, -1, 0], col);
 }
 
-export function renderHouseEntryWalkway90(builder, dem, wx, yDoorBase, wz, nx, nz, tx, tz, doorW, freeH, clearDist = 99) {
+export function renderHouseEntryWalkway90(builder, dem, wx, yDoorBase, wz, nx, nz, tx, tz, doorW, freeH) {
   const gDoor = dem.heightAt(wx + nx * 0.45, wz + nz * 0.45);
   const gOut = dem.heightAt(wx + nx * 1.15, wz + nz * 1.15);
   const thresholdY = Math.max(yDoorBase, gDoor + 0.14);
@@ -32,7 +32,7 @@ export function renderHouseEntryWalkway90(builder, dem, wx, yDoorBase, wz, nx, n
 
   // 1. Concrete doorstep landing + descending tread
   addLocalBox(builder, at, tx, tz, nx, nz, -halfW, halfW, -(rise + 0.35), 0.0, 0.0, 0.78, STEP_STONE);
-  if (rise > 0.22 && clearDist > 1.30) {
+  if (rise > 0.22) {
     addLocalBox(builder, at, tx, tz, nx, nz, -halfW, halfW, -(rise + 0.35), -rise * 0.5, 0.78, 1.12, STEP_STONE);
   }
 
@@ -58,11 +58,10 @@ export function renderHouseEntryWalkway90(builder, dem, wx, yDoorBase, wz, nx, n
     }
   }
 
-  // 3. Terrain-following paved garden walkway (chodníček) clamped strictly inside neighbor clearance
-  const startD = (rise > 0.22 && clearDist > 1.30) ? 1.12 : 0.78;
-  const maxSegs = Math.min(3, Math.floor(Math.max(0, clearDist - startD - 0.25)));
+  // 3. Terrain-following paved garden walkway (chodníček) 1.12..4.12 m from facade
+  const startD = rise > 0.22 ? 1.12 : 0.78;
   const wWalk = 0.62; // 1.24 m total width
-  for (let seg = 0; seg < maxSegs; seg++) {
+  for (let seg = 0; seg < 3; seg++) {
     const d0 = startD + seg * 1.0;
     const d1 = d0 + 1.0;
     const sample = (u, d) => {

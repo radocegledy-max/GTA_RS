@@ -92,7 +92,7 @@ function roznavska(b){
     edges[d.edge]=grid([]);
     if(d.span)edges[d.edge+1]=grid([]);
   }
-  b.series={...b.series,edges,entrances,floors:5,pitch:2.78,sill:1.25};
+  b.series={...b.series,edges,entrances,floors:5,pitch:2.82,sill:b.i===3334?1.53:1.28};
 }
 function tower(b){
   // Roof plan of 848/3. The 33.39 m returns cover the rectangular

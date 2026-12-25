@@ -16,7 +16,7 @@ const door=(edge,x,span)=>({edge,x,confirmed:true,...(span?{span}:{})});
 function length(b,i){return Math.hypot(b.p[i+1][0]-b.p[i][0],b.p[i+1][1]-b.p[i][1]);}
 
 export function prepareNovomeskeho150(b){
-  if(b.c!=='cinziak'||b.p.length!==26||!b.blockRoof||b.rf?.m!=='flat'||b.h<24.5||b.h>28.0||
+  if(b.c!=='cinziak'||b.p.length!==26||!b.blockRoof||b.rf?.m!=='flat'||b.h<26.2||b.h>28.0||
      b.p[1][0]!==-1632.7||b.p[22][1]!==233.8)return;
   // Two driveway doors and four red portals below the projecting
   // loggias. The two rightmost portals cross map vertex boundaries.

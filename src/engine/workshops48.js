@@ -131,7 +131,7 @@ export function renderWorkshop48(b,i,builder,base,dem){
     if(kind==='blue'){
       f.box(mid-.02,mid+.02,s,t,-.16,-.117,steel);
       f.box(mid-.27,mid-.08,s+.98,s+1.045,-.16,-.073,steel);
-    }else if(kind==='entry')f.face(l+.055,r-.055,t-.91,t-.054,-.138,undefined,'shopGlass');
+    }else if(kind==='entry')f.face(l+.055,r-.055,t-.91,t-.054,-.138,undefined,'winGlassModern');
   }
   return true;
 }

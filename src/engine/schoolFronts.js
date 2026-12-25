@@ -823,7 +823,7 @@ export function schoolFace(b,key,builder,base,dem,collision,[x,z],[a,c],plan){
     }
     const red=key==='6_1'&&isGate;
     if(red)face('plasterClean',l,r,s,t,d,burgundy);
-    else face(isGate?'garageWall':isDoor?'shopGlass':'shopGlass',l,r,s,t,d);
+    else face(isGate?'garageWall':isDoor?'shopGlass':'winGlassModern',l,r,s,t,d);
     const trim=key==='2827_23'?'winFrameDark':isGate||screen?'anthraciteMetal':'trimWhite';
     const divisions=red||gym?2:isGate?1:screen?7:isDoor?Math.max(2,Math.round(w/.9)):Math.max(1,Math.round(w/1.03));
     const posts=mullions?[l+.03,...mullions,r-.03]:seq(l+.03,(w-.06)/divisions,divisions+1);

@@ -271,3 +271,31 @@ Fotografia sa natiahne po výšku steny v hre. Skutočný žľab je v strede o 3
   pod strechou. To sú odhady, nie merania.
 - Bez zmeny zostávajú: štíty bytových domov, garáže, prístrešky, steny rodinných domov, ktoré
   skener videl ako plné, celá Sobôtka, budovy 2058, 3086 a 3127 a steny s reklamnou plochou.
+
+### Návrat zameraných budov v52
+
+Kontrolné testy v `scripts/*_test.mjs` strážia rozmery a okná budov zameraných
+zo skenu SRF1 a z fotografií. Vo verzii 42.79 prechádzali všetky; do v51 ich
+180 zlyhávalo. Príčinou boli hromadné prepisy z verzií 42.80 až 43.02
+(`fieldFixes90.js`, `surveyHeights.js`, zámena okenného skla za výkladové v
+desiatkach ručne robených budov). v52 ich vracia:
+
+- súbory ručne modelovaných budov, `surveyHeights.js` a `fieldFixes90.js` sú
+  späť v stave 42.79;
+- ostali opravy z testovacích kôl 43.03 až 43.05 (napr. Francisciho 629/3,
+  dvojveža 606, VELOX 5313, vchody na L. Svobodu) a ručné modely pridané neskôr
+  (Povstania 605, Mikszátha 4573, banky);
+- `src/data/later-fixes52.json` drží 91 budov, pri ktorých novšia výška alebo
+  tvar strechy sedí s leteckým modelom povrchu DMP 1.0 lepšie než profil z
+  42.79 (medián výšky nad pôdorysom a členitosť strechy; ručne modelované
+  budovy len pri rozdiele nad 2,5 m);
+- posuny výšok z leteckého skenu v `aerial-buildings.json` sú prepočítané na
+  vrátené modely, takže výsledná výška budovy sa nemení; pri 30 ručne
+  modelovaných budovách s rozdielom nad 1 m posun vypadol;
+- okná na holých stenách (`wall-infill.json`) sú vypočítané nanovo;
+- horné roviny striech blokov 2022 a 2355 sú podľa ortofotomapy 2024 z
+  bledomodrého plechu.
+
+Po zmene zlyháva 71 testov namiesto 180. Zvyšok sú rozdiely, ktoré vedome
+ostali (opravy z kôl 43.03 až 43.05, terén a cesty) alebo ešte neboli
+preverené.

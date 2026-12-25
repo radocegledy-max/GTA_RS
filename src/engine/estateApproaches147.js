@@ -22,8 +22,7 @@ export function prepareApproaches147(models){
     if(b.i===4863){prepareKraskova149(b);continue;}
     if(b.i===4798||b.i===4799){preparePair148(b);continue;}
     if(b.i!==2482||b.c!=='cinziak'||b.p.length!==4||b.h<10.62||b.h>14)continue;
-    b.h=11.55;b.blockHeight=11.55;b.calibrated=false;
-    b.series={...b.series,approach147:true,floors:3,pitch:2.98,sill:2.85,
+    b.series={...b.series,approach147:true,floors:3,pitch:2.92,sill:2.68,
       family:'Družstevná 841',entrances:piers.map(x=>({edge:3,x,confirmed:true})),
       edges:{...b.series?.edges,1:{windows:court,balconies:[]},
         3:{windows:street,balconies:[],surveyKey:'2482_3'}}};

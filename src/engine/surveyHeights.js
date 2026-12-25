@@ -180,6 +180,7 @@ import eaves from '../data/eave-survey.json' with {type:'json'};
 import photoEaves from '../data/rs-photo-eaves.json' with { type: 'json' };
 import {preparePlavaren90} from './plavaren90.js';
 import {prepareFieldFixes90} from './fieldFixes90.js';
+import {prepareLaterFixes52} from './laterFixes52.js';
 
 // ZBGIS heights refer to the top of construction measured from the lowest
 // ground point. Only apply them where geometry and measurement agree.
@@ -622,72 +623,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
   // Post-survey ZBGIS BU pass for remaining uncalibrated OSM fallback models
   // (e.g. Tulipánová, Narcisová, Pokoradzká, Na Chrenovisku villas and misclassified
   // industrial/office buildings) that had no SRF1/photo/hand-measured profile.
-  const polyArea2D = (pts) => {
-    let a = 0;
-    for (let k = 0; k < pts.length; k++) {
-      const [x0, z0] = pts[k], [x1, z1] = pts[(k + 1) % pts.length];
-      a += x0 * z1 - x1 * z0;
-    }
-    return Math.abs(a) * 0.5;
-  };
   for (const b of models) {
-    // Reclassify mis-tagged non-residential 'cinziak' blocks verified by ZBGIS BU (#1145 office, #2383 trade, #2593 ancillary, #3716 office)
-    if (b.i === 2593 || b.i === 1145 || b.i === 2383 || b.i === 3716) {
-      const mb = surveyForPlan(b, survey);
-      if (b.i === 2593) { b.c = 'industrial'; b.w = 'industrialWall'; b.rf = { m: 'flat' }; b.r = 'roofBitumen'; b.h = 6.2; delete b.rise; delete b.surveyRidge; }
-      else if (b.i === 1145 || b.i === 2383) { b.c = 'commercial'; b.rf = { m: 'flat' }; b.r = 'roofBitumen'; }
-      else if (b.i === 3716 && mb?.use === 'office') { b.c = 'commercial'; }
-    }
-    // Restore 3 multi-storey ZBGIS-verified buildings previously mis-tagged 'house' & clamped to 6.15m
-    // (#1658 Tomašovská 1217/61 buH=16m residential, #2623 Tržná 978/1 buH=15m residential, #4732 Povstania 601/20 buH=13m commerce)
-    if (b.i === 1658 || b.i === 2623 || b.i === 4732) {
-      const mb = surveyForPlan(b, survey);
-      if (mb && mb.iou >= 0.72 && mb.h >= 12) {
-        b.c = mb.use === 'residential' ? 'cinziak' : 'commercial';
-        const sl = Math.max(0, b.yg - b.y0);
-        const pk = mb.h - sl;
-        const r = Math.min(3.4, Math.max(2.2, pk * 0.24));
-        b.h = +(pk - r).toFixed(2);
-        b.rise = +r.toFixed(2);
-        b.surveyRidge = +pk.toFixed(2);
-        b.rf = { m: 'hip', e: b.p };
-        b.estimate = { source: 'bu', h: b.h };
-        b.calibrated = true;
-        continue;
-      }
-    }
-    // Convert unmeasured large industrial/commercial halls (>200 m²) wearing fake Baroque mansard roofs
-    // into clean flat bitumen roofs (never touches historic, square, ZBGIS, surveyRidge, or residential villas).
-    if ((b.c === 'industrial' || b.c === 'commercial') && b.rf?.m === 'mansard' &&
-        !b.square && !b.zbgis && !b.surveyRidge && !b.roof46 && !b.series && !b.surveyedComplex &&
-        b.i !== 533 && b.i !== 3042 && polyArea2D(b.p) > 200) {
-      const mb = surveyForPlan(b, survey);
-      if (mb?.use !== 'individualResidence') {
-        b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
-        delete b.rise;
-        if (mb && mb.iou >= 0.65 && Number.isFinite(b.yg)) {
-          const sl = Math.max(0, b.yg - b.y0);
-          const fh = Math.max(3.6, Math.min(24, mb.h - sl - 0.3));
-          b.h = +fh.toFixed(2);
-          b.calibrated = true;
-        }
-        continue;
-      }
-    }
-    // Fix steep-slope industrial/agricultural halls crushed by hip roofRise (#5072 buH=6m -> 1.62m, #51 buH=8m -> 3.55m)
-    if ((b.i === 5072 || b.i === 51) && b.c === 'industrial' && !b.zbgis) {
-      const mb = surveyForPlan(b, survey);
-      if (mb && mb.iou >= 0.90) {
-        b.rf = { m: 'flat' };
-        b.r = 'roofBitumen';
-        delete b.rise;
-        delete b.surveyRidge;
-        b.h = +Math.max(4.4, mb.h - Math.max(0, b.yg - b.y0) * 0.5).toFixed(2);
-        b.calibrated = true;
-        continue;
-      }
-    }
     // A fitted SRF1 ridge can exist without a BU calibration or an
     // estimate. A fallback eave based on the generic roof rise would
     // invalidate this pair and move the roof again on the next load.
@@ -708,43 +644,17 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     } else if (b.c === 'house' && m.use === 'trade' && b.h >= 9 && m.h <= 6) {
       b.c = 'commercial'; b.rf = { m: 'flat' };
     }
-    const slope = Math.max(0, b.yg - b.y0);
-    const peak = m.h - slope;
-    if (b.c === 'house' && slope >= 0.45 && b.rf?.m === 'mansard' && !ridges[b.i]) {
-      b.rf = { m: 'hip', e: b.p };
-    }
+    const peak = m.h - Math.max(0, b.yg - b.y0);
     if (m.iou >= 0.70 && m.h <= 4.5 && peak >= 1.8 && peak - roofRise(b) < 2.1 &&
         !ridges[b.i] && b.c !== 'garage') {
       // A low BU height alone is insufficient to erase a surveyed gable.
       if (gablePlans[b.i] && b.rf?.m==='hip') continue;
       b.rf = { m: 'flat' };
     }
-    let h = peak - roofRise(b);
-    // Prevent steep-hillside houses from being buried >45% underground on the uphill side
-    // while keeping total ridge within ZBGIS peak (yMax - yg ≈ slope for linear hillsides).
-    if (b.c === 'house' && slope >= 0.85 && b.rf?.m === 'hip' && h < slope + 2.55) {
-      const minEave = Math.min(peak - 1.55, slope + 2.55);
-      if (minEave > h) {
-        h = minEave;
-        b.rise = +Math.max(1.55, peak - h).toFixed(2);
-      }
-    }
-    if (b.c === 'house' && slope >= 0.45 && b.rf?.m === 'hip' && h > 6.15 && peak <= 12.5) {
-      h = Math.min(6.15, Math.max(3.6, peak - 3.6));
-    }
+    const h = peak - roofRise(b);
     if (h < 1.38 || h > 60) continue;
     b.h = Math.round(h * 100) / 100;
     b.calibrated = true;
-  }
-  // Roof-shape vs roof-material hygiene (fixes mismatched non-garage pitched/gable/flat roofs)
-  for (const b of models) {
-    if (b.c === 'garage' || b.square || b.zbgis || b.series || b.airborneRoof) continue;
-    const m = b.rf?.m;
-    if ((m === 'hip' || m === 'mansard' || m === 'gable') && (b.r === 'roofBitumen' || b.r === 'roofFlatWhite')) {
-      b.r = b.i === 2564 ? 'roofBrownTile' : 'roofSlate';
-    } else if (m === 'flat' && (b.r === 'roofTerra' || b.r === 'roofBrownTile')) {
-      b.r = 'roofBitumen';
-    }
   }
   prepareSolidWalls113(models);
   prepareHouseReturns114(models);
@@ -775,48 +685,7 @@ export function useMeasuredHeights(models,survey,facades,estimates={}) {
     house.rf={...house.rf,hipInset:3.64};
   }
   prepareDobsinskeho119(models);
-  // Wave I (v42.89): 5 visually verified SRF1 cross-section roof fixes on unmodeled procedural buildings
-  // (#2387 B. Bartóka 1046/18 terracotta pitched; #5443 súp.č.4401 slate pitched; #2567/#2846/#1037 flat).
-  const srf1Roof90 = {
-    2387: { h: 5.8, rise: 4.0, ridge: 9.8, m: 'hip', r: 'roofTerra' },
-    5443: { h: 5.6, rise: 2.3, ridge: 7.9, m: 'hip', r: 'roofSlate' },
-    2567: { h: 5.7, m: 'flat', r: 'roofBitumen' },
-    2846: { h: 6.6, m: 'flat', r: 'roofBitumen' },
-    1037: { h: 3.85, m: 'flat', r: 'roofBitumen' },
-  };
-  for (const b of models) {
-    const fix = srf1Roof90[b.i];
-    if (!fix || b.zbgis || b.square || b.roof46 || b.ho?.length) continue;
-    b.h = fix.h;
-    b.calibrated = false;
-    b.estimate = { h: fix.h, source: 'scan' };
-    b.r = fix.r;
-    if (fix.m === 'flat') {
-      b.rf = { m: 'flat' };
-      delete b.rise;
-      delete b.surveyRidge;
-    } else {
-      b.rf = { m: 'hip', e: b.rf?.e || b.p };
-      b.rise = fix.rise;
-      b.surveyRidge = fix.ridge;
-    }
-  }
-  // Steep-hillside eave protection (Chrenovisko / Tomašová / Sobôtka slopes >= 0.95 m):
-  // prevents unmodeled hip-roof houses from being double-penalized by (slope + roofRise)
-  // so uphill eaves clear uphill grade cleanly while keeping total ridge faithful to ZBGIS.
-  for (const b of models) {
-    if (b.c !== 'house' || b.rf?.m !== 'hip' || b.zbgis || b.square || b.roof46 ||
-        b.series || b.surveyedComplex || b.sobotkaWork || b.west || !Number.isFinite(b.yg) || !Number.isFinite(b.y0)) continue;
-    const slope = Math.max(0, b.yg - b.y0);
-    if (slope < 0.95) continue;
-    const mb = surveyForPlan(b, survey);
-    const peak = b.surveyRidge ?? (mb && mb.iou >= 0.65 ? mb.h - slope : b.h + roofRise(b));
-    const target = Math.min(peak - 1.45, slope + 2.55);
-    if (target > b.h + 0.15 && target <= 6.2) {
-      b.h = +target.toFixed(2);
-      b.rise = +Math.max(1.45, Math.min(4.2, peak - b.h)).toFixed(2);
-    }
-  }
+  prepareLaterFixes52(models);
   // Preserve the measured shape classification if the local editor subsequently changes the eave.
   for(const b of models)if(b.c==='cinziak'||b.c==='tower')b.blockHeight=b.h;
 }

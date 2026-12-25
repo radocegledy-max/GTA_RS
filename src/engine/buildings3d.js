@@ -1266,11 +1266,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           continue;
         }
         const display=cell.kind==='shop';
-        const nonRes = ['commercial','retail','supermarket','modern_office','office','civic','industrial','hall'].includes(cat)
-          || (old && !b.square && (['office','trade','industrial'].includes(b.use)
-            || (b.use === 'publicServices' && b.rf?.m === 'flat')
-            || (b.use === 'commerceAndServices' && ['flat','airborne'].includes(b.rf?.m))));
-        const glass=(display || nonRes) ? shopGlassPool :
+        const glass=display ? shopGlassPool :
           old ? (idx%2?glassHistBPool:glassHistPool) : glassModPool;
         const depth=old?.205:house?.16:.125;
         // Set glazing behind the facade, with four solid reveals and a sill.
@@ -1283,15 +1279,13 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           box(reveal,u,y+sign*(h-fw)/2,-depth/2,w-2*fw+.003,fw,depth+.045);
         }
         box(old?trimPool:ironPool,u,cell.b-.019,.035,w+.116,.046,.16);
-        if(old && !nonRes){
+        if(old){
           box(trimPool,u,cell.t+.043,.055,w+.21,.084,.116);
           for(const sign of [-1,1])box(trimPool,u+sign*(w+.084)/2,y,.03,.084,h+.05,.07);
         }
         if(display) {
           if(h>1.8)box(framePool,u,cell.t-.42,-.06,w,.054,.098);
           if(w>2.65)box(framePool,u,y,-.05,.065,h,.10);
-        } else if (nonRes && w > 1.55) {
-          box(framePool,u,y,-depth+.025,.052,h-.02,.06);
         }
         if(cell.deck82&&zeleznicnaDeck82(b,i,cell,bldBuilder,yStreet,box,trimPool,ironPool))continue;
         if(cell.pier87&&loggia87(b,i,cell,bldBuilder,yStreet,(x,z)=>dem.surfaceAt(x,z)-yStreet,colliderGrid,box,trimPool))continue;

@@ -94,7 +94,7 @@ function hillLights(b,builder,yTop){
           [0,0],[1,0],[1,1],[0,1],normal,[.19,.20,.21],true);
       }
       rect('plasterClean',u,.445,.49,1.47,.043,[.56,.60,.63]);
-      rect('shopGlass',u,.365,.55,1.41,.054);
+      rect('winGlassModern',u,.365,.55,1.41,.054);
     }
   }
 }

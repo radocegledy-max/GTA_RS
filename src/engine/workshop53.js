@@ -186,7 +186,7 @@ export function renderWorkshop53(b,i,builder,base,dem){
       f.face(l,r,s,t,d,chalk);
       for(let j=0;j<cols;j++){
         const a=l+(r-l)*j/cols,c=l+(r-l)*(j+1)/cols;
-        f.face(a+.037,c-.037,s+.07,t-.07,d+.012,undefined,'shopGlass');
+        f.face(a+.037,c-.037,s+.07,t-.07,d+.012,undefined,'winGlassModern');
       }
       if(transom)f.box(l,r,transom-.035,transom+.035,d+.014,d+.062,chalk);
     }

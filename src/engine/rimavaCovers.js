@@ -54,7 +54,7 @@ export function renderRimavaRoof2350(b,builder,base){
 // A least-squares fit to the 12 SRF1 runs gives slopes -0.58…-0.65 and
 // Y=2.74 m over the foot. The slim frames and infill finish are estimates.
 export function renderRimavaCovers(b,builder,stairs,x,z,tx,tz,courtyard){
-  if(b.i!==2350&&b.i!==2310&&b.i!==2309&&b.i!==933)return;
+  if(b.i!==2350&&b.i!==933)return;
   const {ground,half,lip,foot}=stairs;
   const first=lip+.03,last=courtyard?foot+.05:2.31;
   const near=b.i===933?stairs.base+2.55:ground+(courtyard?4.4:3.43);

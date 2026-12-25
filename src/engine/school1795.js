@@ -81,6 +81,6 @@ export function renderSchool1795(b,builder,base,roofKey='roofBitumen',rgb,dem={s
   // Frame thickness and rise above the membrane are approximate.
   for(const u of [45.39,48.36])for(const v of [-11.23,-13.41,-15.58,-20.47,-22.62]){
     box(frame,u,v,gym-.01,gym+.19,1.05,1.08,'anthraciteMetal');
-    box(frame,u,v,gym+.19,gym+.31,.89,.92,'shopGlass');
+    box(frame,u,v,gym+.19,gym+.31,.89,.92,'winGlassModern');
   }
 }

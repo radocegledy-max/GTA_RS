@@ -83,12 +83,11 @@ const srf1SobotkaPaint = {
   6385: '#d4b5b8', // 2,316 pts (#a3777b)
 };
 
-// Authentic Gemer village plaster tones sampled from Sobôtka & Rimavská Sobota SRF1 scans
-// (replaces the single uniform #eadfcf clone color on unscanned ZBGIS Sobôtka family homes).
+// Restrained Gemer village plaster tones for unscanned ZBGIS Sobôtka family homes
+// (replaces the single uniform #eadfcf clone color).
 const villagePlasters = [
-  '#f0ede6', '#e9d3a8', '#dfbda6', '#c8d6c2', '#cfd4dc',
-  '#ebe0c6', '#d8b7b6', '#e4e2da', '#e5cca0', '#cbd3cb',
-  '#e7d6c5', '#d4d8df',
+  '#ece8e0', '#ebe1ce', '#e7d5b2', '#e4ccb8', '#d2dacb',
+  '#dfd3bf', '#d9dde2', '#e3dfd5', '#ece2c3', '#ddc8bf',
 ];
 
 export function prepareSobotkaHomes(models,dem) {

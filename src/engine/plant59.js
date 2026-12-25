@@ -122,7 +122,7 @@ function back4053(f){
   f.face(left,right,6.74,y(end),end,cream);
   for(const x of [5.24,7.36,9.3,12.28,14.35,17.3,19.26]){
     plane(x-.445,x+.445,10.31,11.59,.04,'plasterClean',steel);
-    plane(x-.382,x+.382,10.39,11.51,.06,'shopGlass');
+    plane(x-.382,x+.382,10.39,11.51,.06,'winGlassModern');
   }
 }
 function panels1360(f){
@@ -148,7 +148,7 @@ export function renderPlantRoof59(b,builder,top,pitch){
     const f=frame(b,2,builder,base,3.93,18.36);
     for(const x of [8.64,13.63,18.62,23.61]){
       f.box(x-.945,x+.945,6.09,6.32,9.58,11.46,silver);
-      f.slab(x-.851,x+.851,6.337,9.68,11.36,[0,1,0],undefined,'shopGlass');
+      f.slab(x-.851,x+.851,6.337,9.68,11.36,[0,1,0],undefined,'winGlassModern');
     }
   }
   if(b.i===4053)back4053(frame(b,2,builder,base,.44,15.06));

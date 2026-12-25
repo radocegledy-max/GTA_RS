@@ -29,7 +29,7 @@ function openings(f,base,lo,hi,rows,back=false){
     const c=back?pale:shadow;
     f.side(l,b,t,d,0,1,edge);f.side(r,b,t,d,0,-1,edge);
     f.slab(l,r,t,d,0,[0,-1,0],edge);f.slab(l,r,b,d,0,[0,1,0],pale);
-    f.face(l,r,b,t,d,pane,'shopGlass');
+    f.face(l,r,b,t,d,pane,'winGlassModern');
     for(const x of [l,r-.044])f.box(x,x+.044,b,t,d,d+.035,c);
     for(const y of [b,t-.044])f.box(l,r,y,y+.044,d,d+.035,c);
     if(back&&b>1)f.box((l+r)/2-.024,(l+r)/2+.024,b,t,d,d+.038,c);
@@ -49,7 +49,7 @@ function elevations(b,builder,base,f){
   const rows=[
     ...[4.64,...axes].map(x=>[x,1.34,5.55,7.03]),
     ...axes.map(x=>[x,1.34,2.52,4.00]),
-    [10.51,1.28,1.18,2.67],[10.51,1.28,4.19,5.67],[13.43,1.14,.15,1.37]
+    [10.51,1.28,1.18,2.67],[10.51,1.28,4.19,5.67],[13.43,1.14,-.38,1.37]
   ];
   openings(west,base,-2.5,7.63,rows.map(([x,...rest])=>[17.70-x,...rest]),true);
   // There is no opening in either wing facing the garage. All five

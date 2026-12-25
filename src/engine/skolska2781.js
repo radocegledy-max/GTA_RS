@@ -26,8 +26,8 @@ export function prepareSkolska2781(models){
 function street(f,base){
   const levels=[
     [-2.5,4.32,red,[
-      [.89,2.38,.04,2.95,.16],[4.12,7.14,.61,3.44,.19],
-      [7.82,10.60,.04,3.44,.23],[11.62,14.73,.61,3.44,.17]
+      [.89,2.38,-.4,2.95,.16],[4.12,7.14,.61,3.44,.19],
+      [7.82,10.60,-.4,3.44,.23],[11.62,14.73,.61,3.44,.17]
     ]],
     [4.32,8.31,ochre,[
       [.98,2.12,5.42,6.99,.23],[3.32,4.47,5.42,6.99,.22],[5.41,6.58,5.42,6.99,.23],
@@ -41,7 +41,7 @@ function street(f,base){
     for(const {l,r,b,t,d} of cells){
       f.side(l,b,t,-d,0,1,trim);f.side(r,b,t,-d,0,-1,trim);
       f.slab(l,r,t,-d,0,[0,-1,0],trim);f.slab(l,r,b,-d,0,[0,1,0],pale);
-      f.face(l,r,b,t,-d,glass,'shopGlass');
+      f.face(l,r,b,t,-d,glass,'winGlassModern');
       const width=lower?.072:.055;
       for(const x of [l,r-width])f.box(x,x+width,b,t,-d,-d+.044,pale);
       for(const y of [b,t-width])f.box(l,r,y,y+width,-d,-d+.044,pale);

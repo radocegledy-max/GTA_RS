@@ -28,12 +28,12 @@ export function clinic2627(b,i,builder,base){
     if(door){
       // A tall recessed wooden door with the dark transom at ~2.65 m.
       f.face(l,r,s,2.63,d,wood);
-      f.face(l,r,2.63,t,d,undefined,'shopGlass');
+      f.face(l,r,2.63,t,d,undefined,'winGlassModern');
       for(const x of [l,u])f.face(x+.08,x+(r-l)/2-.08,s+.1,2.47,d+.016,brick);
       f.face(l,r,2.57,2.67,d+.025,wood);
       f.box(l-.03,r+.03,-.52,s,-.05,.10,plinth);
     }else{
-      f.face(l,r,s,t,d,undefined,'shopGlass');
+      f.face(l,r,s,t,d,undefined,'winGlassModern');
       f.face(l,r,2.16,2.23,d+.017,wood);
       f.box(l-.08,r+.08,s-.08,s,d-.02,.11,light);
     }

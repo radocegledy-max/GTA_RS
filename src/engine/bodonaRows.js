@@ -65,17 +65,8 @@ export function prepareBodonaRows(models){
       const ref=bays(b.i,i,L,front);
       // Narrow groups at the raised basement, e.g. 915_31, 916_10,
       // 918_32, 921_45, 922_35. A separate service level, with no decks.
-      const isRearEntry = isBodonaBlock && !front && (
-        b.i === 921 ? [4, 8, 12, 18, 22, 28, 32].includes(i) : L <= 5.4
-      );
-      if (isRearEntry) {
-        if (b.i === 921 && i === 32 && b.p.length > 34) {
-          const L33 = Math.hypot(b.p[34][0] - b.p[33][0], b.p[34][1] - b.p[33][1]);
-          series.rearEntrances.push({ edge: 32, u: (L + L33) * 0.5, span: L + L33 });
-        } else {
-          series.rearEntrances.push({ edge: i, u: L * 0.5 });
-        }
-      }
+      const isRearEntry=isBodonaBlock && !front && L<=5.4;
+      if(isRearEntry)series.rearEntrances.push({edge:i,u:L*0.5});
       const cellar=[];
       if(!isRearEntry){
         for(const [j,[c]] of ref.windows.entries()){
@@ -93,11 +84,6 @@ export function prepareBodonaRows(models){
         if(b.i===916&&i===14)cellar.splice(0,cellar.length,L/2-1.79,L/2,L/2+1.79);
       }
       series.edges[i]={...ref,cellar};
-    }
-    if(b.i===915 && b.p.length>5){
-      const L4=Math.hypot(b.p[5][0]-b.p[4][0],b.p[5][1]-b.p[4][1]);
-      const L5=Math.hypot(b.p[6][0]-b.p[5][0],b.p[6][1]-b.p[5][1]);
-      series.rearEntrances.unshift({edge:4,u:(L4+L5)*0.5,span:L4+L5});
     }
     for(const i of t.cores) {
       // Some shaft faces on 4055 are split into two map segments.

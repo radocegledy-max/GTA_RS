@@ -57,7 +57,7 @@ function opening(f,{l,r,b,t,d,rail,kind}){
   f.slab(l,r,t,-d,0,down,trim);f.slab(l,r,b,-d,0,up,trim);
   if(kind==='whiteDoor'){
     f.face(l,r,b,t,-d,trim);
-    for(const a of [l+.11,x+.034])f.face(a,a+.44,.9,t-.13,.012-d,undefined,'shopGlass');
+    for(const a of [l+.11,x+.034])f.face(a,a+.44,.9,t-.13,.012-d,undefined,'winGlassModern');
     f.box(x-.04,x+.02,2.25,2.36,0,.12,trim);
     return;
   }
@@ -67,7 +67,7 @@ function opening(f,{l,r,b,t,d,rail,kind}){
     return;
   }
   if(kind==='arch')curvedHead(f,l,r,t,d);
-  const pane=(a,z,s,h)=>f.face(a,z,s,h,.012-d,undefined,'shopGlass');
+  const pane=(a,z,s,h)=>f.face(a,z,s,h,.012-d,undefined,'winGlassModern');
   if(rail)pane(l+.067,r-.067,rail+.049,t-.09);
   const top=rail?rail-.049:t-.09;
   if(kind==='double'){

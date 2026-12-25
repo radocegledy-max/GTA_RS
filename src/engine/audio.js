@@ -18,7 +18,7 @@ export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.enabled = true;
-    this.musicEnabled = false;
+    this.musicEnabled = true;
     this.stationIndex = 0;
     this.master = null;
     this.osc1 = null;
