@@ -294,11 +294,11 @@ def candidates(walls, poses, lift, ground):
             yield w, [(names[idx[i]], (float(u[i]), float(n[i]), float(d[i, 1]))) for i in np.flatnonzero(ok)]
 
 
-def crop_of(R, w, pl, eye, u, v):
+def crop_of(R, w, pl, eye, u, v, off=0):
     """Which of the six undistorted views contain wall points (u, v)."""
     k, m = pl[:2]
     a = u-eye[0]
-    n = k*u+m-eye[1]
+    n = k*u+m+off-eye[1]
     vec = np.stack([a*w['tx']+n*w['nx'], v-eye[2], a*w['tz']+n*w['nz']], -1) @ np.linalg.inv(R).T
     out = {}
     for name, M in VIEWS.items():
@@ -309,9 +309,9 @@ def crop_of(R, w, pl, eye, u, v):
     return vec, out
 
 
-def sample(images, name, R, w, pl, eye, u, v):
+def sample(images, name, R, w, pl, eye, u, v, off=0):
     """Colours and validity at wall points from a panorama or its six views."""
-    vec, crops = crop_of(R, w, pl, eye, u, v)
+    vec, crops = crop_of(R, w, pl, eye, u, v, off)
     rgb, ok = np.zeros((*u.shape, 3), 'f'), np.zeros(u.shape, bool)
     pano = images(name)
     if pano is not None:
@@ -339,7 +339,28 @@ def sample(images, name, R, w, pl, eye, u, v):
     return rgb, ok
 
 
-def bake(w, rec, poses, lift, ground, images, ppm=64):
+def reference(images, name, R, w, pl, eye, rgb, q):
+    """What one position saw beside the wall: the pavement at its foot and the sun."""
+    s = sun(name)
+    note = dict(name=name, up=round(float(s[1]), 3), facing=round(float(w['nx']*s[0]+w['nz']*s[2]), 3),
+                dist=round(float(eye[1]-(pl[0]*eye[0]+pl[1])), 1), seen=round(float((q > 0).mean()), 3))
+    if (q > 0).any():
+        note['wall'] = np.median(rgb[q > 0], 0).round(1).tolist()
+    u, o = np.meshgrid(np.arange(.1, w['seg'], .2), np.arange(.8, min(3.2, note['dist']-.8), .2))
+    if u.size:
+        ground, ok = sample(images, name, R, w, pl, eye, u, np.zeros_like(u), o)
+        if ok.sum() > 20:
+            g = ground[ok]
+            lum = g.mean(1)
+            note['ground'] = np.median(g, 0).round(1).tolist()
+            note['groundLum'] = np.percentile(lum, [10, 25, 50, 75, 90]).round(1).tolist()
+            # Pavement and asphalt are grey, grass and cars are not.
+            grey = g[np.ptp(g, 1) < .12*np.maximum(g.max(1), 1)+6]
+            note['grey'] = [round(len(grey)/len(g), 3)]+(np.median(grey, 0).round(1).tolist() if len(grey) > 20 else [])
+    return note
+
+
+def bake(w, rec, poses, lift, ground, images, ppm=64, raw=False):
     """Composite of one wall: BGR picture (0..h over base) and the valid share."""
     pl = rec['plane']
     scale = min(ppm, 2032/max(w['seg'], w['h']))
@@ -351,7 +372,7 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
     if .64 < eave/w['h'] < 1:
         v = v*eave/w['h']
     p = points(w, [e for _, e in rec['views']])
-    layers = []
+    layers, notes = [], []
     for name, _ in rec['views']:
         c, R, r = poses[name]
         d = c-[w['x0'], 0, w['z0']]
@@ -365,8 +386,10 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
         ray = np.sqrt((u-eye[0])**2+(v-eye[2])**2+dist**2)
         q = np.where(ok, (dist/ray)**2/np.maximum(ray, 5), 0)*glare(w, eye, u, v, dist, name)
         layers.append((rgb, q))
+        if raw:
+            notes.append(reference(images, name, R, w, pl, eye, rgb, q))
     if not layers:
-        return None, 0
+        return (None, 0, None) if raw else (None, 0)
     rgb = np.stack([a for a, _ in layers])
     q = np.stack([b for _, b in layers])
     # Match exposure between positions on the pixels they share.
@@ -408,7 +431,13 @@ def bake(w, rec, poses, lift, ground, images, ppm=64):
     valid = valid[size:-size, size:-size] > 0
     share = valid.mean()
     if share < .2:
-        return None, float(share)
+        return (None, float(share), None) if raw else (None, float(share))
+    if raw:
+        # Untouched colours for measuring paint against the references.
+        lum = img[valid].mean(1)
+        note = dict(views=notes, ref=ref, share=round(float(share), 3), mid=np.median(img[valid], 0).round(1).tolist(),
+                    lum=np.percentile(lum, [5, 25, 50, 65, 85, 98]).round(1).tolist())
+        return np.dstack([np.clip(img, 0, 255), np.where(valid, 255, 0)]).astype('u1'), float(share), note
     # The shaded side of a street was exposed for the sunny one and lit by the
     # sky. Remove the blue cast of a grey wall, a coloured one keeps its hue.
     mid = np.median(img[valid], 0)
@@ -735,6 +764,45 @@ def pack(works, size=2048, gap=4):
 PART = 60
 
 
+def raw_job(job):
+    """One part again, as small untouched pictures with their references."""
+    n, rows, files, out, lift, ground, poses = job
+    walls = {w['key']: w for w in load_walls()}
+    handles, lost = {}, []
+
+    @functools.lru_cache(maxsize=14)
+    def images(name):
+        if name not in files:
+            return None
+        archive, member = files[name]
+        for attempt in range(3):
+            try:
+                if archive not in handles:
+                    handles[archive] = ZipFile(archive)
+                return cv2.imdecode(np.frombuffer(handles[archive].read(member), np.uint8), cv2.IMREAD_REDUCED_COLOR_2)
+            except (OSError, BadZipFile) as e:
+                handles.pop(archive, None)
+                if attempt == 2:
+                    lost.append(f'{name}: {e}')
+        return None
+    result, buf = {}, io.BytesIO()
+    with ZipFile(buf, 'w') as z:
+        for rec in rows:
+            if rec['key'] not in walls:
+                continue
+            img, share, note = bake(walls[rec['key']], rec, poses, lift, ground, images, ppm=16, raw=True)
+            if img is not None:
+                result[rec['key']] = note
+                z.writestr(f"walls/{rec['key']}.png", cv2.imencode('.png', img)[1].tobytes())
+        z.writestr('result.json', json.dumps(result))
+        z.writestr('lost.json', json.dumps(lost))
+    if len(lost) < max(5, .3*len(files)):
+        tmp = out/f'.{n}.tmp'
+        tmp.write_bytes(buf.getvalue())
+        tmp.replace(out/f'{n}.zip')
+    return n, len(result), lost
+
+
 def town_job(job):
     """One part: 60 neighbouring walls to a ZIP of pictures and their record."""
     n, rows, files, out, lift, ground, poses = job
@@ -778,7 +846,7 @@ def town_job(job):
     return n, len(result), lost
 
 
-def town(source, out, lift=1.9):
+def town(source, out, lift=1.9, job=None):
     """All walls from the survey ZIPs. Reads only the selected panoramas."""
     out.mkdir(parents=True, exist_ok=True)
     files, tables = {}, Path(tempfile.mkdtemp())
@@ -829,7 +897,7 @@ def town(source, out, lift=1.9):
     done = len(parts)-len(todo)
     print('Hotové časti', done, flush=True)
     with Pool(2) as pool:
-        for n, count, lost in pool.imap_unordered(town_job, todo):
+        for n, count, lost in pool.imap_unordered(job or town_job, todo):
             done += 1
             print(f'{done}/{len(parts)} · {n}: {count} stien' + (f' · nečitateľné {len(lost)}' if lost else ''), flush=True)
     left = [n for n, _ in parts if not (out/f'{n}.zip').exists()]
@@ -843,6 +911,14 @@ def main():
         return pack(a.parse_args(sys.argv[2:]).works)
     if len(sys.argv) > 1 and sys.argv[1] == 'town':
         return town(Path(sys.argv[2]), Path(sys.argv[3]))
+    if len(sys.argv) > 1 and sys.argv[1] == 'colours':
+        # Reads the plan of the finished run, writes only small untouched pictures.
+        plan, out = Path(sys.argv[3]), Path(sys.argv[4])
+        out.mkdir(parents=True, exist_ok=True)
+        for f in ('plan.json', 'plan_more.json'):
+            if (plan/f).exists() and not (out/f).exists():
+                (out/f).write_bytes((plan/f).read_bytes())
+        return town(Path(sys.argv[2]), out, job=raw_job)
     a = argparse.ArgumentParser()
     a.add_argument('step', choices=['plan', 'bake'])
     a.add_argument('poses')
