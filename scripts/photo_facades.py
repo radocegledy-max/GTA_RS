@@ -6,6 +6,10 @@
     python scripts/photo_facades.py town SOURCE OUTPUT   (survey ZIPs, resumable)
     python scripts/photo_facades.py colours SOURCE PLAN_DIR OUTPUT
     python scripts/photo_facades.py detail SOURCE LIST OUTPUT [--ppm 48] [--skip-bad]
+    python scripts/photo_facades.py street SOURCE LIST OUTPUT [--first N] [--groups ab]
+
+`street` (v66) turns the panoramas into ordinary pictures of whole buildings
+from the street, with the exact camera of each, see street() below.
 
 `detail` (v58) cuts the walls of LIST (scripts/detail-walls58.json) out of the
 panoramas at a resolution that shows windows and doors, untouched, in small
@@ -1360,6 +1364,584 @@ def detail(source, listing, out, ppm=48, fit=64, lift=1.9, skip_bad=False):
     return True
 
 
+# ---- v66: the whole building from the street ----------------------------------
+# A cut-out of one wall misleads: joints read as boards, shade as paint, and the
+# roof and the window frames are not in it. Here a panorama is turned into the
+# ordinary picture a passer-by has of the whole house, and the manifest holds the
+# camera exactly, so that the game can be rendered from the same place.
+SIZE = (1280, 800)   # pixels of a street view
+FOV = (32., 78.)     # degrees across; 78 is the widest the game shows at 54 up
+SMALL = 20.          # a building narrower than this many degrees is too far
+FAR_SMALL = 5.       # ... and for a building asked for by name that nothing else shows
+FAR_STREET = 230.    # metres to such a building
+FILL = .84           # part of the frame the building may take
+STREET_PART = 30     # views of one ZIP
+
+
+def street_axes(yaw, pitch):
+    """Forward, right and up of a level camera. yaw from north over east, degrees."""
+    a, p = np.radians(yaw), np.radians(pitch)
+    f = np.array([np.sin(a)*np.cos(p), np.sin(p), -np.cos(a)*np.cos(p)])
+    r = np.array([np.cos(a), 0., np.sin(a)])          # f x up, the horizon stays level
+    return f, r, np.cross(r, f)
+
+
+def street_focal(hfov, size=SIZE):
+    return size[0]/2/np.tan(np.radians(hfov)/2)
+
+
+def street_vfov(hfov, size=SIZE):
+    return float(np.degrees(2*np.arctan(np.tan(np.radians(hfov)/2)*size[1]/size[0])))
+
+
+def street_project(cam, yaw, pitch, hfov, pts, size=SIZE):
+    """World points (x, y, z) to pixels and depth of the view. Pixel centres at .5."""
+    f, r, u = street_axes(yaw, pitch)
+    d = np.asarray(pts, float)-np.asarray(cam, float)
+    depth = d @ f
+    F = street_focal(hfov, size)
+    with np.errstate(divide='ignore', invalid='ignore'):
+        return np.stack([size[0]/2+F*(d @ r)/depth, size[1]/2-F*(d @ u)/depth], -1), depth
+
+
+def street_rays(yaw, pitch, hfov, size=SIZE):
+    """World direction of every pixel of the view, not normalised."""
+    f, r, u = street_axes(yaw, pitch)
+    F = street_focal(hfov, size)
+    a, b = np.meshgrid((np.arange(size[0])+.5-size[0]/2)/F, (size[1]/2-np.arange(size[1])-.5)/F)
+    return f+a[..., None]*r+b[..., None]*u
+
+
+def pano_pixels(vec, W, H):
+    """Where panorama axes `vec` fall in the equirectangular picture, as sample() reads it."""
+    return ((.5+np.arctan2(vec[..., 0], vec[..., 2])/(2*np.pi))*W,
+            (.5+np.arctan2(vec[..., 1], np.hypot(vec[..., 0], vec[..., 2]))/np.pi)*H)
+
+
+def street_render(pano, R, yaw, pitch, hfov, size=SIZE):
+    """The perspective picture of a panorama with rotation R. Nothing is retouched."""
+    H, W = pano.shape[:2]
+    # Twice the size and an area mean where the panorama holds more than the view.
+    k = 2 if W/(2*np.pi) > 1.2*street_focal(hfov, size) else 1
+    big = (size[0]*k, size[1]*k)
+    i, j = pano_pixels(street_rays(yaw, pitch, hfov, big) @ np.linalg.inv(R).T, W, H)
+    img = cv2.remap(pano, i.astype('f'), j.astype('f'), cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA) if k > 1 else img
+
+
+def street_frame(cam, pts, size=SIZE, fov=FOV, fill=FILL):
+    """Direction and field of view that hold the points: yaw, pitch, hfov, fits, the field needed."""
+    d = np.asarray(pts, float)-np.asarray(cam, float)
+    mid = d.mean(0)
+    az = np.arctan2(d[:, 0], -d[:, 2])
+    rel = np.angle(np.exp(1j*(az-np.arctan2(mid[0], -mid[2]))))
+    yaw = np.degrees(np.arctan2(mid[0], -mid[2])+(rel.max()+rel.min())/2)
+    el = np.arctan2(d[:, 1], np.hypot(d[:, 0], d[:, 2]))
+    pitch = float(np.clip(np.degrees((el.max()+el.min())/2), -12, 30))
+    need = fov[0]
+    for _ in range(3):      # the centre of a perspective frame is not the mean angle
+        f, r, u = street_axes(yaw, pitch)
+        z = np.maximum(d @ f, 1e-3)
+        x, y = (d @ r)/z, (d @ u)/z
+        yaw += np.degrees(np.arctan((x.max()+x.min())/2))*np.cos(np.radians(pitch))
+        pitch = float(np.clip(pitch+np.degrees(np.arctan((y.max()+y.min())/2)), -12, 30))
+    f, r, u = street_axes(yaw, pitch)
+    z = d @ f
+    if (z < .5).any():
+        return float(yaw % 360), pitch, fov[1], False, 180.
+    x, y = (d @ r)/z, (d @ u)/z
+    need = np.degrees(2*np.arctan(max(abs(x).max(), abs(y).max()*size[0]/size[1])/fill))
+    return float(yaw % 360), pitch, float(np.clip(need, *fov)), bool(need <= fov[1]+.01), float(need)
+
+
+def street_buildings():
+    """id -> outline for the views: walls (x0, z0, x1, z1), base and top with the roof.
+
+    The outlines of public/data/rs-buildings-3d.json; a building the game draws
+    by hand without an outline there has its drawn walls.
+    """
+    out = {}
+    for q in json.loads((ROOT/'public/data/rs-buildings-3d.json').read_text()):
+        p = np.array(q['p'], float)
+        if len(p) < 3:
+            continue
+        nxt = np.roll(p, -1, 0)
+        area = float((p[:, 0]*nxt[:, 1]-nxt[:, 0]*p[:, 1]).sum()/2)
+        if area > 0:        # the outside on the left of every edge, as wall_of() has it
+            p = p[::-1]
+            nxt = np.roll(p, -1, 0)
+        base = float(q.get('yg', q['y0']))
+        # A pitched roof rises about a third of the short side over the eaves.
+        w, v = np.linalg.eigh(np.cov((p-p.mean(0)).T))
+        short = np.ptp((p-p.mean(0)) @ v[:, 0])
+        rise = 0. if q.get('rf', {}).get('m', 'flat') == 'flat' else float(min(6., .35*short))
+        out[q['i']] = dict(i=q['i'], seg=np.c_[p, nxt], base=base, eave=base+float(q['h']), top=base+float(q['h'])+rise, own=0)
+    rows = defaultdict(list)
+    for i, x0, z0, x1, z1, y0, y1 in json.loads(gzip.decompress((ROOT/'scripts/drawn-walls.json.gz').read_bytes())):
+        rows[i if i < 1e6 else (i-10**6)//100].append((x0, z0, x1, z1, y0, y1))
+    for i, r in rows.items():
+        if i not in out:
+            r = np.array(r)
+            out[i] = dict(i=i, seg=r[:, :4], base=float(r[:, 4].min()), eave=float(r[:, 5].max()), top=float(r[:, 5].max()), own=1)
+    for b in out.values():
+        ends = b['seg'].reshape(-1, 2)
+        b['c'] = (ends.min(0)+ends.max(0))/2
+        b['r'] = float(np.hypot(*(ends-b['c']).T).max())
+    return out
+
+
+def street_points(b, step=1.5, most=90):
+    """Sample points of the walls: place, outward normal, the wall each lies on, its area."""
+    s = b['seg']
+    seg = np.hypot(s[:, 2]-s[:, 0], s[:, 3]-s[:, 1])
+    step = max(step, seg.sum()/most)
+    rows = []
+    for k, (x0, z0, x1, z1) in enumerate(s):
+        if seg[k] < .3:
+            continue
+        n = max(1, int(round(seg[k]/step)))
+        t = (np.arange(n)+.5)/n
+        rows.append(np.c_[x0+t*(x1-x0), z0+t*(z1-z0), np.full(n, -(z1-z0)/seg[k]), np.full(n, (x1-x0)/seg[k]), np.full(n, k), np.full(n, seg[k]/n)])
+    return np.concatenate(rows) if rows else np.empty((0, 6))
+
+
+def street_block(cams, eye, pts, edges, skip, height, base):
+    """True where an outline stands between a camera and a wall point.
+
+    cams (K, 2), eye (K,) heights, pts (M, 2), edges (N, 5) x0, z0, x1, z1, top,
+    skip (M,) the edge of the point itself or -1. As sightlines(): the line runs
+    to the wall at four fifths of its height.
+    """
+    if not len(edges):
+        return np.zeros((len(cams), len(pts)), bool)
+    a, d, top = edges[:, :2], edges[:, 2:4]-edges[:, :2], edges[:, 4]
+    out = np.zeros((len(cams), len(pts)), bool)
+    for m, t in enumerate(pts):
+        r = t-cams                                            # camera -> point
+        den = r[:, None, 0]*d[None, :, 1]-r[:, None, 1]*d[None, :, 0]
+        q = a[None]-cams[:, None]
+        with np.errstate(divide='ignore', invalid='ignore'):
+            i = (q[..., 0]*d[None, :, 1]-q[..., 1]*d[None, :, 0])/den
+            j = (q[..., 0]*r[:, None, 1]-q[..., 1]*r[:, None, 0])/den
+        line = eye[:, None]+i*(base+.8*height-eye[:, None])
+        hit = (i > .01) & (i < .985) & (j > 0) & (j < 1) & (top[None] > line)
+        if skip[m] >= 0:
+            hit[:, int(skip[m])] = False
+        out[:, m] = hit.any(1)
+    return out
+
+
+def street_laser(cam, pts, cloud):
+    """Part of the wall points (x, y, z) with a laser return before them: trees, cars, fences."""
+    if not len(cloud) or not len(pts):
+        return 0.
+    d = cloud-cam
+    dist = np.linalg.norm(d, axis=1)
+    t = pts-cam
+    far = np.linalg.norm(t, axis=1)
+    taz = np.arctan2(t[:, 0], -t[:, 2])
+    mid = np.angle(np.exp(1j*taz).mean())
+    az = np.degrees(np.angle(np.exp(1j*(np.arctan2(d[:, 0], -d[:, 2])-mid))))
+    el = np.degrees(np.arcsin(np.clip(d[:, 1]/np.maximum(dist, 1e-6), -1, 1)))
+    ok = (dist > 1.5) & (dist < far.max()) & (abs(az) < 89) & (abs(el) < 59)
+    # Half a degree a cell. A return stands for some 0.2 m: wide when near.
+    near = np.full((240, 360), np.inf, 'f')
+    for lo, hi, grow in ((1.5, 8, 5), (8, 20, 3), (20, 1e9, 1)):
+        q = ok & (dist >= lo) & (dist < hi)
+        part = np.full_like(near, np.inf)
+        np.minimum.at(part, ((2*el[q]+120).astype(int), (2*az[q]+180).astype(int)), dist[q])
+        near = np.minimum(near, -maximum_filter(-part, grow) if grow > 1 else part)
+    taz = np.degrees(np.angle(np.exp(1j*(taz-mid))))
+    tel = np.degrees(np.arcsin(np.clip(t[:, 1]/far, -1, 1)))
+    inside = (abs(taz) < 89) & (abs(tel) < 59)
+    hit = near[(2*np.clip(tel, -59, 59)+120).astype(int), (2*np.clip(taz, -89, 89)+180).astype(int)] < far-1.5
+    return float((hit & inside).mean())
+
+
+def street_cloud(lo, hi):
+    """Laser points of the tiles in a box (x, z), without the ground they lie on."""
+    rows = []
+    for i in range(int(lo[0]//80), int(hi[0]//80)+1):
+        for j in range(int(lo[1]//80), int(hi[1]//80)+1):
+            p = tile(i, j)
+            rows.append(p[(p[:, 0] > lo[0]) & (p[:, 0] < hi[0]) & (p[:, 2] > lo[1]) & (p[:, 2] < hi[1])])
+    return np.concatenate(rows) if rows else np.empty((0, 3), 'f')
+
+
+def street_top(b):
+    """Top of a building by the laser: the outline often holds only the height of the walls.
+
+    The 97th percentile of the returns inside the outline, not under the walls
+    and at most 12 m over the guessed roof (streaks over a cornice and crowns
+    over a roof only widen the frame); the guess where the laser has nothing.
+    """
+    ends = b['seg'].reshape(-1, 2)
+    p = street_cloud(ends.min(0), ends.max(0))
+    if not b['own'] and len(p):
+        x, z, inside = p[:, 0], p[:, 2], np.zeros(len(p), bool)
+        for x0, z0, x1, z1 in b['seg']:
+            if z0 != z1:
+                inside ^= ((z0 > z) != (z1 > z)) & (x < x0+(z-z0)*(x1-x0)/(z1-z0))
+        p = p[inside]
+    p = p[p[:, 1] > b['base']+1.5]
+    if len(p) < 200:
+        return b['top']
+    return float(np.clip(np.percentile(p[:, 1], 97), b['eave']+.5, b['top']+12))
+
+
+def street_ground(x, y, z):
+    """Laser ground under a camera at height y, or None. Crowns overhead do not count."""
+    p = tile(int(x//80), int(z//80))
+    p = p[(abs(p[:, 0]-x) < 1.2) & (abs(p[:, 2]-z) < 1.2) & (p[:, 1] < y-1) & (p[:, 1] > y-4)]
+    return float(np.percentile(p[:, 1], 20)) if len(p) > 30 else None
+
+
+def street_study(job, far=90., near=3., keep=3, tried=16, size=SIZE, small=SMALL, fov=FOV):
+    """The best positions for one building: the front and the sides that add to it.
+
+    job = building, positions [(name, x, y, z)], edges of the outlines around.
+    A position counts by the part of its frame that the walls it sees fill, so a
+    frontal, near and unobstructed one wins; one too near to hold the whole
+    building at 78 degrees counts for a twentieth, looking into the sun for a half,
+    a sunlit front for a fifth more, and what the laser found before the walls
+    is taken off. Returns the views in the
+    order of choice, each with the exact camera of the picture.
+    """
+    if len(job) > 3:        # a building asked for by name and seen only from afar
+        r = street_study(job[:3], far=job[3], near=near, keep=keep, tried=tried, size=size, small=FAR_SMALL, fov=(FAR_SMALL*1.6, FOV[1]))
+        return dict(r, views=[v for v in r['views'] if v['clear'] >= .1])      # from afar the laser must not deny it
+    b, cams, edges = job
+    P = street_points(b)
+    if not cams or not len(P):
+        return dict(i=b['i'], views=[])
+    C = np.array([c[1:] for c in cams], float)
+    s = b['seg']
+    # Not inside the outline and not closer than `near` to a wall.
+    ab = s[:, 2:]-s[:, :2]
+    t = np.clip(((C[:, None, [0, 2]]-s[None, :, :2])*ab[None]).sum(2)/np.maximum((ab**2).sum(1), 1e-9), 0, 1)
+    gap = np.hypot(*np.moveaxis(C[:, None, [0, 2]]-(s[None, :, :2]+t[..., None]*ab[None]), 2, 0)).min(1)
+    ok = (gap > near) & (np.hypot(C[:, 0]-b['c'][0], C[:, 2]-b['c'][1]) < b['r']+far)
+    cams, C = [c for c, o in zip(cams, ok) if o], C[ok]
+    if not len(C):
+        return dict(i=b['i'], views=[])
+    height = b['eave']-b['base']
+    own = np.c_[s, np.full(len(s), b['eave'])] if not b['own'] else np.empty((0, 5))
+    around = np.r_[own, edges] if len(edges) else own
+    skip = P[:, 4] if not b['own'] else np.full(len(P), -1.)
+    to = C[:, None, [0, 2]]-P[None, :, :2]
+    dist = np.hypot(to[..., 0], to[..., 1])
+    cos = (to[..., 0]*P[None, :, 2]+to[..., 1]*P[None, :, 3])/np.maximum(dist, 1e-6)
+    seen = (cos > .12) & ~street_block(C[:, [0, 2]], C[:, 1], P[:, :2], around, skip, height, b['base'])
+    area = P[:, 5]*height
+    top = street_top(b)
+    # Corners of the frame: every end of a wall at its base and at the top.
+    ends = np.unique(s.reshape(-1, 2), axis=0)
+    box = np.r_[np.c_[ends[:, 0], np.full(len(ends), b['base']), ends[:, 1]], np.c_[ends[:, 0], np.full(len(ends), top), ends[:, 1]]]
+    rows = []
+    for k in np.flatnonzero(seen.any(1)):
+        yaw, pitch, hfov, fits, need = street_frame(C[k], box, size, fov)
+        if need < small:
+            continue
+        mid = np.c_[P[:, 0], np.full(len(P), b['base']+.5*height), P[:, 1]]
+        px, depth = street_project(C[k], yaw, pitch, hfov, mid, size)
+        inside = seen[k] & (depth > 0) & (px[:, 0] > 0) & (px[:, 0] < size[0]) & (px[:, 1] > 0) & (px[:, 1] < size[1])
+        if not inside.any():
+            continue
+        solid = area*np.clip(cos[k], 0, 1)/np.maximum(dist[k], 1.)**2
+        frame = 4*np.tan(np.radians(hfov)/2)*np.tan(np.radians(street_vfov(hfov, size))/2)
+        q = np.where(inside, solid, 0)/frame
+        sn = sun(cams[k][0])
+        f = street_axes(yaw, pitch)[0]
+        lit = float((area*inside*((P[:, 2]*sn[0]+P[:, 3]*sn[2]) > .1)).sum()/max((area*inside).sum(), 1e-9)) if sn[1] > .03 else None
+        glare_ = bool(sn[1] > .03 and f @ sn > np.cos(np.radians(hfov/2+8)))
+        weight = (.5 if glare_ else 1.)*(1. if lit is None else .8+.4*lit)*(1. if fits else .05)
+        rows.append(dict(k=int(k), yaw=yaw, pitch=pitch, hfov=hfov, fits=fits, q=q*weight, inside=inside, lit=lit, glare=glare_))
+    if not rows:
+        return dict(i=b['i'], views=[])
+    rows.sort(key=lambda r: -r['q'].sum())
+    # The best ones, four metres apart: neighbours stand behind the same tree.
+    spread = []
+    for r in rows:
+        if all(np.hypot(*(C[r['k'], [0, 2]]-C[o['k'], [0, 2]])) > 4 for o in spread):
+            spread.append(r)
+        if len(spread) >= tried:
+            break
+    rows = spread
+    # The laser knows the trees and cars near the route; the outlines do not.
+    reach = np.r_[C[[r['k'] for r in rows]][:, [0, 2]], ends]
+    cloud = street_cloud(reach.min(0)-1, reach.max(0)+1)
+    for r in rows:
+        c = C[r['k']]
+        g = street_ground(*c)
+        r['above'] = None if g is None else float(c[1]-g)
+        m = np.flatnonzero(r['inside'])
+        pts = np.concatenate([np.c_[P[m, 0]+.3*P[m, 2], np.full(len(m), b['base']+f*height), P[m, 1]+.3*P[m, 3]] for f in (.3, .6, .9)])
+        part = cloud[cloud[:, 1] > (g if g is not None else c[1]-1.9)+.4] if len(cloud) else cloud
+        r['clear'] = 1-street_laser(c, pts, part)
+        r['q'] = r['q']*r['clear']
+    chosen, best = [], np.zeros(len(P))
+    first = None
+    while rows and len(chosen) < keep:
+        gain = [np.maximum(r['q']-best, 0).sum() for r in rows]
+        k = int(np.argmax(gain))
+        if first is None:
+            first = gain[k]
+        if gain[k] < .12*first or gain[k] <= 0:
+            break
+        if chosen and rows[k]['clear'] < .3:      # a side view through the trees adds nothing
+            rows.pop(k)
+            continue
+        r = rows.pop(k)
+        best = np.maximum(best, r['q'])
+        chosen.append(r)
+        # The next one from another side: at least 30 degrees around the building.
+        at = np.arctan2(C[r['k'], 0]-b['c'][0], C[r['k'], 2]-b['c'][1])
+        rows = [o for o in rows if abs(np.angle(np.exp(1j*(np.arctan2(C[o['k'], 0]-b['c'][0], C[o['k'], 2]-b['c'][1])-at)))) > np.radians(30)]
+    views = []
+    for r in chosen:
+        c = C[r['k']]
+        views.append(dict(name=cams[r['k']][0], cam=[round(float(v), 3) for v in c], above=None if r['above'] is None else round(r['above'], 3),
+                          yaw=round(r['yaw'], 3), pitch=round(r['pitch'], 3), hfov=round(r['hfov'], 3), fits=r['fits'],
+                          dist=round(float(np.hypot(c[0]-b['c'][0], c[2]-b['c'][1])), 1),
+                          seen=round(float(area[r['inside']].sum()/area.sum()), 3), frame=round(float(r['q'].sum()), 4),
+                          clear=round(r['clear'], 3), lit=None if r['lit'] is None else round(r['lit'], 2), glare=r['glare']))
+    return dict(i=b['i'], top=round(top, 2), views=views)
+
+
+def street_jobs(ids, poses, ground, lift=1.9, far=90., grid=2.5):
+    """Jobs of street_study() for the buildings `ids`, in that order."""
+    B = street_buildings()
+    names = [n for n in poses if ground.get(poses[n][2]) is not None]
+    C = np.array([poses[n][0] for n in names]).reshape(-1, 3)
+    if len(names):
+        C[:, 1] += lift-np.array([ground[poses[n][2]] for n in names])
+    cell, taken = defaultdict(list), set()
+    for k, c in enumerate(C):
+        spot = (int(c[0]//grid), int(c[2]//grid))
+        if spot not in taken:           # one position per step of the route
+            taken.add(spot)
+            cell[int(c[0]//40), int(c[2]//40)].append(k)
+    edge = defaultdict(list)
+    for b in B.values():
+        if b['own']:
+            continue
+        for x0, z0, x1, z1 in b['seg']:
+            for a in range(int(min(x0, x1)//40), int(max(x0, x1)//40)+1):
+                for c in range(int(min(z0, z1)//40), int(max(z0, z1)//40)+1):
+                    edge[a, c].append((b['i'], x0, z0, x1, z1, b['eave']))
+    for i in ids:
+        b = B.get(i)
+        if b is None:
+            yield None
+            continue
+        r = b['r']+far
+        box = [(a, c) for a in range(int((b['c'][0]-r)//40), int((b['c'][0]+r)//40)+1) for c in range(int((b['c'][1]-r)//40), int((b['c'][1]+r)//40)+1)]
+        cams = [(names[k], *C[k]) for q in box for k in cell.get(q, ())]
+        around = {e for q in box for e in edge.get(q, ()) if e[0] != i}
+        yield b, cams, np.array([e[1:] for e in around]).reshape(-1, 5)
+
+
+def street_plan(ids, poses, ground, lift=1.9, workers=2, far=90., named=()):
+    """id -> views for the buildings `ids` (None for an id without an outline).
+
+    A building of `named` that no position sees within `far` is looked for
+    again up to FAR_STREET, however small it is in the picture (its `dist`
+    tells; the panorama holds 29 pixels per degree, the picture is enlarged).
+    """
+    jobs = list(street_jobs(ids, poses, ground, lift, far))
+    out = {i: None for i, j in zip(ids, jobs) if j is None}
+    todo = [j for j in jobs if j is not None]
+    todo.sort(key=lambda j: (j[0]['c'][0]//80, j[0]['c'][1]//80))      # neighbours share their tiles
+    with Pool(workers) as pool:
+        for n, r in enumerate(pool.imap(street_study, todo, 8)):
+            out[r['i']] = r['views']
+            if n % 500 == 499:
+                print(n+1, 'z', len(todo), flush=True)
+        again = [i for i in named if i in out and out[i] == []]
+        for r in pool.imap(street_study, [(*j, FAR_STREET) for j in street_jobs(again, poses, ground, lift, FAR_STREET) if j is not None]):
+            out[r['i']] = r['views']
+    return out
+
+
+def street_view(row):
+    """A view of the list as a record: the columns of `cols` in street-views66.json."""
+    return dict(zip(('name', 'x', 'y', 'z', 'above', 'yaw', 'pitch', 'hfov', 'fits', 'dist', 'seen', 'frame', 'clear', 'lit', 'glare'), row))
+
+
+def street_job(job):
+    """One part of the street run to a ZIP: the views and their manifest."""
+    n, rows, files, out, poses, size = job
+    handles, lost, held, gone = {}, [], {}, set()
+
+    def images(name):
+        if name not in files or name in gone:
+            return None
+        if name in held:
+            return held[name]
+        archive, member = files[name]
+        img = None
+        for attempt in range(3):
+            try:
+                if archive not in handles:
+                    handles[archive] = ZipFile(archive)
+                img = cv2.imdecode(np.frombuffer(handles[archive].read(member), np.uint8), cv2.IMREAD_COLOR)
+                break
+            except (OSError, BadZipFile) as e:
+                handles.pop(archive, None)
+                if attempt == 2:
+                    lost.append(f'{name}: {e}')
+                else:
+                    time.sleep(5)
+        if img is None:
+            gone.add(name)
+            if not any(x.startswith(name) for x in lost):
+                lost.append(f'{name}: nečitateľný obrázok')
+            return None
+        held[name] = img
+        while len(held) > 3:            # a whole panorama is about 170 MB
+            held.pop(next(iter(held)))
+        return img
+    try:
+        result, buf = {}, io.BytesIO()
+        with ZipFile(buf, 'w') as z:
+            for key, i, why, v in rows:
+                if len(lost) >= max(5, .3*len(files)):
+                    break       # the Drive is gone, the next run does this part
+                if v['name'] not in poses:
+                    continue
+                c, R, _ = poses[v['name']]
+                pano = images(v['name'])
+                if pano is None:
+                    continue
+                img = street_render(pano, R, v['yaw'], v['pitch'], v['hfov'], size)
+                grey = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+                # The place of the list came from the same tables; a difference is reported.
+                note = dict(id=i, why=why, name=v['name'], cam=[v['x'], v['y'], v['z']], above=v['above'], yaw=v['yaw'], pitch=v['pitch'],
+                            hfov=v['hfov'], vfov=round(street_vfov(v['hfov'], size), 3), size=list(size), aspect=round(size[0]/size[1], 4),
+                            fits=v['fits'], dist=v['dist'], seen=v['seen'], clear=v['clear'], lit=v['lit'], glare=v['glare'],
+                            moved=round(float(np.hypot(c[0]-v['x'], c[2]-v['z'])), 3),
+                            sharp=round(float(cv2.Laplacian(grey, cv2.CV_32F).var()), 1), lum=round(float(np.median(grey)), 1))
+                result[key] = note
+                z.writestr(f'views/{key}.webp', cv2.imencode('.webp', img, [cv2.IMWRITE_WEBP_QUALITY, 86])[1].tobytes())
+            z.writestr('result.json', json.dumps(result))
+            z.writestr('lost.json', json.dumps(lost))
+
+        def damaged(name):
+            try:
+                with ZipFile(files[name][0]) as z:
+                    try:
+                        return cv2.imdecode(np.frombuffer(z.read(files[name][1]), np.uint8), cv2.IMREAD_REDUCED_COLOR_8) is None
+                    except BadZipFile:
+                        return True
+            except (OSError, BadZipFile):
+                return False
+        if len(lost) < max(5, .3*len(files)) and all(damaged(name) for name in gone):
+            for attempt in range(4):
+                try:
+                    tmp = out/f'.{n}.tmp'
+                    tmp.write_bytes(buf.getvalue())
+                    tmp.replace(out/f'{n}.zip')
+                    break
+                except OSError as e:
+                    lost.append(f'zápis {n}: {e}')
+                    time.sleep(15)
+        elif not lost:
+            lost.append('časť počká na ďalší beh')
+        return n, len(result), lost
+    except Exception as e:      # one bad part must not stop the others
+        return n, -1, lost+[f'{type(e).__name__}: {e}']
+
+
+def street_parts(spec, first=None, groups=None):
+    """The parts of a street run: [name, [(key, id, group, view)]].
+
+    The parts are cut over the whole list, whole buildings each, and a run
+    takes the leading ones: every part that begins within the first `first`
+    buildings and within the leading `groups`. So the last part of a short run
+    may hold a few buildings more, and a longer run later keeps every finished
+    part and only adds new ones.
+    """
+    parts, begin = [[]], [0]
+    for n, b in enumerate(spec['buildings']):
+        views = [street_view(v) for v in b['v']]
+        if parts[-1] and len(parts[-1])+len(views) > STREET_PART:
+            parts.append([])
+            begin.append(n)
+        parts[-1] += [(f"{b['i']}_{k}", b['i'], b['g'], v) for k, v in enumerate(views)]
+    limit = len(spec['buildings']) if first is None else first
+    if groups:
+        limit = min(limit, next((n for n, b in enumerate(spec['buildings']) if b['g'] not in groups), limit))
+    return [[f'street_{k:03d}', q] for k, (q, n) in enumerate(zip(parts, begin)) if q and n < limit]
+
+
+def street(source, listing, out, first=None, groups=None, skip_bad=False):
+    """Street views of the listed buildings from the survey ZIPs, in resumable parts.
+
+    LIST = scripts/street-views66.json (scripts/street66/build_list66.py): the
+    buildings by priority, each with its one to three views chosen beforehand
+    from the tables of positions by street_study(). Writes street_NNN.zip with
+    views/ID_K.webp (1280 x 800, untouched: people and number plates stay, the
+    pictures are for the owner's Drive only), result.json and lost.json, and at
+    the end HOTOVO.json and manifest.json (all result.json in one).
+
+    result.json per view: `cam` = x, y, z of the camera in the game (x east,
+    y up, z south), `above` = its height over the laser ground under it, `yaw`
+    (from north over east) and `pitch` in degrees, `hfov`, `vfov`, `size`,
+    `aspect`: a level pinhole camera, the optical axis in the middle of the
+    picture. scripts/street66/pair.py renders the game with the same camera.
+    `first` = only the first N buildings of the list, `groups` = only the
+    leading buildings of these priority groups (a reported, b changed in
+    v57-v64, c centre, d the rest).
+    """
+    out.mkdir(parents=True, exist_ok=True)
+    spec = json.loads(listing.read_text(encoding='utf-8'))
+    size = tuple(spec.get('size', SIZE))
+    parts = street_parts(spec, first, groups)
+    if not parts:
+        print('V zozname nie je žiadna budova pre túto voľbu.', flush=True)
+        return False
+    files, poses, _, bad = archives(source, tries=3)
+    if not poses:
+        print('Žiadne panorámy s polohou. Je pripojený Disk a priečinok správny? Spusti znova.', flush=True)
+        return False
+    if bad and not skip_bad:
+        print('Nečitateľné archívy:', ', '.join(bad), flush=True)
+        print('Spusti znova; ak je archív naozaj poškodený, pridaj --skip-bad.', flush=True)
+        return False
+    rows = [r for _, q in parts for r in q]
+    missing = sorted({r[3]['name'] for r in rows if r[3]['name'] not in poses})
+    print('Budovy', len({r[1] for r in rows}), 'pohľady', len(rows), 'časti', len(parts), 'panorámy, ktoré v archívoch nie sú', len(missing), flush=True)
+    todo = []
+    for n, part in parts:
+        if not (out/f'{n}.zip').exists():
+            use = {r[3]['name'] for r in part}
+            todo.append((n, part, {k: files[k] for k in use if k in files}, out, {k: poses[k] for k in use if k in poses}, size))
+    done = len(parts)-len(todo)
+    print('Hotové časti', done, flush=True)
+    if todo:                    # the note of a shorter finished run is no longer true
+        (out/'HOTOVO.json').unlink(missing_ok=True)
+    with Pool(2) as pool:
+        for n, count, lost in pool.imap_unordered(street_job, todo):
+            done += 1
+            print(f'{done}/{len(parts)} · {n}: ' + (f'{count} pohľadov' if count >= 0 else 'CHYBA') + (f' · problémy {len(lost)}: {lost[0]}' if lost else ''), flush=True)
+    left = [n for n, _ in parts if not (out/f'{n}.zip').exists()]
+    if left:
+        print(f'Chýbajú časti {left}, spusti znova', flush=True)
+        return False
+    got = {}
+    for n, _ in parts:
+        with ZipFile(out/f'{n}.zip') as z:
+            for key, note in json.loads(z.read('result.json')).items():
+                got[key] = dict(note, part=n)
+    (out/'manifest.json').write_text(json.dumps(dict(size=list(size), views=got)))
+    have = {note['id'] for note in got.values()}
+    (out/'HOTOVO.json').write_text(json.dumps(dict(buildings=len({r[1] for r in rows}), withView=len(have), views=len(got), planned=len(rows),
+                                                  parts=len(parts), first=first, groups=groups, missingPanoramas=len(missing))))
+    print(f'Budovy s pohľadom {len(have)} z {len({r[1] for r in rows})}, pohľady {len(got)} z {len(rows)}', flush=True)
+    print('HOTOVO', flush=True)
+    return True
+
+
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == 'pack':
         a = argparse.ArgumentParser()
@@ -1378,6 +1960,16 @@ def main():
         a.add_argument('--skip-bad', action='store_true')
         o = a.parse_args(sys.argv[2:])
         return sys.exit(0 if detail(o.source, o.list, o.out, ppm=o.ppm, skip_bad=o.skip_bad) else 3)
+    if len(sys.argv) > 1 and sys.argv[1] == 'street':
+        a = argparse.ArgumentParser()
+        a.add_argument('source', type=Path)
+        a.add_argument('list', type=Path)
+        a.add_argument('out', type=Path)
+        a.add_argument('--first', type=int)
+        a.add_argument('--groups')
+        a.add_argument('--skip-bad', action='store_true')
+        o = a.parse_args(sys.argv[2:])
+        return sys.exit(0 if street(o.source, o.list, o.out, first=o.first, groups=o.groups, skip_bad=o.skip_bad) else 3)
     if len(sys.argv) > 1 and sys.argv[1] == 'colours':
         # Reads the plan of the finished run, writes only small untouched pictures.
         plan, out = Path(sys.argv[3]), Path(sys.argv[4])
