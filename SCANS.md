@@ -470,6 +470,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Merajú sa obe sady plôch: 3D nápisy (B) aj reklamné plochy (K). Kde plocha z K prekrýva pevný nápis, počíta sa miesto raz.
 - Údaje sa ukladajú do toho istého cloudového úložiska ako stav reklám (`/api/ads-metrics`), netreba nič nastavovať. Ak sa v projekte nastaví `ADS_ADMIN_TOKEN`, výsledky sú chránené kódom.
 - Vlastné jazdy sa dajú vyradiť: raz otvoriť hru s `?nemerat=1` (späť `?nemerat=0`). Prečo sa konkrétna plocha nepočíta, ukáže v konzole `console.table(__adMetrics66.inspect())`.
+- **Billboardy pri cestách nesú vizuál na skutočných tabuliach.** Reklamné plochy (K) vešali priradený vizuál na jednu rovinu v strede konštrukcie: pri V-megaboarde na P. Hostinského mieril medzi obe tabule, pri totemoch a paneloch (Košická, Cukrovarská, Šibeničný vrch, Školská) ostal schovaný vnútri skrine, takže tabule vyzerali prázdne. Teraz sa montuje na každú potlačenú stranu modelu (`roadsidePanels` v `roadsideBoards.js`), týka sa všetkých 9 modelovaných billboardov.
+- V režime Admin plochy klik na strom, plot alebo existujúci billboard už nevytvorí novú plochu vo vzduchu.
+- Overené v hre so živým stavom reklám: vizuál na tabuli V-megaboardu, započítané zobrazenie odoslané na server.
 - Test: `node scripts/adMetrics66_test.mjs`.
 - Neoverené a limity: čísla hlási prehliadač návštevníka, server ich len orezáva; kontrola zakrytia je pôdorysná (plochu nad nízkou strechou radšej nezapočíta); odosielanie dávok nie je chránené proti zámernému zahlteniu.
 

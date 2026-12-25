@@ -12,6 +12,7 @@
  */
 
 import * as THREE from 'three';
+import { roadsideSlots, roadsidePanels } from './roadsideBoards.js';
 import {
   listRealBillboards,
   saveRealBillboard,
@@ -1142,6 +1143,39 @@ export function createCampaignStudio90({
     }
     if (!tex) return;
 
+    // v66: a modelled roadside board (V megaboard, double-sided board, totem, panel) carries the
+    // artwork on its real printed faces. Before, one flat plane was hung in the middle of the
+    // structure, which for the V board faced neither road and left both panels blank.
+    const board = roadsideSlots.find((r) => r.id === (slot.existingSlotId || slot.id));
+    if (board) {
+      const fitB = fitExactAspect(Math.min(slot.w, board.w), Math.min(slot.h, board.h), item.width, item.height);
+      const grp = new THREE.Group();
+      grp.userData.slotId = slotId;
+      grp.userData.replacesSlotId = board.id;
+      grp.position.set(board.x, dem.heightAt(board.x, board.z) + board.yOff, board.z);
+      grp.rotation.y = board.rotY;
+      const faceMat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: isVideo ? 0.22 : 0.42,
+        metalness: 0.04,
+        emissive: new THREE.Color(0xffffff),
+        emissiveMap: tex,
+        emissiveIntensity: isVideo ? 0.42 : 0.10,
+      });
+      for (const p of roadsidePanels(board, board.w)) {
+        for (const yaw of p.reverse ? [p.yaw, p.yaw + Math.PI] : [p.yaw]) {
+          const face = new THREE.Mesh(new THREE.PlaneGeometry(fitB.w, fitB.h), faceMat);
+          const out = p.depth / 2 + 0.03; // just in front of the board's own (blank) print
+          face.position.set(p.u + Math.sin(yaw) * out, 0, Math.cos(yaw) * out);
+          face.rotation.y = yaw;
+          Object.assign(face.userData, { adSlotId: slotId, adVisualId: visualId, adLabel: slot.label || '', adSource: 'campaign' });
+          grp.add(face);
+        }
+      }
+      mountRoot.add(grp);
+      return;
+    }
+
     // Hide underlying fixed-aspect placeholder slot if this overrides an existing adStudio billboard
     if (slot.existingSlotId && adStudio?.setSlotHidden) {
       adStudio.setSlotHidden(slot.existingSlotId, true);
@@ -1412,11 +1446,14 @@ export function createCampaignStudio90({
           cur === adminHoverGroup ||
           cur === highlightMesh ||
           cur === mountRoot ||
-          /sky|cloud|vehicle|car|ped|wheel|catalog/i.test(nm)
+          /sky|cloud|vehicle|car|ped|wheel|catalog|greenery|fence/i.test(nm)
         ) {
           skip = true;
           break;
         }
+        // v66: an existing board is already a surface of its own. A click on it must not fall
+        // through and create a second, free-floating one behind or in front of it.
+        if (nm === 'AdStudioRoot') return null;
         cur = cur.parent;
       }
       if (skip || !h.face) continue;

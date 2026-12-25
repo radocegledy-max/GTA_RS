@@ -29,6 +29,19 @@ export const roadsideSlots = placements.map(([id,label,roadside,x,z,rotY,w,h,yOf
   bg:'#d5d5cd', fg:'#182027', glow:false,
 }));
 
+// Where the printed faces of a board sit, in the board's own frame: `u` along
+// the board, `yaw` about the vertical, `depth` of the cabinet (the print is on
+// its front), `reverse` when the back carries a print too. Shared by the
+// model below and by anything that hangs artwork on the real faces.
+export function roadsidePanels(slot, w) {
+  if (slot.roadside === 'v') {
+    const angle = 1.27, offset = (w/2+.16)*Math.cos(angle)+.11;
+    return [-1,1].map(side => ({ u:side*offset, yaw:side*angle, depth:.23, reverse:false }));
+  }
+  if (slot.roadside === 'totem') return [{ u:0, yaw:0, depth:.49, reverse:true }];
+  return [{ u:0, yaw:0, depth:.24, reverse:slot.roadside === 'double' }];
+}
+
 // One pickable mesh per site, even from the opposite approach. Each face
 // has outward winding and its own UVs so the reverse is never mirror text.
 export function roadsideGeometry(slot, w, h, dem) {

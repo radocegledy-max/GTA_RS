@@ -56,6 +56,14 @@ const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${
   mk('edge-on', 9, -22, Math.PI / 2 * 0.98); // nearly edge-on
   mk('walled', -9, -22, 0);              // behind a wall (see clearDistance)
   mk('empty', 3, -15, 0, { vacant: true }); // nothing is advertised there
+  // a double-sided board: one face towards the camera, one away -> seen, and counted once
+  const twin = new THREE.Group(); twin.position.set(-14, 4, -22); twin.rotation.y = 0.55; twin.userData.slotId = 'twin'; root.add(twin);
+  for (const yaw of [0, Math.PI]) {
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(8, 4), new THREE.MeshBasicMaterial());
+    f.rotation.y = yaw; f.position.z = yaw ? -0.2 : 0.2;
+    Object.assign(f.userData, { adSlotId: 'twin', adVisualId: 'vis_2', adLabel: 'Dvojplocha', adSource: 'campaign' });
+    twin.add(f);
+  }
   scene.updateMatrixWorld(true);
 
   let active = true;
@@ -63,20 +71,23 @@ const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} vs ${
   globalThis.fetch = async (url, init) => { sent.push(JSON.parse(init.body)); return { ok: true }; };
   const m = createAdMetrics66({
     scene, camera, flushSeconds: 3, isActive: () => active,
-    clearDistance: (from, to) => (from.x < -5 ? 1 : Math.hypot(to.x - from.x, to.z - from.z)),
+    clearDistance: (from, to) => (from.x < -5 && from.x > -11 ? 1 : Math.hypot(to.x - from.x, to.z - from.z)),
   });
-  assert.equal(m.debug().faces, 6); // the vacant one is not a candidate at all
+  assert.equal(m.debug().faces, 8); // the vacant one is not a candidate at all
   for (let i = 0; i < 8; i++) m.update(0.25); // 2 s
-  assert.deepEqual(m.debug().pending.map((p) => p.slot), ['front']);
-  assert.equal(m.totals.impressions, 1);
-  close(m.totals.seconds, 2.0);
+  assert.deepEqual(m.debug().pending.map((p) => [p.slot, p.impressions, p.seconds]), [['front', 1, 2], ['twin', 1, 2]]);
+  assert.equal(m.totals.impressions, 2);
+  close(m.totals.seconds, 4.0);
   active = false;                                // editor open: nothing counts
   for (let i = 0; i < 8; i++) m.update(0.25);
-  close(m.totals.seconds, 2.0);
+  close(m.totals.seconds, 4.0);
   m.click('front');
   assert.equal(sent.length, 1);                  // flushed after 3 s
   assert.match(sent[0].session, /^[0-9a-f-]{36}$/);
-  assert.deepEqual(sent[0].events, [{ slot: 'front', campaign: 'vis_1', label: 'Plocha front', impressions: 1, seconds: 2, clicks: 0 }]);
+  assert.deepEqual(sent[0].events, [
+    { slot: 'front', campaign: 'vis_1', label: 'Plocha front', impressions: 1, seconds: 2, clicks: 0 },
+    { slot: 'twin', campaign: 'vis_2', label: 'Dvojplocha', impressions: 1, seconds: 2, clicks: 0 },
+  ]);
   m.flush();
   assert.deepEqual(sent[1].events.map((e) => [e.slot, e.clicks]), [['front', 1]]);
 }

@@ -225,13 +225,23 @@ export function createAdMetrics66({ scene, camera, clearDistance = null, isActiv
         const active = isActive();
         const seen = new Set();
         if (active) {
+          // A surface may have several faces (V board, double-sided board): it is seen when any is.
+          const bySurface = new Map();
           for (const face of faces()) {
             const key = keyOf(face);
+            if (!bySurface.has(key)) bySurface.set(key, []);
+            bySurface.get(key).push(face);
+          }
+          for (const [key, list] of bySurface) {
             let st = state.get(key);
-            if (!st) state.set(key, (st = { exposure: createExposure(), clearAt: 0, clear: false }));
+            if (!st) state.set(key, (st = { exposure: createExposure(), walls: new Map() }));
             seen.add(key);
-            const r = st.exposure.step(step, !verdict(face, st).reason);
-            if (r.impression || r.seconds) add(face, key, r.impression, r.seconds, 0);
+            const visible = list.some((face) => {
+              if (!st.walls.has(face)) st.walls.set(face, { clearAt: 0, clear: false });
+              return !verdict(face, st.walls.get(face)).reason;
+            });
+            const r = st.exposure.step(step, visible);
+            if (r.impression || r.seconds) add(list[0], key, r.impression, r.seconds, 0);
           }
         }
         for (const [key, st] of state) if (!seen.has(key)) st.exposure.step(step, false);
