@@ -43,6 +43,7 @@ import { createPhotoWalls } from './engine/photoWalls.js';
 import { buildCityFences90 } from './engine/cityFences90.js';
 import { buildCityGreenery90 } from './engine/greenery90.js';
 import { createCampaignStudio90 } from './engine/campaignStudio90.js';
+import { applyFootprintShifts54 } from './engine/footprintShifts54.js';
 import { createCarCatalogModal } from './engine/carCatalog50.js';
 
 const ORIGIN_LAT = 48.3827;
@@ -163,6 +164,7 @@ async function boot() {
   osm.walks = westRoads.walks;
   addRsPaths(osm);
   const dem = new DemField(demJson);
+  applyFootprintShifts54(buildings3d, dem);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
   const orol = {i:OROL_ID,h:OROL_EAVE};
