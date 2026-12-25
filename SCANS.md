@@ -299,3 +299,36 @@ desiatkach ručne robených budov). v52 ich vracia:
 Po zmene zlyháva 71 testov namiesto 180. Zvyšok sú rozdiely, ktoré vedome
 ostali (opravy z kôl 43.03 až 43.05, terén a cesty) alebo ešte neboli
 preverené.
+
+### Prechod mesta po oblastiach v53
+
+Osem samostatných prechodov celého mesta, každý so svojím dátovým súborom s
+položkou na objekt a záznamom merania. Dôkazom je letecký lidar (podľa
+`scripts/aerial/README.md` z rokov 2019–2020), ortofoto 2024 a výrezy fasád.
+
+- **Terén:** `aerial-ground.json` doplnený o bunky pri pôdorysoch budov (uzlov
+  s chybou nad 0,5 m 2,94 % → 0,63 %), hladina a svahy Rimavy po 12,5 m
+  (`rimava-levels53.json`, `rimava-slopes53.json`), dlažba pri budovách kopíruje
+  terén (`apron53.js`, `aprons53.json`).
+- **Cesty:** 21 výškových profilov na násypoch (`road-levels53.json`), 4 plochy
+  namiesto prstencov (`road-areas53.json`), 7 spevnených dvorov
+  (`paved-lots53.json`).
+- **Strechy:** `roof-fixes53.json`, 1 890 budov s tvarom, výškou alebo farbou
+  z lidaru a ortofota; ručne modelované strechy sa nemenili.
+- **Okná a dvere:** vchody štyroch bytoviek v centre, vstupné prístavby troch
+  vežiakov (`entry-porches53.json`), druh skla doplnených okien podľa
+  zameraných okien tej istej budovy (`infill-glass53.json`).
+- **Fasády:** `facades53.json` (Tesco 4077, 4224, gymnázium 4801 a slepé steny),
+  25 vyradených fotostien (`scripts/photo-walls-review53.json`), farba štítov
+  z fotky tej istej budovy (`photo-paint53.json`).
+- **Ploty:** 104 odstránených, 120 pridaných, 13 posunutých úsekov; záznam v
+  `scripts/rs-fences53-audit.json`.
+- **Ihriská a športoviská:** `playgroundSites53.json`, 13 ihrísk a 12 plôch
+  podľa ortofota; herné prvky sú typické, nie zamerané.
+- **Zeleň:** `tree-fixes53.json` a `scripts/greenery53/audit53.json`; 273 stromov
+  odstránených, 483 posunutých, 3 500 doplnených.
+
+Známe nedostatky: farby stien zo skenerských fotiek sú skreslené do sivej
+(normalizácia jasu v `scripts/photo_facades.py`), 508 pôdorysov je voči lidaru
+posunutých o 1 m a viac, 251 zložitých striech má chybu nad 2,5 m, pouličné
+lampy sa rozmiestňujú pravidlom a nie sú overené.
