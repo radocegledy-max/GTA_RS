@@ -37,7 +37,8 @@ import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
 import {driveManual,parkVehicle,cityLimitKmh} from './engine/traction.js';
-import {vehicleHull,constrainChase,safePlacement,exitSpot} from './engine/drivingCollision.js';
+import {vehicleHull,constrainChase,safePlacement,exitSpot,armLength} from './engine/drivingCollision.js';
+import { createAdMetrics67 } from './engine/adMetrics67.js';
 import { VEHICLE_SPECS, loadAllAAAModels, loadBayCars, parkedCar, createVehicleInstance, createRiggedPedestrian, createAmbientTraffic, createVehicleGround } from './engine/vehicles.js';
 import { SoundEngine } from './engine/audio.js';
 import { createAdStudio } from './engine/adstudio.js';
@@ -889,6 +890,17 @@ async function boot() {
     },
     onToast: showToast,
   });
+  // Ad measurement (v67): what visitors could really see. Nothing is counted while the owner
+  // is editing surfaces or looking at the map. Report: /meranie.html
+  const adMetrics = createAdMetrics67({
+    scene,
+    camera,
+    clearDistance: (from, to) => armLength(city.colliderGrid, from, to, 0.05),
+    isActive: () => started && !mapOpen && !adStudio.isOpen() && !adStudio.isPlacing() &&
+      !campaignStudio.isOpen() && !campaignStudio.isAdminMode() && document.visibilityState === 'visible',
+  });
+  addEventListener('gta-rs-ad-click', (e) => adMetrics.click(e.detail?.slotId));
+  window.__adMetrics67 = adMetrics; // console check: __adMetrics67.debug()
   document.getElementById('tb-admin-ads')?.addEventListener('click', () => {
     picker.close();
     if (mapOpen) setMapOpen(false);
@@ -1363,6 +1375,7 @@ async function boot() {
     // The car takes 120 Hz substeps. Keep input responsive down to 5 fps
     // while capping long stalls, e.g. after restoring a background tab.
     const dt = Math.min(activeVehicle ? .2 : .05, clock.getDelta());
+    adMetrics.update(); // real time, not the capped dt: a slow device must not shorten what was seen
     const elapsed = clock.elapsedTime;
     const frameTime=performance.now();
     effects.update(dt);
