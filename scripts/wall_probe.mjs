@@ -1,0 +1,27 @@
+// Lists every wall piece and window of the town for scripts/wall_infill.py.
+import {readFileSync as file,writeFileSync} from 'node:fs';
+import * as THREE from 'three';
+import {buildLoD3Buildings} from '../src/engine/buildings3d.js';
+import {DemField} from '../src/engine/dem.js';
+import {useMeasuredHeights} from '../src/engine/surveyHeights.js';
+import {addOutbuildings} from '../src/engine/outbuildings.js';
+import {useAerialGround} from '../src/engine/aerialGround.js';
+import {useAerialBuildings} from '../src/engine/aerialBuildings.js';
+const get=k=>JSON.parse(file(new URL('../public/data/'+k+'.json',import.meta.url)));
+const models=get('rs-buildings-3d'),atlas=get('rs-scan-facades'),dem=new DemField(get('rimavska-sobota-dem'));
+addOutbuildings(models,get('rimavska-sobota-osm').buildings,dem);
+useMeasuredHeights(models,get('rs-bu'),atlas.facades,get('rs-height-estimates'));
+useAerialGround(dem,models);useAerialBuildings(models);
+const mats=new Proxy({},{get:(c,k)=>c[k]??=new THREE.MeshStandardMaterial({name:String(k)})});
+const out=[],keys={},panes=[];const GL=/winGlass|shopGlass|sashPane/;
+const rec=(k,pts)=>{const n=pts.length;if(!n)return;const c=[0,0,0];for(const p of pts)for(let j=0;j<3;j++)c[j]+=p[j]/n;keys[k]=(keys[k]||0)+1;out.push([k,+c[0].toFixed(2),+c[1].toFixed(2),+c[2].toFixed(2)]);if(GL.test(k)&&n===4){const ys=pts.map(p=>p[1]),w=Math.max(...pts.map(p=>Math.hypot(p[0]-pts[0][0],p[2]-pts[0][2])));panes.push([+c[0].toFixed(2),+c[1].toFixed(2),+c[2].toFixed(2),+w.toFixed(2),+(Math.max(...ys)-Math.min(...ys)).toFixed(2),k]);}};
+const builder=new Proxy({},{get:(_,m)=>(key,...a)=>{if(typeof key!=='string')return;rec(key,a.filter(q=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite)).slice(0,4));}});
+const grid=new Proxy({},{get:()=>()=>{}});
+const t=Date.now();
+const root=buildLoD3Buildings(models,dem,mats,builder,grid,atlas);
+const v=new THREE.Vector3(),m=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+root.traverse(o=>{if(!o.isInstancedMesh)return;const k='I:'+(o.material?.name||o.name);for(let i=0;i<o.count;i++){o.getMatrixAt(i,m);v.setFromMatrixPosition(m);keys[k]=(keys[k]||0)+1;out.push([k,+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2)]);if(GL.test(k)){m.decompose(v,q,s);panes.push([+v.x.toFixed(2),+v.y.toFixed(2),+v.z.toFixed(2),+s.x.toFixed(2),+s.y.toFixed(2),k]);}}});
+const dir=process.argv[2];
+writeFileSync(dir+'/panes.json',JSON.stringify(panes));writeFileSync(dir+'/quads.json',JSON.stringify(out));
+writeFileSync(dir+'/models.json',JSON.stringify(models.map(b=>({i:b.i,c:b.c,h:b.h,yg:b.yg,p:b.p,s:b.s,partOf:b.partOf,west:b.west?1:0}))));
+console.log(Date.now()-t,'ms',out.length);console.log(Object.entries(keys).sort((a,b)=>b[1]-a[1]).map(e=>e.join(':')).join(' '));

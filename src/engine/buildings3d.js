@@ -1,3 +1,4 @@
+import {wallInfill} from './wallInfill.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
@@ -921,6 +922,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const entries=entrance?.positions?.map((d,j)=>({...d,stairs:entrance.stairs[j]}))??(entrance?[entrance]:[]);
     if(block&&b.series?.approach147)rear147(b,bldBuilder,yStreet,colliderGrid);
     if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem,colliderGrid);
+    if(b.c==='historic')wallInfill(b,dem,idx%2?glassHistBPool:glassHistPool,trimPool,trimPool,true);
+    else wallInfill(b,dem,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,framePool,ironPool);
     if(b.court130)renderCourt130(b,bldBuilder,yStreet,dem,colliderGrid,addDoor,trimPool,glassModPool,ironPool);
 
     // 3. Emit Walls, Street-Anchored Plinths, 3D Cornices, 3D Windows, Shopfronts & Balconies
