@@ -41,7 +41,11 @@ const roofs={
   2558:flat(10.72),
   // SRF1, four independent facade strips. Leave 1.04 m from the
   // front of the upper hall to the pipe centre (measuredStacks63).
-  2562:raised(-176.876,12.5,[17.99,48.32,5.64,21.53,12.5,22.35]),
+  // Súp. č. 1818. Plan of the tower from the street scan; heights from the
+  // airborne scan (DMP 1.0, 2019–2020): hall deck 5.4–6.1 m, tower roof
+  // 18.2–18.5 m, northern bay 6.6–7.6 m. The earlier 12.5 and 22.35 m came
+  // from vertical streaks of the street scan above the real wall tops.
+  2562:raised(-176.876,5.75,[17.99,48.32,5.64,21.53,5.75,18.3],[3.6,18.6,40.5,48,5.75,7.2]),
   2568:flat(8.35),
   // Nová 886/2. End sections at v=0 and 31.5 m both reach 8.15 m
   // before the local ground correction. Higher returns are two flues.

@@ -29,7 +29,7 @@ export const treatmentWorks={
     [712.9,1239.1],[715.3,1238.9],[717.4,1237.4],[718.4,1235.2],[718.2,1232.7],[716.9,1230.5]]},
   556:{...common,c:'commercial',h:6.2,render:blueHall,ring:[
     [768.3,1275.8],[780.9,1295.1],[799.5,1282.9],[786.9,1263.6]]},
-  522:{...common,c:'commercial',h:6.2,render:hipHall,ring:[
+  522:{...common,c:'commercial',h:8.6,render:hipHall,ring:[
     [873.5,1121.8],[837.5,1157.9],[839.6,1159.9],[837.1,1162.5],[836.4,1161.8],[834.3,1163.8],
     [835,1164.5],[832.6,1166.9],[837.2,1171.6],[836.7,1172],[837.5,1173],[838.1,1172.4],
     [846.6,1181.1],[889.4,1137.9],[889.7,1137.5],[873.8,1121.4]]},
@@ -121,17 +121,33 @@ function blueHall(b,builder,dem,grid){
     builder.addTri(k,[u[0],y,u[1]],[v[0],y,v[1]],[w[0],high,w[1]],
       [0,0],[5,0],[2.45,.54],[u[1]-v[1],0,v[0]-u[0]],neutral,true);
 }
+// Súp. č. 1843. The airborne scan (DMP 1.0, ÚGKK SR, 2019–2020) replaces the
+// 6.2 m proxy and the invented hip: along edge 0 (s) and into the plan (t)
+// it gives a lean-to against the north-west wall (t < 3.1, s < 47.5,
+// 4.2 → 4.8 m), the main hall (s < 41.5: eaves 8.6 m, ridge 10.9 m at
+// t = 13.1) and a taller bay beyond it (eaves 9.85 m, ridge 12.1 m), both
+// with gable ends. No ground survey reaches the walls: they stay blank.
 function hipHall(b,builder,dem,grid){
   grid.addPolygon(b.p);
-  const y=roof(b),high=y+2.25,pt=frame(b.p);
-  band(builder,b.p,ground(b,dem),y,k,neutral);
-  const a=pt(-.69,-.22),c=pt(61.72,-.22),d=pt(61.72,23.05),e=pt(-.69,23.05);
-  const start=pt(1.28,10.58),end=pt(56.24,10.35);
-  plate(builder,[a,c,end,start],[y,y,high,high],[.45,.57,.65]);
-  plate(builder,[start,end,d,e],[high,high,y,y],[.59,.70,.74]);
-  plate(builder,[c,d,end],[y,y,high],[.43,.56,.63]);
-  plate(builder,[e,a,start],[y,y,high],[.51,.61,.68]);
-  band(builder,[a,c,d,e],y-.09,y,k,metal);
-  builder.addQuad('roofSoffit',...[a,c,d,e].map(([x,z])=>[x,y-.08,z]),
-    [0,0],[16,0],[16,6],[0,6],[0,-1,0]);
+  const base=b.yg+.14,low=ground(b,dem),pt=frame(b.p);
+  band(builder,b.p,low,base+4.2,k,neutral);
+  slab(builder,b.p,base+4.2,[.45,.57,.65]);
+  const lean=[pt(-.69,-.22),pt(47.5,-.22),pt(47.5,3.1),pt(-.69,3.1)];
+  plate(builder,lean,[base+4.2,base+4.2,base+4.8,base+4.8],[.45,.57,.65]);
+  for(const [l,r] of [[lean[1],lean[2]],[lean[3],lean[0]]])
+    builder.addTri(k,[l[0],base+4.2,l[1]],[r[0],base+4.2,r[1]],
+      l===lean[1]?[r[0],base+4.8,r[1]]:[l[0],base+4.8,l[1]],
+      [0,0],[1.1,0],[l===lean[1]?1.1:0,.2],[r[1]-l[1],0,l[0]-r[0]],neutral,true);
+  for(const [s0,s1,eave,crest] of [[-.69,41.5,8.6,10.9],[41.5,61.72,9.85,12.1]]){
+    const y=base+eave,high=base+crest;
+    const a=pt(s0,3.1),c=pt(s1,3.1),d=pt(s1,23.05),e=pt(s0,23.05);
+    const start=pt(s0,13.1),end=pt(s1,13.1);
+    band(builder,[a,c,d,e],low,y,k,neutral);
+    plate(builder,[a,c,end,start],[y,y,high,high],[.45,.57,.65]);
+    plate(builder,[start,end,d,e],[high,high,y,y],[.59,.70,.74]);
+    for(const [u,v,w] of [[c,d,end],[e,a,start]])
+      builder.addTri(k,[u[0],y,u[1]],[v[0],y,v[1]],[w[0],high,w[1]],
+        [0,0],[6.65,0],[3.33,(crest-eave)/3],[u[1]-v[1],0,v[0]-u[0]],neutral,true);
+    band(builder,[a,c,d,e],y-.09,y,k,metal);
+  }
 }

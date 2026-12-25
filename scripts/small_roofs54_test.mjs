@@ -88,7 +88,7 @@ for(const [id,s] of Object.entries(sections)){
     const openings=houseLayout(b,j,Math.hypot(a-x,c-z),()=>0);
     assert.equal(openings.length,n,id);
   }
-  for(const [edge,n] of ({2405:[[22,29]],2564:[[0,1],[9,6],[11,11]]})[id]??[]){
+  for(const [edge,n] of ({2405:[[22,29]],2564:[[0,1],[9,4],[11,7]]})[id]??[]){
     let hits=0;
     assert.equal(renderCentreFace54(b,edge,{
       addQuad(k,a,c,d,e){assert.ok([a,c,d,e].flat().every(Number.isFinite));},

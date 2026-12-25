@@ -97,7 +97,7 @@ for(const [id,maxY] of additions){
   assert.equal(tower,false);
   assert.ok(Math.abs(peak-maxY)<.001,id+' '+peak);
   if(id===1724){
-    assert.ok(Math.abs(shell-16.91)<.005);
+    assert.ok(Math.abs(shell-16.11)<.005);
     assert.equal(b.r,'roofTerra');
   }else assert.equal(shell,peak);
   console.log(id,peak.toFixed(2),shell.toFixed(2));

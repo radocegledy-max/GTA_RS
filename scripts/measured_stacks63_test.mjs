@@ -19,7 +19,7 @@ const topOf=faces=>Math.max(...faces.flat().map(p=>p[1]));
 for(const [id,roof,structure,tip,starts]of [
   [1156,8.37,9.25,13.65,[0,30,60]],
   [1698,7.2822,9.58,9.58,[0,12,24]],
-  [2562,22.35,27.25,27.25,[]]
+  [2562,18.3,27.25,27.25,[]]
 ]){
   const b=models.find(q=>q.i===id),base=b.yg+.14;
   const snapshot=structuredClone(b);

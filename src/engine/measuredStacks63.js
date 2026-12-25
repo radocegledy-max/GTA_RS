@@ -48,10 +48,13 @@ function okruzna(builder,base){
 }
 
 // Súpisné číslo 1818. A circular section is visible outside the higher
-// wall from 15 m to 27.25 m. Extend the pipe to the lower deck. The
+// wall from 15 m to 27.25 m. Extend the pipe to the lower deck, which the
+// airborne scan puts at 5.75 m; the lean-to under the red strip is 8.6 m
+// there (8.5–8.7 m), not level with the deck. The
 // lower connection, rim thickness and metal finish are approximations.
 // A second shaft to the west is outside the building and is not included.
-function plant(b,builder,base){
+function plant(b,builder,base,deck){
+  const foot=deck-.04,eave=8.55,wall=deck-.01;
   const x=-116.59,z=284.43,r=.33;
   const face=(a,b,c,d,normal,color)=>{
     const span=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1],p[2]-q[2])/4;
@@ -62,9 +65,9 @@ function plant(b,builder,base){
     const a=i*Math.PI/8,t=a+Math.PI/8,m=(a+t)/2;
     const point=(angle,d,h)=>[x+d*Math.cos(angle),base+h,z+d*Math.sin(angle)];
     const A=point(a,r,27.25),B=point(t,r,27.25),C=point(t,.285,27.25),D=point(a,.285,27.25);
-    face(point(a,r,12.46),point(t,r,12.46),B,A,[Math.cos(m),0,Math.sin(m)],steel);
+    face(point(a,r,foot),point(t,r,foot),B,A,[Math.cos(m),0,Math.sin(m)],steel);
     face(A,B,C,D,[0,1,0],graphite);
-    face(point(t,.285,12.46),point(a,.285,12.46),D,C,[-Math.cos(m),0,-Math.sin(m)],lining);
+    face(point(t,.285,foot),point(a,.285,foot),D,C,[-Math.cos(m),0,-Math.sin(m)],lining);
   }
   // GKÚ ortho shows one red strip at the south-west edge of the low
   // roof. Voxel tops rise slightly inwards, toward the raised wall.
@@ -72,13 +75,18 @@ function plant(b,builder,base){
   const u=Math.min(...b.p.map(([x,z])=>x*tx+z*tz)),v=Math.min(...b.p.map(([x,z])=>z*tx-x*tz));
   const p=(s,d,h)=>[(s+u)*tx-(d+v)*tz,base+h,(s+u)*tz+(d+v)*tx];
   const south=36.12,end=49.12,width=4.64;
-  const A=p(south,0,12.53),B=p(end,0,12.53),C=p(end,width,12.78),D=p(south,width,12.78);
+  const A=p(south,0,eave),B=p(end,0,eave),C=p(end,width,eave+.25),D=p(south,width,eave+.25);
   const slope=.25/width,n=Math.hypot(1,slope);
+  // The lean-to stands 2.8 m above the deck: plaster walls, not a metal rim.
+  const side=(a,b,c,d,normal)=>{
+    const w=Math.hypot(a[0]-b[0],a[2]-b[2])/4;
+    builder.addQuad('plasterClean',a,b,c,d,[0,0],[w,0],[w,(c[1]-b[1])/4],[0,(d[1]-a[1])/4],normal);
+  };
   builder.addQuad('roofTerra',A,B,C,D,[0,0],[3.25,0],[3.25,1.16],[0,1.16],[tz*slope/n,1/n,-tx*slope/n]);
-  face(p(end,width,12.49),p(south,width,12.49),D,C,[-tz,0,tx],graphite);
-  face(p(south,width,12.49),p(south,0,12.49),A,D,[-tx,0,-tz],graphite);
-  face(p(end,0,12.49),p(end,width,12.49),C,B,[tx,0,tz],graphite);
-  face(p(south,0,12.49),p(end,0,12.49),B,A,[tz,0,-tx],graphite);
+  side(p(end,width,wall),p(south,width,wall),D,C,[-tz,0,tx]);
+  side(p(south,width,wall),p(south,0,wall),A,D,[-tx,0,-tz]);
+  side(p(end,0,wall),p(end,width,wall),C,B,[tx,0,tz]);
+  side(p(south,0,wall),p(end,0,wall),B,A,[tz,0,-tx]);
 }
 
 export function renderMeasuredStacks63(b,builder,top){
@@ -96,7 +104,7 @@ export function renderMeasuredStacks63(b,builder,top){
       break;
     case 2562:
       if(b.industrialRoof&&b.c==='industrial'&&b.p.length===12&&x===-80.4&&z===242.4)
-        plant(b,builder,top-12.5);
+        plant(b,builder,top-b.h,b.h);
       break;
   }
 }

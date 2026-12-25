@@ -14,11 +14,16 @@ const plans={
   // surveyed 11.44 m wall and estimate pitch from the matching school hips.
   5:[4,2,'commercial',[hip(49.51,19.15,3.2,9.3)]],
   1722:[4,2,'commercial',[hip(43.49,18.92,3.2,9.24)]],
-  // Small cross hip opposite the mast. The steep interruption spans
+  // Raised bay opposite the mast. The steep interruption spans
   // U=6.1..13.4. The two sides of the raised bay can be seen in HRES.
+  // Airborne scan (DMP 1.0, 2019–2020) in this frame: eave 17.05 m, ridge
+  // 18.7 m at V=9.7 (rise 1.7, not the 3.2 borrowed from the other school
+  // hips), hip ends reach the ridge 10.3 m in, and the bay stands on the
+  // wall of edge 0 (V=19.37 in this frame) back to V=11.77, with a nearly
+  // level top at 19.2–19.6 m.
   1724:[4,0,'commercial',[
-    hip(49.36,19.37,3.2,9.76),
-    [...ridge(14.86,11.06,18.66,2.88),[.78,0,-4.76],[-.78,0,10.45]]
+    hip(49.36,19.37,1.7,10.3),
+    box(6.1,13.4,11.77,19.37,2.4)
   ]],
   // End of the red ridge against a white equipment terrace. The long
   // box front is measured at U=40.9 and 11.74 m above the local datum.

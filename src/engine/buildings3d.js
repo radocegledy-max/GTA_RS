@@ -5,6 +5,7 @@ import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
 import {renderKosickaIndustrial161,renderShellCanopy161,renderRisoSolarRoof161} from './kosickaIndustrial161.js';
 import {infillGlass53} from './infillGlass53.js';
+import {wallOpenings55} from './wallOpenings55.js';
 import {renderEntryPorch53} from './entryPorches53.js';
 import doorEdges90 from '../data/rs-door-edges90.json' with {type:'json'};
 import {renderTormas5273} from './tormas5273.js';
@@ -366,6 +367,7 @@ import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
 import {renderRoof53} from './roofFixes53.js';
 import {renderTerraceRail54} from './roofFixes54.js';
+import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -653,6 +655,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
+    wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,addDoor);
 
     if(b.manor65){renderManor65(b,bldBuilder,dem,colliderGrid);continue;}
     if((idx===5759||idx===5718)&&renderWestDoors86(b,bldBuilder,colliderGrid))continue;
@@ -1143,7 +1146,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const access=!b.noEntry && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
       let bays=isParty || closed(i) || cat==='garage' ? [] :
-        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(b,i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(layoutModel56(b),i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+      bays=handBays56(b,bays);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
       if (b.i===6089) bays=westHomeBays(b,i,seg,groundAt,bays);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
@@ -1498,6 +1502,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     };
 
     renderTerraceRail54(b,yTop,bldBuilder);
+    renderHand56(b,yTop,bldBuilder);
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {

@@ -17,6 +17,7 @@ import {walkFits54} from './walkFits54.js';
 import {roadSurface54} from './roadSurface54.js';
 import {openStream54,addCulverts54} from './streams54.js';
 import {addParking54} from './parking54.js';
+import {addParkingLots55,inLot55} from './parkingLots55.js';
 import {pavePovstania} from './povstaniaPaving.js';
 import {addPavilionLine,nearPavilionPost} from './pavilionLine.js';
 import {addMappedWalks,addTurningSurface} from './sobotkaWays.js';
@@ -1613,6 +1614,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
   }
   addCulverts54(roadBuilder, dem, carRoadHeightAt);
   addParking54(roadBuilder, dem, terFit?.topAt, (x, z) => colliderGrid.contains(x, z));
+  addParkingLots55(roadBuilder, dem, terFit?.topAt, (x, z) => colliderGrid.contains(x, z), carRoadHeightAt, triangulatePolyXZ);
   for (const wa of (osm.waterAreas || [])) {
     let pts = wa.p || [];
     if (pts.length < 3) continue;
@@ -1644,6 +1646,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
       ...lots53,
     ];
     for (const [lcx, lcz, lw, ld, rot, matKey, tileM, allowUnderCanopy] of lots) {
+      if (inLot55(lcx, lcz)) continue; // v55: the measured lot replaces the older rectangle
       const c = Math.cos(rot), s = Math.sin(rot);
       const segU = 16, segV = 16;
       const toW = (fu, fv) => {
