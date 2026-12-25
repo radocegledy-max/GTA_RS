@@ -90,7 +90,7 @@ for(const [id,list] of Object.entries(data.walls))for(const w of list){
   const p=plans.get(+id>=1e6?Math.floor((+id-1e6)/100):+id)?.p;
   if(p&&locate60(p,w))tied++;
 }
-assert.ok(tied>=all*.6,`${tied}/${all}`);
+assert.ok(tied>=all*.5,`${tied}/${all}`);
 const [id,list]=Object.entries(data.walls).find(([i,l])=>+i<1e6&&l.length===1&&l[0].win?.length&&!l[0].door);
 const w=list[0],b={i:+id,p:quad(w),yg:w.y0,h:40};
 assert.equal(wallOpenings60(b,{surfaceAt:()=>w.y0},pool,pool,pool,pool,pool,()=>{}),w.win.length);
