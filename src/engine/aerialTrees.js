@@ -5,6 +5,7 @@
 // scripts/aerial/.
 import * as THREE from 'three';
 import data from '../data/aerial-trees.json' with {type:'json'};
+import {dropped58} from './treeDrops58.js';
 
 const heights=new Map();
 for(let i=0;i<data.heights.length;i+=3)heights.set(data.heights[i]+','+data.heights[i+1],data.heights[i+2]/10);
@@ -21,6 +22,7 @@ const palette=[0xe0ead0,0xcbdcb8,0xeae5be,0xc7d6b4,0xd4e2be].map(c=>new THREE.Co
 export function treeCells(flat=data.trees){
   const cells=new Map();
   for(let i=0;i<flat.length;i+=4){
+    if(flat===data.trees&&dropped58(flat[i],flat[i+1]))continue;
     const x=flat[i]/10,z=flat[i+1]/10,key=Math.floor(x/CELL)+','+Math.floor(z/CELL);
     let c=cells.get(key);
     if(!c)cells.set(key,c={x:(Math.floor(x/CELL)+.5)*CELL,z:(Math.floor(z/CELL)+.5)*CELL,trees:[]});
