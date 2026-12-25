@@ -438,7 +438,7 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 
 ## v62 – okná a dvere z detailných výrezov (beh `detail-walls58.json`)
 
-- Z 2 775 stien má výrez 1 303. Pridaných 58 okien na 14 stenách a 5 dverí na 4 stenách (`src/data/wall-openings60.json`); 86 stien je overených ako slepé a 155 ako bez vchodu, tie ostávajú bez kreslenia oprávnene.
+- Z 2 775 stien má výrez 1 303. Pridaných 58 okien na 14 stenách (`src/data/wall-openings60.json`). Päť dverí zameraných na bytovkách 854 a 4055 nie je nakreslených: strážne testy tam držia zameraný počet vchodov (5 a 6), zadné dvere treba rozhodnúť zvlášť; 86 stien je overených ako slepé a 155 ako bez vchodu, tie ostávajú bez kreslenia oprávnene.
 - Väčšina zameraných dverí bola po renderi vrátená: model tam vchod alebo bránu už má z ručne modelovaných prvkov, ktoré zoznam „bez dverí“ nevidí.
 - Otvorené: model kreslí okno tam, kde sú dvere (922, 3044, 3101, 5082, 5083, 2990 a ďalšie); 3126 má 4 garážové brány namiesto 3 okien; 3263 je na výrezoch parkovisko; farby 4050 a 5809 nesedia; 6535 je v modeli nižšia než v skutočnosti.
 - Dvor 2230: výrez ukazuje pod strieškami dvoje malé zadné dvere, čo je v rozpore s výpoveďou majiteľa; nemenené, čaká na rozhodnutie.
