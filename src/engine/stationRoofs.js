@@ -16,13 +16,13 @@ const stations = {
   // Fallback for standalone models without the local DMR. Full city
   // loads fit the 5433 deck and arch to their own SRF1 profiles.
   5433:{angle:-67.56155, width:26.76, join:5.94, end:17.65, deck:6.42, crest:7.21,
-    axes:[7.94,15.14,22.26], posts:[9.61,13.4], left:9.4,right:25.6, trim:[.92,.59,.041]},
+    axes:[7.94,15.14,22.26], posts:[9.61,13.4], left:9.4,right:25.6, trim:[.92,.59,.041], sheet:[.72,.84,.88]},
   4230:{angle:-86.43847,width:24.14,end:6.68,deck:4.71,crest:4.71,
     walls:[[.23,.18],[5.58,.18],[12.16,3.14],[18.74,.18],[23.79,.18]]},
   4236:{angle:19.20397, width:18.78,end:6.79,deck:4.71,crest:4.71,
     walls:[[.25,.18],[5.19,.18],[11.68,3.2],[18.26,.18]]},
   4234:{angle:95.641, width:24.41, join:6.14, end:17.65, deck:6.42, crest:7.21,
-    axes:[2.87,13.21,20.6], posts:[9.61,12.8], left:12.18,right:22.49, trim:[.92,.59,.041]},
+    axes:[2.87,13.21,20.6], posts:[9.61,12.8], left:12.18,right:22.49, trim:[.92,.59,.041], sheet:[.67,.78,.80]},
   // #4270 CarBax self-service car wash (Cukrovarská 6179/1J, 42,632 SRF1 pts):
   // open drive-through yellow-fascia wash bays on the east side + parallel
   // yellow vacuum canopy on the west side with an open asphalt driveway between.
@@ -160,7 +160,11 @@ export function renderStation(b,builder,dem,grid){
   const centre=(s.join+s.end)/2,depth=s.end-s.join;
   box(s.width/2,centre,s.deck-thick,s.deck-.15,s.width,depth,'plasterClean',[.82,.81,.76]);
   box(s.width/2,centre,s.deck-.16,s.deck-.045,s.width+.06,depth+.06,'plasterClean',s.trim);
-  box(s.width/2,centre,s.deck-.045,s.deck,s.width+.08,depth+.08,'roofFlatWhite');
+  if(s.sheet){
+    // v54: modrosivý trapézový plech podľa ortofota 2024 (farba = medián plochy strechy), rebrá pozdĺž dlhšej osi.
+    box(s.width/2,centre,s.deck-.045,s.deck,s.width+.08,depth+.08,'plasterClean',s.sheet);
+    for(let v=s.join+.5;v<s.end-.2;v+=1)box(s.width/2,v,s.deck,s.deck+.035,s.width+.08,.16,'plasterClean',s.sheet.map(k=>k*.9));
+  }else box(s.width/2,centre,s.deck-.045,s.deck,s.width+.08,depth+.08,'roofFlatWhite');
   for(const u of s.axes)for(const v of b.i===5433 && u===s.axes[0]?[11.3]:s.posts){
     const [x,,z]=point(u,v,0), ground=dem.heightAt(x,z)-base-.13;
     box(u,v,ground,s.deck-thick+.02,.43,.48,'plasterClean',[.62,.65,.68]);

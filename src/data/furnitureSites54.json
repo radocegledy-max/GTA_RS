@@ -1,0 +1,320 @@
+{
+ "source": "Mobiliár, druhé kolo (v54)",
+ "note": "Každá položka má vlastné meranie z ortofota 2024 alebo lidaru; tvary sú typické (katalógové), nie zamerané. Kreslí playgrounds53.js.",
+ "sites": [
+  {
+   "id": "branky-54",
+   "name": "Bránky na trávnatých ihriskách",
+   "src": "ortofoto 2024 (mriežka 2 m, presnosť ~0.5 m) + lidar nDSM",
+   "items": [
+    {
+     "t": "goal",
+     "x": -1054.45,
+     "z": 65.75,
+     "r": 27.1,
+     "w": 5.05,
+     "h": 2,
+     "d": 1.5,
+     "note": "OSM 110 západná bránka; lidar 2.1 m; východná polovica ihriska nemá ortofoto"
+    },
+    {
+     "t": "goal",
+     "x": -1056.5,
+     "z": 58.5,
+     "r": 27,
+     "w": 1.5,
+     "h": 1,
+     "d": 0.8,
+     "note": "OSM 110 malá tréningová bránka mimo čiary"
+    },
+    {
+     "t": "goal",
+     "x": -1062.7,
+     "z": 68.3,
+     "r": 27,
+     "w": 1.5,
+     "h": 1,
+     "d": 0.8,
+     "note": "OSM 110 malá tréningová bránka mimo čiary"
+    },
+    {
+     "t": "goal",
+     "x": -1018.15,
+     "z": -135.65,
+     "r": 22,
+     "w": 5.07,
+     "h": 2,
+     "d": 1.5,
+     "note": "OSM 119 prenosná bránka na severe; lidar ju nezachytil"
+    },
+    {
+     "t": "goal",
+     "x": -945.55,
+     "z": -77.6,
+     "r": 205.2,
+     "w": 7.32,
+     "h": 2.44,
+     "d": 2,
+     "note": "OSM 119 východná bránka; šírka 7.3 m z ortofota, lidar 2.5 m"
+    },
+    {
+     "t": "goal",
+     "x": -991.25,
+     "z": -100.05,
+     "r": 24.2,
+     "w": 7.32,
+     "h": 2.44,
+     "d": 1.3,
+     "note": "OSM 119 prenosná bránka v strede plochy; lidar ju nezachytil"
+    },
+    {
+     "t": "goal",
+     "x": -1590.5,
+     "z": 281,
+     "r": 40,
+     "w": 2.4,
+     "h": 2,
+     "d": 1,
+     "note": "OSM 112/113 malá bránka; lidar 2.3 m; natočenie odhad"
+    },
+    {
+     "t": "goal",
+     "x": -1605.25,
+     "z": 258.3,
+     "r": -43.3,
+     "w": 7.1,
+     "h": 1.6,
+     "d": 1,
+     "note": "OSM 112 bránka odstavená pri okraji; dĺžka 7.1 m z ortofota, lidar 1.6 m"
+    }
+   ]
+  },
+  {
+   "id": "kurt-osm115",
+   "name": "Tenisový kurt v oplotenom ihrisku (areál pri budovách 1722/1724)",
+   "src": "ortofoto 2024; plot 3.3 m z lidaru po celom obvode",
+   "courts": [
+    {
+     "osm": 115,
+     "rect": [
+      -739.2,
+      1010.7,
+      21.2,
+      35.9,
+      20.2
+     ],
+     "c": [
+      0.33,
+      0.47,
+      0.29
+     ],
+     "lift": 0.16,
+     "fence": {
+      "h": 3.3,
+      "pad": 0
+     }
+    },
+    {
+     "rect": [
+      -739.3,
+      1011.0,
+      21.2,
+      25,
+      12.4
+     ],
+     "c": "clay",
+     "lift": 0.2,
+     "tennis": [
+      [
+       0,
+       0,
+       0
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "shell-ihrisko",
+   "name": "Malé oplotené ihrisko pri čerpacej stanici 4219",
+   "src": "ortofoto 2024 (v lidare ešte nie je – novšie); tvary typické",
+   "fences": [
+    {
+     "pts": [
+      [
+       -1764.8,
+       -981.9
+      ],
+      [
+       -1757.5,
+       -984.1
+      ],
+      [
+       -1755.7,
+       -977.9
+      ],
+      [
+       -1763.2,
+       -975.6
+      ]
+     ],
+     "h": 1,
+     "c": "dark",
+     "closed": true
+    }
+   ],
+   "items": [
+    {
+     "t": "shed",
+     "x": -1759.9,
+     "z": -978.0,
+     "r": -17,
+     "l": 2,
+     "w": 2,
+     "h": 1.3,
+     "gable": true,
+     "rise": 0.6,
+     "roof": "red",
+     "c": "woodLight",
+     "note": "domček s červenou strechou"
+    },
+    {
+     "t": "disc",
+     "x": -1761.5,
+     "z": -979.0,
+     "rad": 1.2,
+     "c": "epdmGreen",
+     "note": "zelený kruhový prvok"
+    }
+   ]
+  },
+  {
+   "id": "namestie-stanky",
+   "name": "Dva stánky s krémovou strechou na Hlavnom námestí",
+   "src": "ortofoto 2024 + lidar nDSM 3.2 m / 3.6 m; tvar typický, účel neoverený",
+   "items": [
+    {
+     "t": "shed",
+     "x": -284.1,
+     "z": -80.0,
+     "r": -30,
+     "l": 3,
+     "w": 3,
+     "h": 2.4,
+     "gable": true,
+     "rise": 0.8,
+     "roof": [
+      0.85,
+      0.8,
+      0.62
+     ],
+     "c": [
+      0.84,
+      0.82,
+      0.76
+     ]
+    },
+    {
+     "t": "shed",
+     "x": -370.2,
+     "z": -96.7,
+     "r": -30,
+     "l": 3,
+     "w": 3,
+     "h": 2.7,
+     "gable": true,
+     "rise": 0.9,
+     "roof": [
+      0.85,
+      0.8,
+      0.62
+     ],
+     "c": [
+      0.84,
+      0.82,
+      0.76
+     ]
+    }
+   ]
+  },
+  {
+   "id": "pumpy-54",
+   "name": "Výdajné stojany pod zameranými prístreškami 4225 a 4234",
+   "src": "poloha: stred medzi zameranými osami stĺpov (stationRoofs.js), v osi radov stĺpov; pod strechou ich ortofoto ani lidar nevidí – typické, neoverené",
+   "items": [
+    {
+     "t": "dispenser",
+     "x": -1755.6,
+     "z": -624.66,
+     "r": 122.53,
+     "island": 4.2,
+     "top": "red",
+     "station": 4225
+    },
+    {
+     "t": "dispenser",
+     "x": -1752.48,
+     "z": -622.67,
+     "r": 122.53,
+     "island": 4.2,
+     "top": "red",
+     "station": 4225
+    },
+    {
+     "t": "dispenser",
+     "x": -1759.36,
+     "z": -618.77,
+     "r": 122.53,
+     "island": 4.2,
+     "top": "red",
+     "station": 4225
+    },
+    {
+     "t": "dispenser",
+     "x": -1756.24,
+     "z": -616.78,
+     "r": 122.53,
+     "island": 4.2,
+     "top": "red",
+     "station": 4225
+    },
+    {
+     "t": "dispenser",
+     "x": -1310.41,
+     "z": -316.59,
+     "r": 95.64,
+     "island": 4.2,
+     "top": "red",
+     "station": 4234
+    },
+    {
+     "t": "dispenser",
+     "x": -1307.24,
+     "z": -316.28,
+     "r": 95.64,
+     "island": 4.2,
+     "top": "red",
+     "station": 4234
+    },
+    {
+     "t": "dispenser",
+     "x": -1311.28,
+     "z": -307.77,
+     "r": 95.64,
+     "island": 4.2,
+     "top": "red",
+     "station": 4234
+    },
+    {
+     "t": "dispenser",
+     "x": -1308.11,
+     "z": -307.46,
+     "r": 95.64,
+     "island": 4.2,
+     "top": "red",
+     "station": 4234
+    }
+   ]
+  }
+ ]
+}

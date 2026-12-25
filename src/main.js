@@ -27,6 +27,7 @@ import { DemField } from './engine/dem.js';
 import { useAerialGround } from './engine/aerialGround.js';
 import { useAerialBuildings } from './engine/aerialBuildings.js';
 import {useRoofFixes53} from './engine/roofFixes53.js';
+import {useRoofFixes54} from './engine/roofFixes54.js';
 import { createEnvironmentRig, createMaterialLibrary } from './engine/materials.js';
 import { buildRimavskaSobotaLandmarks, churchTips, civicTops } from './engine/landmarks.js';
 import { buildRimavskaSobotaCity } from './engine/city.js';
@@ -40,9 +41,11 @@ import { createItineraryEngine } from './engine/itinerary.js';
 import kurinecData from './data/kurinec-osm.json' with { type: 'json' };
 import { createCityAutoDrive90 } from './engine/cityAutoDrive90.js';
 import { createPhotoWalls } from './engine/photoWalls.js';
+import { wallColors54 } from './engine/wallColors54.js';
 import { buildCityFences90 } from './engine/cityFences90.js';
 import { buildCityGreenery90 } from './engine/greenery90.js';
 import { createCampaignStudio90 } from './engine/campaignStudio90.js';
+import { applyFootprintShifts54 } from './engine/footprintShifts54.js';
 import { createCarCatalogModal } from './engine/carCatalog50.js';
 
 const ORIGIN_LAT = 48.3827;
@@ -163,6 +166,7 @@ async function boot() {
   osm.walks = westRoads.walks;
   addRsPaths(osm);
   const dem = new DemField(demJson);
+  applyFootprintShifts54(buildings3d, dem);
   const scanEngine = new ScanSurfelEngine(scene, scanManifest, '/scan-tiles', 'v28');
   scanEngine.setEnabled(false); // Default OFF: Solid geometry (press [G] to inspect raw LiDAR point cloud!)
   const orol = {i:OROL_ID,h:OROL_EAVE};
@@ -179,9 +183,10 @@ async function boot() {
   useAerialGround(dem,buildings3d);
   useAerialBuildings(buildings3d);
   useRoofFixes53(buildings3d);
+  useRoofFixes54(buildings3d);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
-  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i), photoData&&createPhotoWalls(photoData,mats));
+  const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i), photoData&&createPhotoWalls(wallColors54(photoData),mats));
   const fencesGroup = buildCityFences90(fencesData, dem, mats);
   scene.add(fencesGroup);
   const greeneryGroup = buildCityGreenery90(greeneryData, dem, mats);

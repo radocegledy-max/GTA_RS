@@ -39,7 +39,8 @@ const upper={
   941:11.05,1605:31.3,2157:20.3,3195:6.90,3209:7.15,1220:7.54,
   1229:7.31,1409:18.05,1593:5.06,2198:20.19,2203:21.08,2354:20.13,
   2414:12.58,2570:9.51,2799:14.75,2596:7.85,2795:18.68,2800:6.91,3118:13.19,
-  3667:25.17,4053:9.27,4885:23.7,4926:15.45,5560:8.65
+  // 3667 (v54): lift room 28.1–28.2 m above datum in the airborne scan, street base lowered to 2.59 m.
+  3667:25.56,4053:9.27,4885:23.7,4926:15.45,5560:8.65
 };
 const mats=new Proxy({}, {get:(cache,key)=>cache[key]??=new THREE.MeshStandardMaterial({name:key})});
 const check=(x,y,id)=>assert.ok(Math.abs(x-y)<1e-5,id+' '+x+' vs '+y);

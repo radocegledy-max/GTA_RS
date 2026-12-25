@@ -148,8 +148,11 @@ export const measuredFrontKeys=[...fronts.keys(),'3131_3'];
 const measuredIDs=new Set(measuredFrontKeys.map(key=>Number(key.split('_')[0])));
 export function renderMeasuredFront(b,i,builder,base,dem,mats) {
   if(b.i===3131&&i===3)return renderSfosFace3131(b,i,builder,base,dem);
-  if(!measuredIDs.has(b.i))return false;
-  const plan=fronts.get(b.i+'_'+i);
+  // v54: a body split off by height keeps its share of the measured wall
+  // (roofFixes54): [edge of the whole plan, metres from that edge's start].
+  const share=b.front54?.[i], id=share?b.partOf:b.i;
+  if(!measuredIDs.has(id))return false;
+  const plan=fronts.get(id+'_'+(share?share[0]:i));
   if(!plan || (b.f?.[i]&1))return false;
   // Edge 15 includes the triangular base of the sloping end panel.
   // Stop the two rows of 21 lights at the start of that panel.
@@ -162,7 +165,8 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
   const n=[-dz,0,dx], openings=[];
   const kuzmanyho=b.i===2457&&b.p.length===14&&b.p[9][0]===37.2&&b.p[9][1]===-132.8;
   for(const q of plan.cells) {
-    const {x:u,w,kind}=q,l=u-w/2,r=u+w/2;
+    const {w,kind}=q,u=q.x-(share?share[1]:0),l=u-w/2,r=u+w/2;
+    if(share&&(r<=.05||l>=len-.05))continue;
     const ground=dem.surfaceAt(x+dx*u,z+dz*u)-base;
     const landing=kuzmanyho&&i===9&&kind==='door';
     const low=q.b===null ? ground+(landing?.40:-.045) : Math.max(q.b,ground+.12);

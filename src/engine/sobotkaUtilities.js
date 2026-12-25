@@ -6,7 +6,8 @@ const sites = {
   6186: {ref:'bu/52064507-8C3E-454E-BBA5-D2A88D788555', shape:'service', top:2},
   6309: {ref:'bu/928D94D1-DCB7-4337-BDE7-09941418115C', shape:'barrel', top:5, rise:1.55},
   6433: {ref:'bu/E446C55D-0AA0-4C19-BA1F-9A6A2ABE28DC', shape:'tank', top:3},
-  6481: {ref:'osm/109512657', shape:'row', proxy:5.4},
+  // v54: the three tanks reach 12.5–12.7 m above the ground in the airborne scan (was an estimated 5.4 m).
+  6481: {ref:'osm/109512657', shape:'row', proxy:12.6},
   6511: {ref:'osm/62071344', shape:'ring', proxy:.9},
 };
 
