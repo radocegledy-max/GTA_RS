@@ -308,8 +308,8 @@ export function buildCityFences90(fencesData, dem, mats) {
       const t0 = c / chunks, t1 = (c + 1) / chunks;
       const x0 = ax + (bx - ax) * t0, z0 = az + (bz - az) * t0;
       const x1 = ax + (bx - ax) * t1, z1 = az + (bz - az) * t1;
-      const g0 = dem.heightAt(x0, z0);
-      const g1 = dem.heightAt(x1, z1);
+      const g0 = dem.heightAt(x0, z0) + (dem.channelDepth?.(x0, z0) ?? 0);
+      const g1 = dem.heightAt(x1, z1) + (dem.channelDepth?.(x1, z1) ?? 0);
 
       if (style === 2) {
         // Steel W-beam road/river guardrail sloped smoothly along road grade

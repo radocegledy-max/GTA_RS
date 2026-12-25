@@ -163,7 +163,7 @@ export function buildCityGreenery90(data, dem, mats) {
       const [tx, tz, th0, isConifer, w53] = trees[i];
       const th = w53 === undefined ? scannedHeight(tx, tz, th0) : th0;
       const cw = w53 ?? 1;
-      const ty = dem.heightAt(tx, tz) - 0.14;
+      const ty = dem.heightAt(tx, tz) + (dem.channelDepth?.(tx, tz) ?? 0) - 0.14;
       const trunkH = isConifer ? th * 0.28 : th * 0.44;
       const trunkR = Math.min(1.45, Math.max(0.55, th / 10.5));
 
@@ -242,7 +242,7 @@ export function buildCityGreenery90(data, dem, mats) {
 
     for (let i = 0; i < shrubs.length; i++) {
       const [sx, sz, sh] = shrubs[i];
-      const sy = dem.heightAt(sx, sz) - 0.04;
+      const sy = dem.heightAt(sx, sz) + (dem.channelDepth?.(sx, sz) ?? 0) - 0.04;
       const sc = Math.min(2.6, Math.max(0.95, sh * 1.18));
       const baseAng = rand() * Math.PI;
       for (let k = 0; k < SHRUB_CARDS; k++) {
