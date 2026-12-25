@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v58.00, štvrté kolo: strechy podľa leteckého skenu, osi a šírky ciest, tmavé plochy pozemkov)
-const CACHE_NAME = 'gta-rs-3d-v58.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v59.00, tri zbúrané budovy podľa ortofota 2024)
+const CACHE_NAME = 'gta-rs-3d-v59.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
