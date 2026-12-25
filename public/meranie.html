@@ -92,7 +92,8 @@
     start.setDate(start.getDate() - 29);
     $('from').value = iso(start);
     $('to').value = iso(today);
-    $('token').value = sessionStorage.getItem('gta_rs_metrics_token') || '';
+    // Same code and same storage key as ad editing in the game (v68); the old key is still read.
+    $('token').value = sessionStorage.getItem('gta_rs_admin_token') || sessionStorage.getItem('gta_rs_metrics_token') || '';
 
     function status(text, warn = false) {
       $('status').textContent = text;
@@ -150,7 +151,9 @@
       status('Načítavam…');
       $('result').hidden = true;
       const token = $('token').value.trim();
-      sessionStorage.setItem('gta_rs_metrics_token', token);
+      sessionStorage.removeItem('gta_rs_metrics_token');
+      if (token) sessionStorage.setItem('gta_rs_admin_token', token);
+      else sessionStorage.removeItem('gta_rs_admin_token');
       try {
         const res = await fetch(`/api/ads-metrics?from=${$('from').value}&to=${$('to').value}`, { headers: token ? { authorization: `Bearer ${token}` } : {}, cache: 'no-store' });
         const data = await res.json().catch(() => ({}));

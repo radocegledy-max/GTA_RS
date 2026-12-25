@@ -1,10 +1,84 @@
 // Client-side global cloud sync for GTA: Rimavská Sobota virtual advertising.
 // - Reads & writes city-wide state via /api/ads-state (Vercel Blob fra1)
 // - Uploads large images & MP4/WebM commercial videos directly to Vercel Blob CDN via /api/ads-upload
+// - v68: everything that changes what all visitors see (state, uploads, media deletion) carries
+//   the admin code as "Authorization: Bearer <code>". Reading needs no code. The code is kept in
+//   sessionStorage only, so it is gone when the browser tab closes.
 
 import { upload } from '@vercel/blob/client';
 
 const MEDIA_PREFIX = 'gta-rs-ads/media/';
+const ADMIN_TOKEN_KEY = 'gta_rs_admin_token';
+
+export const AUTH_MESSAGES = {
+  missing: 'Úprava platí len na tomto zariadení. Aby ju videli všetci, zadaj kód správcu.',
+  rejected: 'Kód správcu nesedí. Úprava platí len na tomto zariadení, zadaj kód znova.',
+  server: 'Na serveri nie je nastavený ADS_ADMIN_TOKEN, preto sa reklamy nedajú uložiť pre všetkých.',
+};
+
+// reason: 'missing' (no code typed yet) | 'rejected' (server said 401) | 'server' (variable not set)
+export class AdsAuthError extends Error {
+  constructor(reason, message) {
+    super(message || AUTH_MESSAGES[reason] || AUTH_MESSAGES.rejected);
+    this.name = 'AdsAuthError';
+    this.reason = reason;
+  }
+}
+
+export function getAdminToken() {
+  try { return (sessionStorage.getItem(ADMIN_TOKEN_KEY) || '').trim(); } catch { return ''; }
+}
+
+export function setAdminToken(token) {
+  try { sessionStorage.setItem(ADMIN_TOKEN_KEY, String(token || '').trim()); } catch {}
+}
+
+export function clearAdminToken() {
+  try { sessionStorage.removeItem(ADMIN_TOKEN_KEY); } catch {}
+}
+
+function adminHeaders(token = getAdminToken()) {
+  if (!token) throw new AdsAuthError('missing');
+  // A header may hold printable ASCII only; anything else cannot be the code.
+  if (/[^\x20-\x7e]/.test(token)) throw new AdsAuthError('rejected');
+  return { Authorization: `Bearer ${token}` };
+}
+
+function authErrorFrom(status, data) {
+  if (status === 401) return new AdsAuthError('rejected');
+  if (status === 503 && data?.code === 'admin_token_not_set') return new AdsAuthError('server', data.error);
+  return null;
+}
+
+// Asks the server whether the code is right, without changing anything.
+// Returns 'ok' | 'rejected' | 'server' | 'unreachable'.
+export async function verifyAdminToken(token = getAdminToken()) {
+  let headers;
+  try { headers = adminHeaders(String(token || '').trim()); } catch { return 'rejected'; }
+  try {
+    const res = await fetch(`/api/ads-state?auth=check&t=${Date.now()}`, { method: 'GET', cache: 'no-store', headers });
+    if (res.ok) return 'ok';
+    const data = await res.json().catch(() => ({}));
+    const err = authErrorFrom(res.status, data);
+    return err ? err.reason : 'unreachable';
+  } catch {
+    return 'unreachable';
+  }
+}
+
+async function uploadToCloud(pathname, blob, options = {}) {
+  const headers = adminHeaders();
+  try {
+    return await upload(pathname, blob, { access: 'public', handleUploadUrl: '/api/ads-upload', headers, ...options });
+  } catch (err) {
+    // The Blob client hides why the token request failed, so ask the server what is wrong.
+    if (/client token/i.test(err?.message || '')) {
+      const why = await verifyAdminToken();
+      if (why === 'rejected' || why === 'server') throw new AdsAuthError(why);
+    }
+    throw err;
+  }
+}
 
 function dataUrlToBlob(dataUrl) {
   if (!dataUrl || typeof dataUrl !== 'string' || !dataUrl.startsWith('data:')) return null;
@@ -93,11 +167,12 @@ export async function fetchCloudAdsState() {
 }
 
 export async function saveCloudAdsState({ assignments, customSurfaces, surfaceOverrides, media }) {
+  const auth = adminHeaders();
   const cloudMedia = (Array.isArray(media) ? media : []).map(toCloudMediaMeta).filter(Boolean);
   const res = await fetch('/api/ads-state', {
     method: 'PUT',
     cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...auth },
     body: JSON.stringify({
       assignments: assignments || {},
       customSurfaces: customSurfaces || [],
@@ -107,7 +182,7 @@ export async function saveCloudAdsState({ assignments, customSurfaces, surfaceOv
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data?.error || `HTTP ${res.status}`);
+    throw authErrorFrom(res.status, data) || new Error(data?.error || `HTTP ${res.status}`);
   }
   return data;
 }
@@ -115,6 +190,7 @@ export async function saveCloudAdsState({ assignments, customSurfaces, surfaceOv
 export async function uploadBillboardMediaToCloud(item, onProgress = null) {
   if (!item) throw new Error('Chýba vizuál');
   if (isCloudSyncedVisual(item)) return item;
+  adminHeaders(); // no code, no upload: fail before any file is prepared
 
   const baseName = safeSlug(`${item.id}-${item.name || 'vizual'}`, item.id || 'vizual');
 
@@ -124,9 +200,7 @@ export async function uploadBillboardMediaToCloud(item, onProgress = null) {
     }
     const { ext, mime } = videoExtFromItem(item);
     const vidBlob = item.videoBlob;
-    const vidRes = await upload(`${MEDIA_PREFIX}${baseName}.${ext}`, vidBlob, {
-      access: 'public',
-      handleUploadUrl: '/api/ads-upload',
+    const vidRes = await uploadToCloud(`${MEDIA_PREFIX}${baseName}.${ext}`, vidBlob, {
       contentType: mime,
       multipart: vidBlob.size > 4 * 1024 * 1024,
       onUploadProgress: (ev) => {
@@ -140,9 +214,7 @@ export async function uploadBillboardMediaToCloud(item, onProgress = null) {
     const posterBlob = dataUrlToBlob(item.dataUrl);
     if (posterBlob && posterBlob.size > 0) {
       try {
-        const pRes = await upload(`${MEDIA_PREFIX}${baseName}_poster.jpg`, posterBlob, {
-          access: 'public',
-          handleUploadUrl: '/api/ads-upload',
+        const pRes = await uploadToCloud(`${MEDIA_PREFIX}${baseName}_poster.jpg`, posterBlob, {
           contentType: posterBlob.type || 'image/jpeg',
         });
         posterUrl = pRes.url;
@@ -167,9 +239,7 @@ export async function uploadBillboardMediaToCloud(item, onProgress = null) {
   }
   const mime = imgBlob.type || 'image/jpeg';
   const ext = mime.includes('png') ? 'png' : mime.includes('webp') ? 'webp' : 'jpg';
-  const imgRes = await upload(`${MEDIA_PREFIX}${baseName}.${ext}`, imgBlob, {
-    access: 'public',
-    handleUploadUrl: '/api/ads-upload',
+  const imgRes = await uploadToCloud(`${MEDIA_PREFIX}${baseName}.${ext}`, imgBlob, {
     contentType: mime,
     multipart: imgBlob.size > 4 * 1024 * 1024,
     onUploadProgress: (ev) => {
@@ -194,7 +264,7 @@ export async function deleteCloudMediaUrls(urls) {
   try {
     await fetch('/api/ads-upload', {
       method: 'DELETE',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...adminHeaders() },
       body: JSON.stringify({ urls: list }),
     });
   } catch {

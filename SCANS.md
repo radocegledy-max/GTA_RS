@@ -476,3 +476,19 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Test: `node scripts/adMetrics67_test.mjs`.
 - Neoverené a limity: čísla hlási prehliadač návštevníka, server ich len orezáva; kontrola zakrytia je pôdorysná (plochu nad nízkou strechou radšej nezapočíta); odosielanie dávok nie je chránené proti zámernému zahlteniu.
 
+## v68 – úprava reklám len s kódom správcu
+
+- **Čo bolo zle:** `/api/ads-state` prijal PUT/POST od kohokoľvek a prepísal celý stav reklám; `/api/ads-upload` komukoľvek vydal token na nahratie súboru do 150 MB a komukoľvek zmazal médiá bežiacich reklám. Všetko s `Access-Control-Allow-Origin: *`.
+- **Teraz:** zápis stavu, vydanie upload tokenu aj mazanie médií chcú hlavičku `Authorization: Bearer <ADS_ADMIN_TOKEN>`. Bez nej alebo so zlým kódom 401. Čítanie (GET) ostáva verejné, hra ho potrebuje. CORS hlavičky sa posielajú už len vlastnému pôvodu.
+- **Ak `ADS_ADMIN_TOKEN` v projekte nie je (alebo má menej než 16 znakov), zápis sa odmieta s 503 a vysvetlením, nepovolí sa.** Hra reklamy ďalej načíta a zobrazí, len sa nedajú meniť.
+- **Treba nastaviť vo Verceli, inak sa reklamy nedajú upravovať:**
+  1. Otvor [premenné projektu gta-rs](https://vercel.com/ceco2/gta-rs/settings/environment-variables) a klikni **Add Environment Variable** (v staršom rozhraní **Add New**).
+  2. Key: `ADS_ADMIN_TOKEN`. Value: vlastný kód, aspoň 16 znakov, najlepšie 30 a viac náhodných z generátora hesiel; len písmená a číslice bez diakritiky. Environments nechaj všetky tri. Zapni **Sensitive**, ak ju rozhranie ponúka. **Save**.
+  3. Premenná platí až pre nové nasadenie: v [nasadeniach](https://vercel.com/ceco2/gta-rs/deployments) pri najvyššom riadku s označením **Production** klikni **⋯ → Redeploy → Redeploy** a počkaj na **Ready**.
+  4. V hre otvor **Reklamné plochy (K)** → **🔑 Kód správcu**, zadaj kód. Po overení sa tlačidlo zmení na **🔓 Správca** a úpravy sa ukladajú pre všetkých.
+- Kód sa v prehliadači drží len v `sessionStorage`: po zatvorení karty ho treba zadať znova. Hra si ho vypýta sama pri prvej úprave a pri vstupe do režimu **Admin plochy**. Kto ho nezadá, môže si úpravy skúšať len u seba; nikam sa neposielajú.
+- Ten istý kód po nastavení chráni aj výsledky na [/meranie.html](http://127.0.0.1:8080/meranie.html) (to už platilo vo v67); obe miesta teraz používajú jedno overenie (`api/_lib/adsAuth.js`) a jeden kľúč v `sessionStorage`. Odosielanie nameraných dávok z hry kód nepotrebuje.
+- Zmena kódu: prepísať hodnotu vo Verceli a znova **Redeploy**. Starý kód prestane platiť, hra to oznámi a vypýta si nový.
+- Logika `/api/ads-state` je presunutá do `api/_lib/adsStateCore.js`, aby sa dala testovať bez siete.
+- Overené: `node scripts/adsAuth68_test.mjs` (neautorizovaný PUT/POST 401, autorizovaný 200, GET bez kódu vráti zverejnený stav, bez premennej 503, upload token a mazanie len s kódom, cudzí pôvod bez CORS hlavičiek). V prehliadači so skutočnými handlermi a úložiskom v pamäti: návštevník bez kódu vidí nasadenú reklamu, jeho úprava nič neodošle, zlý kód je odmietnutý s hláškou, správny kód úpravu uloží.
+- Neoverené a limity: skutočné nahratie súboru do Vercel Blob s kódom (testované je len vydanie tokenu, z vývojového prostredia sa na úložisko nedá dostať); správanie na produkcii po nastavení premennej. Pokusy o uhádnutie kódu nie sú obmedzené počtom, preto musí byť dlhý a náhodný. Kto kód pozná, môže všetko, čo doteraz ktokoľvek; kód je jeden spoločný, bez účtov a bez záznamu, kto čo zmenil. `/api/ai-copywriter` a `/api/higgsfield-billboard` sú stále otvorené pre každého; kým v projekte nie sú ich API kľúče, nič nestoja, po ich pridaní by ich mohol míňať ktokoľvek.
