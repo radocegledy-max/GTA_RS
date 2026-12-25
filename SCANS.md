@@ -332,3 +332,26 @@ Známe nedostatky: farby stien zo skenerských fotiek sú skreslené do sivej
 (normalizácia jasu v `scripts/photo_facades.py`), 508 pôdorysov je voči lidaru
 posunutých o 1 m a viac, 251 zložitých striech má chybu nad 2,5 m, pouličné
 lampy sa rozmiestňujú pravidlom a nie sú overené.
+
+### Druhé kolo po oblastiach v54
+
+- **Cesty a chodníky:** terén sa po postavení mesta oreže pod každú spevnenú
+  plochu (`terrainFit54.js`; plocha pod terénom 8 127 m² → 0,5 m²), pásy
+  chodníkov vypnuté alebo zúžené pri budovách a plotoch potvrdených lidarom
+  (`sidewalkCuts54`, `walkFits54`), povrch na cestu (`road-surfaces54.json`),
+  potoky v potrubí sa nekreslia a 9 krížení má čelá priepustu (`streams54`),
+  25 radov státí (`parking54.json`; Kaufland zmeraný, nenakreslený).
+- **Strechy:** `roof-fixes54.json` (20 budov, viacdielny fit), ručné modely 2355,
+  4224, 3667, vežiaky 2311/2234/2236, 2374, 2467, 5154, 5160, silá 6481.
+- **Pôdorysy:** `footprint-shifts54.json`, 12 izolovaných budov posunutých tam,
+  kde sa lidar a ortofoto zhodli; 523 kandidátov je v poli `review`.
+- **Farby stien:** `wall-colors54.json`, 257 budov s farbou prepočítanou voči
+  bielej referencii (okenné rámy) na tom istom výreze; 917 bez referencie
+  nezmenených. Koreň (normalizácia v `scripts/photo_facades.py`) opravený nie je.
+- **Mobiliár:** `street-lamps54.json` (265 stožiarov z lidaru potvrdených tieňom
+  na ortofote; 742 lámp ostáva z pravidla), `furnitureSites54.json` (stojany,
+  bránky, tenisový kurt, stánky).
+
+Známe nedostatky: 341 budov má chybu strechy nad 2,5 m, ručné modely 2469, 3071,
+1724, 2564, 6069, 2562 nesedia s lidarom, 53 obslužných ciest má os posunutú
+o 2–7 m, veľké parkoviská nemajú státia.
