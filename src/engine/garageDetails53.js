@@ -27,8 +27,11 @@ export function garageSide53(b,i,builder,yStreet) {
     // Západ 4, w_6124_1 and composite 6124_1. Two flush access covers
     // and a continuous darker band. Leave the gate on the short side.
     const {box,face,L}=localFacade47(b,i,builder,yStreet);
-    face(0,L,-.18,.95,.009,paint('936962'));
-    face(0,L,.95,1.02,.010,paint('c09a95'));
+    // 6124_0 and 6124_2 show the band only 28 cm high (garages78.json).
+    if(!b.row78){
+      face(0,L,-.18,.95,.009,paint('936962'));
+      face(0,L,.95,1.02,.010,paint('c09a95'));
+    }
     for(const [l,r] of [[3.80,4.14],[5.70,6.09]]){
       box(l,r,1.26,1.90,0,.022,paint('887a80'));
       face(l+.024,r-.024,1.284,1.876,.024,paint('d9c6cd'));

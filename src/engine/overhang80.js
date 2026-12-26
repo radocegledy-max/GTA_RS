@@ -34,7 +34,7 @@ export function finishRoof80(clear){
   open=null;
   const b=s?.b,id=b?.partOf??b?.i;
   if(!s||!b.p||b.c==='cinziak'||b.c==='tower')return 0;
-  const still=NO.has(id)||b.noEaves73;
+  const still=NO.has(id)||b.noEaves73||b.roof78;
   const {builder}=s,P=b.p,n=P.length;
   let area=0,minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
   P.forEach(([x,z],i)=>{const [a,c]=P[(i+1)%n];area+=x*c-a*z;minX=Math.min(minX,x);maxX=Math.max(maxX,x);minZ=Math.min(minZ,z);maxZ=Math.max(maxZ,z);});
