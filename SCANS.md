@@ -515,3 +515,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Neopravených 105 domov: 31 bez spoľahlivého obrysu, 18 by prišlo o zamerané okná, 14 kde nesedia roviny, 12 ručných modelov, 30 iných. Ďalším 172 domom chýba nízka prístavba. V rendri bolo pozretých 32 z 256 budov, na ortofote všetky.
 - Dom má jednu výšku steny a jednu farbu strechy; nad nízkou prístavbou ostáva holá stena (4608, 4579).
 - Preexponovaná slnečná polovica červenej strechy: ak je tienistá polovica červenšia, platí jej odtieň (`red71.py`, 12 striech, napr. 1547, 1669).
+
+## v72 – farby stien, rámov a soklov podľa panorám
+
+- 753 budov prečítaných očami z pouličných pohľadov (637 jasne, 89 čiastočne, 27 nečitateľných) a 294 z v66. Fotky ostávajú súkromné, v repozitári sú len farby (`src/data/wall-colors69.json`, postup `scripts/farby69/`).
+- Zmenené: steny 662 budov, sokel 127, rámy okien 187, plechová stena 12. Automatické meranie (62 budov) použité len tam, kde čítanie chýba. 16 domov dostalo farbu ulice aj na bočné steny, 6 domov je opravených ručne; 2869 (biely) podľa hlásenia majiteľa, na panorámach nie je.
+- Zhoda s čítaním do ΔE 8: 189 → 823 z 1006 budov. Farba sa zapisuje priamo, číslo teda hovorí o pokrytí, nie o presnosti čítania.
+- Ostáva: 92 dvojfarebných fasád s jednou farbou, 48 rozporov na ručných modeloch a stenách s fotkou, polia medzi oknami (4943, 3973), 13 budov z tehly, dreva a skla. Budovy, ktoré panorámy nevidia, majú staré farby.
+- Vstup ďalšieho kola: 157 budov s iným typom strechy a 120 s inou výškou stien než na fotke.

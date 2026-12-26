@@ -376,6 +376,7 @@ import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
 import {apronFirst58} from './roofFixes58.js';
 import {renderGymnasium60,gymRoof60} from './gymnasium60.js';
 import {renderHouse1635} from './house1635_60.js';
+import {mark69,paint69,frame69,frames69,material69,gate69} from './wallColors69.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
 // slope plane. Plan-view XZ mapping collapses near-vertical roof faces.
@@ -651,6 +652,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const EXPLICIT_PORTAL_BLOCKS = new Set([2193, 2467, 4527, 2225, 2192]);
 
   for (const model of buildings3d) for (const part of model.surveyWings ?? [model]) {
+    mark69(bldBuilder,part.i);
     if(renderOpenShell(part,bldBuilder,part.yg+.14,dem,colliderGrid))continue;
     // Parts measured from the air already carry their final plan.
     const source=part.i===2753&&!part.aerial?yardShell63(part):part;
@@ -663,8 +665,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
-    wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,addDoor);
-    wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,b.c==='historic'?trimPool:framePool,b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
+    wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,addDoor);
+    wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
 
     if(idx===4050&&renderHouse4050_65(b,bldBuilder,dem,colliderGrid,addDoor,mats))continue;
     if(b.house60&&renderHouse1635(b,bldBuilder,colliderGrid))continue;
@@ -947,7 +949,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(block&&b.series?.approach147)rear147(b,bldBuilder,yStreet,colliderGrid);
     if(block) renderCityBlockEntries90(b,info,entries,bldBuilder,dem,colliderGrid);
     if(b.c==='historic')wallInfill(b,dem,idx%2?glassHistBPool:glassHistPool,trimPool,trimPool,true);
-    else wallInfill(b,dem,infillGlass53(b,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,glassModPool),framePool,ironPool);
+    else wallInfill(b,dem,infillGlass53(b,['commercial','retail','office','modern_office','civic','industrial','hall'].includes(b.c)?shopGlassPool:glassModPool,glassModPool),frame69(b.i,framePool,trimPool,framePool),ironPool);
     if(block)renderEntryPorch53(b,bldBuilder,dem,colliderGrid,addDoor);
     if(b.court130)renderCourt130(b,bldBuilder,yStreet,dem,colliderGrid,addDoor,trimPool,glassModPool,ironPool);
 
@@ -1170,7 +1172,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
       if(block)bays=paintEstateFacades50(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,side67?.tint??face69?.tint??tint,
-        facadeMaterial63(b,i)??facadeMaterial53(b,i)??'plasterClean',undefined,opening);
+        facadeMaterial63(b,i)??facadeMaterial53(b,i)??material69(idx)??'plasterClean',undefined,opening);
       if(!isParty)for(const [s,e,d] of facadeBands63(b,i))if(yStreet+e<yTop)addHorizontalBand('trimWhite',x0,z0,x1,z1,nx,nz,yStreet+s,yStreet+e,d);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
       if (isParty) continue;
@@ -1206,7 +1208,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             if (height<1.35) continue;
             const y=base+height*.5;
             const palette=[0,0,1,2,3,3,4,4,5];
-            const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : measured?.rgb??b.photoGates?.[i]?.[j];
+            const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : measured?.rgb??b.photoGates?.[i]?.[j]??gate69(idx);
             if(rgb)gateTints.push(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace));
             const paint=rgb?6:palette[Math.abs(Math.round(Math.sin(idx*3.911+j*.852)*3164))%palette.length];
             gateVariants[paint].pushBox(x+.038*nx,y,z+.038*nz,width,height,.085,angle);
@@ -1301,7 +1303,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         const depth=old?.205:house?.16:.125;
         // Set glazing behind the facade, with four solid reveals and a sill.
         // Leave the UVs of the inner pane independent of the building height.
-        const reveal=(old||house||apartment) ? trimPool : framePool;
+        const reveal=frame69(idx,(old||house||apartment) ? trimPool : framePool,trimPool,framePool,true);
         const fw=Math.min(.052,w*.07,h*.07);
         box(glass,u,y,-depth,w-.015,h-.015,.028);
         for (const sign of [-1,1]){
@@ -1794,6 +1796,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if (!apronFirst) paveApron53();
   }
 
+  paint69(bldBuilder,mats);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
 
   // Build batched GPU InstancedMeshes (10 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
@@ -1824,6 +1827,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   if (gateMesh) root.add(gateMesh);
   if (trimMesh) root.add(trimMesh);
   if (frameMesh) root.add(frameMesh);
+  frames69(root,unitBox,mats);
   if (glassHistMesh) root.add(glassHistMesh);
   if (glassHistBMesh) root.add(glassHistBMesh);
   if (glassModMesh) root.add(glassModMesh);
