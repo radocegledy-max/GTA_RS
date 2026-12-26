@@ -605,3 +605,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `mainPaint` v `bases80.js` čítal plochy so spoločnými rohmi (`addPanel`) v zlom poradí. Sokel a žľab tak mali na 561 budovách (z 6 027) farbu odvodenú z náhodnej plochy; teraz je z najväčšej natretej steny. Takmer čierna farba platí, len ak pokrýva väčšinu domu (inak sú to dosky a plechy, napr. 4212).
 - Dvere a zábradlia lodžií sa kreslia mimo omietky, aby ich neprefarbil náter domu.
 - Porovnanie všetkých 1 267 plochých striech s leteckým skenom: zo 702 rovných sa 102 líši o viac než 45 cm (domy, haly, garáže a obchody). Časť je zmena po roku 2020, treba prejsť jednotlivo.
+
+## v86 – hudba: So-so-sobota
+
+- Hudbou v hre je jediná pieseň „So-so-sobota" (dodal majiteľ, 2:29). Štyri pôvodné rádiá (Pulp Surf, Pulp Groove, Gemer Groove, Rimava Chill) sú odstránené aj so súbormi. Tlačidlo Hudba (R) ju zapína a vypína.
+- Zvuk motora a klaksón ostali, nie sú hudba.
+- Test: `node scripts/music86_test.mjs`.
+- Neoverené: prehratie na skutočnom telefóne. Súbor má 3,5 MB (predtým 0,6 MB na skladbu), čo pri prvom spustení na mobilných dátach pridá sťahovanie.
+

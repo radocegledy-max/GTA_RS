@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v85.00, lodžie rodinných domov, výšky plochých striech a farba soklov)
-const CACHE_NAME = 'gta-rs-3d-v85.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v86.00, hudba: pieseň So-so-sobota namiesto štyroch rádií)
+const CACHE_NAME = 'gta-rs-3d-v86.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

@@ -494,6 +494,8 @@ async function boot() {
     if (started) return;
     started = true;
     sound.unlock();
+    // v86: the music starts with the game, so the button says what is playing from the start
+    { const label = document.getElementById('tb-music-label'); if (label) label.textContent = sound.getMusicLabel(); }
     splashEl.classList.add('hidden');
     hudRoot.classList.remove('hidden');
     if (selectedStart !== 'foot') {
@@ -1131,7 +1133,7 @@ async function boot() {
       toggleScanMode();
     } else if (e.code === 'KeyR') {
       cycleMusic();
-      showToast(`Rádio: ${sound.getMusicLabel()}`);
+      showToast(sound.getMusicLabel());
     } else if (e.code === 'KeyO') {
       const on = setFencesVisible(!fencesGroup.visible);
       showToast(on ? 'Ploty a zábradlia: Zapnuté' : 'Ploty a zábradlia: Vypnuté');
