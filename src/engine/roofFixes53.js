@@ -25,7 +25,8 @@ const EPS=1e-7,STEEP=200;
 // Planes [y, gx, gz, vertical] about o; a part is their lower envelope.
 export function roofPlanes53(f){
   const out=[];
-  if(f.t==='f')out.push([f.y,0,0]);
+  if(f.t==='p')out.push(...f.pl); // v77: planes given one by one
+  else if(f.t==='f')out.push([f.y,0,0]);
   else{
     const [ux,uz]=f.a,vx=-uz,vz=ux;
     if(f.t==='s')out.push([f.y,-f.s[0]*vx,-f.s[0]*vz]);
@@ -101,7 +102,11 @@ export function roofMesh53(parts,p){
     for(let a=0;a<sets.length;a++){
       const plane=sets[a][pick[a]];
       let r=ring;
-      for(let b=0;b<sets.length;b++)if(b!==a&&r.length>=3)r=clip(r,sets[b][pick[b]],plane);
+      for(let b=0;b<sets.length;b++)if(b!==a&&r.length>=3){
+        const other=sets[b][pick[b]];
+        // v77: a plane two parts share is drawn once
+        r=b<a&&other.every((v,k)=>v===plane[k])?[]:clip(r,other,plane);
+      }
       if(r.length<3)continue;
       const ids=r.map(([x,z])=>add(x,z,level(plane,x,z)));
       const cut=earcut(r.flat());
