@@ -493,7 +493,7 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Overené: `node scripts/adsAuth68_test.mjs` (neautorizovaný PUT/POST 401, autorizovaný 200, GET bez kódu vráti zverejnený stav, bez premennej 503, upload token a mazanie len s kódom, cudzí pôvod bez CORS hlavičiek). V prehliadači so skutočnými handlermi a úložiskom v pamäti: návštevník bez kódu vidí nasadenú reklamu, jeho úprava nič neodošle, zlý kód je odmietnutý s hláškou, správny kód úpravu uloží.
 - Neoverené a limity: skutočné nahratie súboru do Vercel Blob s kódom (testované je len vydanie tokenu, z vývojového prostredia sa na úložisko nedá dostať); správanie na produkcii po nastavení premennej. Pokusy o uhádnutie kódu nie sú obmedzené počtom, preto musí byť dlhý a náhodný. Kto kód pozná, môže všetko, čo doteraz ktokoľvek; kód je jeden spoločný, bez účtov a bez záznamu, kto čo zmenil. `/api/ai-copywriter` a `/api/higgsfield-billboard` sú stále otvorené pre každého; kým v projekte nie sú ich API kľúče, nič nestoja, po ich pridaní by ich mohol míňať ktokoľvek.
 
-## v68 – strechy rodinných domov a garáží z leteckého lidaru
+## v69 – strechy rodinných domov a garáží z leteckého lidaru
 
 - Príčina „okna nad strechou“ (dom 2879): typ `gable` nekreslil žiadny renderer. 61 domov z kôl 53–58 malo otvorený štít (tolerancia 0,02 mm voči sieti zaokrúhlenej na 0,1 mm).
 - Kolo 1: 433 domov s parametrickou strechou z DSM 0,5 m. Kolo 2: 539 budov so strechou priamo z rovín skenu (375 domov, 164 garáží), 12 z 33 rozporov so staršími meraniami opravených.
