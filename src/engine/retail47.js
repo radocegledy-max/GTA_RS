@@ -113,8 +113,7 @@ const walls={
   '2566_8':[paint('e6e2d8'),[
     door(1.5,1.4,2.65),
     ...panes([4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,1.15,2.75),
-    ...panes([1.6,4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,5.4,7.05),
-    ...panes([1.6,4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,9.1,10.75)]],
+    ...panes([1.6,4.6,7.6,10.6,13.6,16.6,19.6,22.6,25.6,27.8],1.55,5.05,6.7)]],   // v76: two storeys on 2566_0, no third row above the eaves
   // The mapped ring of 2566 ends at edge 8. The west party walls do
   // not provide sites for two additional shopfronts.
   '4235_0':[sand,[shop(.24,5.07,3.52),shop(5.42,8.77,3.52),shop(9.16,14.06,3.52)]]

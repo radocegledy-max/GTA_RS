@@ -351,6 +351,8 @@ export function renderCommercial45(b,i,builder,base,dem,grid){
     plan.floors=[{openings:openings.filter(o=>o.t<3.64)},{openings:openings.filter(o=>o.t>=3.64)}];
     druzstevnaCanopy(localFacade47(b,i,builder,base),true);
   }
+  // v76: the long side is one grey sheet wall without courses (489_0).
+  if(key==='489_13'){plan.color=plan.ground=plan.trim='#a7b0ba';plan.transoms=false;}
   if(b.i===2876){
     // Pass 15. The same blue-grey courses wrap around the solid end
     // at 2876_9. Both transitions at 4.30 and 7.13 cut the glazing.

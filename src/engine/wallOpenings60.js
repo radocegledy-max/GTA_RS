@@ -10,6 +10,7 @@
 // have no door / no opening at all; they draw nothing.
 // A wall is found by its two corners lying on one edge of the plan, so an
 // entry for a plan that has moved since is skipped instead of floating in the air.
+import {owns76} from './facades76.js';
 import data from '../data/wall-openings60.json' with {type:'json'};
 
 export const openings60=id=>data.walls[id]??null;
@@ -54,6 +55,7 @@ export function wallOpenings60(b,dem,glass,frame,sill,trim,gate,addDoor){
     const {x0,z0,tx,tz,nx,nz}=f,rot=Math.atan2(nx,nz),top=b.yg+b.h;
     for(const [u,v,ww,h] of w.win??[]){
       const x=x0+tx*u,z=z0+tz*u,cy=w.y0+v;
+      if(owns76(b,x,z))continue;
       // Never below the ground in front of the wall or above the eaves.
       if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.25||cy+h/2>top-.1)continue;
       const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);
@@ -71,6 +73,7 @@ export function wallOpenings60(b,dem,glass,frame,sill,trim,gate,addDoor){
     }
     for(const [u,dw,dh,sillH,kind] of w.door??[]){
       const x=x0+tx*u,z=z0+tz*u;
+      if(owns76(b,x,z))continue;
       const ground=dem.surfaceAt(x+nx*.6,z+nz*.6);
       const raised=sillH>.25,base=raised?Math.max(w.y0+sillH,ground+.2):ground;
       if(top-base<dh+.15)continue;

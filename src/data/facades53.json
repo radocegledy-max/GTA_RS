@@ -50,6 +50,18 @@
   }
  },
  "noInfill": {
+  "489": {
+   "edges": [
+    13
+   ],
+   "at": [
+    [
+     1033.2,
+     1077.3
+    ]
+   ],
+   "src": "street view 489_0: long side of corrugated sheet, no windows"
+  },
   "4077": {
    "edges": [
     6,

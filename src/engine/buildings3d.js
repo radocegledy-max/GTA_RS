@@ -2,6 +2,7 @@ import {houseLayout} from './houseSurvey.js';
 import {wallParts73,partBays73,attic73,start73,trim73,plain73,finish73} from './floors73.js';
 import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
+import {wall76,bays76,details76,finish76} from './facades76.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
@@ -1167,7 +1168,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const entryClearOk = !Array.isArray(entry) && entry != null && !closed(entry) && (edgeClear[entry] ?? 99) >= 2.2;
       const effEntry = (entryClearOk && !(cat === 'house' && houseEntry(b, entry) === null))
         ? entry : primaryStreetEdge;
-      const access=!b.noEntry && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
+      const access=!b.noEntry && !wall76(b,i)?.nod && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
       // Parts of this wall under a higher roof than the common wall head.
       const measured73=houseLayout(b,i,seg,groundAt)!=null;
@@ -1182,6 +1183,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       bays=bays64(b,i,bays,seg);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
       if (b.i===6089) bays=westHomeBays(b,i,seg,groundAt,bays);
+      if (!isParty && !opening) bays=bays76(b,i,bays,parts73);
       if(access && b.homeDoors?.[i]) bays=bays.filter(q=>b.homeDoors[i].every(u=>
         q.l>u+.74 || q.r<u-.74 || q.b>groundAt(u)+2.36));
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
@@ -1266,7 +1268,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           box(trimPool,seg/2,groundH,.07,seg,.17,.15);
       }
 
+      if(!opening)details76(b,i,{builder:bldBuilder,yStreet,groundAt,bays,parts:parts73,wall:tint,glass:glassModPool,idx,dark:framePool,trim:trimPool,iron:ironPool,addDoor,plain:!isParty&&!retail&&!side67&&!face69&&!checkedBays});
       for (let j=0;j<bays.length;j++){
+        if(bays[j].own76)continue;
         const cell=bays[j], w=cell.r-cell.l,h=cell.t-cell.b;
         const u=(cell.l+cell.r)/2, y=(cell.b+cell.t)/2;
         if(cell.nov150){novomeskehoDeck150(b,i,cell,bldBuilder,yStreet,box,trimPool,glassModPool);continue;}
@@ -1819,6 +1823,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   finish73();
   paint69(bldBuilder,mats);
+  finish76(bldBuilder);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
 
   // Build batched GPU InstancedMeshes (10 draw calls total for all 3D photorealistic windows, shopfronts, doors, trims & balconies!)
