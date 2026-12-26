@@ -1,0 +1,204 @@
+{
+ "note": "v74: budovy, ktoré majiteľ nahlásil ako nesprávne. Rám `o`→`e` je priamka uličnej fasády; `u` metre zľava pri pohľade zvonka, `y` metre nad yg+0,14, `d` metre za stenu (box: pred stenu kladne). Polohy otvorov a ríms sú odčítané z fotiek majiteľa narovnaných na rovinu steny, výšky striech a obrysy z leteckého lidaru 2019–2020. `unverified` = nevidno na žiadnej fotke.",
+ "houses": {
+  "4224": {
+   "src": "Fotka 4224_0 (rozlíšenie steny asi 3 cm/px): piliere, okná, rímsy, štíty; lidar: odkvap 9,0–9,2, hrebeň 12,5, vrchol stredného štítu 12,9–13,2, ľavá prístavba s pultovou strechou 3,2–5,1.",
+   "unverified": "Bočné steny (okná v osiach bočnej steny), zadná stena bez otvorov, vyloženie dosky nad vchodom 0,9 m, okno pri tretej osi vpravo zakryté stĺpom (doplnené súmerne).",
+   "walls": [
+    {"o": [-895.073, -207.03], "e": [-916.8, -218.4], "h": 9.05, "hex": "#e9e9e6",
+     "plinth": [0.2, "#b9b2aa"],
+     "win": [
+      {"us": [1.78, 4.58, 6.98, 9.68, 14.78, 17.52, 19.92, 22.72], "w": 1.25, "b": 4.95, "t": 7.35, "frame": "#ded9d2", "transom": 0.66, "casing": [0.13, "#40261f"], "head": 0.3},
+      {"us": [12.23], "w": 1.3, "b": 4.25, "t": 7.35, "frame": "#ded9d2", "transom": 0.72, "casing": [0.13, "#40261f"], "head": 0.3},
+      {"us": [1.78, 4.58, 6.98, 9.68, 14.78, 17.52, 19.92, 22.72], "w": 1.3, "b": 1.25, "t": 2.9, "frame": "#4a3a38", "casing": [0.09, "#6a4a40"]}
+     ],
+     "door": {"u": 12.23, "w": 1.4, "t": 2.75, "hex": "#33292a"},
+     "repeat": [
+      {"us": [0.3, 3.63, 8.73, 15.78, 20.88, 24.2], "box": [-0.31, 0.31, 0, 9.2, 0, 0.2], "hex": "#96462f", "mat": "brick53"},
+      {"us": [0.3, 3.63, 8.73, 15.78, 20.88, 24.2], "box": [-0.4, 0.4, 9.2, 9.72, -0.35, 0.3], "hex": "#2c2523"},
+      {"us": [3.38, 5.78, 11.0, 13.46, 18.72, 21.12], "box": [-0.06, 0.06, 4.25, 6.95, 0, 0.04], "hex": "#5a3429"}
+     ],
+     "boxes": [
+      [0, 24.5, 0.2, 1.13, 0, 0.05, "#a0503f", "brick53"],
+      [0, 24.5, 3.88, 4.24, 0, 0.13, "#35241f"],
+      [0, 24.5, 3.1, 3.22, 0, 0.07, "#4a3029"],
+      [0, 24.5, 8.38, 8.83, 0, 0.12, "#9c4630", "brick53"],
+      [0, 24.5, 8.83, 9.05, 0, 0.25, "#3a2621"],
+      [8.95, 15.55, 3.88, 4.24, 0, 0.9, "#4a3a35"],
+      [9.7, 9.85, 3.4, 3.9, 0, 0.7, "#3a2a26"], [11.4, 11.55, 3.4, 3.9, 0, 0.7, "#3a2a26"],
+      [12.95, 13.1, 3.4, 3.9, 0, 0.7, "#3a2a26"], [14.65, 14.8, 3.4, 3.9, 0, 0.7, "#3a2a26"]
+     ],
+     "gables": [
+      {"l": 8.45, "r": 16.0, "b": 9.05, "u": 12.23, "t": 13.1, "back": 5.6, "over": 0.35, "hex": "#e9e9e6",
+       "rake": [0.5, "#a04a32", 0.12], "roof": "sheet",
+       "boxes": [[8.9, 15.6, 9.05, 9.4, 0, 0.1, "#7a4a38"], [10.85, 11.15, 9.4, 11.5, 0, 0.09, "#97543f"], [13.3, 13.6, 9.4, 11.5, 0, 0.09, "#97543f"], [10.9, 13.55, 11.45, 11.62, 0, 0.09, "#6a4336"]],
+       "panes": [[11.6, 11.98, 9.55, 10.85], [12.48, 12.86, 9.55, 10.85]]},
+      {"l": 0.55, "r": 3.4, "b": 9.05, "u": 1.95, "t": 10.55, "back": 2.4, "over": 0.35, "hex": "#e9e9e6", "rake": [0.12, "#3a2621", 0.1], "roof": "sheet"},
+      {"l": 21.1, "r": 23.95, "b": 9.05, "u": 22.55, "t": 10.55, "back": 2.4, "over": 0.35, "hex": "#e9e9e6", "rake": [0.12, "#3a2621", 0.1], "roof": "sheet"}
+     ]},
+    {"o": [-900.4, -196.8], "e": [-895.073, -207.03], "h": 9.05, "hex": "#e9e9e6",
+     "win": [{"us": [2.2, 5.77, 9.3], "w": 1.25, "b": 5.35, "t": 7.35, "frame": "#ded9d2", "transom": 0.66, "casing": [0.13, "#40261f"], "head": 0.3}],
+     "boxes": [[0, 0.6, 0, 9.05, 0, 0.12, "#96462f", "brick53"], [10.93, 11.53, 0, 9.05, 0, 0.12, "#96462f", "brick53"], [0, 11.53, 8.38, 8.83, 0, 0.12, "#9c4630", "brick53"], [0, 11.53, 8.83, 9.05, 0, 0.25, "#3a2621"]]},
+    {"o": [-916.8, -218.4], "e": [-922.1, -208.2], "h": 9.05, "hex": "#e0deda", "boxes": [[0, 0.6, 0, 9.05, 0, 0.12, "#96462f", "brick53"], [0, 11.49, 8.38, 8.83, 0, 0.12, "#9c4630", "brick53"], [0, 11.49, 8.83, 9.05, 0, 0.25, "#3a2621"]]},
+    {"o": [-922.1, -208.2], "e": [-900.4, -196.8], "h": 9.05, "hex": "#e0deda", "boxes": [[0, 24.5, 8.38, 8.83, 0, 0.12, "#9c4630", "brick53"], [0, 24.5, 8.83, 9.05, 0, 0.25, "#3a2621"]]}
+   ],
+   "roofs": [
+    {"o": [-895.073, -207.03], "e": [-916.8, -218.4], "kind": "sheet", "hex": "#62605d",
+     "hip": {"rect": [-0.35, 24.85, -0.35, 11.85], "eave": 9.05, "ridge": 12.6, "from": 5.9, "to": 18.6}}
+   ]
+  },
+  "422401": {
+   "src": "Lidar: prístavba vľavo má pultovú strechu stúpajúcu k domu z 3,2 na 5,1 m, nie terasu so zábradlím; fotka 4224_0: biele steny, svetlá strecha.",
+   "unverified": "Otvory prístavby zakrýva garáž a zeleň, stena je preto hladká.",
+   "walls": [
+    {"o": [-891.8, -205.32], "e": [-895.073, -207.03], "h": 3.95, "top2": 5.1, "hex": "#e4e2dd"},
+    {"o": [-895.4, -198.36], "e": [-891.8, -205.32], "h": 3.95, "hex": "#e4e2dd"},
+    {"o": [-898.7, -200.1], "e": [-895.4, -198.36], "h": 5.1, "top2": 3.95, "hex": "#e4e2dd"}
+   ],
+   "roofs": [{"o": [-891.8, -205.32], "e": [-895.073, -207.03], "kind": "sheet", "hex": "#c4c6c6",
+     "polys": [[[-0.25, 3.92, -0.25], [3.72, 5.15, -0.25], [3.72, 5.15, 8.1], [-0.25, 3.92, 8.1]]]}]
+  },
+  "4641": {
+   "src": "Fotky 4641_0, 4641_1, 4642_0, 4642_1: 4641 a 4642 sú jeden prízemný dom s portálom uprostred; okná v osiach zo skenu ulice (facadePlan.js), portál 11,0; lidar: spoločný hrebeň 10,7, odkvap 6,2, hĺbka 14 m.",
+   "unverified": "Dvorová stena (bez otvorov).",
+   "collider": [[-623.9, -350.4], [-606.37, -363.37], [-614.69, -374.62], [-632.22, -361.65]],
+   "walls": [
+    {"o": [-623.9, -350.4], "e": [-606.37, -363.37], "h": 6.3, "hex": "#f7eecb",
+     "plinth": [1.0, "#94727b", "brick53"],
+     "win": [{"us": [2.31, 5.63, 7.59, 13.7, 15.93, 19.49], "w": 1.02, "b": 2.36, "t": 4.42, "frame": "#8a3a2c", "transom": 0.64, "casing": [0.15, "#e6d49a"], "sill": [0.72, 2.2, 2.34, 0.16, "#d8bd7e"], "lintel": [0.84, 4.72, 4.96, 0.17, "#dcc58c"]}],
+     "door": {"u": 11.0, "w": 1.9, "t": 3.1, "hex": "#a2502f", "double": true},
+     "arch": {"u": 11.0, "r": 0.98, "ring": 0.25, "y": 3.22, "hex": "#e4d2a0", "fill": "#f2ecd6"},
+     "boxes": [
+      [9.95, 12.05, 3.08, 3.24, 0, 0.12, "#8f4630"],
+      [9.0, 9.95, 4.2, 4.38, 0, 0.12, "#dcc58c"], [12.05, 13.0, 4.2, 4.38, 0, 0.12, "#dcc58c"],
+      [0, 8.7, 5.36, 5.5, 0, 0.07, "#e4cd94"], [8.7, 13.3, 5.5, 5.66, 0, 0.1, "#e4cd94"], [13.3, 21.8, 5.36, 5.5, 0, 0.07, "#e4cd94"],
+      [0, 21.8, 5.86, 6.06, 0, 0.16, "#d9bf83"], [0, 21.8, 6.06, 6.24, 0, 0.32, "#cfb377"]
+     ]},
+    {"o": [-606.37, -363.37], "e": [-614.69, -374.62], "h": 6.3, "gable": [6.65, 10.7], "hex": "#9a938e"},
+    {"o": [-614.69, -374.62], "e": [-632.22, -361.65], "h": 6.3, "hex": "#efe6c8"}
+   ],
+   "roofs": [{"o": [-623.9, -350.4], "e": [-606.37, -363.37], "kind": "tile", "hex": "#66504a", "gutter": "#3c3431",
+     "polys": [
+      [[-0.05, 6.22, -0.6], [21.9, 6.22, -0.6], [21.9, 10.75, 6.65], [-0.05, 10.75, 6.65]],
+      [[21.9, 6.1, 14.3], [-0.05, 6.1, 14.3], [-0.05, 10.75, 6.65], [21.9, 10.75, 6.65]]]}],
+   "chimneys": [[17.1, 6.65, 11.4, 0.9, 0.5, "#d8d2c6"]]
+  },
+  "4642": {
+   "src": "Ľavý koniec toho istého domu (fotky 4642_0 a 4642_1); uličnú stenu, strechu a kolíziu celého domu kreslí 4641.",
+   "unverified": "Ľavý štít zakrýva susedný dom 4048.",
+   "collider": false,
+   "walls": [
+    {"o": [-632.22, -361.65], "e": [-623.9, -350.4], "h": 6.3, "gable": [7.35, 10.7], "hex": "#e6dfc6"}
+   ],
+   "chimneys": [[9.3, 6.65, 11.4, 0.9, 0.5, "#d8d2c6"]]
+  },
+  "4643": {
+   "src": "Fotky 4643_0, 4643_1, 4643_2, 4641_0: oblúkové okná 27,5–41,5, lizény, kamenný sokel 1,5 m, drevený vikier, garáž medzi domami; lidar: odkvap 6,2, hrebeň 10,4, vikier 30–37 m, vrchol 9,0.",
+   "unverified": "Dvorové steny bez otvorov; zadný vikier je v lidare, jeho čelo nevidno.",
+   "o": [-623.9, -350.4], "e": [-588.9, -376.3],
+   "walls": [
+    {"o": [-603.4, -365.57], "e": [-588.9, -376.3], "h": 6.2, "hex": "#f0c0ab", "tile": "house",
+     "plinth": [1.5, "#a8989c", "stone"],
+     "win": [{"us": [2.0, 3.75, 8.2, 10.5, 14.2, 16.0], "w": 1.08, "b": 2.5, "t": 4.5, "rise": 0.2, "frame": "#4a3029", "transom": 0.62, "sill": [0.6, 2.4, 2.5, 0.07, "#b9917e"]}],
+     "boxes": [
+      [0, 0.75, 1.5, 5.85, 0, 0.06, "#f0c0ab"], [5.25, 6.0, 1.5, 5.85, 0, 0.06, "#f0c0ab"], [12.0, 12.75, 1.5, 5.85, 0, 0.06, "#f0c0ab"], [17.3, 18.04, 1.5, 5.85, 0, 0.06, "#f0c0ab"],
+      [0, 18.04, 5.3, 5.8, 0, 0.06, "#f0c0ab"], [0, 18.04, 5.8, 6.0, 0, 0.16, "#b98f70"], [0, 18.04, 6.0, 6.18, 0, 0.3, "#a57c60"]]},
+    {"o": [-588.9, -376.3], "e": [-596.5, -386.6], "h": 6.2, "hex": "#f0c0ab",
+     "plinth": [1.5, "#a8989c", "stone"],
+     "win": [{"us": [7.2, 9.75], "w": 1.0, "b": 2.5, "t": 4.5, "rise": 0.2, "frame": "#4a3029", "transom": 0.62, "sill": [0.6, 2.4, 2.5, 0.07, "#b9917e"]}],
+     "boxes": [[0, 12.81, 5.3, 5.8, 0, 0.06, "#f0c0ab"], [0, 12.81, 5.8, 6.0, 0, 0.16, "#b98f70"], [0, 12.81, 6.0, 6.18, 0, 0.3, "#a57c60"]]},
+    {"o": [-611.0, -375.86], "e": [-603.4, -365.57], "h": 6.2, "hex": "#e2b79c", "plinth": [1.5, "#a8989c", "stone"], "boxes": [[0, 12.81, 5.8, 6.18, 0, 0.2, "#a57c60"]]},
+    {"o": [-596.5, -386.6], "e": [-611.0, -375.86], "h": 6.2, "hex": "#e2b79c", "plinth": [1.5, "#a8989c", "stone"]},
+    {"o": [-606.37, -363.37], "e": [-603.4, -365.57], "h": 4.1, "hex": "#eebfa6", "plinth": [1.5, "#a8989c", "stone"],
+     "door": {"u": 1.85, "w": 2.15, "t": 2.5, "hex": "#95604f", "gate": true, "depth": 0.45}},
+    {"o": [-609.35, -367.38], "e": [-606.37, -363.37], "h": 4.1, "hex": "#dcb39b"},
+    {"o": [-606.4, -369.6], "e": [-609.35, -367.38], "h": 3.55, "hex": "#dcb39b"}
+   ],
+   "roofs": [
+    {"o": [-603.4, -365.57], "e": [-588.9, -376.3], "kind": "tile", "hex": "#66504a", "gutter": "#3c3431",
+     "hip": {"rect": [-0.5, 18.5, -0.5, 13.3], "eave": 6.15, "ridge": 10.4, "from": 6.4, "to": 11.6}},
+    {"o": [-606.37, -363.37], "e": [-603.4, -365.57], "kind": "tile", "hex": "#5d4a45", "gutter": "#3c3431",
+     "polys": [[[-0.05, 4.05, -0.3], [3.6, 4.05, -0.3], [3.6, 3.5, 5.1], [-0.05, 3.5, 5.1]]]}
+   ],
+   "dormers": [
+    {"o": [-603.4, -365.57], "e": [-588.9, -376.3], "l": 4.9, "r": 10.7, "b": 6.6, "h": 7.75, "u": 7.8, "t": 9.05, "d": 0.45, "back": 4.3, "over": [0.95, 0.7], "hex": "#8d4a2c", "roof": "#66504a",
+     "panes": [[5.05, 5.6], [5.85, 6.4], [6.65, 7.2], [8.4, 8.95], [9.2, 9.75], [10.0, 10.55]], "py": [6.85, 7.7], "frame": "#7a3d25"},
+    {"o": [-596.5, -386.6], "e": [-611.0, -375.86], "l": 7.34, "r": 13.14, "b": 6.6, "h": 7.75, "u": 10.24, "t": 9.05, "d": 0.45, "back": 4.3, "over": [0.95, 0.7], "hex": "#8d4a2c", "roof": "#66504a"}
+   ],
+   "chimneys": [[31.2, 6.4, 11.35, 0.95, 0.6, "#cfc6b8"], [37.0, 6.4, 11.0, 0.8, 0.5, "#cfc6b8"]]
+  }
+ },
+ "faces": {
+  "2022_3": {
+   "src": "Fotka 2022_0: štítová stena do záhrad, štyri rady po dvoch oknách, parapety 3,9 / 6,85 / 9,8 / 12,75; tmavé lemovanie štítu a manzardy. Výrez farby 2022_2: rovnaké parapety 3,75 / 6,7 / 9,7.",
+   "h": 12.64, "hex": "#d8d4c8", "plinth": [0.36, "#8d8880"],
+   "win": [{"us": [2.83, 9.1], "w": 1.6, "b": 3.95, "t": 5.4, "frame": "#eeeeee"}, {"us": [2.83, 9.1], "w": 1.6, "b": 6.87, "t": 8.32, "frame": "#eeeeee"}, {"us": [2.83, 9.1], "w": 1.6, "b": 9.8, "t": 11.25, "frame": "#eeeeee"}]
+  },
+  "2022_4": {"src": "Zalomenie medzi krídlami, na fotke 2022_0 bez otvorov.", "h": 12.64, "hex": "#d8d4c8", "plinth": [0.36, "#8d8880"]},
+  "2022_5": {
+   "src": "Fotka 2022_0: stena pravého krídla má malé štvorcové okienka schodiska v radoch, nie veľké okná; v kúte úzke okná.",
+   "h": 12.64, "hex": "#d8d4c8", "plinth": [0.36, "#8d8880"],
+   "win": [
+    {"us": [2.5, 3.6, 4.75, 6.9, 8.05], "w": 0.5, "b": 10.75, "t": 11.25, "frame": "#eeeeee", "single": true},
+    {"us": [3.6, 4.75, 6.9, 8.05], "w": 0.5, "b": 7.8, "t": 8.3, "frame": "#eeeeee", "single": true},
+    {"us": [3.6, 8.05], "w": 0.5, "b": 4.85, "t": 5.35, "frame": "#eeeeee", "single": true},
+    {"us": [0.8], "w": 0.75, "b": 9.95, "t": 11.15, "frame": "#eeeeee"}, {"us": [0.8], "w": 0.75, "b": 7.0, "t": 8.2, "frame": "#eeeeee"}]
+  },
+  "2436_7": {
+   "src": "Fotka 2424_0 (Francisciho): jednopodlažný olivovohnedý dom s jedným radom vysokých okien, krémovými šambránami a vysokým kamenným soklom; okná a dvere narovnané na rovinu steny.",
+   "h": 5.917, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"],
+   "win": [{"us": [1.1], "w": 1.05, "b": 2.15, "t": 4.55, "frame": "#efe6d4", "transom": 0.72, "casing": [0.28, "#d9c79f"], "sill": [0.85, 2.02, 2.15, 0.12, "#e0d0aa"], "lintel": [0.95, 4.85, 5.0, 0.12, "#e0d0aa"]}],
+   "boxes": [[2.2, 2.83, 1.55, 5.45, 0, 0.1, "#d9c79f"], [0, 2.83, 5.45, 5.9, 0, 0.22, "#d2b98a"]]
+  },
+  "2436_9": {
+   "src": "Fotka 2424_0: dve vysoké okná so šambránami.",
+   "h": 5.917, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"],
+   "win": [{"us": [1.6], "w": 1.1, "b": 2.15, "t": 4.55, "frame": "#efe6d4", "transom": 0.72, "casing": [0.28, "#d9c79f"], "sill": [0.85, 2.02, 2.15, 0.12, "#e0d0aa"], "lintel": [0.95, 4.85, 5.0, 0.12, "#e0d0aa"]},
+           {"us": [4.45], "w": 1.5, "b": 2.15, "t": 4.55, "frame": "#efe6d4", "transom": 0.72, "casing": [0.28, "#d9c79f"], "sill": [1.1, 2.02, 2.15, 0.12, "#e0d0aa"], "lintel": [1.2, 4.85, 5.0, 0.12, "#e0d0aa"]}],
+   "boxes": [[0, 6.25, 5.45, 5.9, 0, 0.22, "#d2b98a"]]
+  },
+  "3135_2": {"src": "Krátky návrat fasády medzi vedľajšími stenami, na fotke 2424_0 v tej istej farbe.", "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"]},
+  "3135_4": {"src": "Krátky návrat fasády medzi vedľajšími stenami, na fotke 2424_0 v tej istej farbe.", "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"]},
+  "2436_8": {"src": "Krátky návrat fasády medzi vedľajšími stenami, na fotke 2424_0 v tej istej farbe.", "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"]},
+  "3135_1": {
+   "src": "Fotka 2424_0: vchodová časť so šambránou dverí a slepým oknom nad nimi; tabuľa firmy sa nekreslí.",
+   "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"],
+   "door": {"u": 1.17, "w": 1.15, "t": 2.75, "hex": "#2e221c"},
+   "boxes": [[0.32, 0.6, 0, 2.95, 0, 0.1, "#d9c79f"], [1.74, 2.02, 0, 2.95, 0, 0.1, "#d9c79f"], [0.32, 2.02, 2.75, 3.0, 0, 0.12, "#d9c79f"],
+    [0.32, 0.55, 3.3, 5.0, 0, 0.07, "#d9c79f"], [1.79, 2.02, 3.3, 5.0, 0, 0.07, "#d9c79f"], [0.2, 2.14, 4.85, 5.0, 0, 0.12, "#e0d0aa"], [0, 2.34, 5.45, 5.7, 0, 0.22, "#d2b98a"]]
+  },
+  "3135_3": {
+   "src": "Fotka 2424_0: jedno široké okno so šambránou.",
+   "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"],
+   "win": [{"us": [2.2], "w": 1.6, "b": 2.15, "t": 4.55, "frame": "#efe6d4", "transom": 0.72, "casing": [0.28, "#d9c79f"], "sill": [1.15, 2.02, 2.15, 0.12, "#e0d0aa"], "lintel": [1.25, 4.85, 5.0, 0.12, "#e0d0aa"]}],
+   "boxes": [[0, 4.19, 5.45, 5.7, 0, 0.22, "#d2b98a"]]
+  },
+  "3135_5": {
+   "src": "Fotka 2424_0: časť so štítom, krémová lizéna a trojdielne okno.",
+   "h": 5.71, "hex": "#93835f", "plinth": [1.55, "#7d6450", "rubble"],
+   "win": [{"us": [3.1], "w": 2.5, "b": 2.15, "t": 4.55, "frame": "#efe6d4", "leaves": 3, "casing": [0.28, "#d9c79f"], "sill": [1.6, 2.02, 2.15, 0.12, "#e0d0aa"], "lintel": [1.7, 4.85, 5.0, 0.12, "#e0d0aa"]}],
+   "boxes": [[0.35, 1.05, 1.55, 5.45, 0, 0.1, "#d9c79f"]]
+  }
+ },
+ "paint": {
+  "src": "Fotky 4050_0 a 4050_1: dom 4190 má uličnú stenu svetlú mätovozelenú, ostatné steny tyrkysové (v tieni 47,79,82); štítový múr 2 k susedovi na fotke nevidno, ostáva v pôvodnej farbe. Fotka 2424_0: 3135 a 2436 majú olivovohnedú omietku, 2434 za nimi je antracitový.",
+  "4190": {"roof": false, "all": "#56a69c", "2": "#efb9a0", "6": "#aee0d0"}, "2434": {"all": "#525154"}, "2436": {"all": "#93835f"}, "3135": {"all": "#93835f"}
+ },
+ "roof2022": {
+  "src": "Fotka 2022_0: hnedá manzarda siaha nižšie (spodok 11,65 m) a je viac vyložená než v hre, bočné konce sú hnedé, okná v pravej manzarde sú v dvoch bielych pásoch (3 + 2) a štítové okná o 0,8 m nižšie. Lidar: zlom 15,7–16,0, hrebeň 16,6.",
+  "hex": "#4c2723", "drop": 1.0, "depth": 0.85, "gableWindow": 13.5,
+  "strips": [[2.2, 5.35, 13.62, 14.4, 3], [6.75, 8.6, 13.62, 14.4, 2]]
+ },
+ "depot": {
+  "src": "Fotky 6535_0, 6535_1, 5809_0, 5809_1 (2026): hala má na uličnej strane v oboch radoch trojdielne okná pod sebou, strechu z vlnitého plechu s presahom asi 0,5 m; juhovýchodný štít je tmavosivý so svetlým poľom na ľavom konci a tromi pásmi okien (starší sken ho mal celý svetlý). Stredné okno štítu (23,8–27,4 m) kreslí wall-openings60.json.",
+  "hex": "#676b75", "dark": ["6535_8", "5798_1"], "pale": {"key": "6535_8", "r": 6.6, "hex": "#e0c9ba"},
+  "faces": {
+   "6535_2": [[2.05, 5.05, 3.95, 4.85, 3], [7.85, 10.85, 3.95, 4.85, 3], [13.8, 16.8, 3.95, 4.85, 3], [19.7, 22.7, 3.95, 4.85, 3]],
+   "5798_2": [[3.35, 6.35, 3.95, 4.85, 3]],
+   "5809_2": [[1.65, 4.55, 3.95, 4.85, 3]],
+   "6535_5": [[1.15, 4.1, 3.77, 4.69, 3], [7.1, 10.05, 3.77, 4.69, 3]],
+   "6535_8": [[8.1, 8.8, 4.1, 4.95, 1], [12.5, 21.0, 4.15, 5.75, 8], [29.4, 33.4, 3.2, 5.0, 4], [14.0, 19.5, null, 1.4, 0]]
+  },
+  "eaves": ["5798_2", "6535_2", "5809_2", "6535_5"], "over": 0.5
+ }
+}

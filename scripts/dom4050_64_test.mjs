@@ -36,9 +36,8 @@ const g=buildLoD3Buildings([b],dem,mats,{addTri(){},addPanel(){},addQuad(k,...v)
 const count=row=>house.walls.reduce((n,w)=>n+w[row].length,0);
 assert.equal(rows.lower,count('lower'));
 assert.equal(rows.upper,count('upper'));
-// The derived panes of the wall towards the neighbour (wall-openings55) are in the upper row too.
-const rear=old.walls[4050][0];
-for(const [u,y,w,h] of rear.win)assert.ok(y-h/2-.14>upper[0]-.05&&y+h/2-.14<upper[1]+.05);
+// v73: a view from the street shows the wall towards the neighbour blank; its derived panes are gone.
+assert.equal(old.walls[4050],undefined);
 const m=new THREE.Matrix4(),p=new THREE.Vector3(),r=new THREE.Quaternion(),s=new THREE.Vector3();
 let glass=0;
 g.traverse(o=>{
@@ -51,5 +50,5 @@ g.traverse(o=>{
     glass++;
   }
 });
-assert.equal(glass,rear.win.length);
+assert.equal(glass,0);
 console.log('dom4050 ok',rows,glass);

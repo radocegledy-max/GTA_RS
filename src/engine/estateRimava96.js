@@ -1,3 +1,5 @@
+import {roof2022_74,skirt2022_74} from './houses74.js';
+
 // The two L-plans have a service level below the first full row. Distances
 // along each SRF1 wall start at the corresponding cadastral vertex.
 const cream=[.78,.74,.65],peach=[.8,.56,.45],honey=[.82,.74,.51],ochre=[.7,.48,.22];
@@ -72,7 +74,10 @@ export function rimavaWall96(b,i,bays,L,H,stripe,quad,builder,point,n){
     quad(0,L,3.69,3.82,.075,ochre);
     quad(8.62,12.76,6.51,6.62,.075,ochre);
   }
-  const cells=bays.map(c=>({...c,skol60:true,panes:c.r-c.l>1.3?2:1,paint}));
+  // v74: the side wall 2022_2 has its sills at 3.75/6.7/9.7 m on the wall
+  // photograph, like the garden gable on 2022_0; the street scan stood higher.
+  const down=rimava&&i===2?.75:0;
+  const cells=bays.map(c=>({...c,...(c.cellar?{}:{b:c.b-down,t:c.t-down}),skol60:true,panes:c.r-c.l>1.3?2:1,paint}));
   return {paint,bays:cells};
 }
 
@@ -115,47 +120,66 @@ export function rimavaRoof96(b,builder,top){
   slope(hi(G),peak(junction),peak(right));
 
   // Return the same lower vertex for both sheets at the concave corner.
-  const depth=rimava?.53:.57;
+  const depth=rimava?roof2022_74.depth:.57,drop=rimava?-roof2022_74.drop:0;
   const extend=(p,[nx,,nz])=>[p[0]+nx*depth,p[1]+nz*depth];
   const corner=extend(extend(E,normal(D,E)),normal(E,F));
-  function panel(p,q,roof,lights){
+  function panel(p,q,roof,lights,low74=false,strips=[]){
     const n=normal(p,q),L=length(p,q);
     const outP=p===E?corner:extend(p,n),outQ=q===E?corner:extend(q,n);
     const u=L/3.3,v=brk/3.3;
     if(roof){
-      builder.addQuad(tile,pt(outP,0),pt(outQ,0),hi(q),hi(p),
+      if(rimava)builder.addQuad('tile65',pt(outP,drop),pt(outQ,drop),hi(q),hi(p),
+        [0,0],[u,0],[u,v*9],[0,v*9],n,skirt2022_74);
+      else builder.addQuad(tile,pt(outP,0),pt(outQ,0),hi(q),hi(p),
         [0,0],[u,0],[u,v],[0,v],n);
-      face('roofSoffit',pt(p,0),pt(q,0),pt(outQ,0),pt(outP,0),[0,-1,0]);
+      face('roofSoffit',pt(p,drop),pt(q,drop),pt(outQ,drop),pt(outP,drop),[0,-1,0]);
       for(const [a,d,s] of [[p,outP,1],[q,outQ,-1]])if(a!==E){
-        builder.addTri('plasterClean',pt(a,0),pt(d,0),hi(a),[0,0],[.2,0],[0,v],
-          [-s*n[2],0,s*n[0]],plaster);
+        builder.addTri('plasterClean',pt(a,drop),pt(d,drop),hi(a),[0,0],[.2,0],[0,v],
+          [-s*n[2],0,s*n[0]],rimava?skirt2022_74:plaster);
       }
     }else{
       builder.addQuad('plasterClean',pt(p,0),pt(q,0),hi(q),hi(p),
         [0,0],[u,0],[u,v],[0,v],n,plaster);
       builder.addTri('plasterClean',hi(p),hi(q),peak(mix(p,q)),[0,0],[u,0],[u/2,(rise-brk)/3.3],n,plaster);
+      if(rimava){
+        // Dark verge along the skirt ends and the flat upper slopes.
+        const m=mix(p,q),out=([x,y,z],d,h)=>[x+n[0]*d,y+h,z+n[2]*d];
+        for(const [a,c] of [[hi(p),peak(m)],[hi(q),peak(m)]])
+          face('plasterClean',out(a,.12,-.3),out(c,.12,-.3),out(c,.12,-.01),out(a,.12,-.01),n,skirt2022_74);
+        for(const [a,s] of [[p,1],[q,-1]]){
+          const t=[n[2]*s,-n[0]*s],w=.16,e=([x,z],h)=>out([x+t[0]*w,top+h,z+t[1]*w],.12,0);
+          face('plasterClean',out(pt(a,drop),.12,0),e(a,drop),e(a,brk),out(hi(a),.12,0),n,skirt2022_74);
+        }
+      }
     }
-    function pane(l,r,y,h,d,key){
+    function pane(l,r,y,h,d,key,span=depth){
       const point=(x,t)=>{
-        const [a,c]=mix(p,q,x/L),w=d+(roof?depth*(1-t/brk):0);
+        const [a,c]=mix(p,q,x/L),w=d+(roof?span*(1-(t-drop)/(brk-drop)):0);
         return [a+w*n[0],top+t,c+w*n[2]];
       };
       face(key,point(l,y),point(r,y),point(r,h),point(l,h),n);
     }
     for(const [x,w] of lights){
-      const y=(rimava?14.34:roof?11.54:11.92)-b.h;
+      const y=(rimava?(low74?roof2022_74.gableWindow:14.34):roof?11.54:11.92)-b.h;
       const l=x-w*.5,r=x+w*.5,bottom=y-.63,head=y+.63;
       pane(l,r,bottom,head,.035,'trimWhite');
       pane(l+.07,r-.07,bottom+.07,head-.07,.051,'winGlassModern');
       if(w>1.3)pane(x-.03,x+.03,bottom,head,.064,'trimWhite');
     }
+    for(const [l,r,y0,y1,count] of strips){
+      pane(l,r,y0-b.h,y1-b.h,.06,'trimWhite');
+      for(let k=0;k<count;k++){
+        const w=(r-l)/count;
+        pane(l+k*w+.22,l+(k+1)*w-.22,y0-b.h+.14,y1-b.h-.14,.09,'shopGlass');
+      }
+    }
   }
   panel(A,B,true,rimava?column(front,1.93):column([7.53,14.06,15.87,17.59],.78));
-  panel(B,G,false,rimava?column([5.1,7.81,10.6],1.53):column([2.94,5.08,7.53,10.61],1.31));
+  panel(B,G,false,rimava?column([5.1,7.81,10.6],1.53):column([2.94,5.08,7.53,10.61],1.31),rimava);
   panel(G,C,true,[]);
-  panel(C,D,false,rimava?column([2.83,9.26],1.49):column([2.89,5.75,8.75],1.26));
+  panel(C,D,false,rimava?column([2.83,9.1],1.6):column([2.89,5.75,8.75],1.26),rimava);
   panel(D,E,true,[]);
-  panel(E,F,true,[]);
+  panel(E,F,true,[],false,rimava?roof2022_74.strips:[]);
   panel(F,A,false,rimava?column([4.75,11.24],1.46):[]);
   if(!rimava)solar2355(builder,A,B,F,top+brk,top+rise);
   return true;

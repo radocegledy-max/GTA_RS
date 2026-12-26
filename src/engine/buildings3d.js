@@ -367,6 +367,7 @@ import { facadePaint53, facadeMaterial53 } from './facades53.js';
 import { facadePaint63, facadeMaterial63, facadeBands63 } from './facades63.js';
 import { bays64 } from './windows64.js';
 import { renderHouse4050_65 } from './house4050_65.js';
+import { renderHouses74, renderFace74, paint74 } from './houses74.js';
 import { layout, measuredPaint, perforatedWall, registeredBays, fittedFront, isShop } from './facadePlan.js';
 import { buildHouse2972 } from './house2972.js';
 import {roofTint} from './roofTint.js';
@@ -668,6 +669,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,addDoor);
     wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
 
+    if(renderHouses74(b,bldBuilder,dem,colliderGrid))continue;
     if(idx===4050&&renderHouse4050_65(b,bldBuilder,dem,colliderGrid,addDoor,mats))continue;
     if(b.house60&&renderHouse1635(b,bldBuilder,colliderGrid))continue;
     if(b.manor65){renderManor65(b,bldBuilder,dem,colliderGrid);continue;}
@@ -896,6 +898,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
     photoPaint53(idx,b,wallRgb);
+    paint74(idx)?.forEach((v,k)=>{wallRgb[k]=v;});
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
     // Find primary street facade edge (prefer Hlavné námestie plaza-facing front walls, then OSM street flags,
@@ -975,6 +978,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      if(renderFace74(b,i,bldBuilder,yStreet,dem))continue;
       if(b.gym60&&renderGymnasium60(b,i,bldBuilder,yStreet,dem,colliderGrid))continue;
       if(idx===2058&&yardFace2058(b,i,bldBuilder,yStreet))continue;
       if(idx===4733&&renderOsvetaWall62(b,i,bldBuilder,yStreet,dem,mats))continue;
@@ -1141,7 +1145,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // round; on larger ones a side measured on its own keeps its colour
       // when only the side across the corner was photographed.
       const look=photoWalls?.look(idx,nx,nz);
-      const tint=facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
+      const tint=paint74(idx,i) ?? facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       if(b.outline71)(b.wallTint71??=[])[i]=[...tint];
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};

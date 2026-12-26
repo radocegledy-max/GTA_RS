@@ -84,7 +84,7 @@ const g=buildLoD3Buildings([b],dem,mats,{
     if(k==='plasterClean'&&v.every(near)&&Math.min(...v.map(p=>p[1]))>base+q.h+.5)stacks.push(v);
   },
   addTri(k,a,c,d){note(k,[a,c,d]);if(k==='tile65')roof.push([a,c,d]);},
-  addPanel(k,p,uv,index,n,rgb){note(k,p);if(k==='rustic65')panels.push({p,n,rgb});}
+  addPanel(k,p,uv,index,n,rgb){note(k,p);if(k==='rustic65'||k==='rusticFaint65'||k==='plasterClean')panels.push({p,n,rgb});}
 },grid,scan);
 assert.ok(!seen.boards63);
 // Rusticated render: two panels on each street wall (under and over the string course), one on each rear wall.
@@ -121,15 +121,15 @@ const size=(p,i)=>Math.hypot(p[(i+1)%4][0]-p[i][0],p[(i+1)%4][1]-p[i][1]);
 assert.ok(Math.abs(size(eave,0)-20.1)<.15&&Math.abs(size(eave,1)-12.6)<.4);
 const span=Math.hypot(ridge[1][0]-ridge[0][0],ridge[1][1]-ridge[0][1]);
 assert.ok(span>5.5&&span<8);
-// Four stacks where the lidar has them, each above the roof plane and under the survey crest.
-assert.equal(q.chimneys.length,4);
-assert.equal(stacks.length,4*2*6);
+// v73: three stacks; two views from the street showed the fourth body of the lidar to be a roof hatch. Each above the roof plane and under the survey crest.
+assert.equal(q.chimneys.length,3);
+assert.equal(stacks.length,3*2*6+6);
 for(const {at:[x,z],top:crest} of q.chimneys){
   assert.ok(onPlan([x,z])>2.5);
   assert.ok(crest>q.roof.ridge-.6&&crest<=b.surveyRidge+.6);
   assert.ok(stacks.some(v=>v.every(p=>Math.hypot(p[0]-x,p[2]-z)<.8)&&Math.abs(Math.max(...v.map(p=>p[1]))-base-crest)<.01));
 }
-// Collider on the straight plan; one door leaf; the four derived panes of wall-openings55 on the wall to the neighbour.
+// Collider on the straight plan; one door leaf; no pane on the wall to the neighbour (v73: the view 4050_1 shows it blank, the four derived ones are gone).
 const own=polys.filter(p=>p.every(v=>Math.hypot(v[0]+667.5,v[1]+331.5)<16));
 assert.deepEqual(own,[q.plan]);
 const m=new THREE.Matrix4(),pos=new THREE.Vector3(),rot=new THREE.Quaternion(),s=new THREE.Vector3();
@@ -145,8 +145,7 @@ g.traverse(o=>{
 assert.equal(inst.shopDoorArch.length,1);
 const doorAt=[long.a[0]+long.t[0]*du,long.a[1]+long.t[1]*du];
 assert.ok(Math.hypot(inst.shopDoorArch[0].x-doorAt[0],inst.shopDoorArch[0].z-doorAt[1])<.2);
-assert.equal(inst.winGlassModern.length,4);
-for(const p of inst.winGlassModern)assert.ok(dist([p.x,p.z],party.a,party.c)<.1);
+assert.equal(inst.winGlassModern,undefined);
 
 // A ring that has moved is left to the general renderer.
 assert.equal(renderHouse4050_65({...b,p:b.p.map(([x,z])=>[x+1,z])},{},dem,grid),false);

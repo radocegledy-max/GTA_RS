@@ -16,7 +16,7 @@ const tint=hex=>{
   const c=new Color(hex);
   return [c.r,c.g,c.b].map((v,i)=>Math.min(1.6,v/PLASTER[i]));
 };
-const RUSTIC='rustic65',WHITE='trimWhite',PLAIN='plasterClean',TILE='tile65';
+const RUSTIC='rustic65',FAINT='rusticFaint65',WHITE='trimWhite',PLAIN='plasterClean',TILE='tile65';
 
 export const has4050_65=b=>b?.i===data.id&&b.p?.length===data.ring.n&&
   Math.hypot(b.p[0][0]-data.ring.p0[0],b.p[0][1]-data.ring.p0[1])<.35;
@@ -55,7 +55,7 @@ export function roof4050_65(){
 export function renderHouse4050_65(b,builder,dem,grid,addDoor,mats){
   if(!has4050_65(b))return false;
   const base=b.yg+.14,h=b.h,low=(b.y0??b.yg)-2.5-base;
-  const paint=tint(data.wall.hex),stone=tint(data.plinth.hex),win=data.window,c=win.casing;
+  const paint=tint(data.wall.hex),stone=tint(data.plinth.hex),trim=tint(data.trimHex),win=data.window,c=win.casing;
   const {h:ph,out:po}=data.plinth,[c0,c1,cd]=data.cordon,[k0,k1,kd]=data.crown;
   const walls=layout4050_65();
   grid.addPolygon?.(data.plan.map(q=>[...q]));
@@ -88,14 +88,28 @@ export function renderHouse4050_65(b,builder,dem,grid,addDoor,mats){
     const opening=door?[door.l,door.r,door.t]:null;
     if(w.street){
       perforatedWall(builder,a,t,N,L,base,ph,c0,lower,paint,RUSTIC,joints(data.wall.phase[0]),opening);
-      box(WHITE,-cd,L+cd,c0,c1,0,cd);
-      perforatedWall(builder,a,t,N,L,base,c1,k0,upper,paint,RUSTIC,joints(data.wall.phase[1]));
+      // String course: ochre with a pale ledge on top.
+      box(PLAIN,-cd*.5,L+cd*.5,c0,c1-.12,0,cd*.5,paint);
+      box(PLAIN,-cd,L+cd,c1-.12,c1,0,cd,trim);
+      perforatedWall(builder,a,t,N,L,base,c1,k0,upper,paint,FAINT,joints(data.wall.phase[1]));
       const step=k0+(k1-k0)*.6;
-      box(WHITE,-kd*.6,L+kd*.6,k0,step,0,kd*.6);
-      box(WHITE,-kd,L+kd,step,k1,0,kd);
+      box(PLAIN,-kd*.4,L+kd*.4,k0,k0+.1,0,kd*.4,trim);
+      box(PLAIN,-kd*.3,L+kd*.3,k0+.1,step,0,kd*.3,paint);
+      box(PLAIN,-kd,L+kd,step+.12,k1,0,kd,trim);
+      box(PLAIN,-kd*.6,L+kd*.6,step,step+.12,0,kd*.6,paint);
+      const {w:dw,gap,h:dh,out}=data.dentil,count=Math.floor((L-gap)/(dw+gap)),lead=(L-count*(dw+gap)+gap)/2;
+      for(let k=0;k<count;k++){const u=lead+k*(dw+gap);box(PLAIN,u,u+dw,step-dh,step,kd*.3,out,trim);}
+      // Corner blocks of the upper floor, long and short in turn.
+      const Q=data.quoin,rows=Math.floor((k0-c1)/Q.h),rh=(k0-c1)/rows;
+      for(let k=0;k<rows;k++){
+        const len=k%2===w.i%2?Q.long:Q.short,y0=c1+k*rh+.02,y1=c1+(k+1)*rh-.03;
+        box(PLAIN,-Q.out,len,y0,y1,0,Q.out,paint);
+        box(PLAIN,L-(Q.long+Q.short-len),L+Q.out,y0,y1,0,Q.out,paint);
+      }
       quad(PLAIN,P(0,k1,0),P(L,k1,0),P(L,h,0),P(0,h,0),N,L,h-k1,paint);
     }else{
-      perforatedWall(builder,a,t,N,L,base,ph,h,w.cells,paint,RUSTIC,joints(data.wall.phase[0]),opening);
+      // The rear walls are smooth: the wall over the roof of the neighbour shows no joints (view 4050_1).
+      perforatedWall(builder,a,t,N,L,base,ph,h,w.cells,paint,PLAIN,joints(data.wall.phase[0]),opening);
     }
 
     const depth=.14,bar=.05;
@@ -162,10 +176,12 @@ export function renderHouse4050_65(b,builder,dem,grid,addDoor,mats){
     roofBox(builder,{x,z,dx,dz},0,0,base+h+1,base+crest-.12,sw,sd,PLAIN,stack);
     roofBox(builder,{x,z,dx,dz},0,0,base+crest-.12,base+crest,sw+.12,sd+.12,PLAIN,stack);
   }
+  const {at:[hx,hz],top:hatch,size:[hw,hd],hex}=data.hatch;
+  roofBox(builder,{x:hx,z:hz,dx,dz},0,0,base+h+1,base+hatch,hw,hd,PLAIN,tint(hex));
   return true;
 }
 
-// Two neutral maps tinted through vertex colours like the plain render:
+// Neutral maps tinted through vertex colours like the plain render:
 // the wall with one joint per unit of v, the roof with one course of tiles.
 export function house4050Materials65(THREE,anisotropy){
   const strip=stops=>{
@@ -183,6 +199,8 @@ export function house4050Materials65(THREE,anisotropy){
   };
   return {
     [RUSTIC]:strip([[0,'#dcdcdc'],[.06,'#f4f4f4'],[.84,'#f0f0f0'],[.9,'#bcbcbc'],[.93,'#5e5e5e'],[.985,'#6c6c6c'],[1,'#a8a8a8']]),
+    // Upper floor: a fine line where the ground floor has a deep joint.
+    [FAINT]:strip([[0,'#e4e4e4'],[.9,'#e6e6e6'],[.95,'#b4b4b4'],[1,'#d8d8d8']]),
     [TILE]:strip([[0,'#f2f2f2'],[.7,'#e2e2e2'],[.9,'#cfcfcf'],[.94,'#9a9a9a'],[1,'#b4b4b4']])
   };
 }
