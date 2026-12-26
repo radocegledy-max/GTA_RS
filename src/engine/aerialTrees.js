@@ -4,6 +4,7 @@
 // all of them use the neutral broadleaf crown. Regenerate with
 // scripts/aerial/.
 import * as THREE from 'three';
+import {treeOnRoof71} from './outlines71.js';
 import data from '../data/aerial-trees.json' with {type:'json'};
 import {dropped58} from './treeDrops58.js';
 
@@ -22,7 +23,7 @@ const palette=[0xe0ead0,0xcbdcb8,0xeae5be,0xc7d6b4,0xd4e2be].map(c=>new THREE.Co
 export function treeCells(flat=data.trees){
   const cells=new Map();
   for(let i=0;i<flat.length;i+=4){
-    if(flat===data.trees&&dropped58(flat[i],flat[i+1]))continue;
+    if(flat===data.trees&&(dropped58(flat[i],flat[i+1])||treeOnRoof71(flat[i],flat[i+1])))continue;
     const x=flat[i]/10,z=flat[i+1]/10,key=Math.floor(x/CELL)+','+Math.floor(z/CELL);
     let c=cells.get(key);
     if(!c)cells.set(key,c={x:(Math.floor(x/CELL)+.5)*CELL,z:(Math.floor(z/CELL)+.5)*CELL,trees:[]});
