@@ -119,7 +119,7 @@ function onEdges(b){
 const brick=[.42,.33,.29];
 // Chimneys, and openings of the earlier model that lie in a gable of the
 // measured roof. Both stand on the datum of the building.
-export function renderRoof67(b,yTop,builder){
+export function renderRoof67(b,yTop,builder,walls=null){
   const f=b.roofFix67;
   if(!f||!b.roofMesh53)return;
   const base=yTop-b.h,n=b.p.length;
@@ -141,6 +141,7 @@ export function renderRoof67(b,yTop,builder){
   // plain one that closeGables() puts there). Houses with a plan of v71
   // take the paint each wall was drawn with.
   for(const [j,hex] of Object.entries(b.wallTint71??f.wt??{})){
+    if(walls?.[j]?.parts73)continue; // v73: this wall itself runs up to the roof
     const [x,z]=b.p[+j],[a,c]=b.p[(+j+1)%n],len=Math.hypot(a-x,c-z),tx=(a-x)/len,tz=(c-z)/len;
     const rgb=Array.isArray(hex)?hex:[0,2,4].map(k=>(parseInt(hex.slice(k,k+2),16)/255)**2.2),cuts=[];
     for(const [px,pz,py] of b.roofMesh53.v){

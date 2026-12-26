@@ -1,3 +1,5 @@
+import {houseLayout} from './houseSurvey.js';
+import {wallParts73,partBays73,attic73,start73,trim73,plain73,finish73} from './floors73.js';
 import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
 import {renderAerialStructures} from './aerialStructures.js';
@@ -653,7 +655,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const EXPLICIT_PORTAL_BLOCKS = new Set([2193, 2467, 4527, 2225, 2192]);
 
   for (const model of buildings3d) for (const part of model.surveyWings ?? [model]) {
+    finish73();
     mark69(bldBuilder,part.i);
+    start73(bldBuilder,part);
     if(renderOpenShell(part,bldBuilder,part.yg+.14,dem,colliderGrid))continue;
     // Parts measured from the air already carry their final plan.
     const source=part.i===2753&&!part.aerial?yardShell63(part):part;
@@ -893,11 +897,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(idx===2801&&renderUtility2801(b,bldBuilder,yStreet,roofKey,roofRgb,colliderGrid))continue;
     if(b.court90&&renderCourt90(b,bldBuilder,yStreet,dem,roofKey,roofRgb,colliderGrid))continue;
     if(renderCukrovarska59(b,bldBuilder,yStreet,roofKey,roofRgb))continue;
-    const sectionWalls=b.sectionEave ? [] : null;
+    const sectionWalls=b.sectionEave || b.roofMesh53 ? [] : null;
     const measuredTones=(b.partOf?model.p:pts).map((_,edge)=>measuredPaint(b.partOf??idx,edge)).filter(Boolean);
     const median = [1,3,5].map(off=>measuredTones.map(c=>c.slice(off,off+2)).sort()[Math.floor(measuredTones.length/2)]);
     const wallRgb=tmpColor.set(measuredTones.length ? '#'+median.join('') : b.x||'#eae2d2').toArray();
     photoPaint53(idx,b,wallRgb);
+    plain73(yTop,wallRgb,tmpColor.set(b.x||'#eae2d2').toArray());
     paint74(idx)?.forEach((v,k)=>{wallRgb[k]=v;});
     const uvM = cat === 'cinziak' ? 14.0 : (cat === 'tower' ? 15.0 : (cat === 'garage' ? 4.2 : 10.5));
 
@@ -1148,7 +1153,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const tint=paint74(idx,i) ?? facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       if(b.outline71)(b.wallTint71??=[])[i]=[...tint];
       const street=isStreet || i===primaryStreetEdge;
-      if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
+      if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty,clear:edgeClear[i]};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;
       const retail=isParty||block ? null : retailLayout(b,i,seg,groundAt);
       const side67=cat==='house'&&!isParty&&!opening&&retail==null ? ground70(b,i,seg,groundAt) ?? houseGround68(b,i,seg,groundAt) ?? houseSide67(b,i,seg,groundAt) : null;
@@ -1164,8 +1169,15 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         ? entry : primaryStreetEdge;
       const access=!b.noEntry && checkedBays==null && !isParty && !opening && (!closed(i)||onFace[0]?.confirmed) && entrySpan>=(block?1.5:2.4) &&
         (door===undefined ? (Array.isArray(entry) ? entry.includes(i) : effEntry===i) : door!==null);
+      // Parts of this wall under a higher roof than the common wall head.
+      const measured73=houseLayout(b,i,seg,groundAt)!=null;
+      const parts73=checkedBays||retail||side67||face69||opening||!sectionWalls ? null : wallParts73(b,i,seg,measured73,isParty);
+      if(parts73)sectionWalls[i].parts73=parts73;
+      const skin73=facadeMaterial63(b,i)??facadeMaterial53(b,i)??material69(idx)??'plasterClean';
       let bays=isParty || closed(i) || cat==='garage' ? [] :
-        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? layout(layoutModel56(b),i,seg,groundAt,street,access && !b.homeDoors?.[i]);
+        checkedBays ?? retail ?? side67?.windows ?? (face69?.solid ? [] : null) ?? (parts73 ? partBays73(b,parts73,measured73,(m,[l],w,k)=>
+          layout(m,i,parts73.length>1?w:seg,u=>groundAt(l+u),street,access && !k && !b.homeDoors?.[i])) :
+        layout(layoutModel56(b),i,seg,groundAt,street,access && !b.homeDoors?.[i]));
       bays=handBays56(b,bays);
       bays=bays64(b,i,bays,seg);
       if (b.west && ['house','ancillary','shed'].includes(b.c)) bays=sobotkaBays(b,i,bays);
@@ -1175,8 +1187,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(onFace.length)bays=bays.filter(q=>q.kind!=='entrance');
       if(opening)bays=bays.filter(q=>q.r<opening[0]-.14 || q.l>opening[1]+.14 || q.b>opening[2]+.16);
       if(block)bays=paintEstateFacades50(bldBuilder,b,info,i,[x0,z0],[tx,tz],outN,yStreet,plinthH,bays,tint,aperture);
+      else if(parts73)for(const [l,r,lift] of parts73)perforatedWall(bldBuilder,[x0+tx*l,z0+tz*l],[tx,tz],outN,r-l,yStreet,plinthH,b.h+lift,
+        bays.filter(q=>q.l>=l&&q.r<=r).map(q=>({...q,l:q.l-l,r:q.r-l})),tint,skin73,(x,y)=>[(x+l)/4.2,y/4.2]);
       else perforatedWall(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,plinthH,b.h,bays,side67?.tint??face69?.tint??tint,
-        facadeMaterial63(b,i)??facadeMaterial53(b,i)??material69(idx)??'plasterClean',undefined,opening);
+        skin73,undefined,opening);
       if(!isParty)for(const [s,e,d] of facadeBands63(b,i))if(yStreet+e<yTop)addHorizontalBand('trimWhite',x0,z0,x1,z1,nx,nz,yStreet+s,yStreet+e,d);
       if(retail!=null)retailTrim(bldBuilder,b,i,[x0,z0],[tx,tz],outN,seg,yStreet);
       if (isParty) continue;
@@ -1241,8 +1255,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         pool.pushBox(x0+tx*u+nx*d,yStreet+y,z0+tz*u+nz*d,w,h,depth,rotY);
       if(seg>.7 && !sectionWalls && !side67?.pitch68) {
         // Roof edge, downpipe and drip ledge. Limit trim to exposed edges.
-        box(old?trimPool:ironPool,seg/2,b.h-.055,.056,seg,.11,.13);
-        if(old) box(trimPool,seg/2,b.h-.18,.088,seg,.15,.19);
+        trim73(i,()=>{
+          box(old?trimPool:ironPool,seg/2,b.h-.055,.056,seg,.11,.13);
+          if(old) box(trimPool,seg/2,b.h-.18,.088,seg,.15,.19);
+        });
         if((house || old) && seg>=4 && street && b.h>2.65){
           box(ironPool,seg-.11,b.h*.50,.076,.065,b.h-.18,.07);
         }
@@ -1525,7 +1541,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     renderTerraceRail54(b,yTop,bldBuilder);
     renderHand56(b,yTop,bldBuilder);
-    renderRoof67(b,yTop,bldBuilder);
+    renderRoof67(b,yTop,bldBuilder,sectionWalls);
+    attic73(b,yTop,bldBuilder);
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {
@@ -1800,6 +1817,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if (!apronFirst) paveApron53();
   }
 
+  finish73();
   paint69(bldBuilder,mats);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
 

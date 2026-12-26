@@ -1,4 +1,5 @@
 import {renderTrzna58} from './estateFacades58.js';
+import {trim73} from './floors73.js';
 import {renderStreetPhoto55} from './houseFronts55.js';
 import {Color} from 'three';
 import {returns116,fits116,finish116} from './returns116.js';
@@ -270,7 +271,7 @@ export function renderStreetHouse(b,i,builder,base,dem){
   // Use the nearby sunlit panel on 5018_7 for both shaded surfaces.
   if(b.i===5018&&(i===4||i===5))face(linear('#c7a89c'),0,len,bottom,1.30,.013);
   if(profile)finish116(b.i,len,bays,face,strip);
-  strip(grey,0,len,b.h-.088,b.h,.084);
+  trim73(i,()=>strip(grey,0,len,b.h-.088,b.h,.084));
   if(b.i===4656&&i===3)strip(grey,0,6.88,3.88,4.19,1.14);
   for(const [j,{l,r,b:y,t,kind}] of bays.entries()){
     const gate=kind==='gate',door=kind==='door',w=r-l;

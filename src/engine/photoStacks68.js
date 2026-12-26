@@ -38,13 +38,13 @@ export function photoStacks68(b,builder,top){
   const row=layouts[b.i];
   if(!row||b.c!=='house'||b.airborneRoof||b.ho?.length||b.zbgis||b.west)return;
   const [i,x,z,eave,list]=row;
-  if(b.p[i]?.[0]!==x||b.p[i]?.[1]!==z||Math.abs(b.h-eave)>.0001)return;
+  if(b.p[i]?.[0]!==x||b.p[i]?.[1]!==z||Math.abs((b.was73??b.h)-eave)>.0001)return;
   const [a,c]=b.p[(i+1)%b.p.length],len=Math.hypot(a-x,c-z);
-  const f={x,z,dx:(a-x)/len,dz:(c-z)/len},base=top-eave;
+  const f={x,z,dx:(a-x)/len,dz:(c-z)/len},base=top-b.h;
   for(const [u,v,w,d,foot,cap,tip,colour] of list){
     const box=(s,t,l,r,paint,metal=false)=>roofBox(builder,f,u,v,base+s,base+t,l,r,
       metal?'anthraciteMetal':'plasterClean',paint);
-    box(foot,cap-.069,w,d,colour);
+    box(b.was73?foot-1.5:foot,cap-.069,w,d,colour); // v73: down to the measured roof
     box(cap-.108,cap-.065,w+.046,d+.046,colour);
     box(cap-.07,cap,w+.102,d+.102,rim,true);
     if(tip){

@@ -56,7 +56,7 @@ function triangle(builder,key,rgb,a,b,c,steepMaterial=null) {
 
 // Close the variable-height gables above the existing wall perforations.
 // Edge subdivision uses the exact vertices of the fitted ridge mesh.
-export function closeGables(b,yTop,builder,vertices,walls,ironPool) {
+export function closeGables(b,yTop,builder,vertices,walls,ironPool,eaves=null) {
   const fallback=new Color(b.x||'#eae2d2').toArray();
   for (const [j,[x,z]] of b.p.entries()) {
     const [a,c]=b.p[(j+1)%b.p.length],len=Math.hypot(a-x,c-z);
@@ -73,14 +73,22 @@ export function closeGables(b,yTop,builder,vertices,walls,ironPool) {
     for(let i=1;i<cuts.length;i++) {
       const [l,p]=cuts[i-1],[r,q]=cuts[i];
       if(r-l<.00001)continue;
-      if(Math.max(p[1],q[1])>yTop &&
+      if(wall?.parts73){
+        for(const [m,n,lift] of wall.parts73){
+          const u=Math.max(l,m),v=Math.min(r,n),y=yTop+lift;
+          if(v-u<.00001)continue;
+          const on=t=>[p[0]+(q[0]-p[0])*(t-l)/(r-l),p[1]+(q[1]-p[1])*(t-l)/(r-l),p[2]+(q[2]-p[2])*(t-l)/(r-l)],e=on(u),f=on(v);
+          if(Math.max(e[1],f[1])>y+.001)builder.addQuad('plasterClean',[e[0],y,e[2]],[f[0],y,f[2]],f,e,
+            uv(u,y),uv(v,y),uv(v,f[1]),uv(u,e[1]),normal,wall.tint??fallback);
+        }
+      }else if(Math.max(p[1],q[1])>yTop &&
          !wall?.cutStrip?.(l,r,yTop,p[1],q[1]) &&
          !houseUpper49(b,j,l,r,yTop,p[1],q[1],builder,wall?.tint??fallback) &&
          !(b.i===1155 && houseUpper48(b,j,l,r,yTop,p[1],builder,wall?.tint??fallback))) {
         builder.addQuad('plasterClean',[p[0],yTop,p[2]],[q[0],yTop,q[2]],q,p,
           uv(l,yTop),uv(r,yTop),uv(r,q[1]),uv(l,p[1]),normal,wall?.tint??fallback);
       }
-      if(!wall?.exposed || len<=.7)continue;
+      if(!wall?.exposed || len<=.7 || eaves?.has73?.(j,l,r))continue;
       // Take the fascia and pipe endpoint from the actual roof contour.
       // A horizontal gutter at the source wall datum can cut across a gable.
       const offset=([px,py,pz],d,h)=>[px-tz*d,py+h,pz+tx*d];
