@@ -33,7 +33,7 @@ const data=()=>globalThis.__roofs77??stored;
 export const roofs77=stored.roofs;
 
 // Flags of earlier renderers that would draw their own roof.
-const dropped=['roof46','roofMesh44','roofMesh45','cloudRoof90','airborneRoof','garageGable','roofFix53','garageSlope','westRise','aerialShift','roof53','aerialRoof'];
+export const dropped=['roof46','roofMesh44','roofMesh45','cloudRoof90','airborneRoof','garageGable','roofFix53','garageSlope','westRise','aerialShift','roof53','aerialRoof'];
 
 // Just after useFloors73(). A building divided into bodies gets the one roof
 // over all of them; each body keeps its own walls.
@@ -84,7 +84,7 @@ export function over(q,p){
   return mesh;
 }
 
-function cover(b,f){
+export function cover(b,f){
   // Only buildings that were rebuilt or misread: wall head, class, roof colour.
   if(f.h!=null){
     if(b.sectionWindows)b.measuredEave47=f.h;

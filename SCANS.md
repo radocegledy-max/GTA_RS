@@ -585,4 +585,10 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Denné svetlo oblohy a zeme už nezafarbuje zatienené steny dozelena (`weatherLight.js`, `materials.js`). Väčší `normalBias` tieňa odstránil zvislé pruhy na stenách pri nízkom slnku.
 - `src/engine/turrets83.js`, `src/data/turrets83.json`: nárožné vežičky domov 2436, 2805, 4756, 4938 a 1486. Skener ich spojil so strechou do jedného vysokého štítu; stred, polomer a obrys strechy sú z leteckého skenu, okná a farby z fotiek (počet a rozmer okien je odhad). Hlavné strechy sú prepočítané bez vežičky (`scripts/veze83/fit83.py`), odchýlka 2805 39 → 12 cm, 4938 49 → 24 cm.
 - `scripts/garaze83/gates.py`: 21 garážových brán prečítaných z fotky namiesto odhadu podľa radu.
-- Ostáva: 4748 kupola a oblúkové vikiere, ručné modely, fotografické steny a haly s inou farbou než na fotke (napr. 1376 a sused, 4854, 5056).
+- Ostáva: ručné modely, fotografické steny a haly s inou farbou než na fotke (napr. 1376 a sused, 4854, 5056).
+
+## v83 – tvary striech
+
+- `src/engine/roofs81a.js` + `src/data/roofs81a.json` (48 budov, západ) a `src/engine/roofs81b.js` + `src/data/roofs81b.json` (37 budov, východ): strechy, ktoré mali na fotkách z roku 2026 iný druh než v hre. Tvar určila fotka, rozmery letecký sken. Medián odchýlky od skenu 33 → 8 cm a 42 → 9 cm. `est` = časť tvaru je podľa fotky, nie zo skenu.
+- `src/engine/turrets83.js`: rohy pôdorysu sú vtiahnuté dovnútra vežičky, okap a stena domu ju už nepretínajú. Pribudla kupola na 4748.
+- Preskúmané a ponechané: 77 budov, kde strecha sedela. Nevyriešené: 1749, 1567, 1100, 4183, 3996, 4644 (vikiere), 4831 a 3649 (obrys), 2825, 5054, 1546; 4748 nemá oblúkové vikiere; mansarda 4844 sa kreslí ako stena.

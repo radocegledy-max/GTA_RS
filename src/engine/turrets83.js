@@ -6,6 +6,7 @@
 //   at    centre, r radius of the wall, n sides, turn first corner in degrees
 //   y     wall from, to above the street; c paint, mat covering as in halls79.js
 //   foot  [top, paint, mat]; band [from, to, out, paint] rings around the wall
+//   move  corners of the plan that lie on the round
 //   win   [from, to, width, angles…] windows, angle from east towards south
 //   cap   [radius, height] from the eave to the peak, spire height of the point
 // Regenerate the main roofs with scripts/veze83/.
@@ -19,11 +20,12 @@ const lin=hex=>new Color(hex).toArray();
 const SKIN={plaster:['plaster79',4.2,4.2],stone:['stone79',2.4,1.2]};
 export const turrets83=data.turrets;
 
-export function drawTurrets83(models,builder,pools){
+export function drawTurrets83(models,builder,pools,grid){
   let n=0;
   for(const b of models){
     const q=b.partOf==null&&data.turrets[b.i];
-    if(q&&b.turret83){turret(q,b.yg+.14,builder,pools);n++;}
+    if(q&&b.turret83){turret(q,b.yg+.14,builder,pools);n++;
+      if(q.move)grid?.addPolygon(Array.from({length:q.n},(_,k)=>{const a=((q.turn??0)+k*360/q.n)*Math.PI/180;return [q.at[0]+q.r*Math.cos(a),q.at[1]+q.r*Math.sin(a)];}));}
   }
   return n;
 }
@@ -35,7 +37,11 @@ export function useTurrets83(models){
     if(!q||b.partOf!=null||!b.p||b.p.length!==q.np)continue;
     // The plain roof behind the turret, fitted without the cells of the turret.
     const roof=data.roofs[b.i];
-    if(Math.hypot(b.p[0][0]-roof.p0[0],b.p[0][1]-roof.p0[1])<.02)cover(b,roof);
+    if(roof&&Math.hypot(b.p[0][0]-roof.p0[0],b.p[0][1]-roof.p0[1])>.02)continue;
+    // The corners of the plan that made the round are drawn in, so that wall,
+    // roof and eave of the house end inside the turret.
+    if(q.move)b.p=b.p.map(([x,z],i)=>q.move.includes(i)?[q.at[0]+(x-q.at[0])*.4,q.at[1]+(z-q.at[1])*.4]:[x,z]);
+    if(roof)cover(b,roof);
     b.turret83=true;n++;
   }
   return n;

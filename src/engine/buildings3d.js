@@ -1848,7 +1848,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   finish73();
   finishRoof80(edgeClearance);
-  drawTurrets83(buildings3d,bldBuilder,{glass:glassModPool,frame:framePool});
+  drawTurrets83(buildings3d,bldBuilder,{glass:glassModPool,frame:framePool},colliderGrid);
   paint69(bldBuilder,mats);
   finish76(bldBuilder);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
