@@ -53,6 +53,7 @@ import { createPhotoWalls } from './engine/photoWalls.js';
 import { wallColors54 } from './engine/wallColors54.js';
 import { wallColors57 } from './engine/wallColors57.js';
 import { buildCityFences90 } from './engine/cityFences90.js';
+import {fences75,buildFences75} from './engine/fences75.js';
 import { buildCityGreenery90 } from './engine/greenery90.js';
 import { createCampaignStudio90 } from './engine/campaignStudio90.js';
 import { applyFootprintShifts54 } from './engine/footprintShifts54.js';
@@ -205,7 +206,8 @@ async function boot() {
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i), photoData&&createPhotoWalls(wallColors57(wallColors54(photoData)),mats));
-  const fencesGroup = buildCityFences90(fencesOutside71(fencesData), dem, mats);
+  const fencesGroup = buildCityFences90(fencesOutside71(fences75(fencesData)), dem, mats);
+  fencesGroup.add(buildFences75(dem, mats));
   scene.add(fencesGroup);
   const greeneryGroup = buildCityGreenery90(greeneryData, dem, mats);
   scene.add(greeneryGroup);
