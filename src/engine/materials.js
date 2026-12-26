@@ -112,7 +112,7 @@ export function createEnvironmentRig(renderer, scene) {
   sun.shadow.camera.top = d;
   sun.shadow.camera.bottom = -d;
   sun.shadow.bias = -0.00032;
-  sun.shadow.normalBias = 0.028;
+  sun.shadow.normalBias = 0.12; // about one shadow texel; less draws ribs on walls in grazing sun
   scene.add(sun);
   scene.add(sun.target);
 
@@ -144,8 +144,9 @@ export function createEnvironmentRig(renderer, scene) {
       cloudMid: 'rgba(232,240,250,0.52)',
       sunColor: 0xffe8c0,
       sunIntensity: 3.10,
-      hemiSky: 0x9eceff,
-      hemiGround: 0x454e36,
+      // The sky photograph lights shaded walls 5 % too green; these two take it out.
+      hemiSky: 0xbccbf5,
+      hemiGround: 0x665c4c,
       hemiIntensity: 0.44,
       fogColor: 0xc2dbf2,
       fogDensity: 0.00034,
