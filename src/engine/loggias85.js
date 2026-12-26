@@ -33,7 +33,7 @@ for(const [key,w] of Object.entries(data.walls)){
 }
 export function wall85(b,i){
   const list=byHouse.get(b.partOf??b.i);
-  if(!list||!b.p)return null;
+  if(!list||!b.p||!b.loggia85)return null;
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],L=Math.hypot(a-x,c-z);
   return list.find(w=>Math.hypot(w.a[0]-x,w.a[1]-z)<.25&&Math.abs(w.L-L)<.4)??null;
 }
@@ -44,11 +44,12 @@ also76.push((b,x,z)=>byHouse.has(b.partOf??b.i)&&!!b.p?.some(([x0,z0],i)=>{
   return t>-.1&&t<L+.1&&Math.abs((x-x0)*(z1-z0)-(z-z0)*(x1-x0))/L<.4;
 }));
 
-// Start-up step, before the finishing layers read the wall heads.
+// Start-up step, before the finishing layers read the wall heads. It switches
+// the layer on: a bare model keeps the walls of the older surveys.
 export function useLoggias85(models){
   const done=[];
   for(const b of models){
-    if(byHouse.has(b.i))b.loggia85=true;
+    if(byHouse.has(b.partOf??b.i)){b.loggia85=true;for(const w of b.surveyWings??[])w.loggia85=true;}
     const h=data.lift[b.i];
     // Only a lift within reach of the measurement, never an edited house.
     if(!h||b.rf?.m!=='flat'||b.partOf!=null||h<=b.h||h-b.h>1.3)continue;

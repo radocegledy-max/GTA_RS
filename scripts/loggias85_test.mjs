@@ -6,7 +6,7 @@ import {BucketBuilder} from '../src/engine/city.js';
 import {wall85,loggia85,useLoggias85} from '../src/engine/loggias85.js';
 import {PLINTH80,TRIM80,finish80} from '../src/engine/bases80.js';
 const read=p=>JSON.parse(readFileSync(new URL(p,import.meta.url)));
-const {walls,lift}=read('../src/data/loggias85.json'),plans=new Map(read('../public/data/rs-buildings-3d.json').map(b=>[b.i,b]));
+const {walls,lift}=read('../src/data/loggias85.json'),plans=new Map(read('../public/data/rs-buildings-3d.json').map(b=>[b.i,{...b,loggia85:true}]));
 const ads=read('../public/data/rs-ad-surfaces90.json');
 const own=k=>k.split('_').map(Number);
 const edge=(b,i)=>{const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],L=Math.hypot(a-x,c-z);return {x,z,L,t:[(a-x)/L,(c-z)/L]};};
@@ -95,4 +95,11 @@ test('dark boards drawn with the plaster do not blacken the foot, a dark house k
   const dark=[.05,.05,.05];
   assert.ok(Math.abs(foot([[10,dark],[8,[.8,.7,.6]],[7,[.75,.7,.6]]])-.8)<1e-6);
   assert.ok(Math.abs(foot([[20,dark],[8,[.8,.7,.6]]])-.05)<1e-6);
+});
+test('a bare model keeps the walls of the older surveys',()=>{
+  const b={...plans.get(5080),loggia85:undefined};
+  assert.equal(wall85(b,2),null);
+  assert.equal(loggia85(b,2,{}),false);
+  useLoggias85([b]);
+  assert.ok(wall85(b,2));
 });
