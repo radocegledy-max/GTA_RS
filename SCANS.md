@@ -492,3 +492,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Logika `/api/ads-state` je presunutá do `api/_lib/adsStateCore.js`, aby sa dala testovať bez siete.
 - Overené: `node scripts/adsAuth68_test.mjs` (neautorizovaný PUT/POST 401, autorizovaný 200, GET bez kódu vráti zverejnený stav, bez premennej 503, upload token a mazanie len s kódom, cudzí pôvod bez CORS hlavičiek). V prehliadači so skutočnými handlermi a úložiskom v pamäti: návštevník bez kódu vidí nasadenú reklamu, jeho úprava nič neodošle, zlý kód je odmietnutý s hláškou, správny kód úpravu uloží.
 - Neoverené a limity: skutočné nahratie súboru do Vercel Blob s kódom (testované je len vydanie tokenu, z vývojového prostredia sa na úložisko nedá dostať); správanie na produkcii po nastavení premennej. Pokusy o uhádnutie kódu nie sú obmedzené počtom, preto musí byť dlhý a náhodný. Kto kód pozná, môže všetko, čo doteraz ktokoľvek; kód je jeden spoločný, bez účtov a bez záznamu, kto čo zmenil. `/api/ai-copywriter` a `/api/higgsfield-billboard` sú stále otvorené pre každého; kým v projekte nie sú ich API kľúče, nič nestoja, po ich pridaní by ich mohol míňať ktokoľvek.
+
+## v69 – strechy rodinných domov a garáží z leteckého lidaru
+
+- Príčina „okna nad strechou“ (dom 2879): typ `gable` nekreslil žiadny renderer. 61 domov z kôl 53–58 malo otvorený štít (tolerancia 0,02 mm voči sieti zaokrúhlenej na 0,1 mm).
+- Kolo 1: 433 domov s parametrickou strechou z DSM 0,5 m. Kolo 2: 539 budov so strechou priamo z rovín skenu (375 domov, 164 garáží), 12 z 33 rozporov so staršími meraniami opravených.
+- Domy s odchýlkou strechy nad 0,5 m: 1104 → 583 (z 2421). Ostáva: 252 starších meraných striech nad 0,5 m (nepreverené proti ortofotu), 137 kde nesedia ani roviny, pôdorysy mimo skenu, stromy. Garáže nad 0,5 m: 536 → 460.
+- Farby striech skalibrované proti ortofotu 2024 (stredná odchýlka 18 → 9,4); červené strechy sú stále o niečo bledšie. Vikiere menšie než raster 0,5 m nie sú; strechy nemajú presah cez stenu.
+- 2879: nízka prístavba má stále plochú strechu na 3,93 m (lidar 2,8–3,1 m).

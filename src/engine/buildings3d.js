@@ -52,6 +52,7 @@ import {markusaMast74} from './markusaMast74.js';
 import {roofDetails73,plantBays73} from './roofDetails73.js';
 import {cintorinskaEntry71,houseAerials71} from './cintorinska71.js';
 import {ground70,frontage70,gablePaint70} from './houseFronts70.js';
+import {renderRoof67} from './roofFixes67.js';
 import {houseFace69,renderFeature69} from './houseFeatures69.js';
 import {houseGround68,houseTrim68,housePitch68} from './housePitches68.js';
 import {renderBalconyEnd66} from './balconyEnds66.js';
@@ -1517,6 +1518,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
     renderTerraceRail54(b,yTop,bldBuilder);
     renderHand56(b,yTop,bldBuilder);
+    renderRoof67(b,yTop,bldBuilder);
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
     roofs: {
