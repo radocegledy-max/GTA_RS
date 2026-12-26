@@ -507,3 +507,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Cintoríny: hroby hlavného cintorína z ortofota (2226) a z lidaru na mriežke najbližšieho odfoteného poľa (2510, jednotlivé hroby nie sú skutočné). Pod korunami stromov nič. Tvar hrobu je jeden typ. Múr len 77 m na SV; severný múr, brány a ploty chýbajú.
 - Odvodené okná mimo nakreslenej steny: 32 posunutých, 267 vynechaných. Ostáva asi 1630 označených tabúľ v ručných moduloch, väčšina zámerne zapustená; podozrivé 4137, 4801, 2350, 2946, 2566 a 4 okná na 4501.
 - Odtlačok naklonených striech v leteckej mozaike je pri budovách prefarbený okolitou zemou. Vrstva `rs-ground.webp` v centre nepreverená.
+
+## v71 – obrysy domov podľa leteckého lidaru
+
+- Pôdorysy všetkých budov porovnané s obrysom v skene (DSM 0,5 m). Zlý obrys (chýba alebo prebýva viac než 12 % a 8 m²): 242 domov a 155 garáží. Opravených 256 budov (140 domov, 115 garáží, 1 hospodárska): nový pravouhlý pôdorys a strecha z rovín skenu, stredná odchýlka domov 1,17 → 0,15 m. Dáta `src/data/outlines71.json`, postup `scripts/outlines71/`.
+- Steny, ktoré ostali, majú pôvodné číslo, preto sa zamerané okná nepohli. Náhradné telesá bez okien na mieste chýbajúcich častí: 92 zrušených, 84 orezaných.
+- Neopravených 105 domov: 31 bez spoľahlivého obrysu, 18 by prišlo o zamerané okná, 14 kde nesedia roviny, 12 ručných modelov, 30 iných. Ďalším 172 domom chýba nízka prístavba. V rendri bolo pozretých 32 z 256 budov, na ortofote všetky.
+- Dom má jednu výšku steny a jednu farbu strechy; nad nízkou prístavbou ostáva holá stena (4608, 4579).
+- Preexponovaná slnečná polovica červenej strechy: ak je tienistá polovica červenšia, platí jej odtieň (`red71.py`, 12 striech, napr. 1547, 1669).
