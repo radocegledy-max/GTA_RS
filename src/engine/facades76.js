@@ -28,9 +28,11 @@ export function dormerLine76([l,r,e,p,,,kind]){
   for(let j=0;j<=12;j++){const a=Math.PI*(1-j/12);out.push([(l+r)/2+(r-l)/2*Math.cos(a),e+(p-e)*Math.sin(a)]);}
   return out;
 }
-const PLAIN='plasterClean',BRICK='brick53';
-const paint=(mat,hex)=>mat===BRICK?new Color(hex).toArray().map(v=>Math.min(1.5,v*1.25)):tint74(hex);
-const scale=mat=>mat===BRICK?[2.2,1.28]:[4.2,4.2];
+// Claddings of halls79.js and the test for its walls.
+export const skins76=new Map(),also76=[];
+const PLAIN='plasterClean',BRICK='brick53',skin=mat=>skins76.get(mat)?.key??mat;
+const paint=(mat,hex)=>skins76.get(mat)?.paint(hex)??(mat===BRICK?new Color(hex).toArray().map(v=>Math.min(1.5,v*1.25)):tint74(hex));
+const scale=mat=>skins76.get(mat)?.size??(mat===BRICK?[2.2,1.28]:[4.2,4.2]);
 
 let byHouse=null,of=null;
 function walls(id){
@@ -52,6 +54,7 @@ export function wall76(b,i){
 }
 // Is the point (centre of an opening of an older layer) on a wall listed here?
 export function owns76(b,x,z){
+  if(also76.some(q=>q(b,x,z)))return true;
   if(!walls(b.partOf??b.i)||!b.p)return false;
   return b.p.some(([x0,z0],i)=>{
     if(!wall76(b,i))return false;
@@ -83,6 +86,7 @@ export function bays76(b,i,bays,parts=null){
   const w=wall76(b,i);
   return w?plan(b,i,w,parts).out:bays;
 }
+export {plan as plan76};
 function plan(b,i,w,parts){
   const L=Math.hypot(b.p[(i+1)%b.p.length][0]-b.p[i][0],b.p[(i+1)%b.p.length][1]-b.p[i][1]),out=[],over=[];
   const fit=q=>{const h=head76(b,parts,Math.max(0,q[0]),Math.min(L,q[2]));return h==null?null:fit76(q,h,L);};
@@ -110,13 +114,13 @@ const record=(w,b,i,what)=>{const rec=globalThis.__rec76;if(rec){const q=rec[(b.
 
 // Everything else on the wall. `k` carries the shared pools of buildings3d.js.
 export function details76(b,i,k){
-  let w=wall76(b,i);
+  let w=k.over?{...wall76(b,i),...k.over}:wall76(b,i);
   // The other walls of the house: its own windows with the casings of the wall that was seen.
   const est=w?null:store().est?.[b.partOf??b.i]?.trim;
   if(est&&k.plain)w={trim:est,est:1};
   if(!w)return;
   record(w,b,i,'wall');
-  const {builder,yStreet,groundAt,bays,parts,trim,iron,glass,addDoor}=k,frame=frame69(k.idx,trim,trim,k.dark);
+  const {builder,yStreet,groundAt,bays,parts,trim,iron,glass,addDoor}=k,frame=w.frame?w.frame==='w'?trim:k.dark:frame69(k.idx,trim,trim,k.dark);
   const [x0,z0]=b.p[i],[x1,z1]=b.p[(i+1)%b.p.length],L=Math.hypot(x1-x0,z1-z0);
   const t=[(x1-x0)/L,(z1-z0)/L],n=[-t[1],t[0]],rot=Math.atan2(n[0],n[1]);
   const N=[n[0],0,n[1]],T=[t[0],0,t[1]],B=[-t[0],0,-t[1]];
@@ -124,7 +128,7 @@ export function details76(b,i,k){
   const box=(pool,u,y,d,bw,bh,bd)=>pool.pushBox(x0+t[0]*u+n[0]*d,yStreet+y,z0+t[1]*u+n[1]*d,bw,bh,bd,rot);
   const face=(mat,hex,l,r,y0,y1,d)=>{
     const [sx,sy]=scale(mat);
-    builder.addQuad(mat,P(l,y0,d),P(r,y0,d),P(r,y1,d),P(l,y1,d),[l/sx,y0/sy],[r/sx,y0/sy],[r/sx,y1/sy],[l/sx,y1/sy],N,paint(mat,hex));
+    builder.addQuad(skin(mat),P(l,y0,d),P(r,y0,d),P(r,y1,d),P(l,y1,d),[l/sx,y0/sy],[r/sx,y0/sy],[r/sx,y1/sy],[l/sx,y1/sy],N,paint(mat,hex));
   };
   const uv=[[0,0],[.3,0],[.3,.6],[0,.6]];
   const slab=(hex,l,r,y0,y1,d0,d1)=>{
@@ -137,8 +141,8 @@ export function details76(b,i,k){
   };
   // A window of several leaves, its glass `d` behind the wall face.
   const window=(q,d)=>{
-    const {l,r}=q,bw=r-l,bh=q.t-q.b,y=(q.b+q.t)/2,leaves=Math.max(1,Math.round(bw/.95)),fw=.055;
-    box(glass,(l+r)/2,y,d-.014,bw-.015,bh-.015,.028);
+    const {l,r}=q,bw=r-l,bh=q.t-q.b,y=(q.b+q.t)/2,leaves=Math.max(1,Math.round(bw/(q.kind==='shop'?1.5:.95))),fw=.055;
+    box(q.kind==='shop'&&k.shop||glass,(l+r)/2,y,d-.014,bw-.015,bh-.015,.028);
     for(const s of [-1,1]){
       box(frame,(l+r)/2+s*(bw-fw)/2,y,d+.03,fw,bh,.06);
       box(frame,(l+r)/2,y+s*(bh-fw)/2,d+.03,bw-2*fw,fw,.06);
@@ -270,7 +274,7 @@ export function details76(b,i,k){
     casing:w.trim?casing:null,dormer:w.dormer??[],
     paint:()=>{
       for(const v of w.dormer??[])dormer(v);
-      if(w.trim)for(const q of bays)if((q.source==='v76'||w.est)&&q.kind==='window'&&q.t-q.b>.35)casing(q);
+      if(w.trim)for(const q of bays)if((q.source==='v76'||w.est===1)&&q.kind==='window'&&q.t-q.b>.35)casing(q);
       if(w.coat)for(const [l,r,lift] of parts??[[0,L,0]])field(l,.36,r,b.h+lift-.005,w.coat[0],w.coat[1]??PLAIN,.012);
       for(const [l,b0,r,t0,hex,mat] of w.field??[]){
         const A=Math.max(0,l),Z=Math.min(L,r),top=Math.min(t0,(head76(b,parts,A,Z)??Math.min(...parts.map(q=>b.h+q[2])))-.005);
@@ -342,7 +346,7 @@ export function finish76(builder){
         const cut=clip(v,h);
         for(let j=1;j+1<cut.length;j++){
           const p=[cut[0],cut[j],cut[j+1]];
-          builder.addTri(mat,...p.map(([u,y,d])=>q.P(u,y,d+.018)),...p.map(([u,y])=>[u/sx,y/sy]),q.N,paint(mat,hex));
+          builder.addTri(skin(mat),...p.map(([u,y,d])=>q.P(u,y,d+.018)),...p.map(([u,y])=>[u/sx,y/sy]),q.N,paint(mat,hex));
         }
         record(q,q.b,q.i,'gable');made++;
       }

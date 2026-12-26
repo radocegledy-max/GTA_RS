@@ -3,6 +3,7 @@ import {wallParts73,partBays73,attic73,start73,trim73,plain73,finish73} from './
 import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
 import {wall76,bays76,details76,finish76} from './facades76.js';
+import {face79,over79,extras79} from './halls79.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
 import {renderCommercialFront160} from './commercialFronts160.js';
@@ -241,7 +242,7 @@ import {renderHouseLoggia48} from './houseSections48.js';
 import {renderCoveredLink47} from './smallProfiles47.js';
 import {renderWorkshop47} from './workshopFronts47.js';
 import {renderStreetShops47} from './streetShops47.js';
-import {renderRetail47,renderRetailRoof47,retailCollider47} from './retail47.js';
+import {boards47,renderRetail47,renderRetailRoof47,retailCollider47} from './retail47.js';
 import {renderCentreFace57,renderCentreRoof57} from './centreFaces57.js';
 import {renderRimavaRoof2350} from './rimavaCovers.js';
 import {renderTompu47} from './tompu47.js';
@@ -996,6 +997,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const isStreet = (fl & 2) !== 0;
       const u0 = uAcc / uvM;
       uAcc += seg;
+      // v79: walls of halls and blocks read from the street views.
+      const kit79={glass:glassModPool,dark:framePool,builder:bldBuilder,yBase,yStreet,dem,sectionWalls,street:isStreet,party:isParty,clear:edgeClear[i],
+        details:q=>details76(b,i,{builder:bldBuilder,yStreet,parts:null,glass:glassModPool,shop:shopGlassPool,idx,dark:framePool,trim:trimPool,iron:ironPool,addDoor,...q})};
+      if(face79(b,i,kit79)){boards47(b,i,bldBuilder,yStreet,mats);continue;}
       if(renderFace74(b,i,bldBuilder,yStreet,dem))continue;
       if(b.gym60&&renderGymnasium60(b,i,bldBuilder,yStreet,dem,colliderGrid))continue;
       if(idx===2058&&yardFace2058(b,i,bldBuilder,yStreet))continue;
@@ -1145,6 +1150,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
         if(profile)renderFeature69(b,i,bldBuilder,yStreet,[],profile);
         continue;
       }
+      if(face79(b,i,kit79,true))continue;
       const onFace=block ? entries.filter(d=>d.edge===i) : [];
       const opening=portal?.limits(i);
       const aperture=opening??onFace[0]?.recess129??stairOpening(entries,i,seg);
@@ -1283,7 +1289,9 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
           box(trimPool,seg/2,groundH,.07,seg,.17,.15);
       }
 
-      if(!opening)details76(b,i,{builder:bldBuilder,yStreet,groundAt,bays,parts:parts73,wall:tint,glass:glassModPool,idx,dark:framePool,trim:trimPool,iron:ironPool,addDoor,plain:!isParty&&!retail&&!side67&&!face69&&!checkedBays});
+      const over=over79(b,i,isParty);
+      if(over)extras79(b,i,over,kit79,bays);
+      if(!opening)details76(b,i,{over,builder:bldBuilder,yStreet,groundAt,bays,parts:parts73,wall:tint,glass:glassModPool,idx,dark:framePool,trim:trimPool,iron:ironPool,addDoor,plain:!isParty&&!retail&&!side67&&!face69&&!checkedBays});
       for (let j=0;j<bays.length;j++){
         if(bays[j].own76)continue;
         const cell=bays[j], w=cell.r-cell.l,h=cell.t-cell.b;

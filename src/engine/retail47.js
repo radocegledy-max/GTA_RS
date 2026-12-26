@@ -342,6 +342,14 @@ function washTrim(f,entry){
   f.box(door,door+(entry ? .92 : .86),entry?2.12:1.88,entry?2.37:2.12,-.14,-.121,slate);
 }
 
+// The signs alone, for a wall that halls79.js draws whole.
+export function boards47(b,i,builder,base,mats){
+  const boards=signs[b.i+'_'+i];
+  if(!boards)return;
+  const f=localFacade47(b,i,builder,base);
+  for(const board of boards)drawSign(f,board,mats);
+}
+
 export function renderRetail47(b,i,builder,base,dem,mats){
   const key=b.i+'_'+i;
   if((b.f?.[i]&1)&&key!=='4056_0')return false;

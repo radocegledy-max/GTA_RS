@@ -6,7 +6,7 @@ import {localFacade47} from './retail47.js';
 const lime=[.521,.724,.139],slate=[.414,.470,.566],silver=[.665,.699,.764];
 const plinth=[.268,.294,.343],darkLime=[.302,.442,.096],steel=[.441,.507,.594];
 const cream=[.865,.704,.403],salmon=[.852,.403,.266],mint=[.368,.664,.466];
-const cool=[.561,.634,.795],amber=[.717,.498,.164],jade=[.235,.506,.349];
+const cool=[.561,.634,.795],white79=[.79,.80,.83],amber=[.717,.498,.164],jade=[.235,.506,.349];
 
 export function prepareSvobodu91(b){
   if(b.series?.floors!==8)return;
@@ -77,7 +77,8 @@ function tricolour(i,L,H,stripe){
       stripe(j*w,(j+1)*w,0,3.82,salmon);
       stripe(j*w,(j+1)*w,11.82,H,salmon);
     }
-    for(const j of [0,4,5,9])stripe(j*w,(j+1)*w,24.49,H,salmon);
+    // v79: on the street photo of this side the whole top floor is orange.
+    stripe(0,L,24.49,H,salmon);
   }
   return cream;
 }
@@ -100,7 +101,8 @@ export function svobodu91(b,i,bays,L,H,stripe){
     // On the three linked slabs, rails on adjacent stacks are out of
     // phase. Extend the visible repeat where individual panels are hidden.
     const alternate=(c.axis===0||c.axis===5)===(c.row%2===1);
-    const panel=green?steel:alternate?jade:amber;
+    // v79: the same photo shows white rails on edges 7, 9 and 11.
+    const panel=green?steel:b.halls79&&i>6?white79:alternate?jade:amber;
     return {...c,skol60:true,panes:3,deck,reach:green?1.13:1.07,
       slabPaint:green?darkLime:silver,panel,hood:c.row===7,transom:true,transomHeight:.80};
   });
