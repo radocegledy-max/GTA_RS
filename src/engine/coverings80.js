@@ -12,7 +12,7 @@ const rgb=h=>[1,3,5].map(i=>lin(parseInt(h.slice(i,i+2),16)/255));
 const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
 const share=c=>{const s=c[0]+c[1]+c[2];return c.map(v=>v/s);};
 export function covering80(b,key,tint){
-  if(!b.finish80)return null;
+  if(!b.finish80||b.roof78)return null;
   const word=stored.roofs[b.partOf??b.i],plain=key.replace(/^rs_/,'');
   if(!word||!mean[plain])return null;
   const [kind,name]=word.split(' '),want=rgb(COLOURS[name]);

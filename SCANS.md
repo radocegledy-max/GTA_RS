@@ -564,3 +564,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `src/engine/bases80.js`: hladký sokel v tmavšom tóne steny namiesto kameňa všade; kameň ostal iba na 8 domoch, kde ho vidno na fotke. Žľaby a zvody majú farbu podľa krytiny namiesto čiernej.
 - `src/data/coverings80.json` (410 striech): druh a farba krytiny prečítané z pohľadov z ulice, `src/engine/coverings80.js`. Škridla sa už neleskne ako glazúra.
 - Ostáva: pílové strechy, tvary striech 1155, 1200, 1504, 1629, 4756.
+
+## v80 – garáže po radoch
+
+- `src/data/garages78.json`, `src/engine/garages78.js`: 52 radov (639 garáží) má z fotky farbu steny, lem, žľab a sokel; brány prečítané na 355 garážach (12 stien bránu nemá), 100 brán je odhad podľa rovnakého radu.
+- 162 súvislých striech nad 1679 garážami, priemerná odchýlka od leteckého skenu 0,182 → 0,050 m; rady 947–1023 a koniec pri 1734 majú valbu. 1115 garáží bez fotky má zmenené iba kreslenie (strecha, odtieň).
+- Ostáva: 208 garáží v radoch s pôvodnou strechou, 998 nezmenených, koncové múriky 811, 3926, 3932, 3938; 1717 má na fotke jednu bránu, 1415 valbovú strechu.

@@ -182,6 +182,7 @@ import {renderEnclosure54} from './enclosure54.js';
 import {renderCentreFace54,renderSmallRoofs54} from './smallRoofs54.js';
 import {renderJanosikova94} from './janosikova94.js';
 import {garageGate53,garageSide53} from './garageDetails53.js';
+import {createGates78,gateTop78,plinth78,renderRoof78,wall78} from './garages78.js';
 import {renderBlueHalls53} from './blueHalls53.js';
 import {renderHouseDetails53} from './houseFronts53.js';
 import {renderCentreFace58} from './centreFaces58.js';
@@ -536,6 +537,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   const ironPool = new InstancePool();
   const gatePool = new InstancePool();
   const gateTints=[];
+  const gates78=createGates78(InstancePool);
   const gateVariants=Array.from({length:7},()=>new InstancePool());
   const balconyPools={trimWhite:trimPool,winFrameDark:framePool,balconyIron:ironPool};
   for(const key of ['balconyPanel','balconyPanelRed','balconyClay','balconyLeaf'])balconyPools[key]=new InstancePool();
@@ -1054,7 +1056,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       }
 
       // The survey picture of this very wall replaces its drawn openings.
-      const photo=!isParty&&!portal?.limits(i)&&photoWalls?.find(idx,x0,z0,seg,b.h);
+      const photo=!isParty&&!b.roof78&&!b.row78&&!portal?.limits(i)&&photoWalls?.find(idx,x0,z0,seg,b.h);
       if(photo){
         bldBuilder.addQuad(plinthKey80(idx),[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
           [0,0],[1,0],[1,1],[0,1],outN);
@@ -1161,7 +1163,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // round; on larger ones a side measured on its own keeps its colour
       // when only the side across the corner was photographed.
       const look=photoWalls?.look(idx,nx,nz);
-      const tint=paint74(idx,i) ?? facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
+      const tint=wall78(b,i) ?? paint74(idx,i) ?? facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
       if(b.outline71)(b.wallTint71??=[])[i]=[...tint];
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty,clear:edgeClear[i]};
@@ -1220,6 +1222,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (cat==='house') renderCentreDetails55(b,i,bldBuilder,yStreet,bays);
       if (cat === 'garage') {
         garageSide53(b,i,bldBuilder,yStreet);
+        plinth78(b,i,bldBuilder,yStreet,dem);
         if(b.janosikova94&&renderJanosikova94(b,i,bldBuilder,dem,gateVariants[6],gateTints))continue;
         // Only the likely access edge gets a gate. Party walls and tight neighbor slots stay clear.
         const effGarageEntry = entryClearOk ? entry : primaryStreetEdge;
@@ -1234,9 +1237,10 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
             const x=x0+tx*along, z=z0+tz*along;
             // Long garage rows can cross several metres of relief.
             const base=dem.surfaceAt(x+.038*nx,z+.038*nz);
-            const height=Math.min(measured?.height??2.42,yTop-base-.18);
+            const height=Math.min(measured?.height??2.42,(gateTop78(b,i)??yTop)-base-.18);
             if (height<1.35) continue;
             const y=base+height*.5;
+            if(gates78.push(b,i,x0,z0,tx,tz,along,width,height,base))continue;
             const palette=[0,0,1,2,3,3,4,4,5];
             const rgb=b.west ? measuredGates[idx+'_'+i]?.[j] : measured?.rgb??b.photoGates?.[i]?.[j]??gate69(idx);
             if(rgb)gateTints.push(new THREE.Color().setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255,THREE.SRGBColorSpace));
@@ -1558,6 +1562,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     renderHand56(b,yTop,bldBuilder);
     renderRoof67(b,yTop,bldBuilder,sectionWalls);
     attic73(b,yTop,bldBuilder);
+    if(renderRoof78(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,wallRgb))continue;
     if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool,wallRgb))continue;
     if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool,closeGables))continue;
     roofs: {
@@ -1862,6 +1867,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const mesh=balconyPools[key].buildMesh(unitBox,mats[key],true,true);
     if(mesh)root.add(mesh);
   }
+  gates78.addTo(root,unitBox);
   const gateMesh = gatePool.buildMesh(unitBox, mats.garageWall, true, true);
   if (gateMesh) root.add(gateMesh);
   if (trimMesh) root.add(trimMesh);

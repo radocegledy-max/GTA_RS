@@ -126,6 +126,8 @@ function plinth(builder,from,to,hex){
   }
 }
 
+// Garages of a row painted by one reading of the whole row (garages78.js).
+export const settled69=new Set();
 export function paint69(builder,mats,d=data()){
   const list=marks;
   marks=[];
@@ -144,7 +146,7 @@ export function paint69(builder,mats,d=data()){
         if(sum>0)((rec.mats??={})[id]??={})[key]=(rec.mats[id][key]??0)+sum;
       }
     }
-    const q=d.walls?.[id];
+    const q=settled69.has(id)?null:d.walls?.[id];
     if(q)KEYS.forEach((key,j)=>{
       const {col,nrm}=builder.buckets.get(key)??{};
       if(!col||to(j)<=from[j])return;
