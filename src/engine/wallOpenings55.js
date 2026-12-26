@@ -8,6 +8,7 @@
 // A wall is found by its first corner and length, so an entry for a plan
 // that has moved since is skipped instead of floating in the air.
 import data from '../data/wall-openings55.json' with {type:'json'};
+import {fit68} from './windowFits68.js';
 
 export const openings55=id=>data.walls[id]??null;
 
@@ -30,12 +31,15 @@ export function wallOpenings55(b,dem,glass,frame,sill,addDoor){
   const walls=data.walls[b.i];
   if(!walls||!b.p||b.yg==null||!(b.h>0))return 0;
   let made=0;
-  for(const w of walls){
+  for(const [wi,w] of walls.entries()){
     const f=locate(b.p,w);
     if(!f)continue;
     const {x0,z0,tx,tz,nx,nz}=f,rot=Math.atan2(nx,nz);
-    for(const [u,y,ww,h] of w.win??[]){
-      const x=x0+tx*u,z=z0+tz*u,cy=b.yg+y;
+    for(const [ci,[u,y,ww,h]] of (w.win??[]).entries()){
+      // v68: onto the wall as it is drawn today, or left out where there is none.
+      const fit=fit68('openings55',b.i,wi,ci);
+      if(fit===null)continue;
+      const x=x0+tx*u+nx*(fit??0),z=z0+tz*u+nz*(fit??0),cy=b.yg+y;
       // Never below the ground in front of the wall or above the eaves.
       if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.3||y+h/2>b.h-.15)continue;
       const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);

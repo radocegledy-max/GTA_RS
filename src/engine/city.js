@@ -33,6 +33,7 @@ import {amphitheatreTrees} from './amphitheatre.js';
 import {inWorld,orthoSouth,westWidth,world} from './worldBounds.js';
 import {pitchTree124} from './schoolPitches124.js';
 import {addPlaygrounds53} from './playgrounds53.js';
+import {renderCemetery68} from './cemeteries68.js';
 import {streetLamps54} from './streetLamps54.js';
 import furniture54 from '../data/furnitureSites54.json' with {type:'json'};
 import {addSchoolTracks122} from './schoolTracks122.js';
@@ -1553,6 +1554,7 @@ export function buildRimavskaSobotaCity(scene, osm, dem, mats, extraColliders = 
     if (!inWorld(cx,cz)) continue;
     if (Math.hypot(cx + 322, cz + 104.5) < 16) continue;
     if (renderSportsPitch90(pk, pts, roadBuilder, dem, triangulatePolyXZ, colliderGrid)) continue;
+    if (renderCemetery68(pk, pts, roadBuilder, dem, colliderGrid)) continue;
     // Skip huge outer rural meadow polygons (orthophoto terrain already paints them green; avoids 5 m floating hillside sheets)
     if (pk.t === 'meadow') {
       let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
