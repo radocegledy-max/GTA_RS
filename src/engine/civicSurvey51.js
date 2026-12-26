@@ -245,9 +245,14 @@ export const evanjelickyPlan=[
   [-653.7,-340.8],[-653.9,-340.6],[-654.2,-340.8],[-654.4,-340.7],[-655.3,-341.6],[-655.8,-341.6],[-656.7,-340.6],[-656.5,-340.4],[-657.2,-339.7],[-660.8,-343.4],
   [-661.3,-343],[-677,-359.2]
 ];
+export const EVANJELICKY_PINK='#f3c9ba';
 export function evanjelicky51(dem,m,colliders,arch,gable){
   const {root,put,box,post}=kit(dem,-658.3,-350.1,.767);
-  const chalk=m.churchWhite,wall=m.churchPlaster,base=m.stonePlinth,tile=m.roofChurchTerra;
+  // Pale pink render: the owner's word (Dec 2026) and the street view 4050_0,
+  // sunlit wall 245,217,209. A clone, as other churches share churchPlaster.
+  const chalk=m.churchWhite,wall=m.churchPlaster.clone(),base=m.stonePlinth,tile=m.roofChurchTerra;
+  wall.name='evanjelickyPlaster';
+  wall.color?.set(EVANJELICKY_PINK);
   const glass=m.cathedralGlass,wood=finish('533123','wood'),steel=finish('b3bfca','metal');
   function arched(u,y,v,w,t,theta=0,inner=glass){
     const g=arch(w,t,.16,chalk,inner);
