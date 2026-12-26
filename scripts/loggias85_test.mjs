@@ -83,3 +83,16 @@ test('doors and railings are kept out of the paint of the walls',()=>{
   const {B}=draw('5085_1');
   assert.ok(B.buckets.get(TRIM80)?.pos.length>0);
 });
+test('dark boards drawn with the plaster do not blacken the foot, a dark house keeps its own',()=>{
+  const uv=[[0,0],[1,0],[1,1],[0,1]],q=[[0,0,0],[1,0,0],[1,3,0],[0,3,0]];
+  const foot=parts=>{
+    const B=new BucketBuilder();
+    for(const [w,c] of parts)B.addPanel('plasterClean',[[0,0,0],[w,0,0],[w,3,0],[0,3,0]],uv,[0,1,2,0,2,3],[0,0,1],c);
+    B.addQuad(PLINTH80,...q,...uv,[0,0,1]);
+    finish80(B,[0,B.buckets.get('plasterClean').pos.length],[0,18],[0,0]);
+    return B.buckets.get(PLINTH80).col[0]/.7;
+  };
+  const dark=[.05,.05,.05];
+  assert.ok(Math.abs(foot([[10,dark],[8,[.8,.7,.6]],[7,[.75,.7,.6]]])-.8)<1e-6);
+  assert.ok(Math.abs(foot([[20,dark],[8,[.8,.7,.6]]])-.05)<1e-6);
+});

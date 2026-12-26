@@ -57,17 +57,20 @@ function mainPaint(bucket,from,to){
     while(lo<hi){const m=(lo+hi)>>1;if(idx[m*3]*3<at)lo=m+1;else hi=m;}
     return lo*3;
   };
-  let best=null,top=0;
+  let best=null,top=0,light=null,topLight=0,all=0;
   for(let f=face(from),end=face(to);f<end;f+=3){
     const i=idx[f]*3,j=idx[f+1]*3,k=idx[f+2]*3;
     if(Math.abs(nrm[i+1])>.3)continue;
     const ux=pos[j]-pos[i],uy=pos[j+1]-pos[i+1],uz=pos[j+2]-pos[i+2],vx=pos[k]-pos[i],vy=pos[k+1]-pos[i+1],vz=pos[k+2]-pos[i+2];
     const a=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx),key=((col[i]*255)<<16)|((col[i+1]*255)<<8)|(col[i+2]*255);
     const s=(sum.get(key)??0)+a;
-    sum.set(key,s);
+    sum.set(key,s);all+=a;
     if(s>top){top=s;best=[col[i],col[i+1],col[i+2]];}
+    if(s>topLight&&Math.max(col[i],col[i+1],col[i+2])>=.12){topLight=s;light=[col[i],col[i+1],col[i+2]];}
   }
-  return best;
+  // Nearly black is the paint of the house only where it covers most of it,
+  // otherwise it is boards and sheets drawn with the plaster.
+  return light&&top<all/2&&Math.max(...best)<.12?light:best;
 }
 
 // `hex` is the foot measured on a photograph. Without one the foot is a
