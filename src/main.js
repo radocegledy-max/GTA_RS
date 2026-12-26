@@ -33,6 +33,8 @@ import {useRoofFixes58} from './engine/roofFixes58.js';
 import {useRoofFixes67} from './engine/roofFixes67.js';
 import {useFloors73} from './engine/floors73.js';
 import {useRoofs77} from './engine/roofs77.js';
+import {useRoofs81a} from './engine/roofs81a.js';
+import {useRoofs81b} from './engine/roofs81b.js';
 import {useTurrets83} from './engine/turrets83.js';
 import {useGarages78} from './engine/garages78.js';
 import {useHalls79} from './engine/halls79.js';
@@ -209,6 +211,8 @@ async function boot() {
   useRoofFixes67(buildings3d);
   useFloors73(buildings3d);
   useRoofs77(buildings3d);
+  useRoofs81b(buildings3d);
+  useRoofs81a(buildings3d);
   useTurrets83(buildings3d);
   useHalls79(buildings3d);
   useFinish80(buildings3d);
