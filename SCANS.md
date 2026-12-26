@@ -529,3 +529,7 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Prerobené `src/engine/houses74.js`, `src/data/houses74.json`: 4224 (biela omietka, tehlové pilastre, tri štíty), hotel 2119 (terasa namiesto neexistujúceho podlažia, svetlá veža), 2022 (manzarda), 4641 + 4642 (jeden krémový dom), 4643 s garážou, 2436 + 3135, hala 5809 + 6535, mätový sused 4190.
 - 4050: pieskový okr namiesto oranžovej, jemné škáry na poschodí, nárožné kvádre, zubovie, hladká bočná stena bez okien. Komíny sú tri, z ulice vidno naraz dva; štvrté teleso lidaru je strešný výlez (priemet do dvoch pohľadov).
 - Ostáva: 2424 nemá fotku (nemenená); 2434 chýbajú dva štíty; 4224 schodiskový blok vzadu a ošúchaná omietka; hala bez rozostavanej časti strechy; 4190 má nad strechou štít, ktorý na fotke nie je; kostol vedľa 4050 je na jednej fotke bledoružový, v hre krémový. Neviditeľné strany sú odhad.
+
+## v74 – evanjelický kostol
+
+- Omietka evanjelického kostola pri dome 4050 je bledoružová (potvrdil majiteľ, súhlasí s pohľadom 4050_0); ozdobné prvky ostali biele. Farbu veže zo zadnej strany žiadna fotka zblízka neukazuje. Ostatné kostoly sa nezmenili.
