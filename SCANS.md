@@ -503,7 +503,7 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 
 ## v70 – cintoríny, farby striech, okná na stenách, odtlačky budov na zemi
 
-- Farby striech z v69 miešali aj tienenú polovicu strechy, ktorú obloha farbí do modra, a obrys domu leží na snímke až 2–3 m vedľa strechy. Červená škridla tak vyšla ako bridlica (2869, 2890). Teraz sa snímka zarovná na lidar a farba sa berie z polovice obrátenej k slnku (`scripts/roofs67/sunny70.py`, `apply70.py`): 476 striech prepočítaných, 33 zmenených z bridlice na škridlu, 345 bez spoľahlivého merania ostalo.
+- Farby striech z v69 miešali aj tienenú polovicu strechy, ktorú obloha farbí do modra, a obrys domu leží na snímke až 2–3 m vedľa strechy. Červená škridla tak vyšla ako bridlica (2869, 2890). Teraz sa snímka zarovná na lidar a farba sa berie z polovice obrátenej k slnku (`scripts/roofs67/sunny70.py`, `apply70.py`): 468 striech prepočítaných, 33 zmenených z bridlice na škridlu, 353 bez spoľahlivého merania ostalo.
 - Cintoríny: hroby hlavného cintorína z ortofota (2226) a z lidaru na mriežke najbližšieho odfoteného poľa (2510, jednotlivé hroby nie sú skutočné). Pod korunami stromov nič. Tvar hrobu je jeden typ. Múr len 77 m na SV; severný múr, brány a ploty chýbajú.
 - Odvodené okná mimo nakreslenej steny: 32 posunutých, 267 vynechaných. Ostáva asi 1630 označených tabúľ v ručných moduloch, väčšina zámerne zapustená; podozrivé 4137, 4801, 2350, 2946, 2566 a 4 okná na 4501.
 - Odtlačok naklonených striech v leteckej mozaike je pri budovách prefarbený okolitou zemou. Vrstva `rs-ground.webp` v centre nepreverená.
