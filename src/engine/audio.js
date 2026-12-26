@@ -1,17 +1,13 @@
 /**
- * Rimavská Sobota Studio Audio & Radio Engine (v22):
- *  - 2 cheerful, studio-mastered Higgsfield Cloud background radio tracks:
- *      1) Gemer Groove (upbeat sunny funk / brass / nu-disco cruising groove)
- *      2) Rimava Chill (happy Mediterranean acoustic guitar & marimba café groove)
+ * Rimavská Sobota Studio Audio Engine:
+ *  - Music (v86): one song, "So-so-sobota" by the owner of the project. The earlier four
+ *    radio tracks are gone. The music button (R) switches it on and off.
  *  - Distinct classic Czechoslovak engine timbre (Škoda 120, Tatra 603 V8, TAZ 1203, Lada 1200)
  *  - Classic dual-tone horn (H) with gentle music ducking
  *  - 100% iOS Safari & Chrome autoplay-safe unlock on first tap/click/key
  */
-const RADIO_STATIONS = [
-  { id: 'pulp_surf', label: 'Pulp Surf', url: '/audio/radio_pulp_surf.mp3?v=27' },
-  { id: 'pulp_groove', label: 'Pulp Groove', url: '/audio/radio_pulp_groove.mp3?v=27' },
-  { id: 'gemer_groove', label: 'Gemer Groove', url: '/audio/radio_gemer_groove.mp3?v=27' },
-  { id: 'rimava_chill', label: 'Rimava Chill', url: '/audio/radio_rimava_chill.mp3?v=27' },
+export const RADIO_STATIONS = [
+  { id: 'so_so_sobota', label: 'So-so-sobota', url: '/audio/so-so-sobota.mp3?v=86' },
 ];
 
 export class SoundEngine {
