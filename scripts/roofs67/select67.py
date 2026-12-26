@@ -198,6 +198,8 @@ for i,d in roofs.items():
     pitched=any(x['t']!='f' for x in (d.get('q') or [y for bd in d['b'] for y in bd['q']]));m=lib67.cls(c['rgb'],pitched)
     d['m']=m;d['c']=lib67.tint(m,c['rgb']);d['rgb']=c['rgb'];e['colour']=lib67.name(c['rgb'],m);e['rgb']=c['rgb']
     mr=lib67.model_rgb(b);e['rgb0']=[int(x) for x in mr] if mr is not None else None
+# 2879: the gable strips above the kept wall head take the paint surveyed for the house (fieldFixes90, #c4bbb0)
+if 2879 in roofs:roofs[2879]['wt']={str(j):'c4bbb0' for j in range(len(B[2879]['p']))}
 print(len(roofs),'fixes')
 for k,v in why.most_common():print('%5d  %s'%(v,k))
 src="ÚGKK SR, DMP 1.0 a DMR 5.0 (letecké laserové skenovanie 2019–2020), CC BY 4.0; Ortofotomozaika SR 2024, GKÚ Bratislava a NLC. Heights in metres above the street datum of each building (yg + 0.14)."

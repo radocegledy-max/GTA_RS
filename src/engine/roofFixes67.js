@@ -26,12 +26,43 @@
 import data from '../data/roof-fixes67.json' with {type:'json'};
 import {applyRoofFix53,roofMesh53,roofHeight53} from './roofFixes53.js';
 import {splitAerial} from './aerialBuildings.js';
+import data2 from '../data/roof-fixes67b.json' with {type:'json'};
 
 export const roofFixes67=data.roofs;
+// v67b (roof-fixes67b.json): roofs the parts above cannot describe. The
+// planes are the ones the scan shows (planes67b.py); the entry carries the
+// finished mesh: v = x, z, height above the datum; t = triangles, the last
+// n of them vertical faces between two roof levels; h = wall head (lowest
+// point of the roof contour); up = lift onto a measured wall head (keep).
+export const roofFixes67b=data2.roofs;
+
+function applyMesh67(b,f){
+  for(const key of f.drop??[])delete b[key];
+  applyRoofFix53(b,{m:f.m,c:f.c});
+  const v=[],t=[],steep=[],count=f.t.length/3,up=f.up??0;
+  for(let i=0;i<f.v.length;i+=3)v.push([f.v[i],f.v[i+1],f.v[i+2]+up]);
+  for(let i=0;i<count;i++){t.push([f.t[3*i],f.t[3*i+1],f.t[3*i+2]]);steep.push(i>=count-f.n?1:0);}
+  const top=Math.max(...v.map(q=>q[2]));
+  b.roofFix67=f;
+  b.roofMesh53={v,t,steep};
+  b.rf={m:'hip',e:b.p};
+  b.surveyRidge=top;
+  if(!f.keep){
+    b.calibrated=false;
+    for(const key of ['garageSlope','westRise','aerialShift'])delete b[key];
+    b.h=f.h;
+    b.estimate={source:'aerial',h:f.h};
+    b.sectionEave=f.h;
+  }
+  b.rise=top-b.h;
+  onEdges(b);
+}
 
 export function useRoofFixes67(models){
   let count=0;
   for(const b of models){
+    const g=data2.roofs[b.i];
+    if(g&&!b.aerial&&!b.surveyWings&&b.partOf==null&&b.p?.length>=3){applyMesh67(b,g);count++;continue;}
     const f=data.roofs[b.i];
     if(!f||b.aerial||b.surveyWings||b.partOf!=null||!b.p||b.p.length<3)continue;
     count++;
@@ -105,6 +136,24 @@ export function renderRoof67(b,yTop,builder){
     }
     builder.addQuad('anthraciteMetal',[x-u,y1,z-v],[x-u,y1,z+v],[x+u,y1,z+v],[x+u,y1,z-v],[0,0],[1,0],[1,1],[0,1],[0,1,0]);
   }
+  // wt: paint of the wall under a kept wall head, by plan edge; the strip
+  // between the wall head and the roof takes it (drawn 12 mm proud of the
+  // plain one that closeGables() puts there).
+  for(const [j,hex] of Object.entries(f.wt??{})){
+    const [x,z]=b.p[+j],[a,c]=b.p[(+j+1)%n],len=Math.hypot(a-x,c-z),tx=(a-x)/len,tz=(c-z)/len;
+    const rgb=[0,2,4].map(k=>(parseInt(hex.slice(k,k+2),16)/255)**2.2),cuts=[];
+    for(const [px,pz,py] of b.roofMesh53.v){
+      const dx=px-x,dz=pz-z,t=dx*tx+dz*tz;
+      if(Math.abs(dx*tz-dz*tx)<2e-5&&t>=-2e-5&&t<=len+2e-5)cuts.push([t,base+py]);
+    }
+    cuts.sort((p,q)=>p[0]-q[0]);
+    const at=(t,y)=>[x+tx*t-tz*.012,y,z+tz*t+tx*.012];
+    for(let k=1;k<cuts.length;k++){
+      const [l,p]=cuts[k-1],[r,q]=cuts[k];
+      if(r-l<1e-5||Math.max(p,q)<=yTop)continue;
+      builder.addQuad('plasterClean',at(l,yTop),at(r,yTop),at(r,q),at(l,p),[l/4.2,0],[r/4.2,0],[r/4.2,(q-yTop)/4.2],[l/4.2,(p-yTop)/4.2],[-tz,0,tx],rgb);
+    }
+  }
   for(const [i,l,s,r,t] of f.gw??[]){
     const [x,z]=b.p[i],[a,c]=b.p[(i+1)%n],len=Math.hypot(a-x,c-z),tx=(a-x)/len,tz=(c-z)/len;
     const out=[-tz,0,tx];
@@ -119,6 +168,16 @@ export function renderRoof67(b,yTop,builder){
 // Height of the roof of an entry above the datum; a divided building has
 // the roof of the body the point lies in.
 export function roofAt67(f,x,z){
+  if(f.v){
+    for(let i=0;i<f.t.length-3*f.n;i+=3){
+      const [a,c,e]=[f.t[i],f.t[i+1],f.t[i+2]].map(k=>[f.v[3*k],f.v[3*k+1],f.v[3*k+2]]);
+      const d=(c[0]-a[0])*(e[1]-a[1])-(e[0]-a[0])*(c[1]-a[1]);
+      if(Math.abs(d)<1e-12)continue;
+      const u=((x-a[0])*(e[1]-a[1])-(e[0]-a[0])*(z-a[1]))/d,w=((c[0]-a[0])*(z-a[1])-(x-a[0])*(c[1]-a[1]))/d;
+      if(u>=-1e-9&&w>=-1e-9&&u+w<=1+1e-9)return a[2]+u*(c[2]-a[2])+w*(e[2]-a[2])+(f.up??0);
+    }
+    return NaN;
+  }
   if(!f.b)return roofHeight53(f.q,x,z);
   const body=f.b.find(q=>within(q.p,x,z))??f.b[0];
   return roofHeight53(body.q,x,z);

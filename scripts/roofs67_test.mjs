@@ -19,6 +19,7 @@ import {useGymnasium60} from '../src/engine/gymnasium60.js';
 import {useHouse1635} from '../src/engine/house1635_60.js';
 import {useRoofFixes67,roofFixes67,renderRoof67,roofAt67} from '../src/engine/roofFixes67.js';
 import data from '../src/data/roof-fixes67.json' with {type:'json'};
+import data67b from '../src/data/roof-fixes67b.json' with {type:'json'};
 import data53 from '../src/data/roof-fixes53.json' with {type:'json'};
 import data58 from '../src/data/roof-fixes58.json' with {type:'json'};
 
@@ -63,7 +64,7 @@ const median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
 
 test('the data are complete and every entry is applied to a house without a measured roof',()=>{
   assert.equal(roofFixes67,data.roofs);
-  assert.equal(applied,ids.length);
+  assert.equal(applied,ids.length+Object.keys(data67b.roofs).length);
   assert.ok(ids.length>=350&&ids.length<=700,'count '+ids.length);
   const forms={};
   for(const id of ids){

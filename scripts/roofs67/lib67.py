@@ -6,7 +6,7 @@ W='/tmp/claude-0/s/895844480482/scratchpad/work'
 STEEP=200.;NC,NR=11264,9216
 def load():
     return (np.load(W+'/dsm.npy',mmap_mode='r'),np.load(W+'/dtm.npy',mmap_mode='r'),
-            np.load('/tmp/claude-0/s/895844480482/scratchpad/r1/strechy.out/green.npy',mmap_mode='r'))
+            np.load('/tmp/claude-0/s/895844480482/scratchpad/ag/strechy7.out/green.npy',mmap_mode='r'))
 def top(f):return np.memmap(f,dtype=np.float32,mode='r',shape=(NR,NC))
 def planes(f):
     if f['t']=='f':out=[[f['y'],0,0]]
@@ -56,9 +56,20 @@ def model_rgb(b):
     if b.get('r') not in ALB:return None
     t=np.array(b['tint']) if b.get('tint') else np.ones(3)
     return enc(np.clip(np.array(ALB[b['r']])*t/.62,0,1))*255
+CAL=json.load(open(__file__.rsplit('/',1)[0]+'/colour67b.json')) if os.path.exists(__file__.rsplit('/',1)[0]+'/colour67b.json') else {}
 def tint(m,rgb):
-    l=lin(np.array(rgb,float)/255)*.62
-    return [int(round(min(20000,t/a*1000))) for t,a in zip(l,ALB[m])]
+    """vertex tint (thousandths) that renders the roof in the colour it has on the orthophoto. v67b: for tiles and
+    slate the plain conversion (linear colour x 0.62 / albedo of the texture) is corrected by what 20 roofs rendered
+    from above showed against the orthophoto (colour67b.json: per channel log render = a + b log colour, log lit
+    orthophoto = g + d log colour; slate has one gain per channel)."""
+    l=lin(np.array(rgb,float)/255)
+    if m in CAL:
+        # outside the range of the measured roofs the gain of the nearest measured one holds
+        k=[];
+        for x,(a,b,g,d,lo,hi) in zip(l,CAL[m]):
+            t=min(hi,max(lo,np.log(max(x,1e-4))));k.append(np.exp((g+d*t-a)/b-t))
+        l=l*np.array(k)
+    return [int(round(min(20000,t/a*1000))) for t,a in zip(l*.62,ALB[m])]
 _o=None
 def photo(p,shift=(0,0)):
     """median colour of the sunlit, tree-free part of the roof on the 2024 orthophoto"""

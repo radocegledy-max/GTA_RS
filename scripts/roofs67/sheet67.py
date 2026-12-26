@@ -7,7 +7,7 @@ from oimg import ortho
 from PIL import Image,ImageDraw
 W='/tmp/claude-0/s/895844480482/scratchpad/work'
 dsm=np.load(W+'/dsm.npy',mmap_mode='r');dtm=np.load(W+'/dtm.npy',mmap_mode='r')
-green=np.load('/tmp/claude-0/s/895844480482/scratchpad/r1/strechy.out/green.npy',mmap_mode='r')
+green=np.load('/tmp/claude-0/s/895844480482/scratchpad/ag/strechy7.out/green.npy',mmap_mode='r')
 def colour(v,lo,hi):
     t=np.clip((v-lo)/(hi-lo+1e-9),0,1);c=np.stack([np.clip(1.5-abs(4*t-3),0,1),np.clip(1.5-abs(4*t-2),0,1),np.clip(1.5-abs(4*t-1),0,1)],-1)
     return (c*255).astype(np.uint8)

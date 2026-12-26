@@ -4,7 +4,7 @@ sys.path.insert(0,__file__.rsplit('/',1)[0])
 import fit67
 W='/tmp/claude-0/s/895844480482/scratchpad/work'
 dsm=np.load(W+'/dsm.npy',mmap_mode='r');dtm=np.load(W+'/dtm.npy',mmap_mode='r')
-green=np.load('/tmp/claude-0/s/895844480482/scratchpad/r1/strechy.out/green.npy',mmap_mode='r')
+green=np.load('/tmp/claude-0/s/895844480482/scratchpad/ag/strechy7.out/green.npy',mmap_mode='r')
 import signal,os
 class Slow(Exception):pass
 def alarm(*a):raise Slow()
