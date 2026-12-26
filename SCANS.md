@@ -592,3 +592,8 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `src/engine/roofs81a.js` + `src/data/roofs81a.json` (48 budov, západ) a `src/engine/roofs81b.js` + `src/data/roofs81b.json` (37 budov, východ): strechy, ktoré mali na fotkách z roku 2026 iný druh než v hre. Tvar určila fotka, rozmery letecký sken. Medián odchýlky od skenu 33 → 8 cm a 42 → 9 cm. `est` = časť tvaru je podľa fotky, nie zo skenu.
 - `src/engine/turrets83.js`: rohy pôdorysu sú vtiahnuté dovnútra vežičky, okap a stena domu ju už nepretínajú. Pribudla kupola na 4748.
 - Preskúmané a ponechané: 77 budov, kde strecha sedela. Nevyriešené: 1749, 1567, 1100, 4183, 3996, 4644 (vikiere), 4831 a 3649 (obrys), 2825, 5054, 1546; 4748 nemá oblúkové vikiere; mansarda 4844 sa kreslí ako stena.
+
+## v84 – predajňa pumpy a štíty garáží
+
+- `src/engine/kiosk84.js`: predajňa čerpacej stanice pri OBI (2007) vznikla až po leteckom skene z roku 2020, v hre stála malá búdka zo starej mapy. Pôdorys je z ortofota 2024, výška 4,2 m, červený pás, okná a vstup z fotky majiteľa (presnosť asi 20 cm). Dve zadné steny fotku nemajú.
+- `src/engine/garageGables84.js`: 19 garáží a kôlní, ktorých hrebeň siaha podľa skenu od steny po stenu, má namiesto strmej škridly na konci omietnutý štít. Fotkou je potvrdená len 5389 (pribudla aj jej biela brána).
