@@ -18,6 +18,7 @@
 import data from '../data/roof-fixes53.json' with {type:'json'};
 import earcut from 'earcut';
 import {housePitch62,closeGables} from './houseSections.js';
+import {eaves73} from './floors73.js';
 
 const EPS=1e-7,STEEP=200;
 
@@ -168,7 +169,8 @@ export function renderRoof53(b,yTop,builder,key,rgb,walls,ironPool,wallRgb){
     const uv=s=>[(s[0]+s[2])/4.2,s[1]/4.2];
     builder.addTri('plasterClean',p,q,r,uv(p),uv(q),uv(r),[0,1,0],wallRgb,true);
   }
-  closeGables(b,yTop,builder,vertices,walls,ironPool);
+  const eaves=eaves73(b,yTop,vertices,walls,(p,q,r)=>housePitch62(builder,key,rgb,p,q,r),builder);
+  closeGables(b,yTop,builder,vertices,walls,ironPool,eaves);
   return true;
 }
 

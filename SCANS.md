@@ -533,3 +533,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 ## v74 – evanjelický kostol
 
 - Omietka evanjelického kostola pri dome 4050 je bledoružová (potvrdil majiteľ, súhlasí s pohľadom 4050_0); ozdobné prvky ostali biele. Farbu veže zo zadnej strany žiadna fotka zblízka neukazuje. Ostatné kostoly sa nezmenili.
+
+## v75 – poschodia, odkvapy a typy striech
+
+- `src/data/floors73.json` (525 budov, záznam na budovu z fotky a leteckého skenu), `src/engine/floors73.js`, `scripts/podlazia73/*`: rady okien pri 163 budovách (najčastejšie 2→1), 90 striech podľa skenu a 19 plochých, okno v štíte pri 19 domoch.
+- Stena siaha po strechu v jednej farbe (predtým farebný pás s čiernou lištou), 198 domov má presah strechy; pri 70 sa meranie z ulice a sken nezhodujú, presah je len 0,3 m.
+- Ostáva: 28 striech bez opravy (bytovky, priemysel, garáže), 17 budov s neurčiteľným počtom podlaží, 5125 má mať šikmú strechu, 2434 dva štíty, novšie prestavby bez skenu 1201, 1638, 1471, 3666, 2946.

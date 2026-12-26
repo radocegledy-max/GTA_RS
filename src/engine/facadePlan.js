@@ -1,5 +1,6 @@
 import {apartmentLayout} from './blockLayout.js';
 import {houseLayout} from './houseSurvey.js';
+import {rows73} from './floors73.js';
 import {civicType,civicLayout} from './civicSurvey.js';
 import {retailFront} from './retailSurvey.js';
 import fitted from '../data/fitted-openings.json' with {type:'json'};
@@ -111,13 +112,15 @@ export function layout(b, edge, length, groundAt, street, entry) {
     }
   }
   const span=h-upper;
-  const rows=span<2.15 ? 0 : Math.max(1,Math.min(25,Math.round(span/(house?3.18:old?3.57:3.02))));
+  // Storeys read on a photograph stand in place of the rhythm of the class.
+  const read=rows73(b,upper,old);
+  const rows=read ? read.length : span<2.15 ? 0 : Math.max(1,Math.min(25,Math.round(span/(house?3.18:old?3.57:3.02))));
   const period=span/rows;
   const spacing=house ? 3.04+(b.i%7)*.18 : old ? 2.8 : 3.4;
   const count=clamp(Math.round((L-.52)/spacing),1,38);
   const bay=L/count;
   for(let row=0; row<rows; row++){
-    const y=upper+period*row+Math.min(period*.558,2.02);
+    const y=read ? read[row][0] : upper+period*row+Math.min(period*.558,2.02);
     // Avoid adding a second competing rhythm to a measured row.
     if (cells.some(s=>s.source==='survey'&&Math.abs((s.b+s.t)/2-y)<period*.5))continue;
     if (house && (L<2.45 || (L<3.2&&!street)))continue;
@@ -125,7 +128,7 @@ export function layout(b, edge, length, groundAt, street, entry) {
       if (!row && !store && entry && col===0)continue;
       const x=bay*(col+.5);
       const w=Math.min(bay-.76,old?1.13:house?[1.17,1.42,1.65,1.31][b.i%4]:1.75);
-      let ht=Math.min(period*.52,old?1.92:house?1.36:1.47,2*(h-y-.33));
+      let ht=read ? Math.min(read[row][1],2*(h-y-.3)) : Math.min(period*.52,old?1.92:house?1.36:1.47,2*(h-y-.33));
       let wy=y;
       if (house && row===0) {
         const gLocal=groundAt(x);

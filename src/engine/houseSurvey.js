@@ -31,7 +31,7 @@ export function houseLayout(b,edge,length,groundAt) {
     const l=Math.max(.14,left), r=Math.min(length-.14,right);
     if(r-l<.36) continue;
     const sill=Math.max(.4,groundAt((l+r)*.5)+.12,bottom*scale);
-    const t=Math.min(b.h-.26,top*scale);
+    const t=Math.min((b.top73??b.h)-.26,top*scale); // top73: a wall that runs up to a higher roof
     if(t-sill<.36) continue;
     if(bays.every(q=>Math.max(l-q.r,q.l-r,sill-q.t,q.b-t)>.095)) {
       bays.push({kind:'window',l,r,b:sill,t,source:'survey'});
