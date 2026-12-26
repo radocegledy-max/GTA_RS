@@ -34,6 +34,7 @@ import {useRoofFixes67} from './engine/roofFixes67.js';
 import {useFloors73} from './engine/floors73.js';
 import {useRoofs77} from './engine/roofs77.js';
 import {useGarages78} from './engine/garages78.js';
+import {useHalls79} from './engine/halls79.js';
 import {useFinish80} from './engine/overhang80.js';
 import {useOutlines71,fencesOutside71} from './engine/outlines71.js';
 import {useDepot63} from './engine/depot63.js';
@@ -207,6 +208,7 @@ async function boot() {
   useRoofFixes67(buildings3d);
   useFloors73(buildings3d);
   useRoofs77(buildings3d);
+  useHalls79(buildings3d);
   useFinish80(buildings3d);
   useGarages78(buildings3d);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));

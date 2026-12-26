@@ -1,5 +1,5 @@
-// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v80.00, garáže po radoch)
-const CACHE_NAME = 'gta-rs-3d-v80.00';
+// GTA: Rimavská Sobota Edition 3D — Network-First PWA Service Worker (v81.00, haly, obchody a štíty bytoviek podľa fotiek)
+const CACHE_NAME = 'gta-rs-3d-v81.00';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

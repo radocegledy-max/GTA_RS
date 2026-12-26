@@ -570,3 +570,10 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `src/data/garages78.json`, `src/engine/garages78.js`: 52 radov (639 garáží) má z fotky farbu steny, lem, žľab a sokel; brány prečítané na 355 garážach (12 stien bránu nemá), 100 brán je odhad podľa rovnakého radu.
 - 162 súvislých striech nad 1679 garážami, priemerná odchýlka od leteckého skenu 0,182 → 0,050 m; rady 947–1023 a koniec pri 1734 majú valbu. 1115 garáží bez fotky má zmenené iba kreslenie (strecha, odtieň).
 - Ostáva: 208 garáží v radoch s pôvodnou strechou, 998 nezmenených, koncové múriky 811, 3926, 3932, 3938; 1717 má na fotke jednu bránu, 1415 valbovú strechu.
+
+## v81 – haly, obchody a štíty bytoviek
+
+- `src/data/halls79.json` (202 stien na 115 budovách), `src/engine/halls79.js`, `scripts/haly79/*`: materiál a farba stien, výklady, 31 brán, striešky, farebné polia štítov bytoviek (921, 936, 918, 3331, 4055), nápisy. 49 stien na 36 budovách nemá okná, ktoré tam boli vymyslené. Na 18 budovách je materiál nevidených stien odhad podľa susednej.
+- Vrstvu zapína hra krokom `useHalls79`; bez nej ostávajú steny starších meraní, preto sa staršie testy nemenili.
+- Reklamné plochy sa nezmenili. Pri 3331, 4735 a 2613 plánovaná plocha leží cez farebné polia alebo okná skutočného štítu.
+- Ostáva: 4078 (hlavná časť 24,5 m, na fotke 22,7 m), 579 pôdorys posunutý asi o 2 m, 2374 strieška navyše, 5565 otvorený prístrešok, 5560 pílová horná hala, 5148 bez reklamných tabúľ, 3893, 2167, 2172, 2175 ručné modely sa líšia od fotky.

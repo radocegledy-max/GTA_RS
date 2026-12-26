@@ -61,7 +61,7 @@ const roofs={
   4078:{...step(2.37,23.5,24.5,10.2),boxes:[
     [12.9,20.44,12.85,18.72,24.5,29.52],
     [4.85,7.35,5.1,7.55,24.5,28.13]
-  ]},
+  ],paint:[.39,.38,.37]},   // v79: bare grey render on the street photos
   // Two 25.5 m diameter tanks. The continuous shells terminate at the
   // same elevation. Do not extrapolate their height onto adjacent sheds.
   4081:flat(29.7),
@@ -137,7 +137,7 @@ function cut(poly,t,sign){
   return out;
 }
 
-export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHeightFaces}){
+export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHeightFaces,paint}){
   const theta=angle*Math.PI/180,tx=Math.cos(theta),tz=Math.sin(theta);
   const pos=b.p.map(([x,z])=>x*tx+z*tz),origin=Math.min(...pos);
   const p=b.p.map(([x,z],i)=>[x,z,pos[i]-origin]);
@@ -147,8 +147,8 @@ export function drawSection(b,builder,yTop,key,rgb,{angle,points,boxes=[],fullHe
     const u=Math.hypot(a[0]-c[0],a[1]-c[1])/4;
     if(u<1e-7)return;
     const k='plasterClean';
-    if(c1>c0+1e-7)builder.addTri(k,A,B,C,[0,a0/4],[u,c0/4],[u,c1/4],n);
-    if(a1>a0+1e-7)builder.addTri(k,A,C,D,[0,a0/4],[u,c1/4],[0,a1/4],n);
+    if(c1>c0+1e-7)builder.addTri(k,A,B,C,[0,a0/4],[u,c0/4],[u,c1/4],n,paint);
+    if(a1>a0+1e-7)builder.addTri(k,A,C,D,[0,a0/4],[u,c1/4],[0,a1/4],n,paint);
   };
   const datum=yTop-points.reduce((v,p)=>Math.min(v,p[1]),Infinity);
   const ringLength=p.length,holes=[];
