@@ -3,6 +3,7 @@ import {drawSection} from './industrialRoofs.js';
 import {inset,localFacade47} from './retail47.js';
 import {perforatedWall} from './facadePlan.js';
 import {depotFaces63,depotTint63,depotPanels63} from './depot63.js';
+import {depotCoat74,depotEaves74,depotFaces74,depotPale74,depotWindow74} from './houses74.js';
 
 // C-KN Rimavská Sobota 2830/15. The parcel includes the two BU end
 // pieces 5798 and 5809. The third, FF5E9FA8..., lacks a height in BU.
@@ -73,12 +74,15 @@ export function renderDepot50(b,i,builder,base,dem){
   if(b.f[i]&1)return true;
   const f=localFacade47(b,i,builder,base),{x,z,a,c,n,L}=f;
   const key=b.i+'_'+i;
-  const openings=(depotFaces63(key)??faces[key]??[]).map(([l,r,bottom,t,kind])=>({
-    l,r,b:(bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-.03)-base,t:t-base,kind
+  const openings=(depotFaces74(key)??depotFaces63(key)??faces[key]??[]).map(([l,r,bottom,t,kind,lights])=>({
+    l,r,b:(bottom??dem.surfaceAt(...f.at((l+r)*.5,0))-.03)-base,t:t-base,kind,lights
   }));
   perforatedWall(builder,[x,z],[a,c],n,L,base,-3,b.h,openings,depotTint63(key)??light);
-  for(const q of depotPanels63(key))f.face(q.l,Math.min(q.r,L),q.b-base,Math.min(q.t-base,b.h),.03,q.rgb);
+  depotCoat74(f,key,openings,-3,b.h);
+  depotEaves74(f,key,base);
+  for(const q of [...depotPanels63(key),...depotPale74(key)])f.face(q.l,Math.min(q.r,L),q.b-base,Math.min(q.t-base,b.h),.03,q.rgb);
   for(const s of openings){
+    if(s.kind==='strip74'){depotWindow74(f,s);continue;}
     inset(f,s,b.i);
     if(s.kind==='gate'){
       f.face(s.l,s.r,s.b,s.t,-.107,steel);
