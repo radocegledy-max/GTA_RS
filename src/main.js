@@ -33,6 +33,7 @@ import {useRoofFixes58} from './engine/roofFixes58.js';
 import {useRoofFixes67} from './engine/roofFixes67.js';
 import {useFloors73} from './engine/floors73.js';
 import {useRoofs77} from './engine/roofs77.js';
+import {useFinish80} from './engine/overhang80.js';
 import {useOutlines71,fencesOutside71} from './engine/outlines71.js';
 import {useDepot63} from './engine/depot63.js';
 import {useGymnasium60} from './engine/gymnasium60.js';
@@ -205,6 +206,7 @@ async function boot() {
   useRoofFixes67(buildings3d);
   useFloors73(buildings3d);
   useRoofs77(buildings3d);
+  useFinish80(buildings3d);
   const landmarks = buildRimavskaSobotaLandmarks(scene, dem, mats, null,teatrium.h, Object.fromEntries(towers.map(t=>[t.i,t.h])),hekschov.h,orol.h,Object.fromEntries(civic.map(t=>[t.i,t.h])));
   document.getElementById("tb-buildings").onclick = () => location.assign("?budovy=2972");
   const city = buildRimavskaSobotaCity(scene, osm, dem, mats, landmarks.colliders, buildings3d, applyPhotoBuildings(buildings3d, mats, scanFacades), i=>parkedCar(gltfAssets,i), photoData&&createPhotoWalls(wallColors57(wallColors54(photoData)),mats));

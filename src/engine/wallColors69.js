@@ -9,6 +9,7 @@
 // strips) keep that step, faces of another paint (bands, fields) stay. Faces with a photograph, brick, sheet or trim are not plaster
 // and stay as they are, and so do the hand-modelled buildings, which have
 // no entry.
+import {PLINTH80,TRIM80,finish80,materials80} from './bases80.js';
 import stored from '../data/wall-colors69.json' with {type:'json'};
 
 // scripts/farby69 try other entries in place of the stored ones.
@@ -17,6 +18,7 @@ const data=()=>globalThis.__data69??stored;
 // Buckets whose vertex colour is the paint of a wall.
 const KEYS=['plasterClean','sheet53'];
 const PLINTH='plinthArch',PLINTH69='plinth69';
+const MARKED=[...KEYS,PLINTH,PLINTH80,TRIM80];
 // Mean of the stone texture of the plinth (public/textures/T_HF_Plinth_Stone.jpg, linear).
 const STONE=[.294,.271,.244];
 const lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
@@ -50,7 +52,7 @@ export function mark69(builder,idx){
   // A builder without buckets (tests, exporters) has nothing to repaint.
   const len=key=>builder.buckets?.get?.(key)?.pos.length??0;
   const all=globalThis.__rec69&&builder.buckets?.keys?[...builder.buckets.keys()].map(k=>[k,len(k)]):null;
-  marks.push([house69(idx),[...KEYS,PLINTH].map(len),all]);
+  marks.push([house69(idx),MARKED.map(len),all]);
 }
 
 // A building read as sheet metal that the game draws as smooth plaster.
@@ -132,7 +134,7 @@ export function paint69(builder,mats,d=data()){
   let n=0;
   list.forEach(([id,from,all],k)=>{
     const next=list[k+1];
-    const to=j=>next?next[1][j]:builder.buckets.get([...KEYS,PLINTH][j])?.pos.length??0;
+    const to=j=>next?next[1][j]:builder.buckets.get(MARKED[j])?.pos.length??0;
     if(rec){
       const bucket=builder.buckets.get(KEYS[0]);
       if(bucket&&to(0)>from[0])record(rec.rec??={},bucket,id,from[0],to(0));
@@ -152,7 +154,9 @@ export function paint69(builder,mats,d=data()){
     if(q)n++;
     const base=d.plinth?.[id];
     if(base&&to(2)>from[2])plinth(builder,from[2],to(2),base);
+    if(to(3)>from[3]||to(4)>from[4])finish80(builder,[from[0],to(0)],[from[3],to(3)],[from[4],to(4)],base);
   });
+  materials80(mats);
   if(mats&&builder.buckets.get(PLINTH69)&&!mats[PLINTH69]){
     mats[PLINTH69]=mats[PLINTH].clone();
     mats[PLINTH69].color.set(0xffffff);

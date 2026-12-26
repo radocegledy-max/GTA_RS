@@ -1,4 +1,5 @@
 import {renderSfosFace3131} from './sfos3131.js';
+import {TRIM80,trim80} from './bases80.js';
 import {trim73} from './floors73.js';
 import {supplyHall69} from './supplyHall69.js';
 import {Color} from 'three';
@@ -218,7 +219,7 @@ export function renderMeasuredFront(b,i,builder,base,dem,mats) {
     f.box(0,len,4.47,4.56,-.012,.51,new Color('#45424b').toArray());
   }
   if(b.i===5778&&i===0&&b.h>=10)supplyHall69(b,builder,base,openings,mats);
-  trim73(i,()=>face('anthraciteMetal',0,len,b.h-.093,b.h,.028));
+  trim73(i,()=>quad(TRIM80,point(0,b.h-.093,.028),point(len,b.h-.093,.028),point(len,b.h,.028),point(0,b.h,.028),n,trim80(b)));
   if(kuzmanyho)kuzmanyhoDetails(localFacade47(b,i,builder,base),i,openings,b.h);
   return true;
 }
