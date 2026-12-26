@@ -9,7 +9,8 @@ def load():
             np.load('/tmp/claude-0/s/895844480482/scratchpad/ag/strechy7.out/green.npy',mmap_mode='r'))
 def top(f):return np.memmap(f,dtype=np.float32,mode='r',shape=(NR,NC))
 def planes(f):
-    if f['t']=='f':out=[[f['y'],0,0]]
+    if f['t']=='p':out=[list(a) for a in f['pl']]
+    elif f['t']=='f':out=[[f['y'],0,0]]
     else:
         ux,uz=f['a'];vx,vz=-uz,ux
         if f['t']=='s':out=[[f['y'],-f['s'][0]*vx,-f['s'][0]*vz]]

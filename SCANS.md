@@ -550,3 +550,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `src/data/facades76.json` (743 stien na 436 budovách, 19 z nich odhad), `src/engine/facades76.js`, `scripts/fasady76/*`: 1541 okien, 126 stien bez vymyslených otvorov, dvere, výklady, 34 balkónov, 14 loggií, 44 garážových brán, 3 vikiere, farebné polia na 90 domoch, šambrány (na 98 domoch aj na nevidených stenách ako odhad).
 - 2566 (B. Bartóka): tretí rad okien visel nad strechou, odstránený. 4190: hrb nad strechou bol naskenovaný komín, sploštený.
 - Ostáva: 4615 nízky dom bez poschodia s balkónmi, 1684 loggia, 3669 horný rad, 3915 otvorená umyváreň kreslená ako dom, 1224/1228/1857 bez pílovej strechy, 4137 bez pohľadu.
+
+## v78 – strechy bez nepravých schodov
+
+- `src/data/roofs77.json` (402 budov), `src/engine/roofs77.js`, `scripts/strechy77/*`. Zvislé plochy uprostred striech, ktoré vznikli skladaním rovín skenu, nahradili jednoduché tvary so stykom v úžľabiach: 2197 → 106 m². Odchýlka od leteckého skenu: medián 6,7 → 6,2 cm, p90 29,7 → 22,6 cm.
+- 2434 má dva štíty, 4708 je biela búdka s červenou strechou, 5125 šikmá strecha.
+- Ostáva: 1567 čiastočne, 1155, 1200, 1504, 2419, 4624, 4756; pílové strechy 1224, 1228, 1857; 28 striech z v75; 256 návrhov odmietnutých s dôvodom v `scripts/strechy77/no77.json`.

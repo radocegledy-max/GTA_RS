@@ -68,7 +68,7 @@ function useRoof(b,r){
   b.surveyRidge=Math.max(...v.map(q=>q[2]));
   b.rise=b.surveyRidge-r.h;
 }
-function snap(p,v){
+export function snap(p,v){
   for(const q of v)for(let i=0;i<p.length;i++){
     const [x,z]=p[i],[a,c]=p[(i+1)%p.length],len=Math.hypot(a-x,c-z);
     if(len<.01)continue;
