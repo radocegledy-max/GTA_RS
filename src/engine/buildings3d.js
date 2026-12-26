@@ -1140,6 +1140,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // when only the side across the corner was photographed.
       const look=photoWalls?.look(idx,nx,nz);
       const tint=facadePaint63(b,i) ?? facadePaint53(b,i) ?? retailPaint(b,i) ?? (look&&(look.parallel||!tone||b.c==='house') ? look.tint : tone ? tmpColor.set(tone).toArray() : wallRgb);
+      if(b.outline71)(b.wallTint71??=[])[i]=[...tint];
       const street=isStreet || i===primaryStreetEdge;
       if(sectionWalls)sectionWalls[i]={tint,street,exposed:!isParty};
       const groundAt=u=>dem.surfaceAt(x0+tx*u,z0+tz*u)-yStreet;

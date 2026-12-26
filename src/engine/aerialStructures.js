@@ -6,6 +6,7 @@
 // the photo. Walls stay plain: no source shows their doors or windows.
 import data from '../data/aerial-structures.json' with {type:'json'};
 import {Color} from 'three';
+import {shellsLeft71} from './outlines71.js';
 
 const wallRgb=new Color('#c9c3b6').toArray();
 const steel=new Color('#8f979c').toArray(),steelCap=new Color('#59636d').toArray();
@@ -92,7 +93,7 @@ function table([a,b,c,d],builder,dem,grid){
 }
 
 export function renderAerialStructures(builder,dem,mats,colliderGrid,triangulate){
-  for(const b of data.shells)shell(b,builder,dem,mats,colliderGrid,triangulate);
+  for(const b of shellsLeft71(data.shells))shell(b,builder,dem,mats,colliderGrid,triangulate);
   for(const s of data.silos)silo(s,builder,colliderGrid);
   for(const g of data.galleries)gallery(g,builder);
   for(const p of data.solar)table(p,builder,dem,colliderGrid);

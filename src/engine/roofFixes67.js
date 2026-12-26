@@ -46,7 +46,7 @@ function applyMesh67(b,f){
   b.roofFix67=f;
   b.roofMesh53={v,t,steep};
   b.rf={m:'hip',e:b.p};
-  b.surveyRidge=top;
+  b.surveyRidge=f.sr??top;
   if(!f.keep){
     b.calibrated=false;
     for(const key of ['garageSlope','westRise','aerialShift'])delete b[key];
@@ -61,9 +61,9 @@ function applyMesh67(b,f){
 export function useRoofFixes67(models){
   let count=0;
   for(const b of models){
-    const g=data2.roofs[b.i];
+    const g=b.outline71?b.outline71.r:data2.roofs[b.i];
     if(g&&!b.aerial&&!b.surveyWings&&b.partOf==null&&b.p?.length>=3){applyMesh67(b,g);count++;continue;}
-    const f=data.roofs[b.i];
+    const f=b.outline71?null:data.roofs[b.i];
     if(!f||b.aerial||b.surveyWings||b.partOf!=null||!b.p||b.p.length<3)continue;
     count++;
     b.roofFix67=f;
@@ -138,10 +138,11 @@ export function renderRoof67(b,yTop,builder){
   }
   // wt: paint of the wall under a kept wall head, by plan edge; the strip
   // between the wall head and the roof takes it (drawn 12 mm proud of the
-  // plain one that closeGables() puts there).
-  for(const [j,hex] of Object.entries(f.wt??{})){
+  // plain one that closeGables() puts there). Houses with a plan of v71
+  // take the paint each wall was drawn with.
+  for(const [j,hex] of Object.entries(b.wallTint71??f.wt??{})){
     const [x,z]=b.p[+j],[a,c]=b.p[(+j+1)%n],len=Math.hypot(a-x,c-z),tx=(a-x)/len,tz=(c-z)/len;
-    const rgb=[0,2,4].map(k=>(parseInt(hex.slice(k,k+2),16)/255)**2.2),cuts=[];
+    const rgb=Array.isArray(hex)?hex:[0,2,4].map(k=>(parseInt(hex.slice(k,k+2),16)/255)**2.2),cuts=[];
     for(const [px,pz,py] of b.roofMesh53.v){
       const dx=px-x,dz=pz-z,t=dx*tx+dz*tz;
       if(Math.abs(dx*tz-dz*tx)<2e-5&&t>=-2e-5&&t<=len+2e-5)cuts.push([t,base+py]);
