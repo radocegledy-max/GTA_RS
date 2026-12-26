@@ -357,11 +357,11 @@ export function createMaterialLibrary(renderer) {
   spruceBranchTex.wrapS = THREE.ClampToEdgeWrapping;
   spruceBranchTex.wrapT = THREE.ClampToEdgeWrapping;
 
-  const southOrtho = loadTex('rs-ortho2024-south.webp', true, 1, 1);
+  const southOrtho = loadTex('rs-ortho2024-south_68.webp', true, 1, 1);
   southOrtho.wrapS = southOrtho.wrapT = THREE.ClampToEdgeWrapping;
-  const westOrtho = loadTex('rs-ortho2024-west.webp', true, 1, 1);
+  const westOrtho = loadTex('rs-ortho2024-west_68.webp', true, 1, 1);
   westOrtho.wrapS = westOrtho.wrapT = THREE.ClampToEdgeWrapping;
-  const orthoTex = loadTex('rs-ortho2024.webp', true, 1, 1);
+  const orthoTex = loadTex('rs-ortho2024_68.webp', true, 1, 1);
   orthoTex.wrapS = THREE.ClampToEdgeWrapping;
   orthoTex.wrapT = THREE.ClampToEdgeWrapping;
 
