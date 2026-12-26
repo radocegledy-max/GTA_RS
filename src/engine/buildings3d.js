@@ -3,6 +3,7 @@ import {wallParts73,partBays73,attic73,start73,trim73,plain73,finish73} from './
 import {buildingApron53,apronFirst53} from './apron53.js';
 import {wallInfill} from './wallInfill.js';
 import {wall76,bays76,details76,finish76} from './facades76.js';
+import {loggia85} from './loggias85.js';
 import {face79,over79,extras79} from './halls79.js';
 import {renderAerialStructures} from './aerialStructures.js';
 import {renderRimavaWorks116} from './rimavaWorks116.js';
@@ -1002,6 +1003,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // v79: walls of halls and blocks read from the street views.
       const kit79={glass:glassModPool,dark:framePool,builder:bldBuilder,yBase,yStreet,dem,sectionWalls,street:isStreet,party:isParty,clear:edgeClear[i],
         details:q=>details76(b,i,{builder:bldBuilder,yStreet,parts:null,glass:glassModPool,shop:shopGlassPool,idx,dark:framePool,trim:trimPool,iron:ironPool,addDoor,...q})};
+      if(!isParty&&loggia85(b,i,{builder:bldBuilder,yStreet,dem,glass:glassModPool,trim:trimPool,dark:framePool,iron:ironPool,addDoor}))continue;
       if(face79(b,i,kit79)){boards47(b,i,bldBuilder,yStreet,mats);continue;}
       if(renderFace74(b,i,bldBuilder,yStreet,dem))continue;
       if(b.gym60&&renderGymnasium60(b,i,bldBuilder,yStreet,dem,colliderGrid))continue;

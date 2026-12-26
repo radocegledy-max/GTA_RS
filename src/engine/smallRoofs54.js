@@ -59,6 +59,7 @@ const lights={
 function upperLights(b,base,builder){
   const plan=lights[b.i];
   if(!plan && b.i!==5077)return;
+  if(b.loggia85)return; // v85: the loggia of this house is drawn by loggias85.js
   const f=localFacade47(b,plan?.[0]??2,builder,base);
   if(b.i===5077){
     f.box(.1,9.05,2.82,3.07,-.03,.79,chalk);

@@ -597,3 +597,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 
 - `src/engine/kiosk84.js`: predajňa čerpacej stanice pri OBI (2007) vznikla až po leteckom skene z roku 2020, v hre stála malá búdka zo starej mapy. Pôdorys je z ortofota 2024, výška 4,2 m, červený pás, okná a vstup z fotky majiteľa (presnosť asi 20 cm). Dve zadné steny fotku nemajú.
 - `src/engine/garageGables84.js`: 19 garáží a kôlní, ktorých hrebeň siaha podľa skenu od steny po stenu, má namiesto strmej škridly na konci omietnutý štít. Fotkou je potvrdená len 5389 (pribudla aj jej biela brána).
+
+## v85 – lodžie rodinných domov
+
+- `src/data/loggias85.json` + `src/engine/loggias85.js`: 14 stien (5075, 5077, 5079, 5080, 5081, 5085, 5089, 5091, 5093, 5094, 5300, 4065, 4380, 1684) malo namiesto lodžie zavesený balkón alebo hladkú stenu. Obrys domu v mape ide po stene s oknami, bočné steny, dosky a atika stoja asi meter pred ňou. Hĺbky a výšky sú z rezov pozemným skenom 2026, okná, dvere, zábradlia a farby z fotiek. Pri 4475 stačila úprava v `facades76.json`.
+- `lift` v tých istých dátach: 9 plochých striech bolo oproti obom skenom (letecký 2019–20, pozemný 2026) nižšie, zdvihnuté sú o 0,3–1,1 m.
+- `mainPaint` v `bases80.js` čítal plochy so spoločnými rohmi (`addPanel`) v zlom poradí. Sokel a žľab tak mali na 561 budovách (z 6 027) farbu odvodenú z náhodnej plochy; teraz je z najväčšej natretej steny. Takmer čierna farba platí, len ak pokrýva väčšinu domu (inak sú to dosky a plechy, napr. 4212).
+- Dvere a zábradlia lodžií sa kreslia mimo omietky, aby ich neprefarbil náter domu.
+- Porovnanie všetkých 1 267 plochých striech s leteckým skenom: zo 702 rovných sa 102 líši o viac než 45 cm (domy, haly, garáže a obchody). Časť je zmena po roku 2020, treba prejsť jednotlivo.
