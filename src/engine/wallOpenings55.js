@@ -7,6 +7,7 @@
 //                 same building, repeated on a wall no survey reached.
 // A wall is found by its first corner and length, so an entry for a plan
 // that has moved since is skipped instead of floating in the air.
+import {owns76} from './facades76.js';
 import data from '../data/wall-openings55.json' with {type:'json'};
 import {fit68} from './windowFits68.js';
 
@@ -40,6 +41,7 @@ export function wallOpenings55(b,dem,glass,frame,sill,addDoor){
       const fit=fit68('openings55',b.i,wi,ci);
       if(fit===null)continue;
       const x=x0+tx*u+nx*(fit??0),z=z0+tz*u+nz*(fit??0),cy=b.yg+y;
+      if(owns76(b,x,z))continue;
       // Never below the ground in front of the wall or above the eaves.
       if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.3||y+h/2>b.h-.15)continue;
       const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);
@@ -55,6 +57,7 @@ export function wallOpenings55(b,dem,glass,frame,sill,addDoor){
     }
     for(const [u,dw,dh] of w.door??[]){
       const x=x0+tx*u,z=z0+tz*u;
+      if(owns76(b,x,z))continue;
       const ground=dem.surfaceAt(x+nx*.5,z+nz*.5);
       if(b.yg+b.h-ground<dh+.2)continue;
       // The leaf faces out of the wall; its long side runs along it.

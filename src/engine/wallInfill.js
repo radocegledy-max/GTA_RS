@@ -1,6 +1,7 @@
 // Windows for walls that no survey reached and that were left bare.
 // Each wall repeats the rows, sizes and spacing found on the measured
 // walls of the same building; `scripts/wall_infill.py` writes the list.
+import {owns76} from './facades76.js';
 import infill from '../data/wall-infill.json' with {type:'json'};
 import {noInfill53} from './facades53.js';
 import {noInfill60} from './gymnasium60.js';
@@ -21,6 +22,7 @@ export function wallInfill(b,dem,glass,frame,sill,wide=false) {
       const fit=fit68('infill',b.i,wi,ci);
       if(fit===null)continue;
       const x=x0+tx*u+nx*(fit??0),z=z0+tz*u+nz*(fit??0),cy=b.yg+y;
+      if(owns76(b,x,z))continue;
       // A window never sinks into a bank and stays under the eaves.
       if(cy-h/2<dem.surfaceAt(x+nx*.4,z+nz*.4)+.35||y+h/2>b.h-.2)continue;
       const at=(pool,du,dv,out,sx,sy,sz)=>pool.pushBox(x+tx*du+nx*out,cy+dv,z+tz*du+nz*out,sx,sy,sz,rot);

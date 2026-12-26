@@ -544,3 +544,9 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 
 - `src/data/fences75.json` (947 kusov, 5,6 km, každý so zdrojom; 218 brán a bránok, 73 múrov, 36 živých plotov), `src/engine/fences75.js`. Nahrádzajú 589 pôvodných úsekov. Ružový plot pred evanjelickým kostolom a domom 4050; Dukelských hrdinov 36 a 38 podľa opisu majiteľa (vzor, výška a rozstup sú odhad).
 - Ostáva: asi 4 990 úsekov bez dokladu na fotke je nezmenených; asi 0,8 km doložených čiar sa nekreslí, lebo by viedli cez dom, cestu alebo chodník hry; predzáhradky bez kríkov; ploty nemajú kolízie.
+
+## v77 – fasády podľa pohľadov z ulice
+
+- `src/data/facades76.json` (743 stien na 436 budovách, 19 z nich odhad), `src/engine/facades76.js`, `scripts/fasady76/*`: 1541 okien, 126 stien bez vymyslených otvorov, dvere, výklady, 34 balkónov, 14 loggií, 44 garážových brán, 3 vikiere, farebné polia na 90 domoch, šambrány (na 98 domoch aj na nevidených stenách ako odhad).
+- 2566 (B. Bartóka): tretí rad okien visel nad strechou, odstránený. 4190: hrb nad strechou bol naskenovaný komín, sploštený.
+- Ostáva: 4615 nízky dom bez poschodia s balkónmi, 1684 loggia, 3669 horný rad, 3915 otvorená umyváreň kreslená ako dom, 1224/1228/1857 bez pílovej strechy, 4137 bez pohľadu.
