@@ -11,6 +11,7 @@
 //   ov    0: no eaves overhang (an advertising surface or a neighbour)
 //   est   1: a height estimated from the photograph (the house was rebuilt
 //         after the flight), not measured
+import {TRIM80,trim80,soffit80} from './bases80.js';
 import stored from '../data/floors73.json' with {type:'json'};
 import {applyRoofFix53} from './roofFixes53.js';
 
@@ -226,8 +227,9 @@ export function eaves73(b,yTop,vertices,walls,pitch,builder){
     const a=(prev&&prev.i!==s.i&&corner(prev,s))||at(s,s.l,s.D),c=(next&&next.i!==s.i&&corner(s,next))||at(s,s.g,s.D);
     pitch(s.p,s.q,c);pitch(s.p,c,a);
     const low=q=>[q[0],q[1]-.09,q[2]],wallAt=(u,y)=>[P[s.i][0]+s.t[0]*u,y,P[s.i][1]+s.t[1]*u],N=[s.n[0],0,s.n[1]];
-    quad('anthraciteMetal',low(a),low(c),c,a,N);
-    quad('roofSoffit',wallAt(s.l,low(a)[1]),wallAt(s.g,low(c)[1]),low(c),low(a),[0,-1,0]);
+    quad(TRIM80,low(a),low(c),c,a,N,trim80(b));
+    if(b.finish80)soffit80(builder,wallAt(s.l,low(a)[1]),wallAt(s.g,low(c)[1]),low(c),low(a),N);
+    else quad('roofSoffit',wallAt(s.l,low(a)[1]),wallAt(s.g,low(c)[1]),low(c),low(a),[0,-1,0]);
     // An open end of the eaves box is closed by a board.
     const tint=walls[s.i].tint;
     if(!prev)quad('plasterClean',wallAt(s.l,low(a)[1]),low(a),a,s.p,[-s.t[0],0,-s.t[1]],tint);

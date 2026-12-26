@@ -380,6 +380,9 @@ import {layoutModel56,handBays56,renderHand56} from './handModels56.js';
 import {apronFirst58} from './roofFixes58.js';
 import {renderGymnasium60,gymRoof60} from './gymnasium60.js';
 import {renderHouse1635} from './house1635_60.js';
+import {startRoof80,finishRoof80} from './overhang80.js';
+import {covering80,matt80} from './coverings80.js';
+import {plinthKey80,trim80,box80,gutterPool80} from './bases80.js';
 import {mark69,paint69,frame69,frames69,material69,gate69} from './wallColors69.js';
 
 // Map shingle rows along the horizontal edge and measure V in the
@@ -657,6 +660,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   for (const model of buildings3d) for (const part of model.surveyWings ?? [model]) {
     finish73();
+    finishRoof80(edgeClearance);
     mark69(bldBuilder,part.i);
     start73(bldBuilder,part);
     if(renderOpenShell(part,bldBuilder,part.yg+.14,dem,colliderGrid))continue;
@@ -671,6 +675,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     const idx = b.i;
     const pts = b.p;
     if (!pts || pts.length < 3) continue;
+    startRoof80(bldBuilder,b);
     wallOpenings55(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,addDoor);
     wallOpenings60(b,dem,b.c==='historic'?glassHistPool:glassModPool,frame69(b.i,b.c==='historic'?trimPool:framePool,trimPool,framePool),b.c==='historic'?trimPool:ironPool,trimPool,gatePool,addDoor);
 
@@ -796,6 +801,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     let roofKey = mats[b.r] ? b.r : 'roofTerra';
     const finish = b.hallFinish53 ?? b.roofFinish44;
     let roofRgb = b.photoRoof ?? (finish?.key===b.r ? finish.rgb : roofTint(b.partOf?{...b,i:b.partOf}:b));
+    const read80=covering80(b,roofKey,roofRgb);
+    if(read80&&mats[read80.key]){roofKey=read80.key;roofRgb=read80.rgb;}
     if(idx===2605&&mats.roofTerra){
       const adjusted=mladezeTiles89(b,roofRgb);
       if(adjusted){roofKey='roofTerra';roofRgb=adjusted;}
@@ -808,9 +815,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if (!mats[surveyKey]) {
         mats[surveyKey] = mats[roofKey].clone();
         mats[surveyKey].vertexColors = true;
+        matt80(mats[surveyKey]);
       }
       roofKey = surveyKey;
     }
+    const gutter80=trim80(b,roofKey);
+    const gutterPool=gutterPool80(bldBuilder,gutter80);
     const flags = b.f || [];
     const holes = b.ho || [];
 
@@ -1036,7 +1046,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const panel = idx===2795 && scanFacades?.facades?.[idx+'_'+i];
       if (panel?.[0]==='photo_2795_3' && mats.scanAtlas_photo_2795_3) {
         const [,a,c,d,e]=panel;
-        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+        bldBuilder.addQuad(plinthKey80(idx),[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
           [0,0],[1,0],[1,1],[0,1],outN);
         bldBuilder.addQuad('scanAtlas_photo_2795_3',[x0,yStreet,z0],[x1,yStreet,z1],[x1,yTop,z1],[x0,yTop,z0],
           [a,c],[d,c],[d,e],[a,e],outN);
@@ -1046,7 +1056,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       // The survey picture of this very wall replaces its drawn openings.
       const photo=!isParty&&!portal?.limits(i)&&photoWalls?.find(idx,x0,z0,seg,b.h);
       if(photo){
-        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+        bldBuilder.addQuad(plinthKey80(idx),[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
           [0,0],[1,0],[1,1],[0,1],outN);
         const [mat,a,c,d,e]=photo;
         bldBuilder.addQuad(mat,[x0,yStreet,z0],[x1,yStreet,z1],[x1,yTop,z1],[x0,yTop,z0],[a,c],[d,c],[d,e],[a,e],outN);
@@ -1115,7 +1125,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const rectified=b.sectionWindows?.[i]?.[3]!=='pano+SRF1' && !isParty && !block && !portal && scanFacades?.surveyViews?.[key] && atlas && mats['scanAtlas_'+atlas[0]];
       const glazing=rectified ? registeredBays(key,seg,b.h) : [];
       if (glazing.length) {
-        bldBuilder.addQuad('plinthArch',[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
+        bldBuilder.addQuad(plinthKey80(idx),[x0,yBase,z0],[x1,yBase,z1],[x1,yStreet,z1],[x0,yStreet,z0],
           [0,0],[1,0],[1,1],[0,1],outN);
         fittedFront(bldBuilder,[x0,z0],[tx,tz],outN,seg,yStreet,b.h,glazing,atlas);
         if(seg>.8){
@@ -1138,7 +1148,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const aperture=opening??onFace[0]?.recess129??stairOpening(entries,i,seg);
       const plinth=idx===2629&&i===15&&has878(b)?plinth878(b,seg):b.court158?.[i]?.plinth??(aperture?[[0,aperture[0]],[aperture[1],seg]]:[[0,seg]]);
       for(const [a,d] of plinth)if(d-a>.001){
-        bldBuilder.addQuad('plinthArch',
+        bldBuilder.addQuad(plinthKey80(idx),
           [x0+tx*a,yBase,z0+tz*a],[x0+tx*d,yBase,z0+tz*d],
           [x0+tx*d,yPlinth,z0+tz*d],[x0+tx*a,yPlinth,z0+tz*a],
           [u0+a/uvM,0],[u0+d/uvM,0],[u0+d/uvM,.35],[u0+a/uvM,.35],outN);
@@ -1258,11 +1268,12 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       if(seg>.7 && !sectionWalls && !side67?.pitch68) {
         // Roof edge, downpipe and drip ledge. Limit trim to exposed edges.
         trim73(i,()=>{
-          box(old?trimPool:ironPool,seg/2,b.h-.055,.056,seg,.11,.13);
+          if(old)box(trimPool,seg/2,b.h-.055,.056,seg,.11,.13);
+          else box80(bldBuilder,[x0,z0],[tx,tz],outN,yStreet,seg/2,b.h-.055,.056,seg,.11,.13,gutter80);
           if(old) box(trimPool,seg/2,b.h-.18,.088,seg,.15,.19);
         });
         if((house || old) && seg>=4 && street && b.h>2.65){
-          box(ironPool,seg-.11,b.h*.50,.076,.065,b.h-.18,.07);
+          box80(bldBuilder,[x0,z0],[tx,tz],outN,yStreet,seg-.11,b.h*.50,.076,.065,b.h-.18,.07,gutter80);
         }
         if (old && b.h>6 && !bays.some(q=>q.b<groundH+.1&&q.t>groundH-.1))
           box(trimPool,seg/2,groundH,.07,seg,.17,.15);
@@ -1547,8 +1558,8 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     renderHand56(b,yTop,bldBuilder);
     renderRoof67(b,yTop,bldBuilder,sectionWalls);
     attic73(b,yTop,bldBuilder);
-    if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,wallRgb))continue;
-    if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool,closeGables))continue;
+    if(renderRoof53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool,wallRgb))continue;
+    if(renderAerialRoof(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool,closeGables))continue;
     roofs: {
     if(b.aerial)break roofs;
     if(b.gym60)gymRoof60(b,yStreet,pitchTriangle);
@@ -1593,19 +1604,19 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
     if(renderSmallRoofs51(b,yTop,bldBuilder,roofKey,roofRgb))continue;
     if(renderCentreRoof55(b,bldBuilder,yStreet,pitchTriangle,sectionWalls))continue;
     if(renderCentreRoof57(b,bldBuilder,yStreet,pitchTriangle))continue;
-    if(renderSmallRoofs52(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
-    if(renderSmallRoofs53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
-    if(renderStreetRoof55(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
-    if(renderSmallRoofs54(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderSmallRoofs52(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
+    if(renderSmallRoofs53(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
+    if(renderStreetRoof55(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
+    if(renderSmallRoofs54(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
     if(renderAnnexHallRoof59(b,yTop,bldBuilder,pitchTriangle))continue;
     if(renderWestSections55(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls))continue;
     foldedAttic60(b,yTop,bldBuilder,sectionWalls);
     if(idx===2793&&trznaHip85(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,ironPool))continue;
     if((idx===4595||idx===4596)&&mikszath88(b,bldBuilder,yTop,roofKey,roofRgb,sectionWalls,ironPool))continue;
-    if(renderCloudRoof90(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(renderCloudRoof90(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
     if(idx===4572)hatvanihoLights103(b,bldBuilder,yTop);
-    if(idx===6575&&b.okruzna121&&renderHouseSection({...b,c:'house'},yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
-    if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,ironPool))continue;
+    if(idx===6575&&b.okruzna121&&renderHouseSection({...b,c:'house'},yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
+    if(renderHouseSection(b,yTop,bldBuilder,roofKey,roofRgb,sectionWalls,gutterPool))continue;
     if(renderHouseRoof44(b,yTop,bldBuilder,roofKey,roofRgb,gablePaint70(b,wallRgb)))continue;
     if(b.sobotkaWork)westYard(b,bldBuilder,dem);
     if(renderSobotkaSurvey49(b,bldBuilder,yTop))continue;
@@ -1797,14 +1808,14 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
       const deckRing=deck722||(idx===2577&&b.publicEquipment46?[...pts.slice(0,22),...pts.slice(24)]:pts);
       {
         const yParapet = yTop + (cat === 'garage' ? 0.08 : 0.42);
-        const rimMat = (cat === 'garage' || cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'anthraciteMetal' : 'trimWhite';
+        const rimMat = (cat === 'garage' || cat === 'tower' || cat === 'commercial' || cat === 'supermarket') ? 'trim80' : 'trimWhite';
         for (let i = 0; i < deckRing.length; i++) {
           const [x0, z0] = deckRing[i];
           const [x1, z1] = deckRing[(i + 1) % deckRing.length];
           const seg = Math.hypot(x1 - x0, z1 - z0);
           if (seg < 0.02) continue;
           const outN = [-(z1 - z0) / seg, 0, (x1 - x0) / seg];
-          bldBuilder.addQuad(rimMat, [x0, yTop, z0], [x1, yTop, z1], [x1, yParapet, z1], [x0, yParapet, z0], [0, 0], [seg / 4, 0], [seg / 4, 0.2], [0, 0.2], outN);
+          bldBuilder.addQuad(rimMat, [x0, yTop, z0], [x1, yTop, z1], [x1, yParapet, z1], [x0, yParapet, z0], [0, 0], [seg / 4, 0], [seg / 4, 0.2], [0, 0.2], outN, rimMat==='trim80'?[-1,-1,-1]:undefined);
         }
       }
       if(cat==='garage'&&westGarageDeck(b,yTop+.08,bldBuilder))continue;
@@ -1822,6 +1833,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
   }
 
   finish73();
+  finishRoof80(edgeClearance);
   paint69(bldBuilder,mats);
   finish76(bldBuilder);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);

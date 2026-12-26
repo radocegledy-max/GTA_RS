@@ -556,3 +556,11 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - `src/data/roofs77.json` (402 budov), `src/engine/roofs77.js`, `scripts/strechy77/*`. Zvislé plochy uprostred striech, ktoré vznikli skladaním rovín skenu, nahradili jednoduché tvary so stykom v úžľabiach: 2197 → 106 m². Odchýlka od leteckého skenu: medián 6,7 → 6,2 cm, p90 29,7 → 22,6 cm.
 - 2434 má dva štíty, 4708 je biela búdka s červenou strechou, 5125 šikmá strecha.
 - Ostáva: 1567 čiastočne, 1155, 1200, 1504, 2419, 4624, 4756; pílové strechy 1224, 1228, 1857; 28 striech z v75; 256 návrhov odmietnutých s dôvodom v `scripts/strechy77/no77.json`.
+
+## v79 – presahy striech, odkvapy, sokle a zatvorené štíty
+
+- `src/engine/overhang80.js`: strechy domov pokračujú vo svojej rovine za stenu (odkvap 0,42 m, štít 0,22 m, garáže menej) s doskou a podhľadom. Rozmer je odhad podľa fotiek, nie meranie; 76 budov s reklamnou plochou je vynechaných.
+- `src/engine/gables80.js`: steny, ktoré končili pod vlastnou strechou (cez štít bolo vidno oblohu, napr. 2419), sú dotiahnuté po strechu: 173 budov, asi 3 150 m².
+- `src/engine/bases80.js`: hladký sokel v tmavšom tóne steny namiesto kameňa všade; kameň ostal iba na 8 domoch, kde ho vidno na fotke. Žľaby a zvody majú farbu podľa krytiny namiesto čiernej.
+- `src/data/coverings80.json` (410 striech): druh a farba krytiny prečítané z pohľadov z ulice, `src/engine/coverings80.js`. Škridla sa už neleskne ako glazúra.
+- Ostáva: pílové strechy, tvary striech 1155, 1200, 1504, 1629, 4756.
