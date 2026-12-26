@@ -577,3 +577,12 @@ Nezmenené: textúry ukázaných fotiek (149 stien) a domy bez fotky.
 - Vrstvu zapína hra krokom `useHalls79`; bez nej ostávajú steny starších meraní, preto sa staršie testy nemenili.
 - Reklamné plochy sa nezmenili. Pri 3331, 4735 a 2613 plánovaná plocha leží cez farebné polia alebo okná skutočného štítu.
 - Ostáva: 4078 (hlavná časť 24,5 m, na fotke 22,7 m), 579 pôdorys posunutý asi o 2 m, 2374 strieška navyše, 5565 otvorený prístrešok, 5560 pílová horná hala, 5148 bez reklamných tabúľ, 3893, 2167, 2172, 2175 ručné modely sa líšia od fotky.
+
+## v82 – farby domov, krytín a svetla
+
+- `scripts/farby82/build.py`: domy, ktorých kreslená farba sa rozchádzala s farbou prečítanou z fotky (dvojfarebné alebo zmenené neskorším kolom), dostali prečítanú farbu; časť odtieňov je opravená okom vedľa fotky. Záznamy majú v `wall-colors69.json` značku `run: 82`.
+- `src/engine/coverings80.js`: tmavé škridly a plechy sú tmavšie, na slnku pôsobili ako svetlosivé. `dropOldBoards` v `overhang80.js` odstraňuje staré odkvapové dosky pod novými presahmi.
+- Denné svetlo oblohy a zeme už nezafarbuje zatienené steny dozelena (`weatherLight.js`, `materials.js`). Väčší `normalBias` tieňa odstránil zvislé pruhy na stenách pri nízkom slnku.
+- `src/engine/turrets83.js`, `src/data/turrets83.json`: nárožné vežičky domov 2436, 2805, 4756, 4938 a 1486. Skener ich spojil so strechou do jedného vysokého štítu; stred, polomer a obrys strechy sú z leteckého skenu, okná a farby z fotiek (počet a rozmer okien je odhad). Hlavné strechy sú prepočítané bez vežičky (`scripts/veze83/fit83.py`), odchýlka 2805 39 → 12 cm, 4938 49 → 24 cm.
+- `scripts/garaze83/gates.py`: 21 garážových brán prečítaných z fotky namiesto odhadu podľa radu.
+- Ostáva: 4748 kupola a oblúkové vikiere, ručné modely, fotografické steny a haly s inou farbou než na fotke (napr. 1376 a sused, 4854, 5056).

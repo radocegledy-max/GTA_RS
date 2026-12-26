@@ -53,7 +53,7 @@ export function useRoofs77(models){
 }
 
 // A finished mesh in the format of roof-fixes67b.json.
-function read({v,t,n}){
+export function read({v,t,n}){
   const mesh={v:[],t:[],steep:[]};
   for(let i=0;i<v.length;i+=3)mesh.v.push([v[i],v[i+1],v[i+2]]);
   for(let i=0;i<t.length;i+=3){mesh.t.push([t[i],t[i+1],t[i+2]]);mesh.steep.push(i/3>=t.length/3-n?1:0);}
@@ -63,7 +63,7 @@ function read({v,t,n}){
 // The clipping of roofFixes53.js leaves bridges across the inner corners of
 // some plans; where the faces do not add up to the plan, it is roofed
 // triangle by triangle.
-function over(q,p){
+export function over(q,p){
   const whole=roofMesh53(q,p),size=t=>Math.abs((t[1][0]-t[0][0])*(t[2][1]-t[0][1])-(t[2][0]-t[0][0])*(t[1][1]-t[0][1]))/2;
   const plan=Math.abs(p.reduce((s,[x,z],i)=>{const [a,c]=p[(i+1)%p.length];return s+(x-p[0][0])*(c-p[0][1])-(a-p[0][0])*(z-p[0][1]);},0))/2;
   const drawn=whole.t.reduce((s,t,k)=>whole.steep[k]?s:s+size(t.map(j=>whole.v[j])),0);
@@ -127,7 +127,7 @@ function cover(b,f){
 }
 
 // A window of a gable stays where the new gable still covers it.
-function under(b,mesh,[i,l,,r,top]){
+export function under(b,mesh,[i,l,,r,top]){
   const [x,z]=b.p[i],[a,c]=b.p[(i+1)%b.p.length],len=Math.hypot(a-x,c-z),tx=(a-x)/len,tz=(c-z)/len,line=[];
   for(const [px,pz,y] of mesh.v){
     const dx=px-x,dz=pz-z,t=dx*tx+dz*tz;

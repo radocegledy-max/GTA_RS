@@ -5,8 +5,8 @@
 // a roof that agrees keeps its own measured tint.
 import stored from '../data/coverings80.json' with {type:'json'};
 import mean from '../data/roof-albedo.json' with {type:'json'};
-export const COLOURS={tmavocervena:'#7a443c',hnedocervena:'#86503f',oranzova:'#a5684f',cervena:'#96543f',tmavosivohneda:'#6f625b',
-  sivohneda:'#857669',tmavohneda:'#705046',hneda:'#7f5e4d',antracit:'#707277',tmavosiva:'#74777c',svetlosiva:'#a9abac',siva:'#8b8d8f'};
+export const COLOURS={tmavocervena:'#7a443c',hnedocervena:'#86503f',oranzova:'#a5684f',cervena:'#96543f',tmavosivohneda:'#5f544d',
+  sivohneda:'#7a6c60',tmavohneda:'#654a40',hneda:'#7f5e4d',antracit:'#4b4e53',tmavosiva:'#55585d',svetlosiva:'#a9abac',siva:'#77797a'};
 const lin=v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
 const rgb=h=>[1,3,5].map(i=>lin(parseInt(h.slice(i,i+2),16)/255));
 const lum=c=>.2126*c[0]+.7152*c[1]+.0722*c[2];
@@ -18,7 +18,7 @@ export function covering80(b,key,tint){
   const [kind,name]=word.split(' '),want=rgb(COLOURS[name]);
   const drawn=mean[plain].map((v,i)=>v*(tint?.[i]??1)),k=lum(drawn)/lum(want);
   const hue=Math.max(...share(drawn).map((v,i)=>Math.abs(v-share(want)[i])));
-  if(k<1.4&&k>.66&&hue<.09)return null;
+  if(k<1.22&&k>.72&&hue<.09)return null;
   const grey=/siva|antracit/.test(name);
   const to=kind==='p'?(plain==='roofBitumen'?'roofBitumen':'roofFlatWhite'):grey?'roofSlate':'roofTerra';
   return {key:to,rgb:want.map((v,i)=>v/mean[to][i])};

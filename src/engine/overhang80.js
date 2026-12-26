@@ -29,6 +29,28 @@ export function startRoof80(builder,b){
   open=b.finish80&&builder.buckets?.entries?{b,builder,from:new Map([...builder.buckets].map(([k,v])=>[k,v.idx.length]))}:null;
 }
 
+// The thin boards that earlier rounds put 5 cm in front of the wall head
+// stick out of the tiles once the roof goes on past them.
+function dropOldBoards(builder,from,list){
+  for(const key of ['anthraciteMetal',TRIM80]){
+    const k=builder.buckets.get(key);
+    if(!k)continue;
+    const {pos,idx}=k,start=from.get(key)??0,keep=[];
+    for(let j=start;j<idx.length;j+=3){
+      const v=[idx[j],idx[j+1],idx[j+2]].map(q=>[pos[3*q],pos[3*q+1],pos[3*q+2]]);
+      const board=list.some(e=>v.every(p=>{
+        const dx=p[0]-e.w.x,dz=p[2]-e.w.z,t=dx*e.w.t[0]+dz*e.w.t[1],d=dx*e.w.n[0]+dz*e.w.n[1];
+        const a=(e.p[0]-e.w.x)*e.w.t[0]+(e.p[2]-e.w.z)*e.w.t[1],c=(e.q[0]-e.w.x)*e.w.t[0]+(e.q[2]-e.w.z)*e.w.t[1];
+        if(d<-.02||d>.16||t<Math.min(a,c)-.1||t>Math.max(a,c)+.1)return false;
+        const y=e.p[1]+(e.q[1]-e.p[1])*(Math.abs(c-a)<1e-6?0:(t-a)/(c-a));
+        return Math.abs(p[1]-y)<.22;
+      }));
+      if(!board)keep.push(idx[j],idx[j+1],idx[j+2]);
+    }
+    if(keep.length+start<idx.length){idx.length=start;for(const q of keep)idx.push(q);}
+  }
+}
+
 export function finishRoof80(clear){
   const s=open;
   open=null;
@@ -96,6 +118,7 @@ export function finishRoof80(clear){
     else{x=v[0]+(e.D*o.w.n[1]-o.D*e.w.n[1])/det;z=v[2]+(e.w.n[0]*o.D-o.w.n[0]*e.D)/det;}
     return {at:[x,(high(e,x,z)+high(o,x,z))/2,z]};
   };
+  dropOldBoards(builder,s.from,list);
   const tint=trim80(b),low=v=>[v[0],v[1]-BOARD,v[2]],flat=[[0,0],[1,0],[1,1],[0,1]];
   for(const e of list){
     const A=tip(e,e.p,e.kp),B=tip(e,e.q,e.kq),N=[e.w.n[0],0,e.w.n[1]];

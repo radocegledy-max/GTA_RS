@@ -383,6 +383,7 @@ import {apronFirst58} from './roofFixes58.js';
 import {renderGymnasium60,gymRoof60} from './gymnasium60.js';
 import {renderHouse1635} from './house1635_60.js';
 import {startRoof80,finishRoof80} from './overhang80.js';
+import {drawTurrets83} from './turrets83.js';
 import {covering80,matt80} from './coverings80.js';
 import {plinthKey80,trim80,box80,gutterPool80} from './bases80.js';
 import {mark69,paint69,frame69,frames69,material69,gate69} from './wallColors69.js';
@@ -1847,6 +1848,7 @@ export function buildLoD3Buildings(buildings3d, dem, mats, bldBuilder, colliderG
 
   finish73();
   finishRoof80(edgeClearance);
+  drawTurrets83(buildings3d,bldBuilder,{glass:glassModPool,frame:framePool});
   paint69(bldBuilder,mats);
   finish76(bldBuilder);
   if(dem?.aerialGround)renderAerialStructures(bldBuilder,dem,mats,colliderGrid,triangulateEarcut);
